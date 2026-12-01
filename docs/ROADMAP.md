@@ -57,7 +57,7 @@ mode and banner (GLD-085, GLD-081), the document preview (GLD-087), the access l
 administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user administration with
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
 background data (GLD-094) and its systemd deployment in v0.26.0. Next: the places of the demo in
-QGIS (GLD-095) and the map source (GLD-080), then an MCP server over the API restricted to the demo
+QGIS (GLD-095, then its background zones and streets GLD-096) and the map source (GLD-080), then an MCP server over the API restricted to the demo
 data.
 
 ## Cross-cutting quality
@@ -688,10 +688,21 @@ placed on Swiss territory.
   the SPA already shows those SYSTEM entries in the interface language from their metadata (the
   stored title stays the server's French, like every system entry). Released in v0.26.0; what
   remains is GLD-095.
-- [ ] **GLD-095 — Demo: places edited in QGIS** (split from GLD-094 at the v0.26.0 release): the
+- [~] **GLD-095 — Demo: places edited in QGIS** (split from GLD-094 at the v0.26.0 release): the
   product owner places the things of §4.8 to §4.12 (chalet des Pins, cedar of the Roseraie park,
   Café du Lac terrace, house rue du Midi 7) in QGIS, in `pkg/demodata/geodata/things.geojson`
-  (provisional points today).
+  (provisional points today). Done 2026-12-01: the 13 things of the stories (5 points, 1 line,
+  7 polygons) placed by the product owner; the background things are GLD-096.
+- [ ] **GLD-096 — Demo: background zones and streets** (proposed 2026-12-01): the 200 background
+  things of profile `demo` are drawn uniformly in a rectangle (`backgroundArea`,
+  `planSpots` in `pkg/demodata/background.go`), so buildings land in fields or woods, trees in
+  crossroads, and streets are random 150 m segments. The product owner draws in QGIS about twenty
+  street lines along real streets and a few zones per thing type (built area for buildings and
+  their parcels, parks for trees, shopping streets for signs); the generator names the streets
+  from `backgroundStreets` and draws its points inside the zone of their type, still from the fixed
+  seed, after checking every type has a zone inside `mapExtent`. Real outlines from open data
+  (swisstopo, cadastral survey) were set aside: licence attribution, volume, and a demo too close
+  to a real town.
 - [ ] **GLD-080 — Configurable map source**: the thing map is wired to the City of Lausanne's
   WMTS (`utils/lausanneMap.ts`, its origin in the CSP of `headers.go`). Make the source a
   deployment setting: Lausanne (default, unchanged) or swisstopo (`wmts.geo.admin.ch`, native

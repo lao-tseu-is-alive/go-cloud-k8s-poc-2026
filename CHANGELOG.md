@@ -8,6 +8,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- Demo places (GLD-095): the 13 things of the stories in `pkg/demodata/geodata/things.geojson`
+  are placed by the product owner in QGIS instead of provisional positions.
+
 ## [0.26.0] - 2026-11-27
 
 The demo on a server of its own, and a demo that looks lived in. `deployments/systemd/` serves the
