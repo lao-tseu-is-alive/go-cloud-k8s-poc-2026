@@ -8,6 +8,17 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-02
+
+An AI agent in the demo, on Swiss maps. With `GOELAND_MCP_ENABLED=true`, only in demo mode, an
+agent connected over the Model Context Protocol works in the synthetic demo as a demo user, reads
+what that user may read and writes drafts a person validates (GLD-097); the object maps can use
+swisstopo instead of the City of Lausanne (GLD-080); the things of the stories sit where the
+product owner placed them (GLD-095). Upgrading: no migration; on a systemd demo server, add
+`GOELAND_MAP_SOURCE=swisstopo`, `GOELAND_MCP_ENABLED=true` and `GOELAND_PUBLIC_URL` to
+`/etc/goeland/config.env`, and the `/mcp/` location to nginx (`deployments/systemd/README.md`,
+« Agent endpoint »).
+
 ### Added
 
 - MCP server on the demo (GLD-097): with `GOELAND_MCP_ENABLED=true`, only in demo mode, an AI agent

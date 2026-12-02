@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.26.0**.
+Tracked version: **v0.27.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -56,9 +56,10 @@ mode and banner (GLD-085, GLD-081), the document preview (GLD-087), the access l
 (GLD-089), « Mon tableau de bord » (GLD-088), the administration of units and groups by
 administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user administration with
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
-background data (GLD-094) and its systemd deployment in v0.26.0. Done since: the places of the demo
-in QGIS (GLD-095; its background zones and streets, GLD-096, set aside) and the map source
-(GLD-080). Next: an MCP server over the API restricted to the demo data (GLD-097, scoped).
+background data (GLD-094) and its systemd deployment in v0.26.0; the places of the demo in QGIS
+(GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
+v0.27.0. Next: trying the agent on the public demo, its background zones and streets (GLD-096, set
+aside), then the agent's next writes with the AI proposals (GLD-030).
 
 ## Cross-cutting quality
 
@@ -688,7 +689,7 @@ placed on Swiss territory.
   the SPA already shows those SYSTEM entries in the interface language from their metadata (the
   stored title stays the server's French, like every system entry). Released in v0.26.0; what
   remains is GLD-095.
-- [~] **GLD-095 — Demo: places edited in QGIS** (split from GLD-094 at the v0.26.0 release): the
+- [x] **GLD-095 — Demo: places edited in QGIS** (split from GLD-094 at the v0.26.0 release): the
   product owner places the things of §4.8 to §4.12 (chalet des Pins, cedar of the Roseraie park,
   Café du Lac terrace, house rue du Midi 7) in QGIS, in `pkg/demodata/geodata/things.geojson`
   (provisional points today). Done 2026-12-01: the 13 things of the stories (5 points, 1 line,
@@ -703,7 +704,7 @@ placed on Swiss territory.
   seed, after checking every type has a zone inside `mapExtent`. Real outlines from open data
   (swisstopo, cadastral survey) were set aside: licence attribution, volume, and a demo too close
   to a real town.
-- [~] **GLD-080 — Configurable map source**: the thing map is wired to the City of Lausanne's
+- [x] **GLD-080 — Configurable map source**: the thing map is wired to the City of Lausanne's
   WMTS (`utils/lausanneMap.ts`, its origin in the CSP of `headers.go`). Make the source a
   deployment setting: Lausanne (default, unchanged) or swisstopo (`wmts.geo.admin.ch`, native
   LV95 tiles: national map, SWISSIMAGE, official cadastral map; free open data with the
@@ -714,7 +715,7 @@ placed on Swiss territory.
   producer's credit and the link opens map.geo.admin.ch on the object. The map component is
   `ThingMap.vue`; it now redraws when the geometry changes (it kept the previous object's after
   an in-app navigation between two objects). The systemd demo sample uses swisstopo.
-- [~] **GLD-097 — MCP server on the demo (MCP-1)** (scoped 2026-12-02 with the product owner): an
+- [x] **GLD-097 — MCP server on the demo (MCP-1)** (scoped 2026-12-02 with the product owner): an
   agent (claude.ai custom connector, Claude Code or Desktop) works in the synthetic demo through
   the Model Context Protocol. Decisions:
   - **Form:** a `/mcp` route of `goeland-server` (MCP streamable HTTP, one transport for every
