@@ -430,6 +430,16 @@ are given up after `core.OutboxMaxAttempts`; administrators see and replay them 
 Outbox, `GetOutboxStatus` / `ReplayOutboxEvents`). New consumers (search indexer, notifiers, a
 NATS/Kafka bridge) register in `buildOutboxWorker`.
 
+**Agent endpoint (GLD-097):** `cmd/goeland-server/mcp.go` serves the Model Context Protocol at
+`/mcp/{user}` (official Go SDK, stateless JSON) when `GOELAND_MCP_ENABLED=true`, which `loadConfig`
+refuses outside demo mode: an agent never reaches real data. Its tools (`mcp_tools.go`) call the
+REST API in-process with the demo user's token (no SQL, no business rule) and compact the answers
+for an agent. Every such request carries `core.WithAgentOrigin`, which no HTTP client can set:
+`core.InsertAuditEventTx` adds `"via": "MCP"` to the audit metadata, the timeline marks the entry
+(`metadata.origin = AGENT`, chip in the SPA), refuses an agent's change to a person's draft and
+keeps validating and locking to a person. A new tool reuses the API and stays read-only or writes
+drafts only (MCP-2, GLD-030, decides more); `TestDemoSeed` drives the endpoint (`checkMCP`).
+
 **Metrics (GLD-010):** `cmd/goeland-server/metrics.go` serves Prometheus metrics on their own
 listener (`GOELAND_METRICS_ADDRESS`, off when empty, never the public port). Requests are labelled
 by RPC (`restRoute.procedure`, REST and Connect alike) or mux pattern — never a URL, id or user;

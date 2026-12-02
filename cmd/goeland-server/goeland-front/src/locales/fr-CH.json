@@ -318,6 +318,8 @@
   },
   "timeline": {
     "response": "Réponse : {response} — {recipient}",
+    "byAgent": "Rédigé par l’assistant",
+    "byAgentHint": "Écrit par un assistant IA au nom de cet utilisateur ; une personne le valide ou le retire.",
     "empty": "Aucun suivi pour l’instant.",
     "showWithdrawn": "Afficher les retirés",
     "pinnedVersion": "version {n}",

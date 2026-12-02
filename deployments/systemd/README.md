@@ -129,6 +129,31 @@ server {
 }
 ```
 
+## Agent endpoint (MCP)
+
+With `GOELAND_MCP_ENABLED=true` (demo mode only, GLD-097) an AI agent works in the demo as one demo
+user through the Model Context Protocol: `https://demo.example.org/mcp/<user>`, the user being a
+key of the sign-in list (`bruno`, `emma`, `chloe`, ...). It reads what that user may read and only
+writes draft timeline entries, marked « Rédigé par l'assistant », that a person validates or
+withdraws in the application. Rate-limit it in nginx and keep the upstream `Host` (nginx's
+default): the endpoint refuses a public `Host` arriving on 127.0.0.1.
+
+```nginx
+# in the http block, e.g. /etc/nginx/conf.d/goeland-mcp.conf
+limit_req_zone $binary_remote_addr zone=goeland_mcp:10m rate=60r/m;
+
+# in the server block, beside location /
+location /mcp/ {
+    limit_req zone=goeland_mcp burst=30 nodelay;
+    proxy_pass http://127.0.0.1:8080;   # no proxy_set_header Host
+    proxy_buffering off;
+}
+```
+
+To use it: in claude.ai, Settings › Connectors › add a custom connector with that URL (no
+authentication); in Claude Code, `claude mcp add --transport http goeland-bruno
+https://demo.example.org/mcp/bruno`.
+
 ## Daily use
 
 ```bash

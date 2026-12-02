@@ -197,3 +197,26 @@ func TestTypeAndStatusRules(t *testing.T) {
 		t.Fatalf("unexpected names %q / %q / %q", TypeAIProposal, EntryType(9), StatusLocked)
 	}
 }
+
+func TestAgentWritesDraftsOnly(t *testing.T) {
+	svc, _ := newTestService(t)
+	agent := core.WithAgentOrigin(context.Background(), core.AgentChannelMCP)
+	for name, run := range map[string]func() error{
+		"validate": func() error { _, _, err := svc.Validate(agent, uuid.New(), "2", ""); return err },
+		"lock":     func() error { _, _, err := svc.Lock(agent, uuid.New(), "2", ""); return err },
+	} {
+		if err := run(); !errors.Is(err, core.ErrPermissionDenied) {
+			t.Fatalf("%s by an agent: want permission denied, got %v", name, err)
+		}
+	}
+	if m := agentEntryMetadata(context.Background()); m != nil {
+		t.Fatalf("a person's entry has no origin, got %v", m)
+	}
+	written := &Entry{Metadata: agentEntryMetadata(agent)}
+	if !written.WrittenByAgent() || written.Metadata["via"] != core.AgentChannelMCP {
+		t.Fatalf("an agent's entry is marked, got %v", written.Metadata)
+	}
+	if (&Entry{Metadata: map[string]any{"event": "CASE_STATUS_CHANGED"}}).WrittenByAgent() {
+		t.Fatal("a system entry is not an agent's")
+	}
+}

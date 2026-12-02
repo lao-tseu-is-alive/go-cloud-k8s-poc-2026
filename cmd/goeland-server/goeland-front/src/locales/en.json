@@ -318,6 +318,8 @@
   },
   "timeline": {
     "response": "Answer: {response} — {recipient}",
+    "byAgent": "Written by the assistant",
+    "byAgentHint": "Written by an AI assistant on behalf of this user; a person validates or withdraws it.",
     "empty": "No follow-up yet.",
     "showWithdrawn": "Show withdrawn",
     "pinnedVersion": "version {n}",

@@ -1,6 +1,7 @@
 package timeline
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -136,7 +137,8 @@ type Entry struct {
 	// CorrectsEntryID is the immutable entry of the same case this one corrects.
 	CorrectsEntryID *uuid.UUID `db:"corrects_entry_id"`
 	// Metadata is secondary JSONB data; for a SYSTEM entry, the structured event
-	// behind it (see SystemEntry).
+	// behind it (see SystemEntry); for a draft an agent wrote, its origin
+	// (see agentEntryMetadata).
 	Metadata map[string]any `db:"metadata"`
 	// CorrectedByEntryID is the live (not withdrawn) entry correcting this one,
 	// computed on read.
@@ -317,4 +319,28 @@ func (s Status) String() string {
 		return name
 	}
 	return fmt.Sprintf("Status(%d)", int16(s))
+}
+
+// Metadata keys and value marking an entry an agent wrote (GLD-097).
+const (
+	metadataOrigin = "origin"
+	metadataVia    = "via"
+	originAgent    = "AGENT"
+)
+
+// agentEntryMetadata is the metadata of a new entry: its origin and channel
+// when an agent writes it (core.AgentOrigin), none for a person.
+func agentEntryMetadata(ctx context.Context) map[string]any {
+	channel := core.AgentOrigin(ctx)
+	if channel == "" {
+		return nil
+	}
+	return map[string]any{metadataOrigin: originAgent, metadataVia: channel}
+}
+
+// WrittenByAgent reports whether an agent wrote the entry (GLD-097); the
+// mark stays once a person has validated it.
+func (e *Entry) WrittenByAgent() bool {
+	origin, _ := e.Metadata[metadataOrigin].(string)
+	return origin == originAgent
 }

@@ -153,6 +153,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto or verify), the shared pool opening and the `migrate` command (GLD-046).
 - `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes, app info, embedded SPA.
 - `cmd/goeland-server/server_test.go` — Tests the bounded database wait at startup (retries, zero timeout, cancellation).
+- `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
+- `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
+- `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
 - `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, database pool, outbox and export backlogs (GLD-010).
 - `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
@@ -254,6 +257,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/batch.go` — Batch loading for list pages: `GetSubjectHeadersTx`, `CollectIndexedTx`, `CollectGroupedTx`, `IDsOf`, `UniqueIDs` (one query per related kind instead of per row).
 - `pkg/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
 - `pkg/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
+- `pkg/core/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets, added as `via` to the audit metadata.
+- `pkg/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
 - `pkg/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
 - `pkg/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes, and the paged, filtered log.
 - `pkg/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
@@ -664,6 +669,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/core/RelationshipTypeSelect.vue` — Relationship type selector filtered by subject kinds.
 - `cmd/goeland-server/goeland-front/src/components/core/UserPicker.vue` — Internal user search (debounced, by name or e-mail) bound to an operator id.
 - `cmd/goeland-server/goeland-front/src/components/core/UserLabel.vue` — Internal user shown by name (admin icon, e-mail and id in the tooltip) from an operator id.
+- `cmd/goeland-server/goeland-front/src/components/timeline/__tests__/timelineForm.test.ts` — Tests the mark of an entry written by an agent (GLD-097).
 - `cmd/goeland-server/goeland-front/src/components/timeline/CaseTimelinePanel.vue` — Case timeline panel: type filters, withdrawn toggle, paging, entry dialog and status confirmations; reports the draft count.
 - `cmd/goeland-server/goeland-front/src/components/timeline/TimelineEntryCard.vue` — One timeline entry: type, status, business date, author, cited documents with pinned version, correction links and draft actions.
 - `cmd/goeland-server/goeland-front/src/components/timeline/TimelineEntryDialog.vue` — Create, edit or correct an entry: type, business date, title, body, visibility and cited documents.

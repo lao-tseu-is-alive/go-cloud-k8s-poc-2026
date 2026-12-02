@@ -714,7 +714,7 @@ placed on Swiss territory.
   producer's credit and the link opens map.geo.admin.ch on the object. The map component is
   `ThingMap.vue`; it now redraws when the geometry changes (it kept the previous object's after
   an in-app navigation between two objects). The systemd demo sample uses swisstopo.
-- [ ] **GLD-097 — MCP server on the demo (MCP-1)** (scoped 2026-12-02 with the product owner): an
+- [~] **GLD-097 — MCP server on the demo (MCP-1)** (scoped 2026-12-02 with the product owner): an
   agent (claude.ai custom connector, Claude Code or Desktop) works in the synthetic demo through
   the Model Context Protocol. Decisions:
   - **Form:** a `/mcp` route of `goeland-server` (MCP streamable HTTP, one transport for every
@@ -756,7 +756,13 @@ placed on Swiss territory.
     The service refuses an agent change to a draft without that marker: the agent never rewrites
     a person's draft. The SPA shows a « Rédigé par l'assistant » chip on such entries and in the
     drafts to validate.
-  - **Still to settle:** the systemd/nginx sample for `/mcp` (rate limit, upstream `Host`).
+  - Done 2026-12-02: `cmd/goeland-server/mcp.go` and `mcp_tools.go` (13 tools: the reads
+    above plus `draft_timeline_entry` and `update_draft_timeline_entry`), `GOELAND_MCP_ENABLED`
+    (refused outside demo mode) and `GOELAND_PUBLIC_URL` for the links; `core.WithAgentOrigin`
+    marks the audit (`"via": "MCP"`) and the entry, the timeline service refuses an agent's change
+    to a person's draft and keeps validating and locking to a person; the SPA shows the chip.
+    `TestDemoSeed` drives the endpoint with the SDK client in both languages. The nginx sample
+    (rate limit, upstream `Host`) and the client setup are in `deployments/systemd/README.md`.
 - [x] **GLD-081 — Demo banner**: a deployment setting that shows a permanent « Données fictives de
   démonstration » banner in the SPA, so a screenshot of the demo is never mistaken for real
   records. Built with GLD-085: the demo mode is that setting (the banner shows on every screen).

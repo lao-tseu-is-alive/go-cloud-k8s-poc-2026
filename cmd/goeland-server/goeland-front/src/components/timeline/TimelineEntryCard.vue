@@ -3,7 +3,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import UserLabel from '@/components/core/UserLabel.vue'
-  import { entryStatusColor, entryTypeStyle, isCorrectable, isDraft, metadataText } from '@/components/timeline/timelineForm'
+  import { entryStatusColor, entryTypeStyle, isCorrectable, isDraft, metadataText, writtenByAgent } from '@/components/timeline/timelineForm'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { formatDateTime } from '@/utils/formatters'
 
@@ -100,6 +100,17 @@
 
         <v-chip v-if="restricted" prepend-icon="mdi-eye-lock-outline" size="x-small" variant="outlined">
           {{ enumLabel('TimelineVisibility', entry.visibility) }}
+        </v-chip>
+
+        <v-chip
+          v-if="writtenByAgent(entry)"
+          color="pink"
+          prepend-icon="mdi-robot-outline"
+          size="x-small"
+          :title="t('timeline.byAgentHint')"
+          variant="tonal"
+        >
+          {{ t('timeline.byAgent') }}
         </v-chip>
 
         <v-spacer />

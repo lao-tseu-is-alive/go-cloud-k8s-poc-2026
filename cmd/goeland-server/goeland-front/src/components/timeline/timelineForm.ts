@@ -56,6 +56,11 @@ export function isDraft (entry: TimelineEntry): boolean {
   return entry.status === 'TIMELINE_ENTRY_STATUS_DRAFT'
 }
 
+/** Whether an assistant wrote the entry through the MCP endpoint (GLD-097); the server sets the mark, it stays after validation. */
+export function writtenByAgent (entry: TimelineEntry): boolean {
+  return metadataText(entry.metadata, 'origin') === 'AGENT'
+}
+
 /** A validated or locked entry that nothing corrects yet may be corrected. */
 export function isCorrectable (entry: TimelineEntry): boolean {
   const frozen = entry.status === 'TIMELINE_ENTRY_STATUS_VALIDATED' || entry.status === 'TIMELINE_ENTRY_STATUS_LOCKED'

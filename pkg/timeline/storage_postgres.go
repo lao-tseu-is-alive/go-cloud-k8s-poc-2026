@@ -57,6 +57,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Entry
 			"visibility":        int16(in.Visibility),
 			"occurred_at":       in.OccurredAt,
 			"corrects_entry_id": in.CorrectsEntryID,
+			"metadata":          jsonMap(agentEntryMetadata(ctx)),
 			"created_by":        in.OperatorID,
 		}))
 		if err != nil {
@@ -168,6 +169,9 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 		current, err := lockDraftTx(ctx, tx, id, in.OperatorID, max(core.LevelContribute, in.Visibility.Needs()))
 		if err != nil {
 			return err
+		}
+		if core.AgentOrigin(ctx) != "" && !current.WrittenByAgent() {
+			return fmt.Errorf("%w: an agent changes only the drafts it wrote", core.ErrPermissionDenied)
 		}
 		e, err := collectEntry(tx.Query(ctx, updateEntrySQL, pgx.NamedArgs{
 			"id":          id,

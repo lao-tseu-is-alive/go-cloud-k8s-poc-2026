@@ -55,6 +55,14 @@ type serverConfig struct {
 	// introspection and advertised to the SPA (AUTH_SERVER_URL), without a
 	// trailing slash.
 	AuthServerURL string
+	// MCPEnabled serves the Model Context Protocol endpoint /mcp/{user}
+	// (GOELAND_MCP_ENABLED, GLD-097); demo mode only, so an agent never reaches
+	// real data.
+	MCPEnabled bool
+	// PublicURL is the address the SPA is reached at (GOELAND_PUBLIC_URL,
+	// without a trailing slash), used for the links of the MCP answers; empty,
+	// they are paths.
+	PublicURL string
 	// MapSource is the base map of the object pages (GOELAND_MAP_SOURCE,
 	// GLD-080): mapSourceLausanne (default) or mapSourceSwisstopo. The CSP
 	// allows the tiles of that source only.
@@ -242,7 +250,7 @@ func loadConfig() (serverConfig, error) {
 		DisposalEnabled: disposalEnabled,
 		DBMigrate:       dbMigrate,
 	}
-	for _, read := range []func() error{config.readLimits, config.readAuthSecrets, config.readBlobStoreSettings, config.readMapSource} {
+	for _, read := range []func() error{config.readLimits, config.readAuthSecrets, config.readBlobStoreSettings, config.readMapSource, config.readMCPSettings} {
 		if err := read(); err != nil {
 			return serverConfig{}, err
 		}
@@ -259,6 +267,30 @@ const (
 	// CadastralWebMap), covering Switzerland; free open data, attributed.
 	mapSourceSwisstopo = "swisstopo"
 )
+
+// readMCPSettings reads GOELAND_MCP_ENABLED, refused outside demo mode (an
+// agent works on the synthetic demo only, GLD-097), and GOELAND_PUBLIC_URL,
+// an absolute http(s) URL when set.
+func (c *serverConfig) readMCPSettings() error {
+	enabled, err := envBool("GOELAND_MCP_ENABLED", false)
+	if err != nil {
+		return err
+	}
+	if enabled && c.AuthMode != authModeDemo {
+		return fmt.Errorf("GOELAND_MCP_ENABLED needs GOELAND_AUTH_MODE=demo: an agent works on the synthetic demo only")
+	}
+	c.MCPEnabled = enabled
+	raw := strings.TrimRight(strings.TrimSpace(os.Getenv("GOELAND_PUBLIC_URL")), "/")
+	if raw == "" {
+		return nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("GOELAND_PUBLIC_URL must be an absolute http(s) URL")
+	}
+	c.PublicURL = raw
+	return nil
+}
 
 // readMapSource reads GOELAND_MAP_SOURCE: lausanne (default) or swisstopo,
 // case-insensitive; any other value stops the server.

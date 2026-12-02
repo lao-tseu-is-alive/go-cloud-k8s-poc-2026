@@ -487,6 +487,11 @@ Decisions for the POC (v2 §32):
   than only an outline, since that is the map the city's staff know. Since GLD-080 (2026-12-02) the
   map source is a deployment setting (`GOELAND_MAP_SOURCE`): Lausanne by default, or swisstopo's open
   national maps, aerial images and cadastre for a deployment outside the City (the public demo).
+- 🚀 **An AI agent in the demo through MCP (GLD-097, 2026-12-02)** — beyond the spec's AI
+  proposals (v2, GLD-030): an agent connected over the Model Context Protocol works as a demo user,
+  through the same API, rights, access log and audit, on synthetic data only (demo mode); it writes
+  drafts a person validates, marked as the agent's in the entry and the audit, so an AI-written
+  record is never mistaken for a person's.
 - 🚀 **Document page on the same model (GLD-075, 2026-10-27)** — the last detail page to follow:
   the download is the main action, the cases, actors and objects come grouped by role beside the
   versions, and integrity, governance and audit move to the technical tab.

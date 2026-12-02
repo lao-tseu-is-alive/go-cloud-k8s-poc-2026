@@ -121,6 +121,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*En
 // each cited document is pinned. Until GLD-017 the author may validate their
 // own entry.
 func (s *Service) Validate(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
+	if err := refuseAgent(ctx, "validate"); err != nil {
+		return nil, nil, err
+	}
 	return s.transition(id, "validate", func() (*Entry, *core.AuditEvent, error) {
 		return s.repo.Validate(ctx, id, operatorID, strings.TrimSpace(reason))
 	})
@@ -129,6 +132,9 @@ func (s *Service) Validate(ctx context.Context, id uuid.UUID, operatorID, reason
 // Lock freezes a draft as is, without endorsing it; cited document versions
 // are pinned as on validation.
 func (s *Service) Lock(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
+	if err := refuseAgent(ctx, "lock"); err != nil {
+		return nil, nil, err
+	}
 	return s.transition(id, "lock", func() (*Entry, *core.AuditEvent, error) {
 		return s.repo.Lock(ctx, id, operatorID, strings.TrimSpace(reason))
 	})
@@ -143,6 +149,15 @@ func (s *Service) Withdraw(ctx context.Context, id uuid.UUID, operatorID, reason
 	return s.transition(id, "withdraw", func() (*Entry, *core.AuditEvent, error) {
 		return s.repo.Withdraw(ctx, id, operatorID, reason)
 	})
+}
+
+// refuseAgent keeps the endorsement and the freezing of an entry to a person:
+// an agent only writes drafts (GLD-097).
+func refuseAgent(ctx context.Context, verb string) error {
+	if core.AgentOrigin(ctx) != "" {
+		return fmt.Errorf("%w: a person must %s a timeline entry, not an agent", core.ErrPermissionDenied, verb)
+	}
+	return nil
 }
 
 // transition checks the id, runs a status change and logs it.

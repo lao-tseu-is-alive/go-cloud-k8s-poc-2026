@@ -105,9 +105,11 @@ func TestDemoSeedBackground(t *testing.T) {
 
 // checkDemoMode serves the generated demo in demo mode: GET /config lists the
 // demo users with their public tokens, each token signs in as its user, and
-// only Alice is an administrator (GLD-085).
+// only Alice is an administrator (GLD-085); the MCP endpoint is enabled and
+// checked (GLD-097).
 func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 	t.Helper()
+	cfg.MCPEnabled = true
 	app, err := newApplication(t.Context(), cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("demo mode on the generated demo: %v", err)
@@ -132,6 +134,7 @@ func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 	}
 	e.expect(e.call(srv, "not-a-demo-token", "GET", "/api/me", nil), codeUnauthenticated, "an unknown token")
 	checkStoryRights(t, e, srv, ownerDSN)
+	checkMCP(t, srv, ownerDSN)
 }
 
 // checkStoryRights checks the rights the demo script shows (§4.3, §4.4):

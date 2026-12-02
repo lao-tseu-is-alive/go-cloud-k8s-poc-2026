@@ -10,6 +10,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ### Added
 
+- MCP server on the demo (GLD-097): with `GOELAND_MCP_ENABLED=true`, only in demo mode, an AI agent
+  (a claude.ai connector, Claude Code or Desktop) works in the synthetic demo as a demo user at
+  `/mcp/<user>`: 13 tools to search, read a case in full (roles, timeline, tasks, circulations),
+  records, role groups, tasks, the dashboard and the audit, and to write draft timeline entries
+  only. Its calls go through the API with the user's rights; its drafts and audit events carry an
+  agent mark no HTTP client can forge, the SPA shows « Rédigé par l'assistant », a person validates,
+  and the agent never rewrites a person's draft. `GOELAND_PUBLIC_URL` gives the links of its answers.
 - Configurable map source (GLD-080): `GOELAND_MAP_SOURCE` picks the base maps of the object pages,
   `lausanne` (default, unchanged) or `swisstopo` (national maps in colour and grey, SWISSIMAGE aerial
   images and the CadastralWebMap of the cantons, covering the whole country, each with its

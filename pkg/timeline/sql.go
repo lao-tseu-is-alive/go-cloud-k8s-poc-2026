@@ -19,9 +19,9 @@ const readEntryColumns = entryColumns + `,
 // insertEntrySQL creates a draft; a nil occurred_at means now.
 const insertEntrySQL = `
 INSERT INTO case_timeline_entry AS e
-    (case_id, entry_type, title, body, visibility, occurred_at, corrects_entry_id, created_by)
+    (case_id, entry_type, title, body, visibility, occurred_at, corrects_entry_id, metadata, created_by)
 VALUES (@case_id, @entry_type, @title, @body, @visibility,
-        coalesce(@occurred_at::timestamptz, now()), @corrects_entry_id, @created_by)
+        coalesce(@occurred_at::timestamptz, now()), @corrects_entry_id, @metadata, @created_by)
 RETURNING ` + entryColumns + `;`
 
 // insertSystemEntrySQL records a server-written entry, born LOCKED.

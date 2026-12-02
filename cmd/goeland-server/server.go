@@ -162,6 +162,8 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		httpAuthMiddleware(verifier, log, core.ScopeRead, exportContentHandler(exportMod.Service(), log)))
 
 	mountTranscoder(mux, transcoder, requestMetrics.routes, serviceNames)
+	// The agent endpoint of the demo (GLD-097), when enabled.
+	mountMCP(mux, config, log)
 
 	// Serve the embedded Vuetify frontend (SPA fallback to index.html).
 	frontendFS, err := fs.Sub(frontendFiles, "goeland-front/dist")

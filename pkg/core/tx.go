@@ -188,10 +188,8 @@ func InsertAuditEventTx(ctx context.Context, q Querier, ev AuditEvent) (*AuditEv
 	if ev.CorrelationID != nil && *ev.CorrelationID != uuid.Nil {
 		correlation = ev.CorrelationID
 	}
-	metadata := ev.Metadata
-	if metadata == nil {
-		metadata = map[string]any{}
-	}
+	// A change made by an agent says so ("via", GLD-097).
+	metadata := withAgentMetadata(ctx, ev.Metadata)
 	// Stamp the request id from context when the caller didn't set one explicitly,
 	// so the audit trail is correlatable with HTTP access logs.
 	requestID := ev.RequestID
