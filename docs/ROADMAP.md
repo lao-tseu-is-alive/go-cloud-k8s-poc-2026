@@ -736,9 +736,27 @@ placed on Swiss territory.
   - **Risks:** visitors write the public demo's texts, which reach other visitors' agents
     (prompt injection): hence drafts only, and tool answers mark user content as data. A request
     rate limit on `/mcp` in the reverse proxy; the nightly reset wipes the rest.
-  - **To settle before code:** the Go MCP library (official SDK or another, version and licence
-    checked), how a draft shows it was written through the agent (audit or entry marker), and the
-    systemd/nginx sample for `/mcp`.
+  - **Library (studied 2026-12-02):** the official Go SDK `github.com/modelcontextprotocol/go-sdk`
+    v1.9.0 (2026-11-17; v1.0 since 2025-09; MIT moving to Apache-2.0), rather than
+    `mark3labs/mcp-go` v1.7.0 (community, MIT). It speaks the protocol up to 2026-07-28, picks
+    the `*mcp.Server` per request (`NewStreamableHTTPHandler(getServer)`: the demo user from the
+    URL), offers a stateless JSON mode (no session to lose at a restart), typed tools whose JSON
+    schema comes from the Go structs (`mcp.AddTool[In, Out]`), a 4 MiB body limit and DNS
+    rebinding protection on loopback. A probe binary links 8 small modules (jsonschema-go,
+    segmentio/encoding, uritemplate, x/oauth2 unused, x/sync, x/sys, x/time), about 5 MB, and
+    govulncheck finds nothing in them; mcp-go links two JSON schema libraries, spf13/cast and an old
+    x/text with two (unreachable) advisories. Behind a reverse proxy, keep the upstream `Host`
+    (nginx's default): the loopback protection refuses a public `Host` arriving on 127.0.0.1.
+  - **Agent marker (proposed 2026-12-02):** no migration and no new request field. The `/mcp`
+    handler puts an in-process context value (`core.WithAgentOrigin`) on the requests it serves
+    itself, which no HTTP client can set; `core.InsertAuditEventTx` then adds `"via": "MCP"` to the
+    audit of every change made through the agent (MCP-2 writes included), and the timeline service
+    writes `{"origin": "AGENT", "via": "MCP"}` into the entry's server-only `metadata`
+    (`OUTPUT_ONLY`). The marker stays after validation, next to `validated_by` (who reviewed it).
+    The service refuses an agent change to a draft without that marker: the agent never rewrites
+    a person's draft. The SPA shows a « Rédigé par l'assistant » chip on such entries and in the
+    drafts to validate.
+  - **Still to settle:** the systemd/nginx sample for `/mcp` (rate limit, upstream `Host`).
 - [x] **GLD-081 — Demo banner**: a deployment setting that shows a permanent « Données fictives de
   démonstration » banner in the SPA, so a screenshot of the demo is never mistaken for real
   records. Built with GLD-085: the demo mode is that setting (the banner shows on every screen).
