@@ -484,7 +484,9 @@ Decisions for the POC (v2 §32):
   separates its progress (timeline, tasks, circulations), its parties and documents (roles panel,
   titles read from the case: "Intervenants", "Pièces du dossier") and the technical side; the object
   page shows the object on the City of Lausanne's own maps (plan, cadastre, orthophotos, LV95) rather
-  than only an outline, since that is the map the city's staff know.
+  than only an outline, since that is the map the city's staff know. Since GLD-080 (2026-12-02) the
+  map source is a deployment setting (`GOELAND_MAP_SOURCE`): Lausanne by default, or swisstopo's open
+  national maps, aerial images and cadastre for a deployment outside the City (the public demo).
 - 🚀 **Document page on the same model (GLD-075, 2026-10-27)** — the last detail page to follow:
   the download is the main action, the cases, actors and objects come grouped by role beside the
   versions, and integrity, governance and audit move to the technical tab.

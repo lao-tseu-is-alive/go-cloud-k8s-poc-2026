@@ -8,10 +8,23 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Configurable map source (GLD-080): `GOELAND_MAP_SOURCE` picks the base maps of the object pages,
+  `lausanne` (default, unchanged) or `swisstopo` (national maps in colour and grey, SWISSIMAGE aerial
+  images and the CadastralWebMap of the cantons, covering the whole country, each with its
+  producer's credit and a link to map.geo.admin.ch); the Content-Security-Policy allows the tiles
+  of the configured source only. The systemd demo sample uses swisstopo.
+
 ### Changed
 
 - Demo places (GLD-095): the 13 things of the stories in `pkg/demodata/geodata/things.geojson`
   are placed by the product owner in QGIS instead of provisional positions.
+
+### Fixed
+
+- The object map redraws when the geometry changes: after an in-app navigation from one object to
+  another, it showed the previous object.
 
 ## [0.26.0] - 2026-11-27
 

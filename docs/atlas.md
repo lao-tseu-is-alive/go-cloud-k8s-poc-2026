@@ -678,7 +678,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/task/TaskTable.vue` — Task table: assignee, deadline with overdue highlight, status and the actions it allows.
 - `cmd/goeland-server/goeland-front/src/components/task/taskForm.ts` — Task statuses, allowed moves mirroring the server, colors and assignee mapping.
 - `cmd/goeland-server/goeland-front/src/components/thing/GeometryPreview.vue` — SVG preview of an LV95 GeoJSON geometry (north up) with its extent.
-- `cmd/goeland-server/goeland-front/src/components/thing/LausanneMap.vue` — An object on the City of Lausanne's maps (WMTS base layers, view fitted), outline fallback (GLD-069).
+- `cmd/goeland-server/goeland-front/src/components/thing/ThingMap.vue` — An object on the base maps of the deployment's map source (WMTS layers, view fitted, credit, link to the source's viewer), outline fallback (GLD-069, GLD-080).
 - `cmd/goeland-server/goeland-front/src/components/thing/ThingMainForm.vue` — Thing fields: detail block per specialization, texts and geometry with live preview.
 - `cmd/goeland-server/goeland-front/src/components/thing/ThingSearchList.vue` — The thing list with its filters (type, creation, creator), shared by the thing page and the search results (GLD-074).
 - `cmd/goeland-server/goeland-front/src/components/thing/ThingTypeSelect.vue` — Thing type selector bound to the code, emitting the selected type.
@@ -765,13 +765,17 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/roleHeadings.test.ts` — Vitest unit tests of the relationship headings: viewpoints, French contractions, plurals, fallbacks.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/textSearch.test.ts` — Accent- and case-insensitive matching of the searchable pickers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/geometry.test.ts` — GeoJSON parsing, the geometry rule (type, Swiss extent) and the SVG projection.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/mapSources.test.ts` — Map source choice and extents, swisstopo tile URLs and credits, viewer links and zoom (GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/i18nStub.ts` — Translate stub returning the message key, for asserting rules without i18n.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/validation.test.ts` — The required, length and SHA-256 form rules.
 - `cmd/goeland-server/goeland-front/src/utils/contactRules.ts` — SPA mirror of the complement rules: per-type check, placeholder, display format and link.
 - `cmd/goeland-server/goeland-front/src/utils/dateInput.ts` — Conversions between RFC3339 values and datetime-local input values (timeline, tasks).
 - `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075).
 - `cmd/goeland-server/goeland-front/src/utils/formatters.ts` — Display formatters for proto-JSON dates, sizes and hashes.
-- `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: LV95 projection, WMTS base layers from the capabilities, extent, map application link (GLD-069).
+- `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: WMTS base layers from the capabilities, extent, map application link; the default map source (GLD-069, GLD-080).
+- `cmd/goeland-server/goeland-front/src/utils/mapSources.ts` — The map sources of the object pages (Lausanne, swisstopo) behind one interface, picked from GET /config (GLD-080).
+- `cmd/goeland-server/goeland-front/src/utils/swissProjection.ts` — The LV95 projection (EPSG:2056) registered with OpenLayers, swisstopo's grid extent and the extent test.
+- `cmd/goeland-server/goeland-front/src/utils/swisstopoMap.ts` — swisstopo maps: national maps, SWISSIMAGE and CadastralWebMap on the fixed LV95 tile grid, credits, map.geo.admin.ch link (GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).
 - `cmd/goeland-server/goeland-front/src/utils/retention.ts` — Retention helpers: today in Europe/Zurich, due rule, disposition colours.

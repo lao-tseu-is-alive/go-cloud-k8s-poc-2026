@@ -395,8 +395,10 @@ with `utils/roleHeadings.ts` from the type's role (`role_label`, `role_label_plu
 relationship type names its role (the legacy import sets it from the legacy role name). Used by the
 actor, case (GLD-068), thing (GLD-069) and document (GLD-075) pages, which share `styles/detail-page.css`; a page passes its
 `subject-kind` so section titles read from it (`relGroups.by.<kind>` in the locales). The thing page's
-map (`components/thing/LausanneMap.vue`, `utils/lausanneMap.ts`) loads the City of Lausanne's WMTS
-tiles; their origin is in the CSP (`headers.go`), keep both in sync.
+map (`components/thing/ThingMap.vue`) loads the tiles of the deployment's map source (GLD-080,
+`GOELAND_MAP_SOURCE`, announced by `GET /config`): the City of Lausanne's WMTS (`utils/lausanneMap.ts`,
+default) or swisstopo's (`utils/swisstopoMap.ts`), behind `utils/mapSources.ts`. The CSP allows the
+configured source's origin only (`mapTileOrigins` in `headers.go`): a new source changes both.
 
 **Global search (GLD-064):** `CoreService.SearchSubjects` (`GET /api/subjects:search`) searches
 `subject_ref` itself (label + business reference, kept current by `core.UpdateSubjectLabelTx`), so a

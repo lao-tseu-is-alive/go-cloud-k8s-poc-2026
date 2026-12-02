@@ -1,4 +1,5 @@
 import type { DemoConfig, DemoUser, FrontendConfig, TokenResponse, TokenUser, User } from '@/api/types'
+import type { MapSourceId } from '@/utils/mapSources'
 /**
  * Authentication store (setup style).
  *
@@ -52,6 +53,8 @@ export const useAuthStore = defineStore('auth', () => {
   const authBaseUrl = ref('')
   // Whether this server lets an elimination run (GOELAND_DISPOSAL_ENABLED); off, it is only simulated.
   const disposalEnabled = ref(false)
+  // The base map of the object pages (GOELAND_MAP_SOURCE, GLD-080); Lausanne when the server does not say.
+  const mapSource = ref<MapSourceId>('lausanne')
   const token = ref('')
   const user = ref<TokenUser | null>(null)
   const ready = ref(false)
@@ -152,6 +155,7 @@ export const useAuthStore = defineStore('auth', () => {
         mode.value = cfg.authMode === 'dev' || cfg.authMode === 'demo' ? cfg.authMode : 'jwt'
         authBaseUrl.value = cfg.authBaseUrl ?? ''
         disposalEnabled.value = cfg.disposalEnabled === true
+        mapSource.value = cfg.mapSource === 'swisstopo' ? 'swisstopo' : 'lausanne'
         demo.value = cfg.authMode === 'demo' ? cfg.demo ?? null : null
       }
     } catch {
@@ -223,7 +227,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    mode, demo, authBaseUrl, disposalEnabled, token, user, me, scopes, ready, error,
+    mode, demo, authBaseUrl, disposalEnabled, mapSource, token, user, me, scopes, ready, error,
     isAuthenticated, displayName, isAdmin, isRecordsManager, loadMe,
     bootstrap, applyDevToken, signInAsDemo, mintToken, signIn, signOut, clear,
   }

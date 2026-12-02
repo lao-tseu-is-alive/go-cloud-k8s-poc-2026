@@ -116,12 +116,15 @@ export function svgGeometry (g: ParsedGeometry, size: number, margin = 8) {
   }
 }
 
+/** swisstopo's federal map viewer, opened with its permalink parameters (E, N, zoom...). */
+export const MAP_GEO_ADMIN = 'https://map.geo.admin.ch/'
+
 /** A map.geo.admin.ch link centred on an LV95 point. */
 export function swissMapPointUrl (e?: number, n?: number): string | undefined {
   if (!e || !n) {
     return undefined
   }
-  return `https://map.geo.admin.ch/?E=${Math.round(e)}&N=${Math.round(n)}&zoom=10&crosshair=marker`
+  return `${MAP_GEO_ADMIN}?E=${Math.round(e)}&N=${Math.round(n)}&zoom=10&crosshair=marker`
 }
 
 /** A sample LV95 square near Lausanne's Place de la Palud, to show the expected format. */

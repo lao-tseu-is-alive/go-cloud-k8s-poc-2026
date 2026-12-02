@@ -187,8 +187,10 @@ its redirect allowlist and CORS origins (README, "Running locally with SSO").
 
 Every response carries browser security headers (`cmd/goeland-server/headers.go`): a
 Content-Security-Policy (`'self'` only, inline styles for Vuetify, the `AUTH_SERVER_URL` origin
-added to `connect-src` in `jwt` mode, and the City of Lausanne's map tiles
-`https://tilesmn95.lausanne.ch` in `img-src` and `connect-src` for the object maps, GLD-069;
+added to `connect-src` in `jwt` mode, and the tiles of the map source of the object maps
+(`GOELAND_MAP_SOURCE`, GLD-080, §6): the City of Lausanne's `https://tilesmn95.lausanne.ch` in
+`img-src` and `connect-src` (the SPA reads its capabilities, GLD-069), or swisstopo's
+`https://wmts.geo.admin.ch` in `img-src` only (the SPA builds the tile URLs itself);
 `blob:` in `img-src` and `frame-src` for the document preview, GLD-087), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
 `Referrer-Policy`, `Cross-Origin-Opener-Policy` and `Permissions-Policy`. HSTS is left to the TLS
 terminator (ingress); set it there.
@@ -214,6 +216,7 @@ so a pod started before its database does not crash-loop.
 |-------------------------------------|------------------|------------------------------------|
 | `GOELAND_LISTEN_ADDRESS`            | `127.0.0.1:8080` | Use `0.0.0.0:8080` in a container. |
 | `GOELAND_REQUEST_TIMEOUT_SECONDS`   | `10`             | Per-request timeout (1–300).       |
+| `GOELAND_MAP_SOURCE`                | `lausanne`       | Base map of the object pages (GLD-080): `lausanne` (the City's plan, cadastre and orthophotos, covering the City only) or `swisstopo` (national maps, SWISSIMAGE, CadastralWebMap, the whole country; free open data shown with « © swisstopo »). The CSP follows it (§4); any other value stops the server. |
 | `GOELAND_SHUTDOWN_TIMEOUT_SECONDS`  | `10`             | Graceful drain window (1–300).     |
 | `GOELAND_DB_CONNECT_TIMEOUT_SECONDS` | `60`            | Startup retries an unreachable database this long (0–600; 0 = one attempt); migrations and wiring then get 60 s more. SIGTERM stops a waiting startup. |
 | `LOG_LEVEL`                         | `info`           | `debug` / `info` / `warn` / `error`. |

@@ -224,13 +224,15 @@ func writeContentError(w http.ResponseWriter, log *slog.Logger, err error) {
 // frontendConfigHandler tells the SPA how to authenticate: "dev" mode expects a
 // manually entered static token, "jwt" mode mints tokens from authBaseUrl,
 // "demo" mode lists the demo users to sign in as (GLD-085). It also says
-// whether an elimination destroys records or is only simulated.
+// whether an elimination destroys records or is only simulated, and which base
+// map the object pages show (GLD-080).
 func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		body := map[string]any{
 			"authMode":        config.AuthMode,
 			"authBaseUrl":     config.AuthServerURL,
 			"disposalEnabled": config.DisposalEnabled,
+			"mapSource":       config.MapSource,
 		}
 		if config.demo != nil {
 			body["demo"] = config.demo.frontend()

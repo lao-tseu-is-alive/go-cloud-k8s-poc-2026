@@ -13,9 +13,9 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
-  import LausanneMap from '@/components/thing/LausanneMap.vue'
   import { buildUpdateThingRequest, emptyThingForm, thingToForm } from '@/components/thing/thingForm'
   import ThingMainForm from '@/components/thing/ThingMainForm.vue'
+  import ThingMap from '@/components/thing/ThingMap.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
@@ -27,9 +27,9 @@
 
   // The object page (GLD-069, the GLD-063 model): a header with the
   // identifiers of a parcel or a building and jump links with counts, then the
-  // City of Lausanne's map with the object and its roles (owners, cases,
-  // documents, contained objects) grouped and counted; the technical side
-  // sits in its own tab.
+  // object on the map of the deployment's source (GLD-080) and its roles
+  // (owners, cases, documents, contained objects) grouped and counted; the
+  // technical side sits in its own tab.
   const { t } = useI18n()
   const { enumLabel } = useI18nEnum()
   const route = useRoute()
@@ -286,7 +286,7 @@
       <v-window v-model="tab">
         <v-window-item value="object">
           <v-card class="mb-4">
-            <v-card-text><LausanneMap :key="id" :geojson="thing.geometryGeojson" /></v-card-text>
+            <v-card-text><ThingMap :key="id" :geojson="thing.geometryGeojson" /></v-card-text>
           </v-card>
 
           <v-row>

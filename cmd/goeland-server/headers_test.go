@@ -26,6 +26,19 @@ func TestContentSecurityPolicyAllowsTheAuthServerOnlyInJWTMode(t *testing.T) {
 	}
 }
 
+func TestContentSecurityPolicyFollowsTheMapSource(t *testing.T) {
+	lausanne := contentSecurityPolicy(serverConfig{AuthMode: "dev", MapSource: mapSourceLausanne})
+	if !strings.Contains(lausanne, "img-src 'self' data: blob: https://tilesmn95.lausanne.ch;") ||
+		!strings.Contains(lausanne, "connect-src 'self' https://tilesmn95.lausanne.ch;") || strings.Contains(lausanne, "geo.admin.ch") {
+		t.Fatalf("lausanne: tiles and capabilities of the City only: %s", lausanne)
+	}
+	swisstopo := contentSecurityPolicy(serverConfig{AuthMode: "dev", MapSource: mapSourceSwisstopo})
+	if !strings.Contains(swisstopo, "img-src 'self' data: blob: https://wmts.geo.admin.ch;") ||
+		!strings.Contains(swisstopo, "connect-src 'self';") || strings.Contains(swisstopo, "lausanne") {
+		t.Fatalf("swisstopo: its tiles as images only, nothing fetched: %s", swisstopo)
+	}
+}
+
 func TestSecurityHeadersMiddlewareSetsEveryHeader(t *testing.T) {
 	handler := securityHeadersMiddleware("default-src 'self'", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusTeapot)

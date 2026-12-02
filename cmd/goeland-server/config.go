@@ -55,6 +55,10 @@ type serverConfig struct {
 	// introspection and advertised to the SPA (AUTH_SERVER_URL), without a
 	// trailing slash.
 	AuthServerURL string
+	// MapSource is the base map of the object pages (GOELAND_MAP_SOURCE,
+	// GLD-080): mapSourceLausanne (default) or mapSourceSwisstopo. The CSP
+	// allows the tiles of that source only.
+	MapSource string
 	// JWT is the secret and issuer shared with go-cloud-k8s-auth (JWT_SECRET,
 	// JWT_ISSUER_ID), read in jwt mode only; the secret must never be logged.
 	JWT authadapter.JWTConfig
@@ -238,16 +242,34 @@ func loadConfig() (serverConfig, error) {
 		DisposalEnabled: disposalEnabled,
 		DBMigrate:       dbMigrate,
 	}
-	if err := config.readLimits(); err != nil {
-		return serverConfig{}, err
-	}
-	if err := config.readAuthSecrets(); err != nil {
-		return serverConfig{}, err
-	}
-	if err := config.readBlobStoreSettings(); err != nil {
-		return serverConfig{}, err
+	for _, read := range []func() error{config.readLimits, config.readAuthSecrets, config.readBlobStoreSettings, config.readMapSource} {
+		if err := read(); err != nil {
+			return serverConfig{}, err
+		}
 	}
 	return config, nil
+}
+
+// Map sources of the object pages (GOELAND_MAP_SOURCE, GLD-080).
+const (
+	// mapSourceLausanne is the City of Lausanne's WMTS (plan, cadastre,
+	// orthophotos), covering the City only.
+	mapSourceLausanne = "lausanne"
+	// mapSourceSwisstopo is swisstopo's WMTS (national maps, SWISSIMAGE,
+	// CadastralWebMap), covering Switzerland; free open data, attributed.
+	mapSourceSwisstopo = "swisstopo"
+)
+
+// readMapSource reads GOELAND_MAP_SOURCE: lausanne (default) or swisstopo,
+// case-insensitive; any other value stops the server.
+func (c *serverConfig) readMapSource() error {
+	switch source := strings.ToLower(strings.TrimSpace(envOrDefault("GOELAND_MAP_SOURCE", mapSourceLausanne))); source {
+	case mapSourceLausanne, mapSourceSwisstopo:
+		c.MapSource = source
+		return nil
+	default:
+		return fmt.Errorf("GOELAND_MAP_SOURCE must be lausanne or swisstopo (got %q)", source)
+	}
 }
 
 // readAuthSecrets requires the secrets of the auth mode: the static token in

@@ -57,7 +57,7 @@ mode and banner (GLD-085, GLD-081), the document preview (GLD-087), the access l
 administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user administration with
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
 background data (GLD-094) and its systemd deployment in v0.26.0. Next: the places of the demo in
-QGIS (GLD-095, then its background zones and streets GLD-096) and the map source (GLD-080), then an MCP server over the API restricted to the demo
+QGIS (GLD-095, then its background zones and streets GLD-096) and the map source (GLD-080, done), then an MCP server over the API restricted to the demo
 data.
 
 ## Cross-cutting quality
@@ -703,11 +703,17 @@ placed on Swiss territory.
   seed, after checking every type has a zone inside `mapExtent`. Real outlines from open data
   (swisstopo, cadastral survey) were set aside: licence attribution, volume, and a demo too close
   to a real town.
-- [ ] **GLD-080 — Configurable map source**: the thing map is wired to the City of Lausanne's
+- [~] **GLD-080 — Configurable map source**: the thing map is wired to the City of Lausanne's
   WMTS (`utils/lausanneMap.ts`, its origin in the CSP of `headers.go`). Make the source a
   deployment setting: Lausanne (default, unchanged) or swisstopo (`wmts.geo.admin.ch`, native
   LV95 tiles: national map, SWISSIMAGE, official cadastral map; free open data with the
-  « © swisstopo » attribution), the CSP following the chosen source.
+  « © swisstopo » attribution), the CSP following the chosen source. Done 2026-12-02:
+  `GOELAND_MAP_SOURCE=lausanne|swisstopo` (announced by `GET /config`); swisstopo's national maps
+  (colour, grey), SWISSIMAGE and CadastralWebMap are addressed on the fixed 2056_28 grid without
+  reading the 1.9 MB capabilities, so its origin is in `img-src` only; each layer shows its
+  producer's credit and the link opens map.geo.admin.ch on the object. The map component is
+  `ThingMap.vue`; it now redraws when the geometry changes (it kept the previous object's after
+  an in-app navigation between two objects). The systemd demo sample uses swisstopo.
 - [x] **GLD-081 — Demo banner**: a deployment setting that shows a permanent « Données fictives de
   démonstration » banner in the SPA, so a screenshot of the demo is never mistaken for real
   records. Built with GLD-085: the demo mode is that setting (the banner shows on every screen).

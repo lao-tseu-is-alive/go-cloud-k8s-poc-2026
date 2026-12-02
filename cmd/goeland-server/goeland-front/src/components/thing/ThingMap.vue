@@ -7,29 +7,39 @@
   import OlSourceVector from 'ol/source/Vector'
   import { Circle as OlCircle, Fill as OlFill, Stroke as OlStroke, Style as OlStyle } from 'ol/style'
   import OlView from 'ol/View'
-  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+  import { storeToRefs } from 'pinia'
+  import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import GeometryPreview from '@/components/thing/GeometryPreview.vue'
-  import { BASE_LAYERS, insideLausanne, lausanneBaseLayers, lausanneMapAppUrl, swissProjection } from '@/utils/lausanneMap'
+  import { useAuthStore } from '@/stores/auth'
+  import { mapSourceFor } from '@/utils/mapSources'
+  import { insideExtent, swissProjection } from '@/utils/swissProjection'
   import 'ol/ol.css'
 
-  // The map of an object (GLD-069): the City of Lausanne's base layers (plan,
-  // cadastre, orthophotos) with the object drawn on top and the view fitted to
-  // it. Outside the City's tiles, or when they cannot be loaded, the outline
-  // preview is shown instead. A link opens the City's map application there.
+  // The map of an object (GLD-069): the base layers of the deployment's map
+  // source (GLD-080: the City of Lausanne's plan, cadastre and orthophotos, or
+  // swisstopo's national maps, aerial images and cadastre) with the object
+  // drawn on top and the view fitted to it. Outside the source's tiles, or when
+  // they cannot be loaded, the outline preview is shown instead. A link opens
+  // the source's own map application there.
   const props = withDefaults(defineProps<{ geojson?: string, height?: number }>(), { height: 460 })
   const { t } = useI18n()
+  const { mapSource: mapSourceId } = storeToRefs(useAuthStore())
+  // The source is read once: the configuration does not change while a page is open.
+  const source = mapSourceFor(mapSourceId.value)
+  const messages = `thingPage.map.sources.${source.id}`
 
   const target = ref<HTMLDivElement>()
   const map = shallowRef<OlMap>()
   const baseLayers = shallowRef<OlLayerTile<OlSourceWMTS>[]>([])
-  const baseLayer = ref(BASE_LAYERS[0]!.id)
+  const baseLayer = ref(source.layers[0]!.id)
   const failed = ref(false)
   const outside = ref(false)
   const extent = ref<number[]>()
 
-  const appUrl = computed(() => (extent.value ? lausanneMapAppUrl(extent.value, baseLayer.value) : undefined))
-  const layerItems = computed(() => BASE_LAYERS.map(l => ({ value: l.id, title: t(`thingPage.map.layers.${l.labelKey}`) })))
+  const appUrl = computed(() => (extent.value ? source.appUrl(extent.value, baseLayer.value) : undefined))
+  const layerItems = computed(() => source.layers.map(l => ({ value: l.id, title: t(`thingPage.map.layers.${l.labelKey}`) })))
+  const attribution = computed(() => source.layers.find(l => l.id === baseLayer.value)?.attribution ?? '')
 
   const style = new OlStyle({
     fill: new OlFill({ color: 'rgba(214, 40, 40, 0.18)' }),
@@ -56,12 +66,12 @@
     const box = objects?.getSource()?.getExtent()
     extent.value = box ?? undefined
     if (!objects || !box) return
-    if (!insideLausanne(box)) {
+    if (!insideExtent(box, source.extent)) {
       outside.value = true
       return
     }
     try {
-      baseLayers.value = await lausanneBaseLayers()
+      baseLayers.value = await source.baseLayers()
     } catch {
       failed.value = true
       return
@@ -70,31 +80,43 @@
       failed.value = baseLayers.value.length === 0
       return
     }
+    for (const layer of baseLayers.value) layer.setVisible(layer.get('baseLayerId') === baseLayer.value)
     const view = new OlView({ projection: swissProjection, center: [(box[0]! + box[2]!) / 2, (box[1]! + box[3]!) / 2], zoom: 8 })
     map.value = new OlMap({ target: target.value, layers: [...baseLayers.value, objects], view })
     view.fit(box, { padding: [48, 48, 48, 48], maxZoom: 11 })
   }
 
+  /** Draws again for another geometry: the page mounts the map before the object it shows has loaded, and an edit may move it. */
+  async function rebuild () {
+    map.value?.setTarget(undefined)
+    map.value = undefined
+    outside.value = false
+    failed.value = false
+    await nextTick()
+    await build()
+  }
+
   watch(baseLayer, id => {
     for (const layer of baseLayers.value) layer.setVisible(layer.get('baseLayerId') === id)
   })
+  watch(() => props.geojson, rebuild)
 
   onMounted(build)
   onBeforeUnmount(() => map.value?.setTarget(undefined))
 </script>
 
 <template>
-  <div class="lausanne-map">
+  <div class="thing-map">
     <template v-if="geojson && !outside && !failed">
       <div
         ref="target"
         :aria-label="t('thingPage.map.label')"
-        class="lausanne-map__canvas"
+        class="thing-map__canvas"
         role="img"
         :style="{ height: `${height}px` }"
       />
 
-      <div class="lausanne-map__layers">
+      <div class="thing-map__layers">
         <v-select
           v-model="baseLayer"
           bg-color="surface"
@@ -111,23 +133,23 @@
       <GeometryPreview :geojson="geojson" />
 
       <p class="text-body-2 text-medium-emphasis">
-        {{ !geojson ? t('thingPage.map.noGeometry') : outside ? t('thingPage.map.outside') : t('thingPage.map.unavailable') }}
+        {{ !geojson ? t('thingPage.map.noGeometry') : outside ? t(`${messages}.outside`) : t(`${messages}.unavailable`) }}
       </p>
     </div>
 
     <div class="d-flex flex-wrap align-center ga-3 mt-2 text-body-2">
-      <a v-if="appUrl" :href="appUrl" rel="noopener noreferrer" target="_blank">{{ t('thingPage.map.openCityMap') }}<v-icon class="ml-1" icon="mdi-open-in-new" size="x-small" /></a>
-      <span class="text-caption text-medium-emphasis ml-auto">© Ville de Lausanne</span>
+      <a v-if="appUrl" :href="appUrl" rel="noopener noreferrer" target="_blank">{{ t(`${messages}.openApp`) }}<v-icon class="ml-1" icon="mdi-open-in-new" size="x-small" /></a>
+      <span class="text-caption text-medium-emphasis ml-auto">{{ attribution }}</span>
     </div>
   </div>
 </template>
 
 <style scoped>
-  .lausanne-map {
+  .thing-map {
     position: relative;
   }
 
-  .lausanne-map__canvas {
+  .thing-map__canvas {
     width: 100%;
     border-radius: 8px;
     overflow: hidden;
@@ -135,7 +157,7 @@
     background: #f4f4f4;
   }
 
-  .lausanne-map__layers {
+  .thing-map__layers {
     position: absolute;
     top: 10px;
     right: 10px;

@@ -12,13 +12,14 @@ import (
 // mode the SPA also calls the auth server (token mint, logout), so its origin is
 // allowed in connect-src. The document preview (GLD-087) shows the bytes it
 // fetched from blob: object URLs: images (img-src) and PDFs in a frame
-// (frame-src blob:, typed application/pdf by the SPA).
-// lausanneTilesOrigin serves the City of Lausanne's map tiles and their WMTS
-// capabilities, shown on the object pages (GLD-069, SPA utils/lausanneMap.ts).
-const lausanneTilesOrigin = "https://tilesmn95.lausanne.ch"
-
+// (frame-src blob:, typed application/pdf by the SPA). The object maps load
+// the tiles of the configured map source only (mapTileOrigins, GLD-080).
 func contentSecurityPolicy(config serverConfig) string {
-	connect := "'self' " + lausanneTilesOrigin
+	tiles := mapTileOrigins(config.MapSource)
+	connect := "'self'"
+	if tiles.capabilities != "" {
+		connect += " " + tiles.capabilities
+	}
 	if origin := authOrigin(config); origin != "" {
 		connect += " " + origin
 	}
@@ -26,7 +27,7 @@ func contentSecurityPolicy(config serverConfig) string {
 		"default-src 'self'",
 		"script-src 'self'",
 		"style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data: blob: " + lausanneTilesOrigin,
+		"img-src 'self' data: blob: " + tiles.images,
 		"font-src 'self' data:",
 		"frame-src 'self' blob:",
 		"connect-src " + connect,
@@ -35,6 +36,30 @@ func contentSecurityPolicy(config serverConfig) string {
 		"form-action 'self'",
 		"frame-ancestors 'none'",
 	}, "; ")
+}
+
+// Origins of the map tiles (SPA utils/lausanneMap.ts and utils/swisstopoMap.ts).
+const (
+	// lausanneTilesOrigin serves the City of Lausanne's tiles and the WMTS
+	// capabilities the SPA reads them from (GLD-069).
+	lausanneTilesOrigin = "https://tilesmn95.lausanne.ch"
+	// swisstopoTilesOrigin serves swisstopo's tiles; the SPA builds their URLs
+	// from the fixed LV95 grid, without fetching the capabilities.
+	swisstopoTilesOrigin = "https://wmts.geo.admin.ch"
+)
+
+// tileOrigins are the origins a map source needs: images for the tiles, and
+// the origin fetched for the capabilities ("" when none is fetched).
+type tileOrigins struct {
+	images, capabilities string
+}
+
+// mapTileOrigins returns the origins of a map source (GOELAND_MAP_SOURCE).
+func mapTileOrigins(source string) tileOrigins {
+	if source == mapSourceSwisstopo {
+		return tileOrigins{images: swisstopoTilesOrigin}
+	}
+	return tileOrigins{images: lausanneTilesOrigin, capabilities: lausanneTilesOrigin}
 }
 
 // authOrigin returns the scheme://host of the auth server in jwt mode, or ""

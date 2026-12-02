@@ -1159,15 +1159,28 @@
     "map": {
       "label": "Carte de l’objet",
       "baseLayer": "Fond de carte",
-      "openCityMap": "Ouvrir dans la carte de la Ville",
       "noGeometry": "Cet objet n’est pas géoréférencé.",
-      "outside": "Cet objet est hors du périmètre des cartes de la Ville de Lausanne.",
-      "unavailable": "Les cartes de la Ville ne sont pas disponibles pour le moment.",
+      "sources": {
+        "lausanne": {
+          "openApp": "Ouvrir dans la carte de la Ville",
+          "outside": "Cet objet est hors du périmètre des cartes de la Ville de Lausanne.",
+          "unavailable": "Les cartes de la Ville ne sont pas disponibles pour le moment."
+        },
+        "swisstopo": {
+          "openApp": "Ouvrir dans map.geo.admin.ch",
+          "outside": "Cet objet est hors du périmètre des cartes de swisstopo.",
+          "unavailable": "Les cartes de swisstopo ne sont pas disponibles pour le moment."
+        }
+      },
       "layers": {
         "planVille": "Plan ville",
         "cadastral": "Fond cadastral",
         "ortho2024": "Orthophoto 2024",
-        "ortho2016": "Orthophoto 2016"
+        "ortho2016": "Orthophoto 2016",
+        "nationalMap": "Carte nationale",
+        "nationalMapGrey": "Carte nationale (grise)",
+        "swissimage": "Photo aérienne (SWISSIMAGE)",
+        "cadastralWebMap": "Plan cadastral (CadastralWebMap)"
       }
     }
   },
