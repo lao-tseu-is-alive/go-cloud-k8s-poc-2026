@@ -56,9 +56,9 @@ mode and banner (GLD-085, GLD-081), the document preview (GLD-087), the access l
 (GLD-089), « Mon tableau de bord » (GLD-088), the administration of units and groups by
 administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user administration with
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
-background data (GLD-094) and its systemd deployment in v0.26.0. Next: the places of the demo in
-QGIS (GLD-095, then its background zones and streets GLD-096) and the map source (GLD-080, done), then an MCP server over the API restricted to the demo
-data.
+background data (GLD-094) and its systemd deployment in v0.26.0. Done since: the places of the demo
+in QGIS (GLD-095; its background zones and streets, GLD-096, set aside) and the map source
+(GLD-080). Next: an MCP server over the API restricted to the demo data (GLD-097, scoped).
 
 ## Cross-cutting quality
 
@@ -714,6 +714,31 @@ placed on Swiss territory.
   producer's credit and the link opens map.geo.admin.ch on the object. The map component is
   `ThingMap.vue`; it now redraws when the geometry changes (it kept the previous object's after
   an in-app navigation between two objects). The systemd demo sample uses swisstopo.
+- [ ] **GLD-097 — MCP server on the demo (MCP-1)** (scoped 2026-12-02 with the product owner): an
+  agent (claude.ai custom connector, Claude Code or Desktop) works in the synthetic demo through
+  the Model Context Protocol. Decisions:
+  - **Form:** a `/mcp` route of `goeland-server` (MCP streamable HTTP, one transport for every
+    client), whose tools call the existing RPCs in-process with the user's token, as `demo-seed`
+    does (`handlerTransport`): rights, read filtering, access log and audit apply unchanged; no SQL
+    and no business rule in the MCP layer.
+  - **Guard (no real data):** the route exists only in `GOELAND_AUTH_MODE=demo` (which already
+    refuses a database `demo-seed` did not generate) and with `GOELAND_MCP_ENABLED=true`; dev and
+    jwt modes refuse it. Real data needs its own decision (on-premises model, OAuth): MCP-3.
+  - **Identity:** one URL per demo user (`/mcp/<key>`, e.g. `/mcp/bruno`), whose public token
+    the tools use; the audit shows that user.
+  - **Tools:** about ten task-oriented tools, not one per RPC (134): `whoami`, `search`,
+    `search_cases`, `get_case` (parties, visible timeline, tasks, circulations, documents),
+    `get_actor`, `get_thing`, `get_document`, `list_related`, `my_tasks`, `my_dashboard`,
+    `get_history`; compact answers carrying the SPA link of each subject.
+  - **Writes:** draft timeline entries only (`draft_timeline_entry`, and changing its own
+    drafts): a DRAFT changes nothing until a person validates or withdraws it in the SPA. Tasks
+    have no draft state, so creating them waits for GLD-030 (MCP-2).
+  - **Risks:** visitors write the public demo's texts, which reach other visitors' agents
+    (prompt injection): hence drafts only, and tool answers mark user content as data. A request
+    rate limit on `/mcp` in the reverse proxy; the nightly reset wipes the rest.
+  - **To settle before code:** the Go MCP library (official SDK or another, version and licence
+    checked), how a draft shows it was written through the agent (audit or entry marker), and the
+    systemd/nginx sample for `/mcp`.
 - [x] **GLD-081 — Demo banner**: a deployment setting that shows a permanent « Données fictives de
   démonstration » banner in the SPA, so a screenshot of the demo is never mistaken for real
   records. Built with GLD-085: the demo mode is that setting (the banner shows on every screen).
