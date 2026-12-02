@@ -712,7 +712,8 @@ export type CreateTimelineEntryRequest = Message<"goeland.v1.CreateTimelineEntry
   body: string;
 
   /**
-   * visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS.
+   * visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS
+   * (INTERNAL for an entry written through the agent endpoint, GLD-098).
    *
    * @generated from field: goeland.v1.TimelineVisibility visibility = 5;
    */
@@ -778,7 +779,8 @@ export type CreateTimelineEntryRequestJson = {
   body?: string;
 
   /**
-   * visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS.
+   * visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS
+   * (INTERNAL for an entry written through the agent endpoint, GLD-098).
    *
    * @generated from field: goeland.v1.TimelineVisibility visibility = 5;
    */
@@ -971,7 +973,8 @@ export type UpdateTimelineEntryRequest = Message<"goeland.v1.UpdateTimelineEntry
   body: string;
 
   /**
-   * visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS.
+   * visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS
+   * (INTERNAL for an entry written through the agent endpoint, GLD-098).
    *
    * @generated from field: goeland.v1.TimelineVisibility visibility = 5;
    */
@@ -1028,7 +1031,8 @@ export type UpdateTimelineEntryRequestJson = {
   body?: string;
 
   /**
-   * visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS.
+   * visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS
+   * (INTERNAL for an entry written through the agent endpoint, GLD-098).
    *
    * @generated from field: goeland.v1.TimelineVisibility visibility = 5;
    */
@@ -1763,7 +1767,8 @@ export const TimelineEntryStatusSchema: GenEnum<TimelineEntryStatus, TimelineEnt
  */
 export enum TimelineVisibility {
   /**
-   * TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create.
+   * TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create (INTERNAL for an
+   * entry written through the agent endpoint, GLD-098).
    *
    * @generated from enum value: TIMELINE_VISIBILITY_UNSPECIFIED = 0;
    */

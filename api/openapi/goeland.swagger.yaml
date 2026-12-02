@@ -5119,7 +5119,9 @@ definitions:
         description: body is the required content (1-20000 characters); surrounding whitespace is trimmed.
       visibility:
         $ref: '#/definitions/v1TimelineVisibility'
-        description: visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS.
+        description: |-
+          visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS
+          (INTERNAL for an entry written through the agent endpoint, GLD-098).
       occurredAt:
         type: string
         format: date-time
@@ -5171,7 +5173,9 @@ definitions:
         description: body replaces the content (1-20000 characters).
       visibility:
         $ref: '#/definitions/v1TimelineVisibility'
-        description: visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS.
+        description: |-
+          visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS
+          (INTERNAL for an entry written through the agent endpoint, GLD-098).
       occurredAt:
         type: string
         format: date-time
@@ -9877,7 +9881,8 @@ definitions:
       TimelineVisibility is the intended audience of an entry. It is stored and
       displayed but not enforced until the authorization engine (GLD-017).
 
-       - TIMELINE_VISIBILITY_UNSPECIFIED: TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create.
+       - TIMELINE_VISIBILITY_UNSPECIFIED: TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create (INTERNAL for an
+      entry written through the agent endpoint, GLD-098).
        - TIMELINE_VISIBILITY_CASE_PARTICIPANTS: TIMELINE_VISIBILITY_CASE_PARTICIPANTS is visible to everyone taking part in the case.
        - TIMELINE_VISIBILITY_INTERNAL: TIMELINE_VISIBILITY_INTERNAL is visible to the administration only.
        - TIMELINE_VISIBILITY_RESTRICTED: TIMELINE_VISIBILITY_RESTRICTED is visible to a restricted circle only.

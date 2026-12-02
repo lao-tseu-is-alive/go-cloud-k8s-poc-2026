@@ -75,7 +75,8 @@ type Visibility int16
 
 // Persisted values are 1 to 3 (CHECK constraint); 0 means the default.
 const (
-	// VisibilityUnspecified is the proto zero value; normalized to VisibilityCaseParticipants.
+	// VisibilityUnspecified is the proto zero value; normalized to VisibilityCaseParticipants
+	// (VisibilityInternal for an agent, see agentDefaultVisibility).
 	VisibilityUnspecified Visibility = 0
 	// VisibilityCaseParticipants is visible to everyone taking part in the case.
 	VisibilityCaseParticipants Visibility = 1
@@ -202,7 +203,7 @@ type CreateInput struct {
 	Title string
 	// Body is required; surrounding whitespace is trimmed.
 	Body string
-	// Visibility defaults to VisibilityCaseParticipants.
+	// Visibility defaults to VisibilityCaseParticipants (VisibilityInternal for an agent).
 	Visibility Visibility
 	// OccurredAt is the business date; nil means now, never in the future.
 	OccurredAt *time.Time
@@ -224,7 +225,8 @@ type UpdateInput struct {
 	Title string
 	// Body replaces the content; required.
 	Body string
-	// Visibility replaces the audience; unspecified means VisibilityCaseParticipants.
+	// Visibility replaces the audience; unspecified means VisibilityCaseParticipants
+	// (VisibilityInternal for an agent).
 	Visibility Visibility
 	// OccurredAt replaces the business date when non-nil.
 	OccurredAt *time.Time
@@ -336,6 +338,18 @@ func agentEntryMetadata(ctx context.Context) map[string]any {
 		return nil
 	}
 	return map[string]any{metadataOrigin: originAgent, metadataVia: channel}
+}
+
+// agentDefaultVisibility gives an agent's entry without an audience the
+// INTERNAL visibility (GLD-098): a text written by an agent reaches the case's
+// participants only when someone chooses it, a person widening it before
+// validating or the agent asked for it. A person's entry keeps the usual
+// default (VisibilityCaseParticipants).
+func agentDefaultVisibility(ctx context.Context, v Visibility) Visibility {
+	if v == VisibilityUnspecified && core.AgentOrigin(ctx) != "" {
+		return VisibilityInternal
+	}
+	return v
 }
 
 // WrittenByAgent reports whether an agent wrote the entry (GLD-097); the

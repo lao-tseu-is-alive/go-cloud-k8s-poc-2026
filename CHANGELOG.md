@@ -8,6 +8,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-02
+
+The agent's drafts stay inside the administration unless asked otherwise. Upgrading: no migration,
+no new setting.
+
+### Changed
+
+- Agent drafts internal by default (GLD-098): a timeline entry written through the MCP endpoint
+  without a visibility is INTERNAL (the administration only) instead of visible to the case's
+  participants, on creation and when the agent rewrites it; the agent widens it only when the user
+  asks, and a person can widen it before validating. Found trying the connector on the public demo.
+
 ## [0.27.0] - 2026-12-02
 
 An AI agent in the demo, on Swiss maps. With `GOELAND_MCP_ENABLED=true`, only in demo mode, an

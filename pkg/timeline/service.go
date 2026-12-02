@@ -49,7 +49,8 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Entry, *core.Aud
 	if in.CaseID == uuid.Nil {
 		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
 	}
-	content, err := s.normalizeContent(entryContent{Type: in.Type, Title: in.Title, Body: in.Body, Visibility: in.Visibility, OccurredAt: in.OccurredAt})
+	visibility := agentDefaultVisibility(ctx, in.Visibility)
+	content, err := s.normalizeContent(entryContent{Type: in.Type, Title: in.Title, Body: in.Body, Visibility: visibility, OccurredAt: in.OccurredAt})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -103,7 +104,8 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*En
 	if id == uuid.Nil {
 		return nil, nil, fmt.Errorf("%w: timeline entry id is required", core.ErrInvalidInput)
 	}
-	content, err := s.normalizeContent(entryContent{Type: in.Type, Title: in.Title, Body: in.Body, Visibility: in.Visibility, OccurredAt: in.OccurredAt})
+	visibility := agentDefaultVisibility(ctx, in.Visibility)
+	content, err := s.normalizeContent(entryContent{Type: in.Type, Title: in.Title, Body: in.Body, Visibility: visibility, OccurredAt: in.OccurredAt})
 	if err != nil {
 		return nil, nil, err
 	}

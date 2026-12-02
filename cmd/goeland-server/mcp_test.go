@@ -103,13 +103,13 @@ func checkMCPDrafts(t *testing.T, session *mcp.ClientSession, srv *httptest.Serv
 	}
 	defer pool.Close()
 	var origin, via string
-	var audited int
+	var audited, visibility int
 	err = pool.QueryRow(t.Context(), `
-		SELECT e.metadata->>'origin', e.metadata->>'via',
+		SELECT e.metadata->>'origin', e.metadata->>'via', e.visibility,
 		       (SELECT count(*) FROM audit_event a WHERE a.metadata->>'timeline_entry_id' = e.id::text AND a.metadata->>'via' = 'MCP')
-		  FROM case_timeline_entry e WHERE e.id = $1`, draft.Draft.ID).Scan(&origin, &via, &audited)
-	if err != nil || origin != "AGENT" || via != "MCP" || audited != 2 {
-		t.Errorf("agent marks: origin=%q via=%q audit events via MCP=%d (want AGENT, MCP, 2): %v", origin, via, audited, err)
+		  FROM case_timeline_entry e WHERE e.id = $1`, draft.Draft.ID).Scan(&origin, &via, &visibility, &audited)
+	if err != nil || origin != "AGENT" || via != "MCP" || audited != 2 || visibility != 2 {
+		t.Errorf("agent marks: origin=%q via=%q visibility=%d audit events via MCP=%d (want AGENT, MCP, 2 INTERNAL, 2): %v", origin, via, visibility, audited, err)
 	}
 
 	e := &e2e{t: t}

@@ -219,4 +219,17 @@ func TestAgentWritesDraftsOnly(t *testing.T) {
 	if (&Entry{Metadata: map[string]any{"event": "CASE_STATUS_CHANGED"}}).WrittenByAgent() {
 		t.Fatal("a system entry is not an agent's")
 	}
+	for _, c := range []struct {
+		ctx      context.Context
+		in, want Visibility
+	}{
+		{agent, VisibilityUnspecified, VisibilityInternal},
+		{agent, VisibilityCaseParticipants, VisibilityCaseParticipants},
+		{agent, VisibilityRestricted, VisibilityRestricted},
+		{context.Background(), VisibilityUnspecified, VisibilityUnspecified},
+	} {
+		if got := agentDefaultVisibility(c.ctx, c.in); got != c.want {
+			t.Errorf("agentDefaultVisibility(agent=%v, %d) = %d, want %d", core.AgentOrigin(c.ctx) != "", c.in, got, c.want)
+		}
+	}
 }

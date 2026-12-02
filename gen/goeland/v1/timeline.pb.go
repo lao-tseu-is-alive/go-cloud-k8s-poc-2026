@@ -183,7 +183,8 @@ func (TimelineEntryStatus) EnumDescriptor() ([]byte, []int) {
 type TimelineVisibility int32
 
 const (
-	// TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create.
+	// TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create (INTERNAL for an
+	// entry written through the agent endpoint, GLD-098).
 	TimelineVisibility_TIMELINE_VISIBILITY_UNSPECIFIED TimelineVisibility = 0
 	// TIMELINE_VISIBILITY_CASE_PARTICIPANTS is visible to everyone taking part in the case.
 	TimelineVisibility_TIMELINE_VISIBILITY_CASE_PARTICIPANTS TimelineVisibility = 1
@@ -754,7 +755,8 @@ type CreateTimelineEntryRequest struct {
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// body is the required content (1-20000 characters); surrounding whitespace is trimmed.
 	Body string `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	// visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS.
+	// visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS
+	// (INTERNAL for an entry written through the agent endpoint, GLD-098).
 	Visibility TimelineVisibility `protobuf:"varint,5,opt,name=visibility,proto3,enum=goeland.v1.TimelineVisibility" json:"visibility,omitempty"`
 	// occurred_at is the business date of the event; absent means now. It may
 	// not lie in the future.
@@ -1014,7 +1016,8 @@ type UpdateTimelineEntryRequest struct {
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// body replaces the content (1-20000 characters).
 	Body string `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	// visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS.
+	// visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS
+	// (INTERNAL for an entry written through the agent endpoint, GLD-098).
 	Visibility TimelineVisibility `protobuf:"varint,5,opt,name=visibility,proto3,enum=goeland.v1.TimelineVisibility" json:"visibility,omitempty"`
 	// occurred_at replaces the business date when present; never in the future.
 	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`

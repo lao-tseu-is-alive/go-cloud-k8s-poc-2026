@@ -110,7 +110,7 @@ type draftContent struct {
 	// Body is the text of the entry.
 	Body string `json:"body" jsonschema:"the text of the entry"`
 	// Visibility is the audience of the entry.
-	Visibility string `json:"visibility,omitempty" jsonschema:"CASE_PARTICIPANTS (default), INTERNAL or RESTRICTED"`
+	Visibility string `json:"visibility,omitempty" jsonschema:"INTERNAL (default: the administration only), CASE_PARTICIPANTS (everyone taking part, outside parties included) or RESTRICTED; widen it only when the user asks"`
 }
 
 // request returns the content as the API's request fields.

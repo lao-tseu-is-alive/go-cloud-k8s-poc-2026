@@ -69,7 +69,8 @@ enum TimelineEntryStatus {
 // TimelineVisibility is the intended audience of an entry. It is stored and
 // displayed but not enforced until the authorization engine (GLD-017).
 enum TimelineVisibility {
-  // TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create.
+  // TIMELINE_VISIBILITY_UNSPECIFIED is the zero value; CASE_PARTICIPANTS on create (INTERNAL for an
+  // entry written through the agent endpoint, GLD-098).
   TIMELINE_VISIBILITY_UNSPECIFIED = 0;
   // TIMELINE_VISIBILITY_CASE_PARTICIPANTS is visible to everyone taking part in the case.
   TIMELINE_VISIBILITY_CASE_PARTICIPANTS = 1;
@@ -213,7 +214,8 @@ message CreateTimelineEntryRequest {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.max_len = 20000
   ];
-  // visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS.
+  // visibility is the intended audience; UNSPECIFIED means CASE_PARTICIPANTS
+  // (INTERNAL for an entry written through the agent endpoint, GLD-098).
   TimelineVisibility visibility = 5 [(buf.validate.field).enum.defined_only = true];
   // occurred_at is the business date of the event; absent means now. It may
   // not lie in the future.
@@ -273,7 +275,8 @@ message UpdateTimelineEntryRequest {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.max_len = 20000
   ];
-  // visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS.
+  // visibility replaces the audience; UNSPECIFIED means CASE_PARTICIPANTS
+  // (INTERNAL for an entry written through the agent endpoint, GLD-098).
   TimelineVisibility visibility = 5 [(buf.validate.field).enum.defined_only = true];
   // occurred_at replaces the business date when present; never in the future.
   google.protobuf.Timestamp occurred_at = 6;

@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.27.0**.
+Tracked version: **v0.27.1**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -58,8 +58,9 @@ administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user 
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
 background data (GLD-094) and its systemd deployment in v0.26.0; the places of the demo in QGIS
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
-v0.27.0. Next: trying the agent on the public demo, its background zones and streets (GLD-096, set
-aside), then the agent's next writes with the AI proposals (GLD-030).
+v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1. Next: the task edit dialog
+(GLD-099), the demo's background zones and streets (GLD-096, set aside), then the agent's next
+writes with the AI proposals (GLD-030).
 
 ## Cross-cutting quality
 
@@ -764,6 +765,19 @@ placed on Swiss territory.
     to a person's draft and keeps validating and locking to a person; the SPA shows the chip.
     `TestDemoSeed` drives the endpoint with the SDK client in both languages. The nginx sample
     (rate limit, upstream `Host`) and the client setup are in `deployments/systemd/README.md`.
+- [x] **GLD-098 — Agent drafts internal by default** (found 2026-12-02 trying the connector on the
+  public demo): the agent wrote its summary of the opinions with the default visibility
+  (CASE_PARTICIPANTS), so a text written by an agent would reach the case's outside parties as
+  soon as a person validated it without looking at the audience. The timeline service now gives an
+  entry written through the agent endpoint without a visibility the INTERNAL one, on creation and
+  rewriting (`agentDefaultVisibility`, enforced in the domain, not only in the tool); the agent
+  widens it only when asked, and the person can widen it before validating. Done 2026-12-02.
+- [ ] **GLD-099 — Task edit dialog** (noted 2026-12-02 by the product owner on Bruno's task « Préparer
+  la décision une fois les préavis reçus »): the edit dialog (`components/task/TaskDialogs.vue`)
+  lets the title and description be rewritten with no reminder of what the task belongs to, which
+  surprises. Show the case (business reference and title, read-only, with its link) at the top of
+  the dialog, and decide with the product owner who may rewrite a task's content (today MANAGE on
+  the case; the assignee rather starts or completes it) before changing the rule.
 - [x] **GLD-081 — Demo banner**: a deployment setting that shows a permanent « Données fictives de
   démonstration » banner in the SPA, so a screenshot of the demo is never mistaken for real
   records. Built with GLD-085: the demo mode is that setting (the banner shows on every screen).
