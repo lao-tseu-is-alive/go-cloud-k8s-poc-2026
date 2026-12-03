@@ -8,6 +8,8 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-03
+
 AI proposals decided by a person (GLD-030, MCP-2). Upgrading: migration `0044` (new table
 `ai_action`); optional `GOELAND_DEMO_RESET_AT` for a demo regenerated every night (the systemd
 `config.env` sets it to the timer's `03:30`).

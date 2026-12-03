@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.28.0**.
+Tracked version: **v0.29.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -59,8 +59,8 @@ pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0;
 background data (GLD-094) and its systemd deployment in v0.26.0; the places of the demo in QGIS
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
-(GLD-099) and the stable case address (GLD-100) in v0.28.0. Next: the demo's background zones and
-streets (GLD-096, set aside); in progress: the AI proposals with human validation (GLD-030, MCP-2).
+(GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
+(GLD-030, MCP-2) in v0.29.0. Next: the demo's background zones and streets (GLD-096, set aside).
 
 ## Cross-cutting quality
 
@@ -445,7 +445,7 @@ covered by an integration test.
   (DISPOSED). Also: rebuilding a failed or expired transfer package of an ARCHIVED case. Decided
   2026-10-29: the elimination is off unless the deployment sets `GOELAND_DISPOSAL_ENABLED=true`;
   otherwise it is only simulated (a rolled-back run reporting what each case would lose).
-- [~] **GLD-030 — AI proposals with human validation (MCP-2)**: `ai_action` trace
+- [x] **GLD-030 — AI proposals with human validation (MCP-2)**: `ai_action` trace
   (model, prompt template, inputs, output, PROPOSED / validated / rejected) and
   proposal flows for timeline entries, tasks and relationships; no free SQL,
   no silent mutation; read-and-propose tools shaped for a future MCP server.
@@ -475,7 +475,7 @@ covered by an integration test.
     and list in « Mon tableau de bord » of the proposals the user may decide.
   - **Agent tools:** `propose_task`, `propose_link`, `propose_circulation_answer`; `get_case` shows
     the pending proposals and the agent reads what became of its own.
-  - **Done (unreleased):** `ProposalService` (`pkg/proposal`, migration `0044`), the timeline draft
+  - **Done 2026-12-03:** `ProposalService` (`pkg/proposal`, migration `0044`), the timeline draft
     trace and the expiry at closing; the MCP tools above plus `proposal_catalogue` (task types and
     link types of a case), the client recorded from the MCP initialize parameters or the User-Agent;
     the case page card and the « Propositions de l'assistant » tab of the dashboard (accept after
