@@ -211,6 +211,38 @@
       "cancelled": "Circulation cancelled."
     }
   },
+  "proposals": {
+    "empty": "No pending proposal.",
+    "emptyMine": "No proposal of the assistant is waiting for you.",
+    "showDecided": "Show decided proposals",
+    "by": "by {agent}",
+    "decided": "Decided on {date} by",
+    "hiddenSubject": "(record not accessible)",
+    "openSubject": "Open the proposed record",
+    "timelineHint": "This draft is validated or withdrawn in the case timeline.",
+    "fields": {
+      "assignee": "Assigned to",
+      "response": "Answer",
+      "answerText": "Answer text",
+      "note": "Note (optional)",
+      "step": "Step",
+      "rationale": "Assistant's rationale",
+      "rejectReason": "Reason for rejecting"
+    },
+    "accept": {
+      "title": "Accept the proposal",
+      "hint": "Check and correct it if needed: the action is done in your name, with your rights."
+    },
+    "actions": {
+      "review": "Review and accept",
+      "accept": "Accept",
+      "reject": "Reject"
+    },
+    "messages": {
+      "accepted": "Proposal accepted.",
+      "rejected": "Proposal rejected."
+    }
+  },
   "tasks": {
     "showAll": "Show done and cancelled",
     "empty": "No open task.",
@@ -449,7 +481,8 @@
       "cases": "Cases",
       "documents": "Documents",
       "things": "Things",
-      "actors": "Actors"
+      "actors": "Actors",
+      "proposals": "Assistant's proposals"
     },
     "activity": {
       "column": "My activity",
@@ -552,6 +585,7 @@
     "case": {
       "circulations": "Circulations",
       "tasks": "Tasks",
+      "proposals": "Assistant's proposals",
       "timeline": "Follow-ups",
       "summary": "Summary",
       "relationships": "Participants, documents and related subjects"
@@ -1250,6 +1284,20 @@
       "ACCESS_SOURCE_ORG_UNIT": "through a unit",
       "ACCESS_SOURCE_ROLE": "through an application role",
       "ACCESS_SOURCE_BASELINE": "default access"
+    },
+    "ProposalKind": {
+      "PROPOSAL_KIND_UNSPECIFIED": "—",
+      "PROPOSAL_KIND_TASK": "Proposed task",
+      "PROPOSAL_KIND_RELATIONSHIP": "Proposed link",
+      "PROPOSAL_KIND_CIRCULATION_ANSWER": "Proposed circulation answer",
+      "PROPOSAL_KIND_TIMELINE_ENTRY": "Timeline draft"
+    },
+    "ProposalStatus": {
+      "PROPOSAL_STATUS_UNSPECIFIED": "—",
+      "PROPOSAL_STATUS_PROPOSED": "Pending",
+      "PROPOSAL_STATUS_ACCEPTED": "Accepted",
+      "PROPOSAL_STATUS_REJECTED": "Rejected",
+      "PROPOSAL_STATUS_EXPIRED": "Expired"
     },
     "CirculationResponse": {
       "CIRCULATION_RESPONSE_UNSPECIFIED": "No answer",

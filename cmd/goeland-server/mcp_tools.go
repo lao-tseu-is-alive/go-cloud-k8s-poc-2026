@@ -1,18 +1,23 @@
 package main
 
-// The tools of the MCP endpoint (GLD-097): about ten task-oriented tools over
-// the REST API, not one per RPC. Reads are marked read-only; the only writes
-// are draft timeline entries, which change nothing until a person validates
-// them in the application.
+// The tools of the MCP endpoint (GLD-097): task-oriented tools over the REST
+// API, not one per RPC. Reads are marked read-only; the writes change nothing
+// by themselves: draft timeline entries a person validates, and proposals
+// (GLD-030: a task, a link, a circulation answer) a person accepts or rejects
+// in the application.
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 )
 
 // Page sizes of the list tools.
@@ -142,6 +147,57 @@ type updateDraftInput struct {
 	draftContent
 }
 
+// proposalInput is what every proposal carries besides its payload.
+type proposalInput struct {
+	// Rationale explains the proposal to the person deciding.
+	Rationale string `json:"rationale" jsonschema:"why you propose it, in the user's language, for the person who decides (facts and sources from the case)"`
+	// Model is the model the agent says it is.
+	Model string `json:"model,omitempty" jsonschema:"the model you are, as you know it (recorded as declared, not verified)"`
+}
+
+// proposeTaskInput is the input of propose_task.
+type proposeTaskInput struct {
+	// CaseID is the case receiving the task.
+	CaseID string `json:"caseId" jsonschema:"the open case"`
+	// TaskTypeCode is the task type.
+	TaskTypeCode string `json:"taskTypeCode" jsonschema:"the [CODE] of a task type (proposal_catalogue)"`
+	// Title is the task title.
+	Title string `json:"title" jsonschema:"what to do, at most 500 characters"`
+	// Description details the work.
+	Description string `json:"description,omitempty" jsonschema:"details, at most 4000 characters"`
+	// DueAt is the deadline.
+	DueAt string `json:"dueAt,omitempty" jsonschema:"deadline, a date (YYYY-MM-DD, 17:00 that day) or an RFC 3339 time"`
+	// AssigneeUserID assigns a user.
+	AssigneeUserID string `json:"assigneeUserId,omitempty" jsonschema:"the id of an internal user to assign, or nothing"`
+	// AssigneeOrgUnitID assigns a unit.
+	AssigneeOrgUnitID string `json:"assigneeOrgUnitId,omitempty" jsonschema:"the id of an org unit to assign instead of a user"`
+	proposalInput
+}
+
+// proposeLinkInput is the input of propose_link.
+type proposeLinkInput struct {
+	// CaseID is one end of the link.
+	CaseID string `json:"caseId" jsonschema:"the open case"`
+	// RelationshipTypeCode is the link type.
+	RelationshipTypeCode string `json:"relationshipTypeCode" jsonschema:"the [CODE] of a link type between a case and that record (proposal_catalogue)"`
+	// OtherSubjectID is the other end.
+	OtherSubjectID string `json:"otherSubjectId" jsonschema:"the id of the document, actor or thing to link"`
+	// CaseIsTarget reverses the link.
+	CaseIsTarget bool `json:"caseIsTarget,omitempty" jsonschema:"true when the link type goes from that record to the case (its sourceKind is not CASE)"`
+	proposalInput
+}
+
+// proposeAnswerInput is the input of propose_circulation_answer.
+type proposeAnswerInput struct {
+	// RecipientID is the circulation step.
+	RecipientID string `json:"recipientId" jsonschema:"the id of a circulation recipient addressed to the user (get_case, circulations)"`
+	// Response is the answer.
+	Response string `json:"response" jsonschema:"FAVORABLE, UNFAVORABLE, COMMENT, NOT_CONCERNED or NEED_MORE_INFO"`
+	// Text details the answer.
+	Text string `json:"text,omitempty" jsonschema:"the answer's text, required for COMMENT and NEED_MORE_INFO"`
+	proposalInput
+}
+
 // readOnly and draftWriting are the annotations of the two kinds of tool.
 var (
 	readOnly     = &mcp.ToolAnnotations{ReadOnlyHint: true}
@@ -184,19 +240,59 @@ func addMCPTools(server *mcp.Server, api *mcpAPI, userKey string, demo *demoData
 		func(ctx context.Context, in updateDraftInput) (mcpToolResult, error) {
 			return updateDraft(ctx, api, in)
 		})
+	addProposalTools(server, api)
+}
+
+// addProposalTools registers the proposal tools (GLD-030): nothing changes
+// until a person accepts the proposal in the application.
+func addProposalTools(server *mcp.Server, api *mcpAPI) {
+	addTool(server, "proposal_catalogue", "The task types and the link types between a case and another record, to propose a task or a link.", readOnly,
+		func(ctx context.Context, _ struct{}) (mcpToolResult, error) { return proposalCatalogue(ctx, api) })
+	addTool(server, "propose_task", "PROPOSE a task on a case. Nothing is created: a person accepts (possibly edited) or rejects it in the application.", draftWriting,
+		func(ctx context.Context, in proposeTaskInput) (mcpToolResult, error) {
+			return proposeTask(ctx, api, in)
+		})
+	addTool(server, "propose_link", "PROPOSE to link a document, actor or thing to a case with a role. Nothing is linked until a person accepts it.", draftWriting,
+		func(ctx context.Context, in proposeLinkInput) (mcpToolResult, error) {
+			return proposeLink(ctx, api, in)
+		})
+	addTool(server, "propose_circulation_answer", "PROPOSE the answer of a circulation step addressed to the user. Nothing is sent until the user accepts it.", draftWriting,
+		func(ctx context.Context, in proposeAnswerInput) (mcpToolResult, error) {
+			return proposeAnswer(ctx, api, in)
+		})
 }
 
 // addTool registers a tool whose handler takes the typed input and returns
 // the answer; an error becomes a tool error the agent reads.
 func addTool[In any](server *mcp.Server, name, description string, annotations *mcp.ToolAnnotations, run func(context.Context, In) (mcpToolResult, error)) {
 	mcp.AddTool(server, &mcp.Tool{Name: name, Description: description, Annotations: annotations},
-		func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-			out, err := run(ctx, in)
+		func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+			name, version := mcpClient(req)
+			out, err := run(core.WithAgentClient(core.WithAgentOrigin(ctx, core.AgentChannelMCP), name, version), in)
 			if err != nil {
 				return nil, nil, err
 			}
 			return nil, out, nil
 		})
+}
+
+// mcpClient is the client the agent connected with, as it announced itself:
+// its initialize parameters when the session kept them, otherwise its
+// User-Agent (a stateless session has no initialize state).
+func mcpClient(req *mcp.CallToolRequest) (name, version string) {
+	if req == nil {
+		return "", ""
+	}
+	if req.Session != nil {
+		if params := req.Session.InitializeParams(); params != nil && params.ClientInfo != nil {
+			return params.ClientInfo.Name, params.ClientInfo.Version
+		}
+	}
+	if req.Extra != nil && req.Extra.Header != nil {
+		name, version, _ = strings.Cut(req.Extra.Header.Get("User-Agent"), "/")
+		version, _, _ = strings.Cut(version, " ")
+	}
+	return name, version
 }
 
 // whoami reads the caller and adds the demo context.
@@ -249,6 +345,7 @@ func getCase(ctx context.Context, api *mcpAPI, id string) (mcpToolResult, error)
 		{"timeline", "/api/cases/" + id + "/timeline", "entries", timeline},
 		{"tasks", "/api/cases/" + id + "/tasks", "tasks", nil},
 		{"circulations", "/api/cases/" + id + "/circulations", "circulations", nil},
+		{"proposals", "/api/cases/" + id + "/proposals", "proposals", nil},
 	}
 	out := mcpToolResult{}
 	for _, part := range parts {
@@ -333,6 +430,104 @@ func updateDraft(ctx context.Context, api *mcpAPI, in updateDraftInput) (mcpTool
 		return nil, err
 	}
 	return mcpToolResult{"draft": api.compact(answer["entry"])}, nil
+}
+
+// proposalCatalogue lists the active task types and the link types with a case at one end.
+func proposalCatalogue(ctx context.Context, api *mcpAPI) (mcpToolResult, error) {
+	tasks, err := api.get(ctx, "/api/task-types", url.Values{"onlyActive": {"true"}})
+	if err != nil {
+		return nil, err
+	}
+	out := mcpToolResult{"taskTypes": api.compact(tasks["taskTypes"])}
+	links, seen := make([]any, 0), map[any]bool{}
+	for _, side := range []string{"sourceKind", "targetKind"} {
+		answer, err := api.get(ctx, "/api/relationship-types", url.Values{"onlyActive": {"true"}, side: {"SUBJECT_KIND_CASE"}})
+		if err != nil {
+			return nil, err
+		}
+		types, _ := answer["relationshipTypes"].([]any)
+		for _, rt := range types {
+			summary := linkTypeSummary(rt)
+			if !seen[summary["code"]] {
+				seen[summary["code"]] = true
+				links = append(links, summary)
+			}
+		}
+	}
+	out["linkTypes"] = links
+	return out, nil
+}
+
+// linkTypeSummary keeps what an agent needs of a relationship type.
+func linkTypeSummary(rt any) map[string]any {
+	m, _ := rt.(map[string]any)
+	out := map[string]any{}
+	for _, key := range []string{"code", "label", "roleLabel", "sourceKind", "targetKind"} {
+		if v, ok := m[key]; ok && v != "" {
+			out[key] = v
+		}
+	}
+	return out
+}
+
+// proposeTask proposes a task.
+func proposeTask(ctx context.Context, api *mcpAPI, in proposeTaskInput) (mcpToolResult, error) {
+	t := map[string]any{"taskTypeCode": in.TaskTypeCode, "title": in.Title}
+	setBodyIf(t, "description", in.Description)
+	setBodyIf(t, "assigneeUserId", in.AssigneeUserID)
+	setBodyIf(t, "assigneeOrgUnitId", in.AssigneeOrgUnitID)
+	if in.DueAt != "" {
+		due, err := deadline(in.DueAt)
+		if err != nil {
+			return nil, err
+		}
+		t["dueAt"] = due
+	}
+	return api.propose(ctx, "/api/cases/"+url.PathEscape(in.CaseID)+"/proposals/task", map[string]any{"task": t}, in.proposalInput)
+}
+
+// proposeLink proposes a link between a case and another record.
+func proposeLink(ctx context.Context, api *mcpAPI, in proposeLinkInput) (mcpToolResult, error) {
+	source, target := in.CaseID, in.OtherSubjectID
+	if in.CaseIsTarget {
+		source, target = target, source
+	}
+	link := map[string]any{"relationshipTypeCode": in.RelationshipTypeCode, "sourceSubjectId": source, "targetSubjectId": target}
+	return api.propose(ctx, "/api/cases/"+url.PathEscape(in.CaseID)+"/proposals/relationship", map[string]any{"relationship": link}, in.proposalInput)
+}
+
+// proposeAnswer proposes the answer of a circulation step.
+func proposeAnswer(ctx context.Context, api *mcpAPI, in proposeAnswerInput) (mcpToolResult, error) {
+	body := map[string]any{"response": enumValue("CIRCULATION_RESPONSE_", in.Response)}
+	setBodyIf(body, "text", in.Text)
+	return api.propose(ctx, "/api/circulation-recipients/"+url.PathEscape(in.RecipientID)+"/proposals", body, in.proposalInput)
+}
+
+// propose sends a proposal with its rationale and declared model.
+func (a *mcpAPI) propose(ctx context.Context, path string, body map[string]any, in proposalInput) (mcpToolResult, error) {
+	setBodyIf(body, "rationale", in.Rationale)
+	setBodyIf(body, "declaredModel", in.Model)
+	answer, err := a.call(ctx, http.MethodPost, path, nil, body)
+	if err != nil {
+		return nil, err
+	}
+	return mcpToolResult{"proposal": a.compact(answer["proposal"]), "next": "a person accepts or rejects this proposal in the application"}, nil
+}
+
+// deadline reads a date (17:00 that day in Switzerland) or an RFC 3339 time.
+func deadline(value string) (string, error) {
+	if t, err := time.Parse(time.RFC3339, value); err == nil {
+		return t.UTC().Format(time.RFC3339), nil
+	}
+	zurich, err := time.LoadLocation("Europe/Zurich")
+	if err != nil {
+		return "", fmt.Errorf("load the Swiss time zone: %w", err)
+	}
+	day, err := time.ParseInLocation(time.DateOnly, value, zurich)
+	if err != nil {
+		return "", fmt.Errorf("dueAt %q is neither a date (YYYY-MM-DD) nor an RFC 3339 time", value)
+	}
+	return day.Add(17 * time.Hour).UTC().Format(time.RFC3339), nil
 }
 
 // compactGet is get followed by compact.

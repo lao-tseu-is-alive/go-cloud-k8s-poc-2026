@@ -34,7 +34,8 @@ import (
 //	GOELAND_TEST_DATABASE_URL='postgres://postgres@127.0.0.1:5432/goeland_e2e?sslmode=disable' \
 //	    go test ./cmd/goeland-server -run TestScenarioV2
 //
-// Steps 26-27 (AI proposal, GLD-030) are not built yet and are logged as skipped.
+// Steps 26-27 (AI proposal, GLD-030) need an agent, which no HTTP client can
+// be: TestDemoSeed plays them through the MCP endpoint (checkMCPProposals).
 
 const (
 	adminToken  = "e2e-admin-token"
@@ -247,7 +248,7 @@ func TestScenarioV2(t *testing.T) {
 	s.steps19to21()
 	s.steps22to23()
 	s.steps24to25()
-	t.Log("steps 26-27 (AI proposal with human validation) skipped: GLD-030 not built")
+	t.Log("steps 26-27 (AI proposal with human validation): played by TestDemoSeed through the MCP endpoint")
 	s.step28()
 	s.step29()
 	s.step30()

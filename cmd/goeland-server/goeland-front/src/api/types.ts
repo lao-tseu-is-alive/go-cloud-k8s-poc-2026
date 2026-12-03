@@ -1619,3 +1619,90 @@ export interface EliminationPreview {
 export interface SimulateEliminationResponse {
   cases?: EliminationPreview[]
 }
+
+/* ---- AI proposals (GLD-030, ProposalService) ---- */
+
+export type ProposalKind
+  = | 'PROPOSAL_KIND_UNSPECIFIED'
+    | 'PROPOSAL_KIND_TASK'
+    | 'PROPOSAL_KIND_RELATIONSHIP'
+    | 'PROPOSAL_KIND_CIRCULATION_ANSWER'
+    | 'PROPOSAL_KIND_TIMELINE_ENTRY'
+
+export type ProposalStatus
+  = | 'PROPOSAL_STATUS_UNSPECIFIED'
+    | 'PROPOSAL_STATUS_PROPOSED'
+    | 'PROPOSAL_STATUS_ACCEPTED'
+    | 'PROPOSAL_STATUS_REJECTED'
+    | 'PROPOSAL_STATUS_EXPIRED'
+
+export interface TaskProposal {
+  taskTypeCode?: string
+  title?: string
+  description?: string
+  dueAt?: string
+  assigneeUserId?: string
+  assigneeOrgUnitId?: string
+}
+
+export interface RelationshipProposal {
+  relationshipTypeCode?: string
+  sourceSubjectId?: string
+  targetSubjectId?: string
+}
+
+export interface CirculationAnswerProposal {
+  recipientId?: string
+  response?: CirculationResponse
+  text?: string
+}
+
+export interface TimelineEntryTrace {
+  entryId?: string
+  entryType?: string
+  title?: string
+}
+
+/** One payload: exactly one field is set. */
+export interface ProposalContent {
+  task?: TaskProposal
+  relationship?: RelationshipProposal
+  circulationAnswer?: CirculationAnswerProposal
+  timelineEntry?: TimelineEntryTrace
+}
+
+export interface Proposal {
+  id: string
+  caseId?: string
+  caseLabel?: string
+  kind?: ProposalKind
+  status?: ProposalStatus
+  channel?: string
+  clientName?: string
+  clientVersion?: string
+  declaredModel?: string
+  rationale?: string
+  proposed?: ProposalContent
+  applied?: ProposalContent
+  proposedFor?: string
+  createdAt?: string
+  decidedBy?: string
+  decidedAt?: string
+  decisionReason?: string
+  resultId?: string
+  otherSubject?: SubjectRef
+  stepLabel?: string
+}
+
+export interface ListProposalsResponse {
+  proposals?: Proposal[]
+}
+
+export interface AcceptProposalRequest {
+  applied?: ProposalContent
+  note?: string
+}
+
+export interface ProposalDecisionResponse {
+  proposal?: Proposal
+}

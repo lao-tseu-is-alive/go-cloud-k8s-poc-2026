@@ -56,7 +56,7 @@ func checkMCP(t *testing.T, srv *httptest.Server, ownerDSN string) {
 	ctx := t.Context()
 	session := connectMCP(t, srv.URL+"/mcp/bruno")
 	tools, err := session.ListTools(ctx, nil)
-	if err != nil || len(tools.Tools) != 13 {
+	if err != nil || len(tools.Tools) != 17 {
 		t.Fatalf("list tools: %v (%d tools)", err, len(tools.Tools))
 	}
 	if me := callMCP(t, session, "whoami", nil, false); !strings.Contains(me, `"demoUser":"bruno"`) {
@@ -75,6 +75,7 @@ func checkMCP(t *testing.T, srv *httptest.Server, ownerDSN string) {
 		t.Errorf("get_case: %.300s", got)
 	}
 	checkMCPDrafts(t, session, srv, ownerDSN, caseID)
+	checkMCPProposals(t, session, srv, ownerDSN, caseID)
 
 	resp, err := http.Post(srv.URL+"/mcp/nobody", "application/json", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
 	if err != nil {
@@ -125,6 +126,64 @@ func checkMCPDrafts(t *testing.T, session *mcp.ClientSession, srv *httptest.Serv
 	refused := callMCP(t, session, "update_draft_timeline_entry", map[string]any{"entryId": str(person.body, "entry", "id"), "entryType": "COMMENT", "body": "x"}, true)
 	if !strings.Contains(refused, "only the drafts it wrote") {
 		t.Errorf("the agent rewrote a person's draft: %s", refused)
+	}
+}
+
+// checkMCPProposals proposes two tasks through the agent (GLD-030, v2 §50
+// steps 26-27): nothing exists until a person decides, an administrator
+// accepts one after editing its title, Bruno rejects the other with a reason,
+// and the proposal keeps the agent's channel and client.
+func checkMCPProposals(t *testing.T, session *mcp.ClientSession, srv *httptest.Server, ownerDSN, caseID string) {
+	t.Helper()
+	var catalogue struct {
+		TaskTypes []string         `json:"taskTypes"` // "Label [CODE]"
+		LinkTypes []map[string]any `json:"linkTypes"`
+	}
+	if err := json.Unmarshal([]byte(callMCP(t, session, "proposal_catalogue", nil, false)), &catalogue); err != nil || len(catalogue.TaskTypes) == 0 || len(catalogue.LinkTypes) == 0 {
+		t.Fatalf("proposal_catalogue: %v %+v", err, catalogue)
+	}
+	_, taskType, _ := strings.Cut(strings.TrimSuffix(catalogue.TaskTypes[0], "]"), "[")
+	ids := make([]string, 2)
+	for i := range ids {
+		var answer struct {
+			Proposal struct {
+				ID string `json:"id"`
+			} `json:"proposal"`
+		}
+		task := map[string]any{"caseId": caseID, "taskTypeCode": taskType, "title": "Relancer le requérant",
+			"dueAt": "2026-12-24", "rationale": "Les pièces demandées manquent toujours.", "model": "test-model"}
+		if err := json.Unmarshal([]byte(callMCP(t, session, "propose_task", task, false)), &answer); err != nil || answer.Proposal.ID == "" {
+			t.Fatalf("propose_task: %v", err)
+		}
+		ids[i] = answer.Proposal.ID
+	}
+	if got := callMCP(t, session, "get_case", map[string]any{"id": caseID}, false); !strings.Contains(got, ids[0]) {
+		t.Errorf("get_case does not show the pending proposal: %.300s", got)
+	}
+	callMCP(t, session, "propose_circulation_answer", map[string]any{"recipientId": caseID, "response": "FAVORABLE", "rationale": "x"}, true)
+
+	e := &e2e{t: t}
+	applied := map[string]any{"task": map[string]any{"taskTypeCode": taskType, "title": "Relancer le requérant par courrier"}}
+	accepted := e.call(srv, demodata.PublicToken("alice"), "POST", "/api/proposals/"+ids[0]+"/accept", map[string]any{"applied": applied})
+	if accepted.status != http.StatusOK || str(accepted.body, "proposal", "status") != "PROPOSAL_STATUS_ACCEPTED" || str(accepted.body, "proposal", "resultId") == "" {
+		t.Fatalf("accept the proposed task: HTTP %d %v", accepted.status, accepted.body)
+	}
+	rejected := e.call(srv, demodata.PublicToken("bruno"), "POST", "/api/proposals/"+ids[1]+"/reject", map[string]any{"reason": "Déjà fait par téléphone."})
+	if rejected.status != http.StatusOK || str(rejected.body, "proposal", "status") != "PROPOSAL_STATUS_REJECTED" {
+		t.Fatalf("reject the proposed task: HTTP %d %v", rejected.status, rejected.body)
+	}
+
+	pool, err := pgxpool.New(t.Context(), ownerDSN)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer pool.Close()
+	var channel, client, model, title, origin string
+	err = pool.QueryRow(t.Context(), `
+		SELECT a.channel, coalesce(a.client_name, ''), coalesce(a.declared_model, ''), t.title, t.origin::text
+		  FROM ai_action a JOIN case_task t ON t.id = a.result_id WHERE a.id = $1`, ids[0]).Scan(&channel, &client, &model, &title, &origin)
+	if err != nil || channel != "MCP" || client == "" || model != "test-model" || title != "Relancer le requérant par courrier" || origin != "4" {
+		t.Errorf("accepted proposal: channel=%q client=%q model=%q task title=%q origin=%s: %v", channel, client, model, title, origin, err)
 	}
 }
 

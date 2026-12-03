@@ -25,4 +25,8 @@ describe('who may rewrite a task (GLD-099)', () => {
     expect(canRewrite(task({ status: 'TASK_STATUS_DONE' }), 'bruno', true)).toBe(false)
     expect(canRewrite(task({ origin: 'TASK_ORIGIN_CIRCULATION' }), 'bruno', true)).toBe(false)
   })
+
+  it('treats a task from an accepted AI proposal as a manual one', () => {
+    expect(canRewrite(task({ origin: 'TASK_ORIGIN_AI' }), 'emma', true)).toBe(true)
+  })
 })

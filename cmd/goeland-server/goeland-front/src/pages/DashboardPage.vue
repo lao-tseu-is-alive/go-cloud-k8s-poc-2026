@@ -5,11 +5,13 @@
   import { searchActors } from '@/api/actorClient'
   import { searchCases } from '@/api/caseClient'
   import { searchDocuments } from '@/api/documentClient'
+  import { listMyProposals } from '@/api/proposalClient'
   import { listMyTasks } from '@/api/taskClient'
   import { searchThings } from '@/api/thingClient'
   import ActorSearchList from '@/components/actor/ActorSearchList.vue'
   import CaseSearchList from '@/components/case/CaseSearchList.vue'
   import DocumentSearchList from '@/components/document/DocumentSearchList.vue'
+  import ProposalList from '@/components/proposal/ProposalList.vue'
   import MyTasksPanel from '@/components/task/MyTasksPanel.vue'
   import ThingSearchList from '@/components/thing/ThingSearchList.vue'
   import { formatTotal } from '@/utils/formatters'
@@ -18,12 +20,14 @@
   // « Mon tableau de bord » (GLD-088), the home page: the caller's open tasks,
   // then one tab per kind listing what the caller changed or consulted, latest
   // first, each with the kind's own filters. The tab and the filters live in
-  // the URL; another tab starts without filters.
-  const TABS = ['tasks', 'cases', 'documents', 'things', 'actors'] as const
+  // the URL; another tab starts without filters. The assistant's proposals
+  // waiting for the caller (GLD-030) have their own tab after the tasks.
+  const TABS = ['tasks', 'proposals', 'cases', 'documents', 'things', 'actors'] as const
   type Tab = typeof TABS[number]
   const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab)
   const ICONS: Record<Tab, string> = {
     tasks: 'mdi-checkbox-marked-circle-outline',
+    proposals: 'mdi-robot-outline',
     cases: kindIcon('SUBJECT_KIND_CASE'),
     documents: kindIcon('SUBJECT_KIND_DOCUMENT'),
     things: kindIcon('SUBJECT_KIND_THING'),
@@ -45,6 +49,7 @@
   const OPEN_TASKS = ['TASK_STATUS_OPEN', 'TASK_STATUS_IN_PROGRESS'] as const
   const COUNTS: Record<Tab, () => Promise<{ totalSize?: number, totalSizeCapped?: boolean }>> = {
     tasks: () => listMyTasks({ statuses: [...OPEN_TASKS], includeUnits: true, pageSize: 1 }),
+    proposals: async () => ({ totalSize: (await listMyProposals()).length }),
     cases: () => searchCases({ myActivity: true, pageSize: 1 }),
     documents: () => searchDocuments({ myActivity: true, pageSize: 1 }),
     things: () => searchThings({ myActivity: true, pageSize: 1 }),
@@ -85,9 +90,10 @@
       </v-tab>
     </v-tabs>
 
-    <p v-if="tab !== 'tasks'" class="text-body-2 text-medium-emphasis mb-3">{{ t('dashboard.hint') }}</p>
+    <p v-if="tab !== 'tasks' && tab !== 'proposals'" class="text-body-2 text-medium-emphasis mb-3">{{ t('dashboard.hint') }}</p>
 
     <MyTasksPanel v-if="tab === 'tasks'" />
+    <ProposalList v-else-if="tab === 'proposals'" @count="pending => onTotal('proposals', pending, false)" />
     <CaseSearchList v-else-if="tab === 'cases'" my-activity @total="(size, capped) => onTotal('cases', size, capped)" />
     <DocumentSearchList v-else-if="tab === 'documents'" my-activity @total="(size, capped) => onTotal('documents', size, capped)" />
     <ThingSearchList v-else-if="tab === 'things'" my-activity @total="(size, capped) => onTotal('things', size, capped)" />

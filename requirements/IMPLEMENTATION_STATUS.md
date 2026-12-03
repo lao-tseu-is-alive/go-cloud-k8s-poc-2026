@@ -6,7 +6,7 @@ of each slice (a few lines), and keep it honest.
 - **Active spec (immutable):** [`goeland_poc_domain_model_agent_v2.md`](goeland_poc_domain_model_agent_v2.md) — spec v2, adopted 2026-09-23; cite it as "v2 §N". Do not rewrite it to match reality; record reconciliations in §3g.
 - **Historical spec (immutable):** [`goeland_poc_domain_model_agent.md`](goeland_poc_domain_model_agent.md) — v1; §1–§2 below and older "spec §N" citations still refer to it.
 - **This document (living):** maps the spec to the current state + records intentional deviations. Task order lives in [`docs/ROADMAP.md`](../docs/ROADMAP.md).
-- **Snapshot:** as of **2026-12-03**, app version **0.28.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0043` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
+- **Snapshot:** as of **2026-12-03**, app version **0.28.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0044` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -65,7 +65,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 ## 2. Minimal end-to-end scenario (spec §3.1)
 
 The v2 §50 scenario is now played end to end over HTTP by `cmd/goeland-server/scenario_test.go`
-(steps 1–25 and 28–31; 26–27 AI proposal are logged as skipped until GLD-030). The v1 16-step demo is complete too; in addition **Actor, Case and Thing are now done** (persons/organizations creatable and
+(steps 1–25 and 28–31; 26–27, an AI proposal accepted by a person, need an agent and are played by `TestDemoSeed` through the MCP endpoint since GLD-030). The v1 16-step demo is complete too; in addition **Actor, Case and Thing are now done** (persons/organizations creatable and
 linkable as relationship targets). Document- and actor-side steps are done and verified
 via ConnectRPC **and exercisable from the embedded web UI** (create → detail → verify/
 lifecycle → edit blocked when locked → audit):
@@ -259,6 +259,16 @@ The Actor component (spec §6.4) was designed against the **real production Goé
 
 Decisions taken when adopting v2; they complete or adjust the spec without rewriting it.
 
+- **AI proposals (v2 §40, GLD-030, 2026-12-03)** — the reserved AI_PROPOSAL timeline entry type is
+  retired: a proposal is an `ai_action` row (migration `0044`) of kind TASK, RELATIONSHIP,
+  CIRCULATION_ANSWER or TIMELINE_ENTRY (the trace of an agent's draft, decided by validating or
+  withdrawing the draft). The spec's `validated_by` / `rejected_by` are one `decided_by` with the
+  status (PROPOSED → ACCEPTED | REJECTED | EXPIRED); `model` is what the agent declares
+  (`declared_model`, unverified) next to the client it connected with; the spec's prompt template
+  and raw inputs are not stored: the rationale is the agent's own text, and inputs are the case
+  data it read through the API, already in the access log. Only an agent proposes
+  (`core.WithAgentOrigin`); the elimination of a case blanks its proposals' texts.
+
 - **Automatic document reuse on identical content (v2 §5.4, §20)** — kept as specified: an
   upload whose SHA-256 matches an existing `content_blob` reuses the blob *and* the existing
   document, and the new context is expressed by relationships. ⚠️ Accepted risk: until real
@@ -334,7 +344,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   new entry (`corrects_entry_id`, same case, at most one live correction). A case cannot close
   while drafts remain (validate, lock or withdraw them) and a closed case accepts no timeline
   change. Authors may validate their own entries and `visibility` was stored but not enforced
-  until GLD-017 (enforced since GLD-049: participants READ, internal CONTRIBUTE, restricted MANAGE); SYSTEM entries are server-written only and AI_PROPOSAL is reserved for GLD-030.
+  until GLD-017 (enforced since GLD-049: participants READ, internal CONTRIBUTE, restricted MANAGE); SYSTEM entries are server-written only; the AI_PROPOSAL entry type is retired by GLD-030 (see §3g).
 - **ORG_UNIT (GLD-041, v2 §5.7, §31, 2026-09-29)** — modelled from the production structure
   (aggregates only). There is no natural unique code: the abbreviation names the service a unit
   belongs to and is inherited by most sub-units (111 values for 738 units) and labels repeat
@@ -487,6 +497,12 @@ Decisions for the POC (v2 §32):
   than only an outline, since that is the map the city's staff know. Since GLD-080 (2026-12-02) the
   map source is a deployment setting (`GOELAND_MAP_SOURCE`): Lausanne by default, or swisstopo's open
   national maps, aerial images and cadastre for a deployment outside the City (the public demo).
+- 🚀 **AI proposals decided by a person (GLD-030, 2026-12-03)** — beyond v2 §40: an agent proposes
+  a task, a link or the answer of a circulation step addressed to its user, checked with the real
+  action's rules; a person accepts it after editing if needed, which runs the action in their name
+  and with their rights, or rejects it with a reason. The trace keeps the agent's client and declared
+  model, its rationale, what was proposed and what was applied; pending proposals expire when the
+  case closes, and an agent's timeline drafts leave the same trace.
 - 🚀 **Stable case address by business reference (GLD-100, 2026-12-03)** — `/cases/ref/OPC/2026-000087`
   opens the readable case carrying that reference: a link written from a reference alone, or kept
   across the demo's nightly reset, still works; the agent links cases this way.

@@ -20,6 +20,7 @@ import type * as corePb from './gen/goeland/v1/core_pb'
 import type * as documentPb from './gen/goeland/v1/document_pb'
 import type * as exportPb from './gen/goeland/v1/export_pb'
 import type * as orgunitPb from './gen/goeland/v1/orgunit_pb'
+import type * as proposalPb from './gen/goeland/v1/proposal_pb'
 import type * as retentionPb from './gen/goeland/v1/retention_pb'
 import type * as taskPb from './gen/goeland/v1/task_pb'
 import type * as thingPb from './gen/goeland/v1/thing_pb'
@@ -222,4 +223,17 @@ export type TypesContract = [
   Ok<Conforms<T.RebuildTransferPackageResponse, retentionPb.RebuildTransferPackageResponseJson>>,
   Ok<Conforms<T.EliminationPreview, retentionPb.EliminationPreviewJson>>,
   Ok<Conforms<T.SimulateEliminationResponse, retentionPb.SimulateEliminationResponseJson>>,
+  Ok<SameEnum<T.ProposalKind, proposalPb.ProposalKindJson>>,
+  Ok<SameEnum<T.ProposalStatus, proposalPb.ProposalStatusJson>>,
+  Ok<Conforms<T.TaskProposal, proposalPb.TaskProposalJson>>,
+  Ok<Conforms<T.RelationshipProposal, proposalPb.RelationshipProposalJson>>,
+  Ok<Conforms<T.CirculationAnswerProposal, proposalPb.CirculationAnswerProposalJson>>,
+  Ok<Conforms<T.TimelineEntryTrace, proposalPb.TimelineEntryTraceJson>>,
+  Ok<Conforms<T.ProposalContent, proposalPb.ProposalContentJson>>,
+  Ok<Conforms<T.Proposal, proposalPb.ProposalJson>>,
+  Ok<Conforms<T.ListProposalsResponse, proposalPb.ListCaseProposalsResponseJson>>,
+  Ok<Conforms<T.ListProposalsResponse, proposalPb.ListMyProposalsResponseJson>>,
+  Ok<Conforms<T.AcceptProposalRequest, proposalPb.AcceptProposalRequestJson>>,
+  Ok<Conforms<T.ProposalDecisionResponse, proposalPb.AcceptProposalResponseJson>>,
+  Ok<Conforms<T.ProposalDecisionResponse, proposalPb.RejectProposalResponseJson>>,
 ]

@@ -118,8 +118,19 @@ whenever a task starts, completes, changes scope or order.
   cancels it (`task.MoveTx` with `MoveOptions{ByOrigin}`). An answer writes a locked RESPONSE
   entry (`timeline.RecordSystemEntryTx` with a Type), a fully answered step opens the next one,
   the last answer completes the circulation with a SYSTEM summary. `casefile` calls
-  `circulation.EnsureNoOpenCirculationsTx` before closing. Import order: casefile → circulation →
-  task → timeline → core (never the reverse); likewise casefile → retention → core.
+  `circulation.EnsureNoOpenCirculationsTx` before closing. Import order: casefile → proposal →
+  circulation → task → timeline → core (never the reverse); likewise casefile → retention → core.
+- **proposal** (`pkg/proposal`) — AI proposals with human validation (GLD-030, v2 §40) →
+  `ProposalService`, stored in `ai_action` (`core.InsertAIActionTx`, `pkg/core/aiaction.go`). Only a
+  request carrying `core.WithAgentOrigin` proposes (PERMISSION_DENIED otherwise): a task or a link
+  (CONTRIBUTE on the open case, READ on the other end, checked with `task.CheckContentTx` /
+  `core.CheckLinkTx`) or the answer of a circulation step addressed to its user
+  (`circulation.AwaitingStepTx`). Accepting (possibly edited, `applied`) runs `task.CreateTx` (origin
+  AI, a people-owned task like a manual one), `core.LinkSubjectsTx` or `circulation.RespondTx` as the
+  person, with their rights, in the decision's transaction; an agent never decides. Rejecting needs a
+  reason (the person it was made for, or MANAGE). An agent's timeline draft leaves a TIMELINE_ENTRY
+  trace decided by `timeline` on validate / lock / withdraw (`core.DecideTimelineDraftTraceTx`);
+  closing a case expires pending proposals (`core.ExpireCaseAIActionsTx`, AI_PROPOSALS_EXPIRED).
 - **access** (`pkg/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
   READ < CONTRIBUTE < MANAGE < FULL_CONTROL on one subject to a user, a GROUP subject or an org
   unit (covering its sub-units); changes keep history, are audited on the subject, and the last
@@ -176,7 +187,7 @@ whenever a task starts, completes, changes scope or order.
 
 ### Not yet built (same foundation)
 
-search (Meilisearch), AI proposals, workflow; the outbox (GLD-028) exists but has no business
+search (Meilisearch), workflow; the outbox (GLD-028) exists but has no business
 consumer yet. The Actor
 domain continues too (the full production role vocabulary mapped onto
 `relationship_type` with Case/Thing).
@@ -205,7 +216,7 @@ conversation. Rules and runbook: `docs/IMPORT_MAPPING.md`; rebuild with `scripts
 ## Key paths
 
 ```text
-proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto  (API contract, source of truth)
+proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto  (API contract, source of truth)
 gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit)
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
 pkg/version/                 build/version metadata
@@ -213,7 +224,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0043 (dbmate format)
+  │   └── db/migrations/     0001..0044 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -235,6 +246,8 @@ pkg/caseexport/              case export jobs: ZIP archive builder, worker, expi
 pkg/retention/               retention of closed cases: policies, snapshot at closing, holds, due list (RetentionService)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/circulation/             case circulations (recipients by step, answers in the timeline)
+  └── module/                bundleable module (NO migrations; core owns schema)
+pkg/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/task/                    case tasks (assignment history, lifecycle, "my tasks")
   └── module/                bundleable module (NO migrations; core owns schema)
@@ -438,8 +451,11 @@ REST API in-process with the demo user's token (no SQL, no business rule) and co
 for an agent. Every such request carries `core.WithAgentOrigin`, which no HTTP client can set:
 `core.InsertAuditEventTx` adds `"via": "MCP"` to the audit metadata, the timeline marks the entry
 (`metadata.origin = AGENT`, chip in the SPA), refuses an agent's change to a person's draft and
-keeps validating and locking to a person. A new tool reuses the API and stays read-only or writes
-drafts only (MCP-2, GLD-030, decides more); `TestDemoSeed` drives the endpoint (`checkMCP`).
+keeps validating and locking to a person. The proposal tools (`propose_task`, `propose_link`,
+`propose_circulation_answer`, GLD-030) record the client the agent connected with (`mcpClient`:
+initialize parameters, else its User-Agent; `core.WithAgentClient`). A new tool reuses the API and
+stays read-only, writes drafts or makes proposals a person decides; `TestDemoSeed` drives the
+endpoint (`checkMCP`, `checkMCPProposals`).
 
 **Metrics (GLD-010):** `cmd/goeland-server/metrics.go` serves Prometheus metrics on their own
 listener (`GOELAND_METRICS_ADDRESS`, off when empty, never the public port). Requests are labelled

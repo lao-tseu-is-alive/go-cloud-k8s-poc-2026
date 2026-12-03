@@ -475,6 +475,12 @@ covered by an integration test.
     and list in « Mon tableau de bord » of the proposals the user may decide.
   - **Agent tools:** `propose_task`, `propose_link`, `propose_circulation_answer`; `get_case` shows
     the pending proposals and the agent reads what became of its own.
+  - **Done (unreleased):** `ProposalService` (`pkg/proposal`, migration `0044`), the timeline draft
+    trace and the expiry at closing; the MCP tools above plus `proposal_catalogue` (task types and
+    link types of a case), the client recorded from the MCP initialize parameters or the User-Agent;
+    the case page card and the « Propositions de l'assistant » tab of the dashboard (accept after
+    editing, reject with a reason). Tests: `TestAIProposals`, `TestAgentDraftTrace`,
+    `TestAPISurface`, and steps 26-27 through MCP in `TestDemoSeed`.
 
 ## Phase 9 — Workflow (v2 §30)
 

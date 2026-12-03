@@ -17,6 +17,7 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
+  import ProposalList from '@/components/proposal/ProposalList.vue'
   import CaseRetentionPanel from '@/components/retention/CaseRetentionPanel.vue'
   import CaseTasksPanel from '@/components/task/CaseTasksPanel.vue'
   import CaseTimelinePanel from '@/components/timeline/CaseTimelinePanel.vue'
@@ -74,6 +75,8 @@
   const openTasks = ref(0)
   // Open circulations block closing too; their answers change tasks and timeline.
   const openCirculations = ref(0)
+  // The assistant's proposals (GLD-030): the card shows once the case has some.
+  const proposalCount = ref(0)
 
   // ---- derived state rules -------------------------------------------------
   const isLocked = computed(() => !!current.value?.recordMetadata?.isLocked)
@@ -359,6 +362,22 @@
       <!-- eager: the panels report drafts, open tasks and circulations, which closing needs -->
       <v-window v-model="tab">
         <v-window-item eager value="progress">
+          <v-card v-show="proposalCount > 0" class="mb-4">
+            <v-card-title class="text-subtitle-1">
+              <v-icon class="me-1" icon="mdi-robot-outline" size="small" />{{ t('sections.case.proposals') }}
+            </v-card-title>
+
+            <v-card-text>
+              <ProposalList
+                :case-id="id"
+                :manages="canManage"
+                :reload-key="timelineKey"
+                @changed="onTasksChanged"
+                @count="(_pending, total) => proposalCount = total"
+              />
+            </v-card-text>
+          </v-card>
+
           <v-card class="mb-4">
             <v-card-title class="text-subtitle-1">{{ t('sections.case.timeline') }}</v-card-title>
 

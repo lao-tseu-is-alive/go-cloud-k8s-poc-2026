@@ -8,6 +8,32 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+AI proposals decided by a person (GLD-030, MCP-2). Upgrading: migration `0044` (new table
+`ai_action`), no new setting.
+
+### Added
+
+- AI proposals with human validation (GLD-030): the demo's agent proposes a task, a link between a
+  case and a document, actor or thing, or the answer of a circulation step addressed to its user
+  (MCP tools `propose_task`, `propose_link`, `propose_circulation_answer`, `proposal_catalogue`).
+  Nothing changes until a person accepts the proposal, after editing it if needed, which runs the
+  action in their name and with their rights, or rejects it with a reason. New `ProposalService`
+  (`/api/cases/{case_id}/proposals`, `/api/proposals/mine`, `/api/proposals/{id}` with `/accept`
+  and `/reject`); only an agent may propose.
+- « Propositions de l'assistant »: a card on the case page and a tab of « Mon tableau de bord » with
+  the proposals waiting for the user.
+- Each proposal records the agent's channel, the client it connected with and the model it declares,
+  its rationale, what was proposed and what was applied, audited on the case
+  (`AI_PROPOSAL_CREATED`, `_ACCEPTED`, `_REJECTED`); closing a case expires its pending proposals,
+  and an agent's timeline drafts leave the same trace, decided when the draft is validated or
+  withdrawn. The elimination of a case blanks its proposals' texts.
+
+### Changed
+
+- A task created from an accepted proposal (origin AI) is people-owned like a manual one: edited,
+  assigned and moved through the usual rules.
+- The v2 §50 steps 26-27 run through the MCP endpoint in `TestDemoSeed`.
+
 ## [0.28.0] - 2026-12-03
 
 Stable links to cases and clearer task rights. Upgrading: no migration, no new setting.

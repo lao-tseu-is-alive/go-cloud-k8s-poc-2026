@@ -211,6 +211,38 @@
       "cancelled": "Circulation annulée."
     }
   },
+  "proposals": {
+    "empty": "Aucune proposition en attente.",
+    "emptyMine": "Aucune proposition de l'assistant ne vous attend.",
+    "showDecided": "Afficher les propositions décidées",
+    "by": "par {agent}",
+    "decided": "Décidée le {date} par",
+    "hiddenSubject": "(élément non accessible)",
+    "openSubject": "Ouvrir l'élément proposé",
+    "timelineHint": "Ce brouillon se valide ou se retire dans les suivis de l'affaire.",
+    "fields": {
+      "assignee": "Attribuée à",
+      "response": "Réponse",
+      "answerText": "Texte de la réponse",
+      "note": "Note (facultative)",
+      "step": "Étape",
+      "rationale": "Justification de l'assistant",
+      "rejectReason": "Motif du refus"
+    },
+    "accept": {
+      "title": "Accepter la proposition",
+      "hint": "Vérifiez et corrigez au besoin : l'action est faite en votre nom, avec vos droits."
+    },
+    "actions": {
+      "review": "Examiner et accepter",
+      "accept": "Accepter",
+      "reject": "Refuser"
+    },
+    "messages": {
+      "accepted": "Proposition acceptée.",
+      "rejected": "Proposition refusée."
+    }
+  },
   "tasks": {
     "showAll": "Afficher terminées et annulées",
     "empty": "Aucune tâche ouverte.",
@@ -449,7 +481,8 @@
       "cases": "Affaires",
       "documents": "Documents",
       "things": "Objets",
-      "actors": "Acteurs"
+      "actors": "Acteurs",
+      "proposals": "Propositions de l'assistant"
     },
     "activity": {
       "column": "Mon activité",
@@ -552,6 +585,7 @@
     "case": {
       "circulations": "Circulations",
       "tasks": "Tâches",
+      "proposals": "Propositions de l'assistant",
       "timeline": "Suivis",
       "summary": "Résumé",
       "relationships": "Intervenants, documents et sujets liés"
@@ -1250,6 +1284,20 @@
       "ACCESS_SOURCE_ORG_UNIT": "par une unité",
       "ACCESS_SOURCE_ROLE": "par un rôle applicatif",
       "ACCESS_SOURCE_BASELINE": "accès par défaut"
+    },
+    "ProposalKind": {
+      "PROPOSAL_KIND_UNSPECIFIED": "—",
+      "PROPOSAL_KIND_TASK": "Tâche proposée",
+      "PROPOSAL_KIND_RELATIONSHIP": "Lien proposé",
+      "PROPOSAL_KIND_CIRCULATION_ANSWER": "Réponse de circulation proposée",
+      "PROPOSAL_KIND_TIMELINE_ENTRY": "Brouillon de suivi"
+    },
+    "ProposalStatus": {
+      "PROPOSAL_STATUS_UNSPECIFIED": "—",
+      "PROPOSAL_STATUS_PROPOSED": "En attente",
+      "PROPOSAL_STATUS_ACCEPTED": "Acceptée",
+      "PROPOSAL_STATUS_REJECTED": "Refusée",
+      "PROPOSAL_STATUS_EXPIRED": "Expirée"
     },
     "CirculationResponse": {
       "CIRCULATION_RESPONSE_UNSPECIFIED": "Sans réponse",

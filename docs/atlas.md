@@ -85,6 +85,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `proto/goeland/v1/orgunit.proto` — Authoritative `OrgUnitService` contract: organizational units, tree nodes, dissolution and the unit type catalogue.
 - `proto/goeland/v1/task.proto` — Authoritative `TaskService` contract: case tasks, lifecycle moves, assignment history, "my tasks" and the task type catalogue.
 - `proto/goeland/v1/retention.proto` — Authoritative `RetentionService` contract: retention policies, the retention and legal hold of a closed case, the due list and the application to closed cases (GLD-032).
+- `proto/goeland/v1/proposal.proto` — Authoritative `ProposalService` contract: an agent's proposals (task, link, circulation answer) and the trace of its timeline drafts, accepted (possibly edited) or rejected by a person (GLD-030).
 - `proto/goeland/v1/timeline.proto` — Authoritative `TimelineService` contract: case timeline entries, lifecycle, corrections and cited documents.
 - `proto/goeland/v1/thing.proto` — Authoritative `ThingService` contract: things, types, parcel and building details, LV95 GeoJSON geometry, search by extent.
 - `api/openapi/goeland.swagger.yaml` — OpenAPI generated from the `google.api.http` annotations; never edit by hand.
@@ -98,6 +99,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/orgunit.pb.go` — Go messages generated from `orgunit.proto`; never edit by hand.
 - `gen/goeland/v1/task.pb.go` — Go messages generated from `task.proto`; never edit by hand.
 - `gen/goeland/v1/retention.pb.go` — Go messages generated from `retention.proto`; never edit by hand.
+- `gen/goeland/v1/proposal.pb.go` — Go messages generated from `proposal.proto`; never edit by hand.
 - `gen/goeland/v1/timeline.pb.go` — Go messages generated from `timeline.proto`; never edit by hand.
 - `gen/goeland/v1/thing.pb.go` — Go messages generated from `thing.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/actor.connect.go` — ConnectRPC stubs generated for `ActorService`; never edit by hand.
@@ -110,6 +112,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/goelandv1connect/orgunit.connect.go` — ConnectRPC stubs generated for `OrgUnitService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/task.connect.go` — ConnectRPC stubs generated for `TaskService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/retention.connect.go` — ConnectRPC `RetentionService` client and handler generated from `retention.proto`; never edit by hand.
+- `gen/goeland/v1/goelandv1connect/proposal.connect.go` — ConnectRPC `ProposalService` client and handler generated from `proposal.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/timeline.connect.go` — ConnectRPC stubs generated for `TimelineService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/thing.connect.go` — ConnectRPC stubs generated for `ThingService`; never edit by hand.
 
@@ -258,6 +261,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
 - `pkg/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
 - `pkg/core/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets, added as `via` to the audit metadata.
+- `pkg/core/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
 - `pkg/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
 - `pkg/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
 - `pkg/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes, and the paged, filtered log.
@@ -344,6 +348,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0040_demo_dataset.sql` — Schema migration: the `demo_dataset` marker row `demo-seed` writes, without which the demo authentication mode refuses to start (GLD-085).
 - `pkg/core/module/db/migrations/0041_access_log.sql` — Schema migration: the access log takes every read (READ) and refused change (WRITE_DENIED), whatever the confidentiality (GLD-089).
 - `pkg/core/module/db/migrations/0043_user_preregistration.sql` — Schema migration: pre-registered users, without a sign-in yet (`first_seen_at` NULL) and with the administrator who registered them (GLD-093).
+- `pkg/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -442,6 +447,18 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/orgunit/module/module.go` — Bundleable org unit module: dependency validation and lifecycle.
 - `pkg/orgunit/module/routes.go` — Org unit interceptor chain, Vanguard services and standalone routes.
 
+## Proposal domain (`pkg/proposal`)
+
+- `pkg/proposal/connect_server.go` — `ProposalService` ConnectRPC adapter: case and personal lists, proposing (agents only), acceptance and rejection, unreadable labels blanked.
+- `pkg/proposal/doc.go` — Package documentation for the AI proposals with human validation.
+- `pkg/proposal/mappers.go` — Proposal and payload domain ↔ proto mappers.
+- `pkg/proposal/model.go` — Task, link, circulation answer and timeline trace payloads, their JSON form in `ai_action`, inputs and limits.
+- `pkg/proposal/model_test.go` — Tests the payload round trips, the other end of a link and the rules before the repository.
+- `pkg/proposal/service.go` — Proposal rules: only an agent proposes, rationale and reason lengths, a rejection needs a reason.
+- `pkg/proposal/storage_postgres.go` — pgx implementation: proposals checked with the real action's rules, acceptance running the domain helpers as the person (task of origin AI, link, circulation answer), rejection, lists with step labels.
+- `pkg/proposal/module/module.go` — Bundleable proposal module: dependency validation and lifecycle.
+- `pkg/proposal/module/routes.go` — Proposal interceptor chain, Vanguard services and standalone routes.
+
 ## Retention domain (`pkg/retention`)
 
 - `pkg/retention/connect_server.go` — `RetentionService` ConnectRPC adapter: policy administration, case retention (READ or records scope), holds, due list with unreadable labels left out, application.
@@ -537,6 +554,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/append_only_test.go` — DB test: the audit trail, the reference change log and the sensitive read audit refuse UPDATE, DELETE and TRUNCATE.
 - `pkg/integration/roles_test.go` — DB test: roles granted and revoked with reasons, audited on the user, kept as history, derived admin flag and refusals.
 - `pkg/integration/access_enforcement_test.go` — DB test: access checked in the transactions of timeline entries, tasks, circulations and relationships, and a document deposited from a case.
+- `pkg/integration/proposal_test.go` — AI proposals: a task accepted after editing, a link rejected, a circulation answer only for its recipient, expiry at closing, the trace of an agent's timeline draft.
 - `pkg/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
 - `pkg/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.
 - `pkg/integration/case_export_test.go` — DB test of the case export: MANAGE and its refusal recorded, archive contents filtered and deduplicated, EXPORT rows, requester-only download, expiry, revoked MANAGE.
@@ -592,6 +610,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/orgUnitClient.ts` — REST client for `OrgUnitService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/taskClient.ts` — REST client for `TaskService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/retentionClient.ts` — REST client for `RetentionService` bindings and the list of final dispositions.
+- `cmd/goeland-server/goeland-front/src/api/proposalClient.ts` — REST client for the `ProposalService` reads and decisions (the agent alone proposes).
 - `cmd/goeland-server/goeland-front/src/api/thingClient.ts` — REST client for `ThingService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/circulationClient.ts` — REST client for `CirculationService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/client.ts` — Minimal fetch client: bearer token, JSON, query params, typed `ApiError`, authenticated file download.
@@ -609,6 +628,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/orgunit_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/orgunit.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/task_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/task.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/retention_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/retention.proto` for the SPA types contract only (GLD-072); never edit by hand.
+- `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/proposal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/proposal.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/thing_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/thing.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/timeline_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/timeline.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/google/api/annotations_pb.ts` — TypeScript with proto3-JSON types generated from `google/api/annotations.proto` for the SPA types contract only (GLD-072); never edit by hand.
@@ -658,6 +678,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/circulation/CaseCirculationsPanel.vue` — Case circulations panel: recipients by step with their answer, answer and cancel actions, open count for the closure rule.
 - `cmd/goeland-server/goeland-front/src/components/circulation/CirculationCreateDialog.vue` — Send the case for circulation: subject, message, deadline and recipients (user or unit) by step.
 - `cmd/goeland-server/goeland-front/src/components/circulation/CirculationRespondDialog.vue` — Record the answer of one recipient (response and text).
+- `cmd/goeland-server/goeland-front/src/components/proposal/ProposalList.vue` — The assistant's proposals of a case or waiting for the caller: summary, rationale, agent, decision, accept and reject actions.
+- `cmd/goeland-server/goeland-front/src/components/proposal/ProposalAcceptDialog.vue` — Accept a proposal after reviewing and editing its content (task, link, circulation answer), with an optional note.
+- `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
+- `cmd/goeland-server/goeland-front/src/components/proposal/__tests__/proposalForm.test.ts` — Vitest tests of the proposal helpers.
 - `cmd/goeland-server/goeland-front/src/components/circulation/circulationForm.ts` — Circulation responses, colors, answer-text rule and grouping by step.
 - `cmd/goeland-server/goeland-front/src/components/core/AuditTimeline.vue` — Read-only audit event timeline.
 - `cmd/goeland-server/goeland-front/src/components/core/EndRelationshipDialog.vue` — Dialog ending a relationship (optional end date, reason) through `CoreService.EndRelationship`.
