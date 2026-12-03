@@ -60,7 +60,7 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0. Next: the demo's background zones and
-streets (GLD-096, set aside), then the agent's next writes with the AI proposals (GLD-030).
+streets (GLD-096, set aside); in progress: the AI proposals with human validation (GLD-030, MCP-2).
 
 ## Cross-cutting quality
 
@@ -445,10 +445,36 @@ covered by an integration test.
   (DISPOSED). Also: rebuilding a failed or expired transfer package of an ARCHIVED case. Decided
   2026-10-29: the elimination is off unless the deployment sets `GOELAND_DISPOSAL_ENABLED=true`;
   otherwise it is only simulated (a rolled-back run reporting what each case would lose).
-- [ ] **GLD-030 — AI proposals with human validation**: `ai_action` trace
+- [~] **GLD-030 — AI proposals with human validation (MCP-2)**: `ai_action` trace
   (model, prompt template, inputs, output, PROPOSED / validated / rejected) and
   proposal flows for timeline entries, tasks and relationships; no free SQL,
   no silent mutation; read-and-propose tools shaped for a future MCP server.
+  Scoped 2026-12-03 with the product owner, after MCP-1 (GLD-097):
+  - **Model:** one `ai_action` table (v2 §40, migration `0044`), independent of MCP so a future
+    internal AI component uses it too: case, action type, channel (`MCP`), the client the agent
+    connected with and the model it declares (untrusted, shown as declared), the agent's rationale,
+    the proposed payload, what was finally applied, status PROPOSED → ACCEPTED | REJECTED | EXPIRED,
+    who it was proposed for and who decided, when and why. The spec's `validated_by` /
+    `rejected_by` become one `decided_by` with the status.
+  - **Proposals (the agent never mutates):** a task (type, title, description, assignee, due
+    date), a typed link between the case and a document, actor or thing, and a drafted answer to a
+    circulation for its recipient (opinion and text). Only a request carrying
+    `core.WithAgentOrigin` may propose (no HTTP client can), with CONTRIBUTE on the case; an answer
+    is proposed only for a circulation step addressed to the user the agent acts for.
+  - **Acceptance:** a person accepts, after editing the pre-filled proposal if needed, or rejects it
+    with a reason. Accepting runs the real action through the domain's transactional helpers
+    (`task.CreateTx`, `core.LinkSubjectsTx`, the circulation answer) as that person and with that
+    person's rights, in the same transaction as the status change; the trace keeps both the
+    proposal and what was applied. Audited on the case (`AI_PROPOSAL_CREATED`, `_ACCEPTED`,
+    `_REJECTED`, `_EXPIRED`); closing the case expires its pending proposals.
+  - **Timeline drafts** (MCP-1) stay as they are and also leave an `ai_action` row (TIMELINE_ENTRY),
+    accepted when a person validates the draft, rejected when it is withdrawn. The reserved
+    AI_PROPOSAL entry type is retired in favour of `ai_action` (reconciled in
+    IMPLEMENTATION_STATUS §3g); v2 §50 steps 26-27 run on a proposal.
+  - **Where people see them:** a « Propositions de l'assistant » card on the case page, and a count
+    and list in « Mon tableau de bord » of the proposals the user may decide.
+  - **Agent tools:** `propose_task`, `propose_link`, `propose_circulation_answer`; `get_case` shows
+    the pending proposals and the agent reads what became of its own.
 
 ## Phase 9 — Workflow (v2 §30)
 
