@@ -132,7 +132,7 @@ Executing an approved DESTROY bordereau, for each approved case, in one transact
 | Kept | Erased |
 |---|---|
 | The case as a **notice**: id, kind, type, business reference, dates (opening, closing, retention), owning unit, relationships (which subjects it was linked to) | Its title (replaced by « Affaire éliminée <référence> »), description, closure reason, metadata |
-| The timeline entries, tasks, circulations and answers as rows (type, status, dates, people) | Their titles, bodies, descriptions, notes, reasons, answers and metadata |
+| The timeline entries, tasks, circulations, answers and AI proposals as rows (type, status, dates, people) | Their titles, bodies, descriptions, notes, reasons, answers, metadata and the proposals' rationales and payloads (GLD-030) |
 | Its audit events: type, author, date | Their before/after states and reasons (replaced by `{"eliminated": true}`) |
 | The bordereau, its manifest and SHA-256 (§4), the `RETENTION_DISPOSED` event | The ordinary exports of the case (archives removed) |
 

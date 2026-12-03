@@ -63,12 +63,12 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Entry
 		if err != nil {
 			return err
 		}
-		documentIDs := make([]string, 0, len(in.DocumentIDs))
-		for _, documentID := range in.DocumentIDs {
-			if err := citeDocumentTx(ctx, tx, e, documentID, in.OperatorID); err != nil {
-				return err
-			}
-			documentIDs = append(documentIDs, documentID.String())
+		if err := traceAgentDraftTx(ctx, tx, e, in.OperatorID); err != nil {
+			return err
+		}
+		documentIDs, err := citeDocumentsTx(ctx, tx, e, in.DocumentIDs, in.OperatorID)
+		if err != nil {
+			return err
 		}
 		after := entryState(e)
 		after["document_ids"] = documentIDs
@@ -81,6 +81,19 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Entry
 	}
 	e, err := r.Get(ctx, created.ID)
 	return e, ev, err
+}
+
+// citeDocumentsTx cites the documents of a new entry and returns their ids
+// for its audit state.
+func citeDocumentsTx(ctx context.Context, q core.Querier, e *Entry, ids []uuid.UUID, operatorID string) ([]string, error) {
+	cited := make([]string, 0, len(ids))
+	for _, documentID := range ids {
+		if err := citeDocumentTx(ctx, q, e, documentID, operatorID); err != nil {
+			return nil, err
+		}
+		cited = append(cited, documentID.String())
+	}
+	return cited, nil
 }
 
 // checkCorrectionTargetTx locks the entry to correct and requires it to belong
@@ -222,6 +235,9 @@ func (r *PostgresRepository) freeze(ctx context.Context, id uuid.UUID, statusSQL
 		if err != nil {
 			return err
 		}
+		if err := core.DecideTimelineDraftTraceTx(ctx, tx, id, true, operatorID, reason); err != nil {
+			return err
+		}
 		ev, err = auditTx(ctx, tx, e, eventType, operatorID, reason,
 			map[string]any{"status": current.Status.String()}, map[string]any{"status": e.Status.String()})
 		return err
@@ -243,6 +259,9 @@ func (r *PostgresRepository) Withdraw(ctx context.Context, id uuid.UUID, operato
 		}
 		e, err := collectEntry(tx.Query(ctx, withdrawEntrySQL, pgx.NamedArgs{"id": id, "operator_id": operatorID, "reason": reason}))
 		if err != nil {
+			return err
+		}
+		if err := core.DecideTimelineDraftTraceTx(ctx, tx, id, false, operatorID, reason); err != nil {
 			return err
 		}
 		ev, err = auditTx(ctx, tx, e, "TIMELINE_ENTRY_WITHDRAWN", operatorID, reason,

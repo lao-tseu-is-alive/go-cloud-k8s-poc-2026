@@ -65,9 +65,10 @@ func CreateTx(ctx context.Context, q core.Querier, in CreateInput, origin Origin
 	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, nil, err
 	}
-	// A manual task needs MANAGE on the case; a task created by another
-	// component (circulation, ...) is authorized by that component.
-	if origin == OriginManual {
+	// A manual task, or an AI proposal a person accepts, needs MANAGE on the
+	// case; a task created by another component (circulation, ...) is
+	// authorized by that component.
+	if origin.PeopleOwned() {
 		if err := core.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, core.LevelManage); err != nil {
 			return nil, nil, err
 		}
@@ -156,7 +157,7 @@ func ensureMoveAccessTx(ctx context.Context, q core.Querier, operatorID string, 
 
 // ensureManualTx refuses a direct change to a task another component manages.
 func ensureManualTx(t *Task) error {
-	if t.Origin != OriginManual {
+	if !t.Origin.PeopleOwned() {
 		return fmt.Errorf("%w: this task is managed by the object that created it (e.g. answer the circulation)", core.ErrInvalidState)
 	}
 	return nil
@@ -240,6 +241,16 @@ func lockEditablePendingTx(ctx context.Context, q core.Querier, id uuid.UUID, op
 		return nil, err
 	}
 	return t, ensureManualTx(t)
+}
+
+// CheckContentTx checks, before anything is created, that a task of this
+// content could be created: an active type and a valid assignee. An AI
+// proposal is checked this way when it is made (GLD-030).
+func CheckContentTx(ctx context.Context, q core.Querier, c Content, a Assignee) error {
+	if _, err := activeType(ctx, q, c.TypeCode); err != nil {
+		return err
+	}
+	return CheckAssigneeTx(ctx, q, a)
 }
 
 // CheckAssigneeTx requires at most one assignee, an existing internal user or

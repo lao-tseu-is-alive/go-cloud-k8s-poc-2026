@@ -231,11 +231,16 @@ func (r *PostgresRepository) Transition(ctx context.Context, id uuid.UUID, in Tr
 	return c, ev, r.hydrate(ctx, c)
 }
 
-// followRetentionTx starts the retention of a case being closed and ends the
-// one of a case being reopened (GLD-032), in the transition transaction.
+// followRetentionTx starts the retention of a case being closed, after
+// expiring its pending AI proposals, and ends the one of a case being reopened
+// (GLD-032), in the transition transaction.
 func followRetentionTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, from, to Status, in TransitionInput) error {
 	switch {
 	case to == StatusClosed:
+		// The agent's proposals still pending lapse with the case (GLD-030).
+		if _, err := core.ExpireCaseAIActionsTx(ctx, tx, id, in.OperatorID); err != nil {
+			return err
+		}
 		if _, err := retention.StartCaseRetentionTx(ctx, tx, id, in.OperatorID, in.Reason); err != nil {
 			return err
 		}

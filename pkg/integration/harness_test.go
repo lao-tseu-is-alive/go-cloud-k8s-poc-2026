@@ -23,6 +23,7 @@ import (
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/orgunit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/proposal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/thing"
@@ -55,6 +56,8 @@ type testEnv struct {
 	exportSvc *caseexport.Service
 	// store is the per-test blob store.
 	store blobstore.Store
+	// proposalSvc is the AI proposal service (GLD-030).
+	proposalSvc *proposal.Service
 	// retentionSvc is the retention service (GLD-032).
 	retentionSvc *retention.Service
 }
@@ -193,6 +196,14 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatalf("build case export service: %v", err)
 	}
+	proposalRepo, err := proposal.NewPostgresRepository(pool, log)
+	if err != nil {
+		t.Fatalf("proposal repository: %v", err)
+	}
+	proposalSvc, err := proposal.NewService(proposalRepo, log)
+	if err != nil {
+		t.Fatalf("proposal service: %v", err)
+	}
 	retentionRepo, err := retention.NewPostgresRepository(pool, log)
 	if err != nil {
 		t.Fatalf("retention repository: %v", err)
@@ -201,7 +212,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatalf("retention service: %v", err)
 	}
-	return &testEnv{ctx: ctx, retentionSvc: retentionSvc, accessSvc: accessSvc, pool: pool, coreRepo: coreRepo, coreSvc: coreSvc, thingSvc: thingSvc, docSvc: docSvc, actorSvc: actorSvc, caseSvc: caseSvc, orgUnitSvc: orgUnitSvc, timelineSvc: timelineSvc, taskSvc: taskSvc, circulationSvc: circulationSvc, blobDir: store.Root(), exportSvc: exportSvc, store: store}
+	return &testEnv{ctx: ctx, proposalSvc: proposalSvc, retentionSvc: retentionSvc, accessSvc: accessSvc, pool: pool, coreRepo: coreRepo, coreSvc: coreSvc, thingSvc: thingSvc, docSvc: docSvc, actorSvc: actorSvc, caseSvc: caseSvc, orgUnitSvc: orgUnitSvc, timelineSvc: timelineSvc, taskSvc: taskSvc, circulationSvc: circulationSvc, blobDir: store.Root(), exportSvc: exportSvc, store: store}
 }
 
 // uniqueToken returns a lowercase, hyphen-free token safe to embed in a title and

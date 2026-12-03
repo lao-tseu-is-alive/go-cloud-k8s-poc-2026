@@ -340,6 +340,23 @@ func agentEntryMetadata(ctx context.Context) map[string]any {
 	return map[string]any{metadataOrigin: originAgent, metadataVia: channel}
 }
 
+// traceAgentDraftTx records the ai_action trace of a draft written by an
+// agent (GLD-030): decided when a person validates or withdraws the draft.
+// A person's entry has none.
+func traceAgentDraftTx(ctx context.Context, q core.Querier, e *Entry, operatorID string) error {
+	if core.AgentOrigin(ctx) == "" {
+		return nil
+	}
+	_, err := core.InsertAIActionTx(ctx, q, core.NewAIAction{
+		CaseID: e.CaseID, Kind: core.AIActionTimelineEntry, TargetID: &e.ID, ProposedFor: operatorID,
+		Proposed: map[string]any{"entry_id": e.ID.String(), "entry_type": e.Type.String(), "title": e.Title},
+	})
+	if err != nil {
+		return fmt.Errorf("trace the agent's draft: %w", err)
+	}
+	return nil
+}
+
 // agentDefaultVisibility gives an agent's entry without an audience the
 // INTERNAL visibility (GLD-098): a text written by an agent reaches the case's
 // participants only when someone chooses it, a person widening it before

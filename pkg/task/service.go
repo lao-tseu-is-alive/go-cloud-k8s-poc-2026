@@ -44,7 +44,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Task, *core.Audi
 		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
 	}
 	var err error
-	if in.Content, err = normalizeContent(in.Content); err != nil {
+	if in.Content, err = NormalizeContent(in.Content); err != nil {
 		return nil, nil, err
 	}
 	in.Assignee = NormalizeAssignee(in.Assignee)
@@ -110,7 +110,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Ta
 		return nil, nil, fmt.Errorf("%w: task id is required", core.ErrInvalidInput)
 	}
 	var err error
-	if in.Content, err = normalizeContent(in.Content); err != nil {
+	if in.Content, err = NormalizeContent(in.Content); err != nil {
 		return nil, nil, err
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
@@ -179,8 +179,9 @@ func NormalizeAssignee(a Assignee) Assignee {
 	return a
 }
 
-// normalizeContent trims and checks the editable content of a task.
-func normalizeContent(c Content) (Content, error) {
+// NormalizeContent trims and checks the editable content of a task; an AI
+// proposal of a task is checked the same way (GLD-030).
+func NormalizeContent(c Content) (Content, error) {
 	c.TypeCode = strings.TrimSpace(c.TypeCode)
 	c.Title = strings.TrimSpace(c.Title)
 	c.Description = strings.TrimSpace(c.Description)

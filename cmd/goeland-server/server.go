@@ -33,6 +33,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/orgunit/module"
+	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/proposal/module"
 	retentionmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention/module"
 	taskmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/task/module"
 	thingmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/thing/module"
@@ -294,7 +295,8 @@ type moduleDeps struct {
 
 // buildDomainModules wires the subject domains that share the same
 // dependencies (pool, verifier, core service, logger): actor, case, thing,
-// org unit, the case timeline, tasks, circulations and access, then the case
+// org unit, the case timeline, tasks, circulations, access and the AI
+// proposals, then the case
 // export over their services; the export module is also returned for its
 // worker and download route.
 func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) ([]bundledModule, *caseexportmodule.Module, error) {
@@ -336,6 +338,10 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return nil, nil, fmt.Errorf("access module: %w", err)
 	}
+	proposalMod, err := proposalmodule.New(ctx, proposalmodule.Config{RequestTimeout: timeout}, proposalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
+	if err != nil {
+		return nil, nil, fmt.Errorf("proposal module: %w", err)
+	}
 	exportMod, err := caseexportmodule.New(ctx, caseexportmodule.Config{
 		RequestTimeout: timeout,
 		Worker:         caseexport.Config{TTL: config.ExportTTL, PollInterval: config.ExportPollInterval},
@@ -349,7 +355,7 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return nil, nil, fmt.Errorf("case export module: %w", err)
 	}
-	return []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, retentionMod, exportMod}, exportMod, nil
+	return []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, proposalMod, retentionMod, exportMod}, exportMod, nil
 }
 
 // buildRecordingVerifier wraps the auth-mode verifier so every verified caller

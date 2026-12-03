@@ -87,17 +87,9 @@ func (s *Service) ListCase(ctx context.Context, caseID uuid.UUID) ([]*Circulatio
 // Respond validates and records the answer of a recipient. Until GLD-017 any
 // writer may record it (e.g. an answer received by mail); the operator is kept.
 func (s *Service) Respond(ctx context.Context, in RespondInput) (*Circulation, *core.AuditEvent, error) {
-	if in.RecipientID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: recipient id is required", core.ErrInvalidInput)
-	}
-	in.Text = strings.TrimSpace(in.Text)
-	switch {
-	case !in.Response.Valid():
-		return nil, nil, fmt.Errorf("%w: unknown response %d", core.ErrInvalidInput, in.Response)
-	case in.Response.NeedsText() && in.Text == "":
-		return nil, nil, fmt.Errorf("%w: a %s answer needs a text", core.ErrInvalidInput, in.Response)
-	case utf8.RuneCountInString(in.Text) > MaxTextLength:
-		return nil, nil, fmt.Errorf("%w: text exceeds %d characters", core.ErrInvalidInput, MaxTextLength)
+	in, err := NormalizeResponse(in)
+	if err != nil {
+		return nil, nil, err
 	}
 	c, ev, err := s.repo.Respond(ctx, in)
 	if err != nil {
@@ -105,6 +97,24 @@ func (s *Service) Respond(ctx context.Context, in RespondInput) (*Circulation, *
 	}
 	s.log.Info("recorded circulation response", "circulation_id", c.ID, "response", in.Response.String())
 	return c, ev, nil
+}
+
+// NormalizeResponse trims and checks an answer: a known response, a text when
+// the response needs one, at most MaxTextLength characters.
+func NormalizeResponse(in RespondInput) (RespondInput, error) {
+	if in.RecipientID == uuid.Nil {
+		return in, fmt.Errorf("%w: recipient id is required", core.ErrInvalidInput)
+	}
+	in.Text = strings.TrimSpace(in.Text)
+	switch {
+	case !in.Response.Valid():
+		return in, fmt.Errorf("%w: unknown response %d", core.ErrInvalidInput, in.Response)
+	case in.Response.NeedsText() && in.Text == "":
+		return in, fmt.Errorf("%w: a %s answer needs a text", core.ErrInvalidInput, in.Response)
+	case utf8.RuneCountInString(in.Text) > MaxTextLength:
+		return in, fmt.Errorf("%w: text exceeds %d characters", core.ErrInvalidInput, MaxTextLength)
+	}
+	return in, nil
 }
 
 // Cancel stops an open circulation; a reason is required.

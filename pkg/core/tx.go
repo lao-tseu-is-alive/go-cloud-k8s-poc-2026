@@ -220,6 +220,50 @@ func InsertAuditEventTx(ctx context.Context, q Querier, ev AuditEvent) (*AuditEv
 	return written, nil
 }
 
+// CheckLinkTx checks that a link could be made, everything LinkSubjectsTx
+// checks except the operator's rights and a duplicate: both ends exist and are
+// not deleted, the type is active and fits their kinds, no end is a dissolved
+// unit. An AI proposal of a link is checked this way when it is made (GLD-030);
+// the rights are those of the person who accepts it.
+func CheckLinkTx(ctx context.Context, q Querier, in LinkInput) error {
+	_, _, _, err := checkLinkTx(ctx, q, in)
+	return err
+}
+
+// checkLinkTx runs the checks of CheckLinkTx and returns both ends and the type.
+func checkLinkTx(ctx context.Context, q Querier, in LinkInput) (*SubjectRef, *SubjectRef, *RelationshipType, error) {
+	source, err := GetSubjectRefTx(ctx, q, in.SourceSubjectID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	target, err := GetSubjectRefTx(ctx, q, in.TargetSubjectID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	rt, err := GetRelationshipTypeByCodeTx(ctx, q, in.RelationshipTypeCode)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if !rt.IsActive {
+		return nil, nil, nil, fmt.Errorf("%w: relationship type %q is inactive", ErrInvalidInput, in.RelationshipTypeCode)
+	}
+	if source.Kind != rt.SourceKind || target.Kind != rt.TargetKind {
+		return nil, nil, nil, ErrKindMismatch
+	}
+	// A relationship must not reference a soft-deleted subject on either end
+	// (locked subjects may still be linked — locking freezes content, not references).
+	if _, err := EnsureMutableTx(ctx, q, in.SourceSubjectID, true); err != nil {
+		return nil, nil, nil, err
+	}
+	if _, err := EnsureMutableTx(ctx, q, in.TargetSubjectID, true); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := ensureLiveOrgUnitEndsTx(ctx, q, source, target); err != nil {
+		return nil, nil, nil, err
+	}
+	return source, target, rt, nil
+}
+
 // GetRelationshipTypeByCodeTx loads a relationship type by its code using q.
 // Returns ErrNotFound when the code is unknown.
 func GetRelationshipTypeByCodeTx(ctx context.Context, q Querier, code string) (*RelationshipType, error) {
@@ -351,33 +395,8 @@ func SoftDeleteRecordMetadataTx(ctx context.Context, q Querier, subjectID uuid.U
 // ErrConflict for a duplicate open edge. It writes no audit
 // event: the caller records RELATIONSHIP_LINKED in the same transaction.
 func LinkSubjectsTx(ctx context.Context, q Querier, in LinkInput) (*SubjectRelationship, error) {
-	source, err := GetSubjectRefTx(ctx, q, in.SourceSubjectID)
+	source, target, rt, err := checkLinkTx(ctx, q, in)
 	if err != nil {
-		return nil, err
-	}
-	target, err := GetSubjectRefTx(ctx, q, in.TargetSubjectID)
-	if err != nil {
-		return nil, err
-	}
-	rt, err := GetRelationshipTypeByCodeTx(ctx, q, in.RelationshipTypeCode)
-	if err != nil {
-		return nil, err
-	}
-	if !rt.IsActive {
-		return nil, fmt.Errorf("%w: relationship type %q is inactive", ErrInvalidInput, in.RelationshipTypeCode)
-	}
-	if source.Kind != rt.SourceKind || target.Kind != rt.TargetKind {
-		return nil, ErrKindMismatch
-	}
-	// A relationship must not reference a soft-deleted subject on either end
-	// (locked subjects may still be linked — locking freezes content, not references).
-	if _, err := EnsureMutableTx(ctx, q, in.SourceSubjectID, true); err != nil {
-		return nil, err
-	}
-	if _, err := EnsureMutableTx(ctx, q, in.TargetSubjectID, true); err != nil {
-		return nil, err
-	}
-	if err := ensureLiveOrgUnitEndsTx(ctx, q, source, target); err != nil {
 		return nil, err
 	}
 	if err := ensureLinkAccessTx(ctx, q, in.OperatorID, source.ID, target.ID, rt.Code); err != nil {

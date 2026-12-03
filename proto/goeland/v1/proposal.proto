@@ -1,0 +1,391 @@
+// Goéland POC - AI proposals with human validation (spec v2 §39-40, GLD-030).
+//
+// Proto-first definition for ProposalService + supporting messages. An agent
+// never changes a case: it proposes a task, a typed link between the case and
+// another subject, or the answer of a circulation step addressed to the user it
+// acts for. A person accepts the proposal, after editing it if needed, which
+// runs the real action as that person and with that person's rights in the
+// same transaction, or rejects it with a reason; closing the case expires the
+// pending ones. A timeline draft written by an agent leaves a proposal of kind
+// TIMELINE_ENTRY, decided when a person validates or withdraws the draft.
+//
+// Only an agent proposes: the Propose RPCs answer PERMISSION_DENIED to every
+// request that does not come from an agent channel of the server itself (the
+// MCP endpoint), which no HTTP client can claim. Proposals belong to their case
+// and are audited on the CASE subject.
+
+syntax = "proto3";
+
+package goeland.v1;
+
+import "buf/validate/validate.proto";
+import "goeland/v1/circulation.proto";
+import "goeland/v1/core.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1;goelandv1";
+
+// =============================================
+// PROPOSAL ENUMS / MESSAGES
+// =============================================
+
+// ProposalKind is what an agent proposes.
+enum ProposalKind {
+  // PROPOSAL_KIND_UNSPECIFIED is the zero value; never stored.
+  PROPOSAL_KIND_UNSPECIFIED = 0;
+  // PROPOSAL_KIND_TASK proposes a task on the case.
+  PROPOSAL_KIND_TASK = 1;
+  // PROPOSAL_KIND_RELATIONSHIP proposes a typed link between the case and another subject.
+  PROPOSAL_KIND_RELATIONSHIP = 2;
+  // PROPOSAL_KIND_CIRCULATION_ANSWER proposes the answer of a circulation step to its recipient.
+  PROPOSAL_KIND_CIRCULATION_ANSWER = 3;
+  // PROPOSAL_KIND_TIMELINE_ENTRY traces a timeline draft written by an agent.
+  PROPOSAL_KIND_TIMELINE_ENTRY = 4;
+}
+
+// ProposalStatus is where a proposal stands.
+enum ProposalStatus {
+  // PROPOSAL_STATUS_UNSPECIFIED is the zero value; never stored.
+  PROPOSAL_STATUS_UNSPECIFIED = 0;
+  // PROPOSAL_STATUS_PROPOSED waits for a person's decision.
+  PROPOSAL_STATUS_PROPOSED = 1;
+  // PROPOSAL_STATUS_ACCEPTED was accepted; its action ran as the person who accepted it.
+  PROPOSAL_STATUS_ACCEPTED = 2;
+  // PROPOSAL_STATUS_REJECTED was refused by a person, with a reason.
+  PROPOSAL_STATUS_REJECTED = 3;
+  // PROPOSAL_STATUS_EXPIRED was still pending when its case closed.
+  PROPOSAL_STATUS_EXPIRED = 4;
+}
+
+// TaskProposal is a proposed task (the fields of CreateTaskRequest).
+message TaskProposal {
+  // task_type_code is the code of an active task type.
+  string task_type_code = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 100
+  ];
+  // title is the required title (1-500 characters).
+  string title = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 500
+  ];
+  // description details the work (at most 4000 characters).
+  string description = 3 [(buf.validate.field).string.max_len = 4000];
+  // due_at is the optional deadline.
+  google.protobuf.Timestamp due_at = 4;
+  // assignee_user_id assigns an internal user (an operator id); exclusive with assignee_org_unit_id.
+  string assignee_user_id = 5 [(buf.validate.field).string.max_len = 100];
+  // assignee_org_unit_id assigns a live org unit; exclusive with assignee_user_id.
+  string assignee_org_unit_id = 6 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// RelationshipProposal is a proposed typed link; one of its ends is the case.
+message RelationshipProposal {
+  // relationship_type_code is the code of an active relationship type.
+  string relationship_type_code = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 100
+  ];
+  // source_subject_id is the source end (the case, or the other subject).
+  string source_subject_id = 2 [(buf.validate.field).string.uuid = true];
+  // target_subject_id is the target end (the other subject, or the case).
+  string target_subject_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+// CirculationAnswerProposal is a proposed answer of a circulation step.
+message CirculationAnswerProposal {
+  // recipient_id is the circulation recipient UUID.
+  string recipient_id = 1 [(buf.validate.field).string.uuid = true];
+  // response is the proposed answer.
+  CirculationResponse response = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // text details the answer (at most 4000 characters); required for COMMENT and NEED_MORE_INFO.
+  string text = 3 [(buf.validate.field).string.max_len = 4000];
+}
+
+// TimelineEntryTrace names the timeline draft an agent wrote.
+message TimelineEntryTrace {
+  // entry_id is the timeline entry UUID.
+  string entry_id = 1;
+  // entry_type is the entry type name (e.g. COMMENT).
+  string entry_type = 2;
+  // title is the entry title when it had one.
+  string title = 3;
+}
+
+// ProposalContent is the payload of a proposal, by kind.
+message ProposalContent {
+  // content is the payload matching the proposal kind.
+  oneof content {
+    // task is a TASK proposal.
+    TaskProposal task = 1;
+    // relationship is a RELATIONSHIP proposal.
+    RelationshipProposal relationship = 2;
+    // circulation_answer is a CIRCULATION_ANSWER proposal.
+    CirculationAnswerProposal circulation_answer = 3;
+    // timeline_entry is the trace of a TIMELINE_ENTRY proposal.
+    TimelineEntryTrace timeline_entry = 4;
+  }
+}
+
+// Proposal is what an agent proposed on a case and what a person decided.
+message Proposal {
+  // id is the proposal UUID.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // case_id is the case the proposal is about.
+  string case_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // case_label is the business reference and title of the case.
+  string case_label = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // kind is what is proposed.
+  ProposalKind kind = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // status is where the proposal stands.
+  ProposalStatus status = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // channel is how the agent reached Goéland (MCP).
+  string channel = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // client_name is the client the agent connected with, as it named itself.
+  string client_name = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // client_version is that client's announced version.
+  string client_version = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // declared_model is the model the agent says it is; never verified.
+  string declared_model = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // rationale is the agent's explanation.
+  string rationale = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // proposed is the payload as proposed.
+  ProposalContent proposed = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // applied is what a person accepted, possibly edited; absent until then.
+  ProposalContent applied = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // proposed_for is the user the agent acted for (operator id).
+  string proposed_for = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // created_at is when the agent proposed.
+  google.protobuf.Timestamp created_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // decided_by is who decided (operator id, or system); empty while pending.
+  string decided_by = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // decided_at is when it was decided; absent while pending.
+  google.protobuf.Timestamp decided_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // decision_reason is why it was rejected or expired, or a note on its acceptance.
+  string decision_reason = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // result_id is the task, relationship or timeline entry the acceptance produced.
+  string result_id = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // other_subject is the non-case end of a RELATIONSHIP proposal, its label
+  // blanked when the caller may not read it.
+  SubjectRef other_subject = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // step_label names the circulation and recipient of a CIRCULATION_ANSWER proposal.
+  string step_label = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// =============================================
+// PROPOSAL RPC REQUEST / RESPONSE MESSAGES
+// =============================================
+
+// ListCaseProposalsRequest lists the proposals of a case, newest first (at most 200).
+message ListCaseProposalsRequest {
+  // case_id is the case UUID.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // pending_only keeps the proposals waiting for a decision.
+  bool pending_only = 2;
+}
+
+// ListCaseProposalsResponse returns the proposals of a case.
+message ListCaseProposalsResponse {
+  // proposals are the proposals, newest first.
+  repeated Proposal proposals = 1;
+}
+
+// ListMyProposalsRequest lists the pending proposals made for the caller (at most 100).
+message ListMyProposalsRequest {}
+
+// ListMyProposalsResponse returns the caller's pending proposals.
+message ListMyProposalsResponse {
+  // proposals are the pending proposals made for the caller on cases it may read, newest first.
+  repeated Proposal proposals = 1;
+}
+
+// GetProposalRequest retrieves one proposal.
+message GetProposalRequest {
+  // id is the proposal UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// GetProposalResponse returns one proposal.
+message GetProposalResponse {
+  // proposal is the requested proposal.
+  Proposal proposal = 1;
+}
+
+// ProposeTaskRequest proposes a task on an open case (agents only).
+message ProposeTaskRequest {
+  // case_id is the case UUID.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // task is the proposed task.
+  TaskProposal task = 2 [(buf.validate.field).required = true];
+  // rationale explains the proposal to the person deciding (at most 4000 characters).
+  string rationale = 3 [(buf.validate.field).string.max_len = 4000];
+  // declared_model is the model the agent says it is (at most 200 characters).
+  string declared_model = 4 [(buf.validate.field).string.max_len = 200];
+}
+
+// ProposeTaskResponse returns the new proposal.
+message ProposeTaskResponse {
+  // proposal is the new proposal.
+  Proposal proposal = 1;
+}
+
+// ProposeRelationshipRequest proposes a typed link between an open case and another subject (agents only).
+message ProposeRelationshipRequest {
+  // case_id is the case UUID, one end of the link.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // relationship is the proposed link.
+  RelationshipProposal relationship = 2 [(buf.validate.field).required = true];
+  // rationale explains the proposal to the person deciding (at most 4000 characters).
+  string rationale = 3 [(buf.validate.field).string.max_len = 4000];
+  // declared_model is the model the agent says it is (at most 200 characters).
+  string declared_model = 4 [(buf.validate.field).string.max_len = 200];
+}
+
+// ProposeRelationshipResponse returns the new proposal.
+message ProposeRelationshipResponse {
+  // proposal is the new proposal.
+  Proposal proposal = 1;
+}
+
+// ProposeCirculationAnswerRequest proposes the answer of an open circulation
+// step addressed to the user the agent acts for (agents only).
+message ProposeCirculationAnswerRequest {
+  // recipient_id is the circulation recipient UUID.
+  string recipient_id = 1 [(buf.validate.field).string.uuid = true];
+  // response is the proposed answer.
+  CirculationResponse response = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // text details the answer (at most 4000 characters); required for COMMENT and NEED_MORE_INFO.
+  string text = 3 [(buf.validate.field).string.max_len = 4000];
+  // rationale explains the proposal to the person deciding (at most 4000 characters).
+  string rationale = 4 [(buf.validate.field).string.max_len = 4000];
+  // declared_model is the model the agent says it is (at most 200 characters).
+  string declared_model = 5 [(buf.validate.field).string.max_len = 200];
+}
+
+// ProposeCirculationAnswerResponse returns the new proposal.
+message ProposeCirculationAnswerResponse {
+  // proposal is the new proposal.
+  Proposal proposal = 1;
+}
+
+// AcceptProposalRequest accepts a pending proposal, as proposed or edited.
+message AcceptProposalRequest {
+  // id is the proposal UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // applied replaces the proposed payload (same kind); absent accepts it as proposed.
+  ProposalContent applied = 2;
+  // note is an optional remark kept with the decision (at most 2000 characters).
+  string note = 3 [(buf.validate.field).string.max_len = 2000];
+}
+
+// AcceptProposalResponse returns the decided proposal and its audit event.
+message AcceptProposalResponse {
+  // proposal is the accepted proposal, with what it produced (result_id).
+  Proposal proposal = 1;
+  // accepted_event is the AI_PROPOSAL_ACCEPTED audit event.
+  AuditEvent accepted_event = 2;
+}
+
+// RejectProposalRequest refuses a pending proposal with a reason.
+message RejectProposalRequest {
+  // id is the proposal UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // reason says why (1-2000 characters).
+  string reason = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 2000
+  ];
+}
+
+// RejectProposalResponse returns the decided proposal and its audit event.
+message RejectProposalResponse {
+  // proposal is the rejected proposal.
+  Proposal proposal = 1;
+  // rejected_event is the AI_PROPOSAL_REJECTED audit event.
+  AuditEvent rejected_event = 2;
+}
+
+// =============================================
+// SERVICE
+// =============================================
+
+// ProposalService holds the AI proposals of cases and their human decisions.
+service ProposalService {
+  // List the proposals of a case. Requires goeland:read and READ on the case.
+  rpc ListCaseProposals(ListCaseProposalsRequest) returns (ListCaseProposalsResponse) {
+    option (google.api.http) = {get: "/api/cases/{case_id}/proposals"};
+  }
+
+  // List the pending proposals made for the caller. Requires goeland:read.
+  rpc ListMyProposals(ListMyProposalsRequest) returns (ListMyProposalsResponse) {
+    option (google.api.http) = {get: "/api/proposals/mine"};
+  }
+
+  // Retrieve a proposal. Requires goeland:read and READ on its case.
+  rpc GetProposal(GetProposalRequest) returns (GetProposalResponse) {
+    option (google.api.http) = {get: "/api/proposals/{id}"};
+  }
+
+  // Propose a task (agents only, CONTRIBUTE on the case). Requires goeland:write;
+  // writes AI_PROPOSAL_CREATED.
+  rpc ProposeTask(ProposeTaskRequest) returns (ProposeTaskResponse) {
+    option (google.api.http) = {
+      post: "/api/cases/{case_id}/proposals/task"
+      body: "*"
+    };
+  }
+
+  // Propose a typed link between the case and another subject (agents only,
+  // CONTRIBUTE on the case, READ on the other subject). Requires goeland:write;
+  // writes AI_PROPOSAL_CREATED.
+  rpc ProposeRelationship(ProposeRelationshipRequest) returns (ProposeRelationshipResponse) {
+    option (google.api.http) = {
+      post: "/api/cases/{case_id}/proposals/relationship"
+      body: "*"
+    };
+  }
+
+  // Propose the answer of an open circulation step addressed to the caller
+  // (agents only). Requires goeland:write; writes AI_PROPOSAL_CREATED.
+  rpc ProposeCirculationAnswer(ProposeCirculationAnswerRequest) returns (ProposeCirculationAnswerResponse) {
+    option (google.api.http) = {
+      post: "/api/circulation-recipients/{recipient_id}/proposals"
+      body: "*"
+    };
+  }
+
+  // Accept a pending proposal, as proposed or edited: its action runs as the
+  // caller with the caller's rights (never an agent). Requires goeland:write;
+  // writes AI_PROPOSAL_ACCEPTED and the action's own events.
+  rpc AcceptProposal(AcceptProposalRequest) returns (AcceptProposalResponse) {
+    option (google.api.http) = {
+      post: "/api/proposals/{id}/accept"
+      body: "*"
+    };
+  }
+
+  // Reject a pending proposal with a reason (never an agent): the user it was
+  // made for or a manager of the case. Requires goeland:write; writes
+  // AI_PROPOSAL_REJECTED.
+  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse) {
+    option (google.api.http) = {
+      post: "/api/proposals/{id}/reject"
+      body: "*"
+    };
+  }
+}

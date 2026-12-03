@@ -396,6 +396,26 @@ func (s *surface) tasksAndCirculations() {
 	}
 	s.ok("POST", "/api/circulations/"+circ+"/cancel", map[string]any{"reason": "retirée"})
 	s.fails(codeNotFound, "POST", missing("/api/circulations")+"/cancel", map[string]any{"reason": "x"})
+	s.proposals()
+}
+
+// proposals covers the AI proposals (GLD-030) an HTTP client may reach: the
+// lists, and the refusals. Only an agent proposes (the MCP endpoint, driven by
+// TestDemoSeed), so every Propose RPC answers PERMISSION_DENIED here, and an
+// unknown proposal is not found.
+func (s *surface) proposals() {
+	if len(list(s.ok("GET", "/api/cases/"+s.caseID+"/proposals?pendingOnly=true", nil), "proposals")) != 0 {
+		s.t.Fatal("a case without an agent has no proposal")
+	}
+	s.ok("GET", "/api/proposals/mine", nil)
+	task := map[string]any{"task": map[string]any{"taskTypeCode": "OTHER", "title": "Proposée par un client HTTP"}}
+	s.fails(codePermissionDenied, "POST", "/api/cases/"+s.caseID+"/proposals/task", task)
+	link := map[string]any{"relationship": map[string]any{"relationshipTypeCode": "CASE_HAS_DOCUMENT", "sourceSubjectId": s.caseID, "targetSubjectId": uuid.NewString()}}
+	s.fails(codePermissionDenied, "POST", "/api/cases/"+s.caseID+"/proposals/relationship", link)
+	s.fails(codePermissionDenied, "POST", missing("/api/circulation-recipients")+"/proposals", map[string]any{"response": "CIRCULATION_RESPONSE_FAVORABLE"})
+	s.fails(codeNotFound, "GET", missing("/api/proposals"), nil)
+	s.fails(codeNotFound, "POST", missing("/api/proposals")+"/accept", map[string]any{})
+	s.fails(codeNotFound, "POST", missing("/api/proposals")+"/reject", map[string]any{"reason": "x"})
 }
 
 // access covers the grants and groups (GLD-048) and their enforcement in the

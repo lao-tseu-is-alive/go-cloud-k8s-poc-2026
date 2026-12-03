@@ -93,41 +93,76 @@ func (r *PostgresRepository) Respond(ctx context.Context, in RespondInput) (*Cir
 	var id uuid.UUID
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "respond to circulation", func(tx pgx.Tx) error {
-		c, rec, err := lockAwaitingTx(ctx, tx, in.RecipientID)
-		if err != nil {
-			return err
-		}
-		// The recipient answers for itself; anyone else needs MANAGE on the case.
-		if err := core.EnsureAssigneeOrAccessTx(ctx, tx, in.OperatorID, c.CaseID, rec.AssigneeUserID, rec.AssigneeOrgUnitID, core.LevelManage); err != nil {
-			return err
-		}
-		id = c.ID
-		entry, err := responseEntryTx(ctx, tx, c, rec, in)
-		if err != nil {
-			return err
-		}
-		if _, _, err := task.MoveTx(ctx, tx, *rec.TaskID, task.MoveComplete, in.OperatorID, in.Text,
-			task.MoveOptions{ByOrigin: true, SkipTimeline: true}); err != nil {
-			return fmt.Errorf("complete recipient task: %w", err)
-		}
-		if _, err := tx.Exec(ctx, recordResponseSQL, pgx.NamedArgs{
-			"id": rec.ID, "response": int16(in.Response), "text": in.Text, "operator_id": in.OperatorID, "entry_id": entry.ID,
-		}); err != nil {
-			return fmt.Errorf("record response: %w", err)
-		}
-		ev, err = auditTx(ctx, tx, c, "CIRCULATION_RESPONDED", in.OperatorID, in.Text, map[string]any{
-			"recipient_id": rec.ID.String(), "recipient": rec.AssigneeLabel, "response": in.Response.String(),
-		})
-		if err != nil {
-			return err
-		}
-		return advanceTx(ctx, tx, c, in.OperatorID)
+		var err error
+		id, ev, err = RespondTx(ctx, tx, in)
+		return err
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 	c, err := r.Get(ctx, id)
 	return c, ev, err
+}
+
+// RespondTx records a normalized answer (NormalizeResponse) in the caller's
+// transaction and returns the circulation id: the recipient answers for
+// itself, anyone else needs MANAGE on the case. An AI proposal accepted by the
+// recipient answers this way (GLD-030).
+func RespondTx(ctx context.Context, q core.Querier, in RespondInput) (uuid.UUID, *core.AuditEvent, error) {
+	c, rec, err := lockAwaitingTx(ctx, q, in.RecipientID)
+	if err != nil {
+		return uuid.Nil, nil, err
+	}
+	if err := core.EnsureAssigneeOrAccessTx(ctx, q, in.OperatorID, c.CaseID, rec.AssigneeUserID, rec.AssigneeOrgUnitID, core.LevelManage); err != nil {
+		return uuid.Nil, nil, err
+	}
+	entry, err := responseEntryTx(ctx, q, c, rec, in)
+	if err != nil {
+		return uuid.Nil, nil, err
+	}
+	if _, _, err := task.MoveTx(ctx, q, *rec.TaskID, task.MoveComplete, in.OperatorID, in.Text,
+		task.MoveOptions{ByOrigin: true, SkipTimeline: true}); err != nil {
+		return uuid.Nil, nil, fmt.Errorf("complete recipient task: %w", err)
+	}
+	if _, err := q.Exec(ctx, recordResponseSQL, pgx.NamedArgs{
+		"id": rec.ID, "response": int16(in.Response), "text": in.Text, "operator_id": in.OperatorID, "entry_id": entry.ID,
+	}); err != nil {
+		return uuid.Nil, nil, fmt.Errorf("record response: %w", err)
+	}
+	ev, err := auditTx(ctx, q, c, "CIRCULATION_RESPONDED", in.OperatorID, in.Text, map[string]any{
+		"recipient_id": rec.ID.String(), "recipient": rec.AssigneeLabel, "response": in.Response.String(),
+	})
+	if err != nil {
+		return uuid.Nil, nil, err
+	}
+	return c.ID, ev, advanceTx(ctx, q, c, in.OperatorID)
+}
+
+// AwaitingStep is a circulation recipient whose step waits for its answer.
+type AwaitingStep struct {
+	// CaseID is the case of the circulation.
+	CaseID uuid.UUID
+	// CirculationTitle names the circulation.
+	CirculationTitle string
+	// RecipientLabel names the recipient (user or unit).
+	RecipientLabel string
+	// AssigneeUserID is the recipient user, if any.
+	AssigneeUserID *string
+	// AssigneeOrgUnitID is the recipient unit, if any.
+	AssigneeOrgUnitID *uuid.UUID
+}
+
+// AwaitingStepTx locks a recipient whose step is open and not yet answered
+// (core.ErrInvalidState otherwise), for an answer proposed on its behalf.
+func AwaitingStepTx(ctx context.Context, q core.Querier, recipientID uuid.UUID) (*AwaitingStep, error) {
+	c, rec, err := lockAwaitingTx(ctx, q, recipientID)
+	if err != nil {
+		return nil, err
+	}
+	return &AwaitingStep{
+		CaseID: c.CaseID, CirculationTitle: c.Title, RecipientLabel: rec.AssigneeLabel,
+		AssigneeUserID: rec.AssigneeUserID, AssigneeOrgUnitID: rec.AssigneeOrgUnitID,
+	}, nil
 }
 
 // Cancel stops an open circulation: its open tasks are cancelled, a SYSTEM

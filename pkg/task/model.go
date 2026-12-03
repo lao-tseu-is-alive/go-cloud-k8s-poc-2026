@@ -37,7 +37,7 @@ func (s Status) Pending() bool { return s == StatusOpen || s == StatusInProgress
 type Origin int16
 
 const (
-	// OriginManual is a task created by an operator (the only one creatable today).
+	// OriginManual is a task created by an operator.
 	OriginManual Origin = 1
 	// OriginCirculation is a task created by a circulation (GLD-013).
 	OriginCirculation Origin = 2
@@ -46,6 +46,11 @@ const (
 	// OriginAI is a task proposed by the AI component and validated (GLD-030).
 	OriginAI Origin = 4
 )
+
+// PeopleOwned reports whether people manage the task directly: a manual task,
+// or one an agent proposed and a person accepted (GLD-030), which is then an
+// ordinary task. A circulation's or a workflow's task belongs to its component.
+func (o Origin) PeopleOwned() bool { return o == OriginManual || o == OriginAI }
 
 // TaskType is a controlled classification of tasks (administrable).
 type TaskType struct {

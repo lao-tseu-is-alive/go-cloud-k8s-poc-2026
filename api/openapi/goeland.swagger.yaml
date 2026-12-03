@@ -62,6 +62,8 @@ tags:
       OrgUnitService manages the organizational units of the Goéland POC. Every RPC
       carries a google.api.http annotation so Vanguard also exposes it as
       REST/JSON; the Connect/gRPC path /goeland.v1.OrgUnitService/<Method> stays available.
+  - name: ProposalService
+    description: ProposalService holds the AI proposals of cases and their human decisions.
   - name: RetentionService
     description: RetentionService manages the retention schedule and the retention of closed cases.
   - name: ThingService
@@ -794,6 +796,89 @@ paths:
             $ref: '#/definitions/CaseExportServiceRequestCaseExportBody'
       tags:
         - CaseExportService
+  /api/cases/{caseId}/proposals:
+    get:
+      summary: List the proposals of a case. Requires goeland:read and READ on the case.
+      operationId: ListCaseProposals
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListCaseProposalsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID.
+          in: path
+          required: true
+          type: string
+        - name: pendingOnly
+          description: pending_only keeps the proposals waiting for a decision.
+          in: query
+          required: false
+          type: boolean
+      tags:
+        - ProposalService
+  /api/cases/{caseId}/proposals/relationship:
+    post:
+      summary: |-
+        Propose a typed link between the case and another subject (agents only,
+        CONTRIBUTE on the case, READ on the other subject). Requires goeland:write;
+        writes AI_PROPOSAL_CREATED.
+      operationId: ProposeRelationship
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ProposeRelationshipResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID, one end of the link.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ProposalServiceProposeRelationshipBody'
+      tags:
+        - ProposalService
+  /api/cases/{caseId}/proposals/task:
+    post:
+      summary: |-
+        Propose a task (agents only, CONTRIBUTE on the case). Requires goeland:write;
+        writes AI_PROPOSAL_CREATED.
+      operationId: ProposeTask
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ProposeTaskResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ProposalServiceProposeTaskBody'
+      tags:
+        - ProposalService
   /api/cases/{caseId}/retention:
     get:
       summary: Read the retention of a case. Requires goeland:read and READ on the case.
@@ -1166,6 +1251,34 @@ paths:
             $ref: '#/definitions/CaseServiceTransitionCaseBody'
       tags:
         - CaseService
+  /api/circulation-recipients/{recipientId}/proposals:
+    post:
+      summary: |-
+        Propose the answer of an open circulation step addressed to the caller
+        (agents only). Requires goeland:write; writes AI_PROPOSAL_CREATED.
+      operationId: ProposeCirculationAnswer
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ProposeCirculationAnswerResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: recipientId
+          description: recipient_id is the circulation recipient UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ProposalServiceProposeCirculationAnswerBody'
+      tags:
+        - ProposalService
   /api/circulation-recipients/{recipientId}/respond:
     post:
       summary: |-
@@ -2542,6 +2655,100 @@ paths:
             $ref: '#/definitions/v1ReplayOutboxEventsRequest'
       tags:
         - CoreService
+  /api/proposals/mine:
+    get:
+      summary: List the pending proposals made for the caller. Requires goeland:read.
+      operationId: ListMyProposals
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListMyProposalsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - ProposalService
+  /api/proposals/{id}:
+    get:
+      summary: Retrieve a proposal. Requires goeland:read and READ on its case.
+      operationId: GetProposal
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetProposalResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the proposal UUID.
+          in: path
+          required: true
+          type: string
+      tags:
+        - ProposalService
+  /api/proposals/{id}/accept:
+    post:
+      summary: |-
+        Accept a pending proposal, as proposed or edited: its action runs as the
+        caller with the caller's rights (never an agent). Requires goeland:write;
+        writes AI_PROPOSAL_ACCEPTED and the action's own events.
+      operationId: AcceptProposal
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1AcceptProposalResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the proposal UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ProposalServiceAcceptProposalBody'
+      tags:
+        - ProposalService
+  /api/proposals/{id}/reject:
+    post:
+      summary: |-
+        Reject a pending proposal with a reason (never an agent): the user it was
+        made for or a manager of the case. Requires goeland:write; writes
+        AI_PROPOSAL_REJECTED.
+      operationId: RejectProposal
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1RejectProposalResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the proposal UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ProposalServiceRejectProposalBody'
+      tags:
+        - ProposalService
   /api/reference-changes:
     get:
       summary: Page the reference data change log, newest first. Requires goeland:admin.
@@ -4842,6 +5049,69 @@ definitions:
     description: |-
       UpdateOrgUnitTypeRequest changes a unit type (administrators only); absent
       fields are kept. Entries are never deleted: deactivate them with is_active = false.
+  ProposalServiceAcceptProposalBody:
+    type: object
+    properties:
+      applied:
+        $ref: '#/definitions/v1ProposalContent'
+        description: applied replaces the proposed payload (same kind); absent accepts it as proposed.
+      note:
+        type: string
+        description: note is an optional remark kept with the decision (at most 2000 characters).
+    description: AcceptProposalRequest accepts a pending proposal, as proposed or edited.
+  ProposalServiceProposeCirculationAnswerBody:
+    type: object
+    properties:
+      response:
+        $ref: '#/definitions/v1CirculationResponse'
+        description: response is the proposed answer.
+      text:
+        type: string
+        description: text details the answer (at most 4000 characters); required for COMMENT and NEED_MORE_INFO.
+      rationale:
+        type: string
+        description: rationale explains the proposal to the person deciding (at most 4000 characters).
+      declaredModel:
+        type: string
+        description: declared_model is the model the agent says it is (at most 200 characters).
+    description: |-
+      ProposeCirculationAnswerRequest proposes the answer of an open circulation
+      step addressed to the user the agent acts for (agents only).
+  ProposalServiceProposeRelationshipBody:
+    type: object
+    properties:
+      relationship:
+        $ref: '#/definitions/v1RelationshipProposal'
+        description: relationship is the proposed link.
+      rationale:
+        type: string
+        description: rationale explains the proposal to the person deciding (at most 4000 characters).
+      declaredModel:
+        type: string
+        description: declared_model is the model the agent says it is (at most 200 characters).
+    description: ProposeRelationshipRequest proposes a typed link between an open case and another subject (agents only).
+  ProposalServiceProposeTaskBody:
+    type: object
+    properties:
+      task:
+        $ref: '#/definitions/v1TaskProposal'
+        description: task is the proposed task.
+      rationale:
+        type: string
+        description: rationale explains the proposal to the person deciding (at most 4000 characters).
+      declaredModel:
+        type: string
+        description: declared_model is the model the agent says it is (at most 200 characters).
+    description: ProposeTaskRequest proposes a task on an open case (agents only).
+  ProposalServiceRejectProposalBody:
+    type: object
+    properties:
+      reason:
+        type: string
+        description: reason says why (1-2000 characters).
+    description: RejectProposalRequest refuses a pending proposal with a reason.
+    required:
+      - reason
   RetentionServiceApplyCaseTypeRetentionBody:
     type: object
     properties:
@@ -5235,6 +5505,16 @@ definitions:
         items:
           type: object
           $ref: '#/definitions/protobufAny'
+  v1AcceptProposalResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the accepted proposal, with what it produced (result_id).
+      acceptedEvent:
+        $ref: '#/definitions/v1AuditEvent'
+        description: accepted_event is the AI_PROPOSAL_ACCEPTED audit event.
+    description: AcceptProposalResponse returns the decided proposal and its audit event.
   v1Access:
     type: object
     properties:
@@ -6099,6 +6379,19 @@ definitions:
           $ref: '#/definitions/v1CirculationRecipient'
         description: recipients are the recipients by step then label.
     description: Circulation sends a case to recipients for their answer.
+  v1CirculationAnswerProposal:
+    type: object
+    properties:
+      recipientId:
+        type: string
+        description: recipient_id is the circulation recipient UUID.
+      response:
+        $ref: '#/definitions/v1CirculationResponse'
+        description: response is the proposed answer.
+      text:
+        type: string
+        description: text details the answer (at most 4000 characters); required for COMMENT and NEED_MORE_INFO.
+    description: CirculationAnswerProposal is a proposed answer of a circulation step.
   v1CirculationRecipient:
     type: object
     properties:
@@ -7664,6 +7957,13 @@ definitions:
           $ref: '#/definitions/v1OutboxEvent'
         description: recent_failed are the latest given-up events (at most 50), newest first.
     description: GetOutboxStatusResponse is the state of the outbox.
+  v1GetProposalResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the requested proposal.
+    description: GetProposalResponse returns one proposal.
   v1GetSubjectRefResponse:
     type: object
     properties:
@@ -7882,6 +8182,16 @@ definitions:
           $ref: '#/definitions/v1CaseExport'
         description: exports is the list.
     description: ListCaseExportsResponse returns the exports, newest first (at most 50).
+  v1ListCaseProposalsResponse:
+    type: object
+    properties:
+      proposals:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1Proposal'
+        description: proposals are the proposals, newest first.
+    description: ListCaseProposalsResponse returns the proposals of a case.
   v1ListCaseTasksResponse:
     type: object
     properties:
@@ -8004,6 +8314,16 @@ definitions:
           $ref: '#/definitions/v1FinalDisposition'
         description: dispositions gives, per item id, its bordereau's final disposition.
     description: ListMyDispositionApprovalsResponse returns the items the caller may decide, oldest bordereau first.
+  v1ListMyProposalsResponse:
+    type: object
+    properties:
+      proposals:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1Proposal'
+        description: proposals are the pending proposals made for the caller on cases it may read, newest first.
+    description: ListMyProposalsResponse returns the caller's pending proposals.
   v1ListMyTasksResponse:
     type: object
     properties:
@@ -8481,6 +8801,165 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the RETENTION_HOLD_PLACED event on the case.
     description: PlaceRetentionHoldResponse returns the hold and its audit event.
+  v1Proposal:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the proposal UUID.
+        readOnly: true
+      caseId:
+        type: string
+        description: case_id is the case the proposal is about.
+        readOnly: true
+      caseLabel:
+        type: string
+        description: case_label is the business reference and title of the case.
+        readOnly: true
+      kind:
+        $ref: '#/definitions/v1ProposalKind'
+        description: kind is what is proposed.
+        readOnly: true
+      status:
+        $ref: '#/definitions/v1ProposalStatus'
+        description: status is where the proposal stands.
+        readOnly: true
+      channel:
+        type: string
+        description: channel is how the agent reached Goéland (MCP).
+        readOnly: true
+      clientName:
+        type: string
+        description: client_name is the client the agent connected with, as it named itself.
+        readOnly: true
+      clientVersion:
+        type: string
+        description: client_version is that client's announced version.
+        readOnly: true
+      declaredModel:
+        type: string
+        description: declared_model is the model the agent says it is; never verified.
+        readOnly: true
+      rationale:
+        type: string
+        description: rationale is the agent's explanation.
+        readOnly: true
+      proposed:
+        $ref: '#/definitions/v1ProposalContent'
+        description: proposed is the payload as proposed.
+        readOnly: true
+      applied:
+        $ref: '#/definitions/v1ProposalContent'
+        description: applied is what a person accepted, possibly edited; absent until then.
+        readOnly: true
+      proposedFor:
+        type: string
+        description: proposed_for is the user the agent acted for (operator id).
+        readOnly: true
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the agent proposed.
+        readOnly: true
+      decidedBy:
+        type: string
+        description: decided_by is who decided (operator id, or system); empty while pending.
+        readOnly: true
+      decidedAt:
+        type: string
+        format: date-time
+        description: decided_at is when it was decided; absent while pending.
+        readOnly: true
+      decisionReason:
+        type: string
+        description: decision_reason is why it was rejected or expired, or a note on its acceptance.
+        readOnly: true
+      resultId:
+        type: string
+        description: result_id is the task, relationship or timeline entry the acceptance produced.
+        readOnly: true
+      otherSubject:
+        $ref: '#/definitions/v1SubjectRef'
+        description: |-
+          other_subject is the non-case end of a RELATIONSHIP proposal, its label
+          blanked when the caller may not read it.
+        readOnly: true
+      stepLabel:
+        type: string
+        description: step_label names the circulation and recipient of a CIRCULATION_ANSWER proposal.
+        readOnly: true
+    description: Proposal is what an agent proposed on a case and what a person decided.
+  v1ProposalContent:
+    type: object
+    properties:
+      task:
+        $ref: '#/definitions/v1TaskProposal'
+        description: task is a TASK proposal.
+      relationship:
+        $ref: '#/definitions/v1RelationshipProposal'
+        description: relationship is a RELATIONSHIP proposal.
+      circulationAnswer:
+        $ref: '#/definitions/v1CirculationAnswerProposal'
+        description: circulation_answer is a CIRCULATION_ANSWER proposal.
+      timelineEntry:
+        $ref: '#/definitions/v1TimelineEntryTrace'
+        description: timeline_entry is the trace of a TIMELINE_ENTRY proposal.
+    description: ProposalContent is the payload of a proposal, by kind.
+  v1ProposalKind:
+    type: string
+    enum:
+      - PROPOSAL_KIND_UNSPECIFIED
+      - PROPOSAL_KIND_TASK
+      - PROPOSAL_KIND_RELATIONSHIP
+      - PROPOSAL_KIND_CIRCULATION_ANSWER
+      - PROPOSAL_KIND_TIMELINE_ENTRY
+    default: PROPOSAL_KIND_UNSPECIFIED
+    description: |-
+      ProposalKind is what an agent proposes.
+
+       - PROPOSAL_KIND_UNSPECIFIED: PROPOSAL_KIND_UNSPECIFIED is the zero value; never stored.
+       - PROPOSAL_KIND_TASK: PROPOSAL_KIND_TASK proposes a task on the case.
+       - PROPOSAL_KIND_RELATIONSHIP: PROPOSAL_KIND_RELATIONSHIP proposes a typed link between the case and another subject.
+       - PROPOSAL_KIND_CIRCULATION_ANSWER: PROPOSAL_KIND_CIRCULATION_ANSWER proposes the answer of a circulation step to its recipient.
+       - PROPOSAL_KIND_TIMELINE_ENTRY: PROPOSAL_KIND_TIMELINE_ENTRY traces a timeline draft written by an agent.
+  v1ProposalStatus:
+    type: string
+    enum:
+      - PROPOSAL_STATUS_UNSPECIFIED
+      - PROPOSAL_STATUS_PROPOSED
+      - PROPOSAL_STATUS_ACCEPTED
+      - PROPOSAL_STATUS_REJECTED
+      - PROPOSAL_STATUS_EXPIRED
+    default: PROPOSAL_STATUS_UNSPECIFIED
+    description: |-
+      ProposalStatus is where a proposal stands.
+
+       - PROPOSAL_STATUS_UNSPECIFIED: PROPOSAL_STATUS_UNSPECIFIED is the zero value; never stored.
+       - PROPOSAL_STATUS_PROPOSED: PROPOSAL_STATUS_PROPOSED waits for a person's decision.
+       - PROPOSAL_STATUS_ACCEPTED: PROPOSAL_STATUS_ACCEPTED was accepted; its action ran as the person who accepted it.
+       - PROPOSAL_STATUS_REJECTED: PROPOSAL_STATUS_REJECTED was refused by a person, with a reason.
+       - PROPOSAL_STATUS_EXPIRED: PROPOSAL_STATUS_EXPIRED was still pending when its case closed.
+  v1ProposeCirculationAnswerResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the new proposal.
+    description: ProposeCirculationAnswerResponse returns the new proposal.
+  v1ProposeRelationshipResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the new proposal.
+    description: ProposeRelationshipResponse returns the new proposal.
+  v1ProposeTaskResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the new proposal.
+    description: ProposeTaskResponse returns the new proposal.
   v1RebuildTransferPackageResponse:
     type: object
     properties:
@@ -8647,6 +9126,16 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the USER_PREREGISTERED event on the user's subject.
     description: RegisterUserResponse returns the pre-registered user and its USER_PREREGISTERED event.
+  v1RejectProposalResponse:
+    type: object
+    properties:
+      proposal:
+        $ref: '#/definitions/v1Proposal'
+        description: proposal is the rejected proposal.
+      rejectedEvent:
+        $ref: '#/definitions/v1AuditEvent'
+        description: rejected_event is the AI_PROPOSAL_REJECTED audit event.
+    description: RejectProposalResponse returns the decided proposal and its audit event.
   v1RelatedSubjectDetail:
     type: object
     properties:
@@ -8712,6 +9201,21 @@ definitions:
     description: |-
       RelationshipGroup counts the edges of one relationship type in one
       direction whose other end the caller may read (GLD-063).
+  v1RelationshipProposal:
+    type: object
+    properties:
+      relationshipTypeCode:
+        type: string
+        description: relationship_type_code is the code of an active relationship type.
+      sourceSubjectId:
+        type: string
+        description: source_subject_id is the source end (the case, or the other subject).
+      targetSubjectId:
+        type: string
+        description: target_subject_id is the target end (the other subject, or the case).
+    description: RelationshipProposal is a proposed typed link; one of its ends is the case.
+    required:
+      - relationshipTypeCode
   v1RelationshipType:
     type: object
     properties:
@@ -9555,6 +10059,32 @@ definitions:
        - TASK_ORIGIN_CIRCULATION: TASK_ORIGIN_CIRCULATION is a task created by a circulation (GLD-013).
        - TASK_ORIGIN_WORKFLOW: TASK_ORIGIN_WORKFLOW is a task created by a workflow (GLD-031).
        - TASK_ORIGIN_AI: TASK_ORIGIN_AI is a task proposed by the AI component and validated (GLD-030).
+  v1TaskProposal:
+    type: object
+    properties:
+      taskTypeCode:
+        type: string
+        description: task_type_code is the code of an active task type.
+      title:
+        type: string
+        description: title is the required title (1-500 characters).
+      description:
+        type: string
+        description: description details the work (at most 4000 characters).
+      dueAt:
+        type: string
+        format: date-time
+        description: due_at is the optional deadline.
+      assigneeUserId:
+        type: string
+        description: assignee_user_id assigns an internal user (an operator id); exclusive with assignee_org_unit_id.
+      assigneeOrgUnitId:
+        type: string
+        description: assignee_org_unit_id assigns a live org unit; exclusive with assignee_user_id.
+    description: TaskProposal is a proposed task (the fields of CreateTaskRequest).
+    required:
+      - taskTypeCode
+      - title
   v1TaskStatus:
     type: string
     enum:
@@ -9842,6 +10372,19 @@ definitions:
        - TIMELINE_ENTRY_STATUS_VALIDATED: TIMELINE_ENTRY_STATUS_VALIDATED is an entry endorsed by an operator.
        - TIMELINE_ENTRY_STATUS_LOCKED: TIMELINE_ENTRY_STATUS_LOCKED is an entry frozen as is, without endorsement.
        - TIMELINE_ENTRY_STATUS_WITHDRAWN: TIMELINE_ENTRY_STATUS_WITHDRAWN is a draft set aside; kept, hidden by default.
+  v1TimelineEntryTrace:
+    type: object
+    properties:
+      entryId:
+        type: string
+        description: entry_id is the timeline entry UUID.
+      entryType:
+        type: string
+        description: entry_type is the entry type name (e.g. COMMENT).
+      title:
+        type: string
+        description: title is the entry title when it had one.
+    description: TimelineEntryTrace names the timeline draft an agent wrote.
   v1TimelineEntryType:
     type: string
     enum:

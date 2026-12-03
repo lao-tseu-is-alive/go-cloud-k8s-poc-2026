@@ -47,7 +47,8 @@ UPDATE record_metadata SET metadata = '{}'::jsonb WHERE subject_id IN (SELECT id
 const caseLabelSQL = `
 SELECT CASE WHEN business_ref <> '' THEN @prefix || ' ' || business_ref ELSE @prefix END FROM subject_ref WHERE id = @id;`
 
-// blankCaseContentSQL blanks the timeline, tasks, assignments and circulations of a case.
+// blankCaseContentSQL blanks the timeline, tasks, assignments, circulations
+// and AI proposals (GLD-030: rationale, payloads, reasons) of a case.
 const blankCaseContentSQL = `
 WITH t AS (
     UPDATE case_timeline_entry SET title = '', body = @text, metadata = '{}'::jsonb, withdrawal_reason = '' WHERE case_id = @id RETURNING 1
@@ -57,6 +58,9 @@ WITH t AS (
     UPDATE case_task_assignment SET reason = '' WHERE task_id IN (SELECT id FROM case_task WHERE case_id = @id) RETURNING 1
 ), c AS (
     UPDATE case_circulation SET title = @text, message = '', cancellation_reason = '' WHERE case_id = @id RETURNING id
+), p AS (
+    UPDATE ai_action SET rationale = '', proposed = '{}'::jsonb, applied = CASE WHEN applied IS NULL THEN NULL ELSE '{}'::jsonb END,
+           decision_reason = '' WHERE case_id = @id RETURNING 1
 )
 UPDATE case_circulation_recipient SET response_text = ''
 WHERE circulation_id IN (SELECT id FROM case_circulation WHERE case_id = @id);`
