@@ -100,6 +100,13 @@ const router = createRouter({
       component: () => import('@/pages/cases/CaseCreatePage.vue'),
     },
     {
+      // A stable address by business reference (GLD-100): OPC/2026-000087
+      // resolves to the case the caller may read, whatever its id.
+      path: '/cases/ref/:namespace/:ref',
+      name: 'case-by-ref',
+      component: () => import('@/pages/cases/CaseRefPage.vue'),
+    },
+    {
       path: '/cases/:id',
       name: 'case-detail',
       component: () => import('@/pages/cases/CaseDetailPage.vue'),

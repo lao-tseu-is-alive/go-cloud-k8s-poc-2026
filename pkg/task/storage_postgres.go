@@ -54,11 +54,12 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Task,
 	return t, ev, err
 }
 
-// Update replaces the content of a pending task and writes TASK_UPDATED.
+// Update replaces the content of a pending task and writes TASK_UPDATED; its
+// creator or a manager of the case may (lockEditablePendingTx).
 func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Task, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "update task", func(tx pgx.Tx) error {
-		current, err := lockManualPendingTx(ctx, tx, id, in.OperatorID)
+		current, err := lockEditablePendingTx(ctx, tx, id, in.OperatorID)
 		if err != nil {
 			return err
 		}

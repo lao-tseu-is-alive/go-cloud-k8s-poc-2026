@@ -144,6 +144,7 @@ export type TypesContract = [
   Ok<Conforms<T.SearchUsersResponse, corePb.SearchUsersResponseJson>>,
   Ok<Conforms<T.SubjectSearchGroup, corePb.SubjectSearchGroupJson>>,
   Ok<Conforms<T.SearchSubjectsResponse, corePb.SearchSubjectsResponseJson>>,
+  Ok<Conforms<T.LookupSubjectsResponse, corePb.LookupSubjectsResponseJson>>,
   Ok<SameEnum<T.CirculationStatus, circulationPb.CirculationStatusJson>>,
   Ok<SameEnum<T.CirculationResponse, circulationPb.CirculationResponseJson>>,
   Ok<Conforms<T.CirculationRecipient, circulationPb.CirculationRecipientJson>>,

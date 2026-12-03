@@ -358,7 +358,8 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
 - RPCs addressing a subject: `core.Authorizer.Caller(ctx, scope, id, level)` in the Connect
   adapter (READ for reads, MANAGE for edits and lifecycle, FULL_CONTROL for deletion and grants);
 - case-owned entities: `core.EnsureAccessTx` on the case inside their transaction (timeline:
-  CONTRIBUTE, lock/withdraw MANAGE; tasks: MANAGE, start/complete by the assignee or CONTRIBUTE;
+  CONTRIBUTE, lock/withdraw MANAGE; tasks: MANAGE, start/complete by the assignee or CONTRIBUTE,
+  content also by its creator with CONTRIBUTE (GLD-099);
   circulations: MANAGE, an answer by the recipient or MANAGE) — `core.EnsureAssigneeOrAccessTx`;
 - relationships: `core.LinkSubjectsTx` / `EndRelationshipTx` / unlink require MANAGE on the source
   (CONTRIBUTE to attach a document to a case) and READ on the target; a membership needs MANAGE on

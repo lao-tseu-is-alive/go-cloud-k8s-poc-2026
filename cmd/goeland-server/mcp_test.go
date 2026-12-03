@@ -36,6 +36,10 @@ func TestMCPCompactKeepsWhatAnAgentNeeds(t *testing.T) {
 	if string(got) != want {
 		t.Fatalf("compact:\n got %s\nwant %s", got, want)
 	}
+	stable := api.subjectURL(map[string]any{"id": "c2", "kind": "SUBJECT_KIND_CASE", "businessRef": "2026-000087", "businessRefNamespace": "OPC"})
+	if stable != "https://demo.example.org/cases/ref/OPC/2026-000087" {
+		t.Errorf("a case with a reference links by reference, got %s", stable)
+	}
 	for in, out := range map[string]string{"open": "CASE_STATUS_OPEN", " CASE_STATUS_CLOSED ": "CASE_STATUS_CLOSED", "": ""} {
 		if v := enumValue("CASE_STATUS_", in); v != out {
 			t.Errorf("enumValue(%q) = %q, want %q", in, v, out)
@@ -67,7 +71,7 @@ func checkMCP(t *testing.T, srv *httptest.Server, ownerDSN string) {
 		t.Fatalf("Bruno's tasks: %v", err)
 	}
 	caseID := tasks.Tasks[0].CaseID
-	if got := callMCP(t, session, "get_case", map[string]any{"id": caseID}, false); !strings.Contains(got, `"timeline"`) || !strings.Contains(got, "/cases/"+caseID) {
+	if got := callMCP(t, session, "get_case", map[string]any{"id": caseID}, false); !strings.Contains(got, `"timeline"`) || !strings.Contains(got, "/cases/ref/") {
 		t.Errorf("get_case: %.300s", got)
 	}
 	checkMCPDrafts(t, session, srv, ownerDSN, caseID)

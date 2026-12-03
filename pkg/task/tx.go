@@ -211,13 +211,32 @@ func lockPendingTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Task, er
 }
 
 // lockManualPendingTx is lockPendingTx for a manual task the operator manages
-// (MANAGE on its case): an edit or a reassignment.
+// (MANAGE on its case): a reassignment.
 func lockManualPendingTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*Task, error) {
 	t, err := lockPendingTx(ctx, q, id)
 	if err != nil {
 		return nil, err
 	}
 	if err := core.EnsureAccessTx(ctx, q, operatorID, t.CaseID, core.LevelManage); err != nil {
+		return nil, err
+	}
+	return t, ensureManualTx(t)
+}
+
+// lockEditablePendingTx is lockPendingTx for a change of a manual task's
+// content (GLD-099): its creator while it still contributes to the case, or a
+// manager of the case (MANAGE). Being the assignee alone is not enough: the
+// assignee starts and completes the task, it does not rewrite it.
+func lockEditablePendingTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*Task, error) {
+	t, err := lockPendingTx(ctx, q, id)
+	if err != nil {
+		return nil, err
+	}
+	need := core.LevelManage
+	if t.CreatedBy == operatorID {
+		need = core.LevelContribute
+	}
+	if err := core.EnsureAccessTx(ctx, q, operatorID, t.CaseID, need); err != nil {
 		return nil, err
 	}
 	return t, ensureManualTx(t)

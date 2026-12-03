@@ -5,14 +5,18 @@
   import { useI18n } from 'vue-i18n'
   import SortableHeader from '@/components/core/SortableHeader.vue'
   import UserLabel from '@/components/core/UserLabel.vue'
-  import { allowedMoves, isCirculationTask, isManaged, isPending, MOVE_ICONS, taskStatusColor } from '@/components/task/taskForm'
+  import { allowedMoves, canRewrite, isCirculationTask, isManaged, isPending, MOVE_ICONS, taskStatusColor } from '@/components/task/taskForm'
   import { useI18nEnum } from '@/composables/useI18nEnum'
+  import { useAuthStore } from '@/stores/auth'
   import { formatDate } from '@/utils/formatters'
 
   // A list of tasks with their assignee, deadline (overdue highlighted) and the
   // actions their status allows. showCase adds the case column ("my tasks");
   // the column headers sort the list on the server (v-model:sort, GLD-055).
-  defineProps<{ tasks: Task[], showCase?: boolean, canEdit?: boolean }>()
+  // canEdit offers the status moves; manages tells, per task, whether the
+  // caller manages its case (reassign, rewrite), canEdit when absent; the
+  // creator of a task may rewrite it too (GLD-099).
+  const props = defineProps<{ tasks: Task[], showCase?: boolean, canEdit?: boolean, manages?: (task: Task) => boolean }>()
   const sort = defineModel<ListSort | undefined>('sort')
   const emit = defineEmits<{
     edit: [task: Task]
@@ -24,6 +28,15 @@
 
   const { t } = useI18n()
   const { enumLabel } = useI18nEnum()
+  const auth = useAuthStore()
+
+  function managesTask (task: Task): boolean {
+    return props.manages ? props.manages(task) : !!props.canEdit
+  }
+
+  function rewritable (task: Task): boolean {
+    return canRewrite(task, auth.me?.id, managesTask(task))
+  }
 </script>
 
 <template>
@@ -100,7 +113,7 @@
             />
 
             <v-btn
-              v-if="isPending(task) && !isManaged(task)"
+              v-if="isPending(task) && !isManaged(task) && managesTask(task)"
               :aria-label="t('tasks.actions.assign')"
               icon="mdi-account-switch-outline"
               size="small"
@@ -108,17 +121,17 @@
               variant="text"
               @click="emit('assign', task)"
             />
-
-            <v-btn
-              v-if="isPending(task) && !isManaged(task)"
-              :aria-label="t('tasks.actions.edit')"
-              icon="mdi-pencil-outline"
-              size="small"
-              :title="t('tasks.actions.edit')"
-              variant="text"
-              @click="emit('edit', task)"
-            />
           </template>
+
+          <v-btn
+            v-if="rewritable(task)"
+            :aria-label="t('tasks.actions.edit')"
+            icon="mdi-pencil-outline"
+            size="small"
+            :title="t('tasks.actions.edit')"
+            variant="text"
+            @click="emit('edit', task)"
+          />
 
           <v-btn
             :aria-label="t('tasks.actions.history')"

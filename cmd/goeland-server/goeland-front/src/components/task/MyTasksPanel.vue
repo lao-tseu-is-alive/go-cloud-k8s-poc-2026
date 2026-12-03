@@ -3,6 +3,7 @@
   import type { ListSort } from '@/utils/listSort'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { getMyAccess } from '@/api/accessClient'
   import { listMyTasks } from '@/api/taskClient'
   import DispositionApprovalsCard from '@/components/retention/DispositionApprovalsCard.vue'
   import TaskDialogs from '@/components/task/TaskDialogs.vue'
@@ -10,6 +11,7 @@
   import TaskTable from '@/components/task/TaskTable.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
   import { useI18nEnum } from '@/composables/useI18nEnum'
+  import { LEVEL_RANK } from '@/composables/useMyAccess'
   import { toOrderBy } from '@/utils/listSort'
 
   // The caller's tasks across cases, earliest deadline first: assigned to them
@@ -31,6 +33,24 @@
 
   const overdue = computed(() => tasks.value.filter(task => task.overdue).length)
 
+  // The cases of the listed tasks the caller manages (MANAGE or above), read
+  // once per case: only there are reassigning and rewriting offered (GLD-099).
+  const managedCases = ref(new Map<string, boolean>())
+
+  async function loadManagedCases () {
+    const unknown = [...new Set(tasks.value.map(task => task.caseId))].filter(id => !managedCases.value.has(id))
+    const levels = await Promise.all(unknown.map(id => getMyAccess(id).catch(() => undefined)))
+    const next = new Map(managedCases.value)
+    for (const [i, id] of unknown.entries()) {
+      next.set(id, LEVEL_RANK[levels[i]?.level ?? 'PERMISSION_NONE'] >= LEVEL_RANK.PERMISSION_MANAGE)
+    }
+    managedCases.value = next
+  }
+
+  function manages (task: Task): boolean {
+    return managedCases.value.get(task.caseId) ?? false
+  }
+
   async function load (append = false) {
     loading.value = true
     try {
@@ -44,6 +64,7 @@
       tasks.value = append ? [...tasks.value, ...(res.tasks ?? [])] : (res.tasks ?? [])
       total.value = res.totalSize ?? 0
       nextToken.value = res.nextPageToken ?? ''
+      await loadManagedCases()
     } catch (error) {
       report(error)
     } finally {
@@ -94,6 +115,7 @@
           v-else
           v-model:sort="sort"
           can-edit
+          :manages="manages"
           show-case
           :tasks="tasks"
           @assign="dialogs?.openAssign($event)"

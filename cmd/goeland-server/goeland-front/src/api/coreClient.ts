@@ -1,4 +1,4 @@
-import type { AuditEvent, BatchGetUsersResponse, GetCurrentUserResponse, ListRelationshipsResponse, RegisterUserResponse, RelationshipGroup, RelationshipType, SearchSubjectsParams, SearchSubjectsResponse, SearchUsersResponse, SubjectKind, SubjectRelationship, SubjectSearchGroup, SummarizeRelationshipsResponse, User } from './types'
+import type { AuditEvent, BatchGetUsersResponse, GetCurrentUserResponse, ListRelationshipsResponse, LookupSubjectsResponse, RegisterUserResponse, RelationshipGroup, RelationshipType, SearchSubjectsParams, SearchSubjectsResponse, SearchUsersResponse, SubjectKind, SubjectRef, SubjectRelationship, SubjectSearchGroup, SummarizeRelationshipsResponse, User } from './types'
 /**
  * CoreService REST calls: relationship types, relationships, audit, subjects.
  */
@@ -147,6 +147,15 @@ export async function registerUser (input: { userId: string, displayName: string
 export async function searchSubjects (params: SearchSubjectsParams, signal?: AbortSignal): Promise<SubjectSearchGroup[]> {
   const res = await apiFetch<SearchSubjectsResponse>('/api/subjects:search', { query: { ...params }, signal })
   return res.groups ?? []
+}
+
+/**
+ * The subjects carrying exactly a business reference in a namespace, only those
+ * the caller may read (GLD-100); a namespaced reference matches at most one.
+ */
+export async function lookupSubjects (params: { businessRef: string, namespace: string, kind?: SubjectKind }): Promise<SubjectRef[]> {
+  const res = await apiFetch<LookupSubjectsResponse>('/api/subjects:lookup', { query: { ...params } })
+  return res.subjectRefs ?? []
 }
 
 /** Resolves operator ids (createdBy, actorUserId, ...) to users; unknown ids are absent. */

@@ -1160,6 +1160,11 @@ export interface SearchSubjectsResponse {
   groups?: SubjectSearchGroup[]
 }
 
+/** The subjects carrying an exact business reference, only the readable ones (GLD-100). */
+export interface LookupSubjectsResponse {
+  subjectRefs?: SubjectRef[]
+}
+
 // ---------------------------------------------------------------------------
 // Case circulations (CirculationService, circulation.proto)
 // ---------------------------------------------------------------------------

@@ -1187,6 +1187,11 @@
     }
   },
   "casePage": {
+    "byRef": {
+      "looking": "Recherche de l’affaire {ref}…",
+      "notFound": "Aucune affaire que vous pouvez consulter ne porte la référence {ref}.",
+      "toList": "Voir la liste des affaires"
+    },
     "tabs": {
       "progress": "Déroulement",
       "parties": "Intervenants et pièces"

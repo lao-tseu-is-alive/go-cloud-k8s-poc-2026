@@ -170,6 +170,14 @@
 
       <v-card-text>
         <v-form ref="contentForm" @submit.prevent="saveContent">
+          <div v-if="contentMode === 'edit' && current" class="mb-4">
+            <div class="text-caption text-medium-emphasis">{{ t('tasks.fields.case') }}</div>
+
+            <router-link :to="`/cases/${encodeURIComponent(current.caseId)}`" @click="contentOpen = false">
+              {{ current.caseLabel || current.caseId }}
+            </router-link>
+          </div>
+
           <v-select v-model="typeCode" :items="typeItems" :label="t('tasks.fields.type')" :rules="[required(t)]" />
           <v-text-field v-model="title" :label="t('tasks.fields.title')" :rules="[required(t), maxLength(t, 500)]" />
 

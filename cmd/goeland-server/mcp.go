@@ -196,13 +196,20 @@ func catalogueLabel(v map[string]any) (string, bool) {
 }
 
 // subjectURL is the SPA page of a subject reference (an object with an id and
-// a kind that has a page), or "".
+// a kind that has a page), or "". A case with a namespaced business reference
+// gets its stable address (/cases/ref/OPC/2026-000087, GLD-100), which still
+// works after the demo's nightly reset gives it a new id.
 func (a *mcpAPI) subjectURL(v map[string]any) string {
 	id, _ := v["id"].(string)
 	kind, _ := v["kind"].(string)
 	path, ok := subjectPaths[kind]
 	if id == "" || !ok {
 		return ""
+	}
+	namespace, _ := v["businessRefNamespace"].(string)
+	ref, _ := v["businessRef"].(string)
+	if kind == "SUBJECT_KIND_CASE" && namespace != "" && ref != "" {
+		return a.publicURL + "/cases/ref/" + url.PathEscape(namespace) + "/" + url.PathEscape(ref)
 	}
 	return a.publicURL + path + id
 }

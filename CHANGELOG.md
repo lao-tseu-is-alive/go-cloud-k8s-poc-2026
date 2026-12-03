@@ -8,6 +8,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Stable case address (GLD-100): `/cases/ref/OPC/2026-000087` opens the case carrying that business
+  reference, if the user may read it, whatever its id; the agent's answers link cases this way, so
+  its links survive the demo's nightly reset.
+
+### Changed
+
+- Who rewrites a task (GLD-099): its creator, while it still contributes to the case, or a manager
+  of the case; its assignee starts and completes it but no longer sees an edit button it could not
+  use. The edit dialog shows the case the task belongs to, with its link; « Mes tâches » offers
+  reassigning and rewriting only where they are allowed.
+
 ## [0.27.1] - 2026-12-02
 
 The agent's drafts stay inside the administration unless asked otherwise. Upgrading: no migration,

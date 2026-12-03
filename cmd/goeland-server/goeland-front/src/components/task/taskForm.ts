@@ -22,6 +22,15 @@ export function isManaged (task: Task): boolean {
 }
 
 /**
+ * Whether the caller may rewrite a task's content (GLD-099): a pending manual
+ * task, by its creator or a manager of the case; being its assignee is not
+ * enough. Only hides the button: the server checks again.
+ */
+export function canRewrite (task: Task, userId: string | undefined, manages: boolean): boolean {
+  return isPending(task) && !isManaged(task) && (manages || (!!userId && task.createdBy === userId))
+}
+
+/**
  * The moves offered for a task, mirroring the server state machine
  * (task.moves, task.MoveTx); the server stays the authority.
  */

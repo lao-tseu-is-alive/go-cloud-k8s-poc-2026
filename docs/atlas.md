@@ -679,10 +679,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/orgunit/orgUnitForm.ts` — Unit form model and request mapping, display label, tree building and a label cache.
 - `cmd/goeland-server/goeland-front/src/components/task/AssigneePicker.vue` — Chooses a task assignee: an internal user (`UserPicker`), a live org unit or nobody.
 - `cmd/goeland-server/goeland-front/src/components/task/CaseTasksPanel.vue` — Case tasks panel: pending or all tasks, creation, open count for the closure rule.
-- `cmd/goeland-server/goeland-front/src/components/task/TaskDialogs.vue` — Every task dialog (create, edit, assign, status moves, assignment history) behind exposed openers.
+- `cmd/goeland-server/goeland-front/src/components/task/TaskDialogs.vue` — Every task dialog (create, edit showing its case, assign, status moves, assignment history) behind exposed openers.
 - `cmd/goeland-server/goeland-front/src/components/task/MyTasksPanel.vue` — « Mes tâches » tab of the dashboard: tasks of the caller and their units, status filter, overdue count, disposal approvals.
 - `cmd/goeland-server/goeland-front/src/components/task/TaskTable.vue` — Task table: assignee, deadline with overdue highlight, status and the actions it allows.
-- `cmd/goeland-server/goeland-front/src/components/task/taskForm.ts` — Task statuses, allowed moves mirroring the server, colors and assignee mapping.
+- `cmd/goeland-server/goeland-front/src/components/task/taskForm.ts` — Task statuses, allowed moves mirroring the server, who may rewrite a task (GLD-099), colors and assignee mapping.
+- `cmd/goeland-server/goeland-front/src/components/task/__tests__/taskForm.test.ts` — Tests who may rewrite a task: its creator or a case manager, never its assignee alone (GLD-099).
 - `cmd/goeland-server/goeland-front/src/components/thing/GeometryPreview.vue` — SVG preview of an LV95 GeoJSON geometry (north up) with its extent.
 - `cmd/goeland-server/goeland-front/src/components/thing/ThingMap.vue` — An object on the base maps of the deployment's map source (WMTS layers, view fitted, credit, link to the source's viewer), outline fallback (GLD-069, GLD-080).
 - `cmd/goeland-server/goeland-front/src/components/thing/ThingMainForm.vue` — Thing fields: detail block per specialization, texts and geometry with live preview.
@@ -729,6 +730,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/cases/CaseCreatePage.vue` — Case creation page (type, title, optional explicit reference).
 - `cmd/goeland-server/goeland-front/src/pages/cases/CaseDetailPage.vue` — Case detail, edit, status transitions with reason, relationships, soft delete, governance and audit page.
 - `cmd/goeland-server/goeland-front/src/pages/cases/CaseListPage.vue` — Case list page: title, creation button and `CaseSearchList`.
+- `cmd/goeland-server/goeland-front/src/pages/cases/CaseRefPage.vue` — Stable address of a case by business reference (`/cases/ref/OPC/2026-000087`, GLD-100): finds the readable case and opens its page.
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentCreatePage.vue` — Metadata-first document creation page with upload.
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentDetailPage.vue` — Document page on the GLD-063 model: header (state, key facts, download, jump links), its cases, actors and objects by role beside the versions, and a governance tab (GLD-075).
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentListPage.vue` — Document list page: title, creation button and `DocumentSearchList`.

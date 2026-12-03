@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/access"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/circulation"
@@ -59,6 +61,7 @@ func TestCaseWorkNeedsAccess(t *testing.T) {
 	}
 	_, _, err = env.taskSvc.ChangeStatus(ctx, assigned.ID, task.MoveCancel, y.UserID, "inutile")
 	denied(t, "the assignee cancelling (MANAGE)", err)
+	assertTaskEditors(t, env, c.ID, assigned.ID, y.UserID)
 
 	circ, _, err := env.circulationSvc.Create(ctx, circulation.CreateInput{
 		CaseID: c.ID, Title: "Préavis", OperatorID: testOperator,
@@ -74,6 +77,32 @@ func TestCaseWorkNeedsAccess(t *testing.T) {
 	if _, _, err := env.circulationSvc.Respond(ctx, answer); err != nil {
 		t.Fatalf("the recipient answers without a grant: %v", err)
 	}
+}
+
+// assertTaskEditors checks who rewrites a task (GLD-099): neither its assignee
+// alone nor a contributor, but its creator while it contributes to the case.
+func assertTaskEditors(t *testing.T, env *testEnv, caseID, assignedID uuid.UUID, assignee string) {
+	t.Helper()
+	ctx := env.ctx
+	edit := task.UpdateInput{Content: task.Content{TypeCode: "OTHER", Title: "Réécrite"}, OperatorID: assignee}
+	_, _, err := env.taskSvc.Update(ctx, assignedID, edit)
+	denied(t, "the assignee rewriting its task", err)
+
+	z := newUser(t, env, "Zoé Rédactrice")
+	grant(t, env, caseID, core.GranteeUser, z.UserID, core.LevelManage)
+	own, _, err := env.taskSvc.Create(ctx, task.CreateInput{CaseID: caseID, Content: task.Content{TypeCode: "OTHER", Title: "de Zoé"}, OperatorID: z.UserID})
+	if err != nil {
+		t.Fatalf("a manager creates a task: %v", err)
+	}
+	grant(t, env, caseID, core.GranteeUser, z.UserID, core.LevelContribute)
+	edit.OperatorID = z.UserID
+	if _, _, err := env.taskSvc.Update(ctx, own.ID, edit); err != nil {
+		t.Fatalf("the creator rewrites its task with CONTRIBUTE: %v", err)
+	}
+	_, _, err = env.taskSvc.Update(ctx, assignedID, edit)
+	denied(t, "a contributor rewriting another's task", err)
+	_, _, err = env.taskSvc.Assign(ctx, own.ID, task.Assignee{UserID: &z.UserID}, z.UserID, "")
+	denied(t, "the creator reassigning with CONTRIBUTE (MANAGE)", err)
 }
 
 // TestRelationshipsNeedAccess covers the link rules of core.LinkSubjectsTx:

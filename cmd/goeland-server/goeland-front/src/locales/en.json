@@ -1187,6 +1187,11 @@
     }
   },
   "casePage": {
+    "byRef": {
+      "looking": "Looking for case {ref}…",
+      "notFound": "No case you may read carries the reference {ref}.",
+      "toList": "See the list of cases"
+    },
     "tabs": {
       "progress": "Progress",
       "parties": "Parties and documents"
