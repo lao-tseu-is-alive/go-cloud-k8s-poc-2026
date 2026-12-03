@@ -508,6 +508,8 @@ export interface DemoConfig {
   profile: string
   /** Language of the generated data: fr or en. */
   language: string
+  /** Time of day (HH:MM, Europe/Zurich) the deployment regenerates the demo (GOELAND_DEMO_RESET_AT), if set. */
+  resetAt?: string
   users: DemoUser[]
 }
 

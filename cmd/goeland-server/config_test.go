@@ -16,7 +16,7 @@ var configEnv = []string{
 	"AUTH_SERVER_URL", "DATABASE_URL", "GOELAND_BOOTSTRAP_ADMINS", "DB_HOST", "DB_NAME", "DB_PASSWORD", "DB_PORT", "DB_SSL_MODE", "DB_USER",
 	"GOELAND_ALLOW_INSECURE_AUTH_URL", "GOELAND_AUTH_MODE", "GOELAND_BLOB_STORE", "GOELAND_DB_APP_ROLE", "GOELAND_DB_MIGRATE", "GOELAND_DB_CONNECT_TIMEOUT_SECONDS",
 	"GOELAND_DB_MAX_CONNECTIONS", "GOELAND_DEV_TOKEN", "GOELAND_DEV_USER_ADMIN", "GOELAND_DEV_USER_EMAIL",
-	"GOELAND_DEV_USER_ID", "GOELAND_DEV_USER_NAME", "GOELAND_DISPOSAL_ENABLED", "GOELAND_DOCUMENT_PATH", "GOELAND_LISTEN_ADDRESS", "GOELAND_MAP_SOURCE", "GOELAND_MCP_ENABLED", "GOELAND_PUBLIC_URL", "GOELAND_METRICS_ADDRESS",
+	"GOELAND_DEV_USER_ID", "GOELAND_DEV_USER_NAME", "GOELAND_DISPOSAL_ENABLED", "GOELAND_DOCUMENT_PATH", "GOELAND_LISTEN_ADDRESS", "GOELAND_MAP_SOURCE", "GOELAND_MCP_ENABLED", "GOELAND_PUBLIC_URL", "GOELAND_DEMO_RESET_AT", "GOELAND_METRICS_ADDRESS",
 	"GOELAND_MAX_UPLOAD_BYTES", "GOELAND_ORPHAN_SCAN_MINUTES", "GOELAND_ORPHAN_UPLOAD_TTL_HOURS", "GOELAND_REQUEST_TIMEOUT_SECONDS", "GOELAND_SHUTDOWN_TIMEOUT_SECONDS", "JWT_ISSUER_ID", "JWT_SECRET", "LOG_LEVEL",
 	"GOELAND_S3_ENDPOINT", "GOELAND_S3_REGION", "GOELAND_S3_BUCKET", "GOELAND_S3_PREFIX", "GOELAND_S3_ACCESS_KEY_ID",
 	"GOELAND_S3_SECRET_ACCESS_KEY", "GOELAND_S3_ALLOW_PLAIN_HTTP",
@@ -120,6 +120,7 @@ func TestLoadConfigRejectsInvalidSettings(t *testing.T) {
 		{"jwt issuer too short", map[string]string{"JWT_ISSUER_ID": "short"}, "JWT_ISSUER_ID is required in jwt mode (at least 16 characters)"},
 		{"unknown migrate mode", map[string]string{"GOELAND_DB_MIGRATE": "never"}, "GOELAND_DB_MIGRATE must be auto or verify"},
 		{"mcp outside demo mode", map[string]string{"GOELAND_MCP_ENABLED": "true"}, "GOELAND_MCP_ENABLED needs GOELAND_AUTH_MODE=demo"},
+		{"reset time outside demo mode", map[string]string{"GOELAND_DEMO_RESET_AT": "03:30"}, "GOELAND_DEMO_RESET_AT needs GOELAND_AUTH_MODE=demo"},
 		{"relative public url", map[string]string{"GOELAND_PUBLIC_URL": "demo.goeland.io"}, "GOELAND_PUBLIC_URL must be an absolute http(s) URL"},
 		{"unknown map source", map[string]string{"GOELAND_MAP_SOURCE": "osm"}, "GOELAND_MAP_SOURCE must be lausanne or swisstopo"},
 		{"unknown blob store", map[string]string{"GOELAND_BLOB_STORE": "minio"}, "GOELAND_BLOB_STORE must be file or s3"},
@@ -185,9 +186,13 @@ func TestLoadConfigDemoMode(t *testing.T) {
 	if err != nil || cfg.AuthMode != authModeDemo {
 		t.Fatalf("demo mode: %q %v", cfg.AuthMode, err)
 	}
-	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/"})
-	if cfg, err = loadConfig(); err != nil || !cfg.MCPEnabled || cfg.PublicURL != "https://demo.example.org" {
+	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/", "GOELAND_DEMO_RESET_AT": "3:30"})
+	if cfg, err = loadConfig(); err != nil || !cfg.MCPEnabled || cfg.PublicURL != "https://demo.example.org" || cfg.DemoResetAt != "03:30" {
 		t.Fatalf("demo mode with MCP: %+v %v", cfg, err)
+	}
+	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_DEMO_RESET_AT": "25:00"})
+	if _, err = loadConfig(); err == nil || !strings.Contains(err.Error(), "GOELAND_DEMO_RESET_AT must be a time of day") {
+		t.Fatalf("an invalid reset time is refused, got %v", err)
 	}
 }
 

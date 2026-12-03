@@ -535,7 +535,9 @@
     "switchUser": "Switch user"
   },
   "demo": {
-    "banner": "Fictional demonstration data — Municipality of Goéland-sur-Lac",
+    "banner": "Fictional demonstration data",
+    "bannerReset": "Fictional demo: everything is erased every night at {time}",
+    "municipality": "Municipality of Goéland-sur-Lac",
     "users": {
       "alice": { "role": "Administrator", "hint": "Catalogues, org chart and sensitive read audit" },
       "bruno": { "role": "Agent — Planning", "hint": "Building permit « Villa Les Tilleuls » and opposition" },

@@ -133,9 +133,12 @@ server {
 
 With `GOELAND_MCP_ENABLED=true` (demo mode only, GLD-097) an AI agent works in the demo as one demo
 user through the Model Context Protocol: `https://demo.example.org/mcp/<user>`, the user being a
-key of the sign-in list (`bruno`, `emma`, `chloe`, ...). It reads what that user may read and only
-writes draft timeline entries, marked « Rédigé par l'assistant », that a person validates or
-withdraws in the application. Rate-limit it in nginx and keep the upstream `Host` (nginx's
+key of the sign-in list (`bruno`, `emma`, `chloe`, ...). It reads what that user may read and
+changes nothing by itself: it writes draft timeline entries, marked « Rédigé par l'assistant », that
+a person validates or withdraws, and proposes tasks, links and circulation answers (GLD-030) that a
+person accepts, possibly edited, or rejects in the application. With `GOELAND_DEMO_RESET_AT` set to
+the timer's time, the banner and the agent's instructions say the demo is erased every night.
+Rate-limit it in nginx and keep the upstream `Host` (nginx's
 default): the endpoint refuses a public `Host` arriving on 127.0.0.1.
 
 ```nginx

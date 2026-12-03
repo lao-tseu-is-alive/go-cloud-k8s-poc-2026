@@ -47,10 +47,18 @@
 
 <template>
   <v-app>
-    <!-- demo mode (GLD-085, GLD-081): every screen says the data is fictional. -->
+    <!--
+      demo mode (GLD-085, GLD-081): every screen says the data is fictional and, where the
+      deployment resets it every night, that nothing written lasts; the municipality's name
+      leaves narrow screens first.
+    -->
     <v-system-bar v-if="demo" class="justify-center demo-banner" color="warning" height="28">
       <v-icon class="mr-1" icon="mdi-information-outline" size="small" />
-      <span class="text-truncate">{{ t('demo.banner') }}</span>
+
+      <span class="text-truncate">
+        {{ demo.resetAt ? t('demo.bannerReset', { time: demo.resetAt }) : t('demo.banner') }}
+        <span class="d-none d-md-inline">— {{ t('demo.municipality') }}</span>
+      </span>
     </v-system-bar>
 
     <!--

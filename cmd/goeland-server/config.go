@@ -63,6 +63,10 @@ type serverConfig struct {
 	// without a trailing slash), used for the links of the MCP answers; empty,
 	// they are paths.
 	PublicURL string
+	// DemoResetAt is the time of day (HH:MM, Europe/Zurich) the deployment
+	// regenerates the demo (GOELAND_DEMO_RESET_AT, demo mode only); the banner
+	// and the agent are told the data does not last. Empty, nothing is said.
+	DemoResetAt string
 	// MapSource is the base map of the object pages (GOELAND_MAP_SOURCE,
 	// GLD-080): mapSourceLausanne (default) or mapSourceSwisstopo. The CSP
 	// allows the tiles of that source only.
@@ -280,6 +284,9 @@ func (c *serverConfig) readMCPSettings() error {
 		return fmt.Errorf("GOELAND_MCP_ENABLED needs GOELAND_AUTH_MODE=demo: an agent works on the synthetic demo only")
 	}
 	c.MCPEnabled = enabled
+	if err := c.readDemoResetAt(); err != nil {
+		return err
+	}
 	raw := strings.TrimRight(strings.TrimSpace(os.Getenv("GOELAND_PUBLIC_URL")), "/")
 	if raw == "" {
 		return nil
@@ -289,6 +296,24 @@ func (c *serverConfig) readMCPSettings() error {
 		return fmt.Errorf("GOELAND_PUBLIC_URL must be an absolute http(s) URL")
 	}
 	c.PublicURL = raw
+	return nil
+}
+
+// readDemoResetAt reads GOELAND_DEMO_RESET_AT, the time of the demo's
+// nightly reset (HH:MM), refused outside demo mode.
+func (c *serverConfig) readDemoResetAt() error {
+	raw := strings.TrimSpace(os.Getenv("GOELAND_DEMO_RESET_AT"))
+	if raw == "" {
+		return nil
+	}
+	if c.AuthMode != authModeDemo {
+		return fmt.Errorf("GOELAND_DEMO_RESET_AT needs GOELAND_AUTH_MODE=demo")
+	}
+	at, err := time.Parse("15:04", raw)
+	if err != nil {
+		return fmt.Errorf("GOELAND_DEMO_RESET_AT must be a time of day HH:MM")
+	}
+	c.DemoResetAt = at.Format("15:04")
 	return nil
 }
 

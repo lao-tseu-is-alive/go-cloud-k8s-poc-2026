@@ -296,6 +296,25 @@ server as a systemd service (runtime role, demo mode) and a one-shot reset servi
 night, that recreates the demo database and runs `demo-seed` as the schema owner. Install and daily
 use: [deployments/systemd/README.md](deployments/systemd/README.md).
 
+### Working in the demo with an AI agent (MCP)
+
+A demo served with `GOELAND_MCP_ENABLED=true` lets an AI agent work in it as one demo user, through
+the Model Context Protocol, at `https://<demo-host>/mcp/<user>`: `<user>` is a key of the sign-in
+list (`alice`, `bruno`, `chloe`, `david`, `emma`, `felix`, `hugo`, ...; their stories are in
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) §3-4). No authentication: the data is fictional.
+
+- **claude.ai** (or Claude Desktop): Settings › Connectors › *Add custom connector*, with that URL.
+- **Claude Code:** `claude mcp add --transport http goeland-bruno https://<demo-host>/mcp/bruno`.
+
+The agent reads what that user may read (search, cases with their timeline, tasks, circulations and
+links, documents, actors, things, "my tasks") and changes nothing by itself: it writes draft timeline
+entries, marked « Rédigé par l'assistant », and proposes tasks, links and circulation answers. Sign in
+as the same user in the application to validate the drafts and accept (possibly edited) or reject the
+proposals: on the case page, or in the « Propositions de l'assistant » tab of the dashboard. Every
+answer of the agent carries the link of the record in the application. For example, as `bruno`:
+*"Summarize the case Villa Les Tilleuls and propose the tasks it still needs."* A demo regenerated
+every night (`GOELAND_DEMO_RESET_AT`) erases what was written, and the agent is told so.
+
 ## Web UI
 
 Open <http://127.0.0.1:8088/> for the embedded **Vue 3 + Vuetify 4** SPA

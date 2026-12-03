@@ -303,7 +303,7 @@ func whoami(ctx context.Context, api *mcpAPI, userKey string, demo *demoDataset)
 	}
 	out := mcpToolResult{"demoUser": userKey, "me": api.compact(me), "today": time.Now().Format(time.DateOnly)}
 	if demo != nil {
-		out["demo"] = map[string]any{"profile": demo.Profile, "language": demo.Language}
+		out["demo"] = map[string]any{"profile": demo.Profile, "language": demo.Language, "persistence": demoPersistence(demo)}
 	}
 	return out, nil
 }

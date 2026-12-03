@@ -535,7 +535,9 @@
     "switchUser": "Changer d'utilisateur"
   },
   "demo": {
-    "banner": "Données fictives de démonstration — Commune de Goéland-sur-Lac",
+    "banner": "Données fictives de démonstration",
+    "bannerReset": "Démo fictive : tout est effacé chaque nuit à {time}",
+    "municipality": "Commune de Goéland-sur-Lac",
     "users": {
       "alice": { "role": "Administratrice", "hint": "Catalogues, organigramme et audit des accès sensibles" },
       "bruno": { "role": "Agent — Urbanisme", "hint": "Permis de construire « Villa Les Tilleuls » et opposition" },

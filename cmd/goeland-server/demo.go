@@ -137,6 +137,9 @@ type demoDataset struct {
 	Profile string
 	// Language is the language of the generated texts.
 	Language string
+	// ResetAt is the time of day the deployment regenerates the demo
+	// (GOELAND_DEMO_RESET_AT), or "".
+	ResetAt string
 }
 
 // markDemoDataset records that the database holds the generated demo, which
@@ -163,6 +166,7 @@ func prepareDatabase(ctx context.Context, config *serverConfig, pool *pgxpool.Po
 	if err != nil {
 		return err
 	}
+	demo.ResetAt = config.DemoResetAt
 	config.demo = demo
 	log.Warn("demo authentication mode: anyone can sign in as a demo user, on this generated demo database only",
 		"profile", demo.Profile, "language", demo.Language)
@@ -205,7 +209,11 @@ func (d *demoDataset) frontend() map[string]any {
 			Key: u.Key, ID: strconv.FormatInt(u.ID, 10), DisplayName: u.DisplayName, Email: u.Email, Token: demodata.PublicToken(u.Key),
 		})
 	}
-	return map[string]any{"profile": d.Profile, "language": d.Language, "users": users}
+	out := map[string]any{"profile": d.Profile, "language": d.Language, "users": users}
+	if d.ResetAt != "" {
+		out["resetAt"] = d.ResetAt
+	}
+	return out
 }
 
 // ensureBrandNew refuses a database holding any subject: the demo never mixes

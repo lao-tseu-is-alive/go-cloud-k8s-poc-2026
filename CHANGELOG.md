@@ -9,7 +9,8 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 ## [Unreleased]
 
 AI proposals decided by a person (GLD-030, MCP-2). Upgrading: migration `0044` (new table
-`ai_action`), no new setting.
+`ai_action`); optional `GOELAND_DEMO_RESET_AT` for a demo regenerated every night (the systemd
+`config.env` sets it to the timer's `03:30`).
 
 ### Added
 
@@ -27,12 +28,18 @@ AI proposals decided by a person (GLD-030, MCP-2). Upgrading: migration `0044` (
   (`AI_PROPOSAL_CREATED`, `_ACCEPTED`, `_REJECTED`); closing a case expires its pending proposals,
   and an agent's timeline drafts leave the same trace, decided when the draft is validated or
   withdrawn. The elimination of a case blanks its proposals' texts.
+- `GOELAND_DEMO_RESET_AT` (demo mode only): the time the deployment regenerates the demo. The demo
+  banner then says everything is erased every night at that time, and the MCP
+  instructions (and `whoami`) tell the agent that everything written in the demo is temporary.
+- README « Working in the demo with an AI agent (MCP) »: how to connect claude.ai or Claude Code to
+  a demo user and what the agent may do.
 
 ### Changed
 
 - A task created from an accepted proposal (origin AI) is people-owned like a manual one: edited,
   assigned and moved through the usual rules.
 - The v2 §50 steps 26-27 run through the MCP endpoint in `TestDemoSeed`.
+- The demo banner keeps the municipality's name for wide screens only, so the notice fits a phone.
 
 ## [0.28.0] - 2026-12-03
 
