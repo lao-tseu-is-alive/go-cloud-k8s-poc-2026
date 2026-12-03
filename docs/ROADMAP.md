@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.27.1**.
+Tracked version: **v0.28.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -58,9 +58,9 @@ administrators only (GLD-090) and the users list (GLD-091) in v0.24.0; the user 
 pre-registration (GLD-093) and the demo's work in progress (GLD-092) in v0.25.0; the demo's
 background data (GLD-094) and its systemd deployment in v0.26.0; the places of the demo in QGIS
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
-v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1. Next: the task edit dialog
-(GLD-099) and the stable case address (GLD-100), the demo's background zones and streets (GLD-096,
-set aside), then the agent's next writes with the AI proposals (GLD-030).
+v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
+(GLD-099) and the stable case address (GLD-100) in v0.28.0. Next: the demo's background zones and
+streets (GLD-096, set aside), then the agent's next writes with the AI proposals (GLD-030).
 
 ## Cross-cutting quality
 
@@ -772,7 +772,7 @@ placed on Swiss territory.
   entry written through the agent endpoint without a visibility the INTERNAL one, on creation and
   rewriting (`agentDefaultVisibility`, enforced in the domain, not only in the tool); the agent
   widens it only when asked, and the person can widen it before validating. Done 2026-12-02.
-- [~] **GLD-099 — Task edit dialog** (noted 2026-12-02 by the product owner on Bruno's task « Préparer
+- [x] **GLD-099 — Task edit dialog** (noted 2026-12-02 by the product owner on Bruno's task « Préparer
   la décision une fois les préavis reçus »): the edit dialog (`components/task/TaskDialogs.vue`)
   lets the title and description be rewritten with no reminder of what the task belongs to, which
   surprises. Show the case (business reference and title, read-only, with its link) at the top of
@@ -783,7 +783,7 @@ placed on Swiss territory.
   keeps MANAGE); the dialog shows the case with its link; « Mes tâches » offered reassigning and
   rewriting on every task, now only on the cases the caller manages (read once per case) and on the
   tasks it created (`canRewrite`).
-- [~] **GLD-100 — Stable case address by business reference** (decided 2026-12-03, found trying the
+- [x] **GLD-100 — Stable case address by business reference** (decided 2026-12-03, found trying the
   connector: the demo's nightly reset gives every record a new id, so yesterday's links break):
   `/cases/ref/<namespace>/<reference>` (e.g. `/cases/ref/OPC/2026-000087`) finds the case through
   `LookupSubjects` (exact reference, only what the caller may read) and replaces itself with the case

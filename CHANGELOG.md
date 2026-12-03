@@ -8,6 +8,10 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-03
+
+Stable links to cases and clearer task rights. Upgrading: no migration, no new setting.
+
 ### Added
 
 - Stable case address (GLD-100): `/cases/ref/OPC/2026-000087` opens the case carrying that business
