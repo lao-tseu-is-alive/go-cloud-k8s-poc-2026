@@ -1,0 +1,113 @@
+package document
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+)
+
+// DepositInput is a document the server deposits on a case on its own
+// authority: a citizen's attachment to its answer on the portal (GLD-086). The
+// caller has checked the right itself (the citizen is the requester of the
+// open case); no grant of the operator is checked or given.
+type DepositInput struct {
+	// CaseID is the case the document is deposited on.
+	CaseID uuid.UUID
+	// DocumentTypeCode is the type of the new document (e.g. INCOMING_LETTER).
+	DocumentTypeCode string
+	// Title is the document title.
+	Title string
+	// ContentBlobID is the uploaded content.
+	ContentBlobID uuid.UUID
+	// AuthorActorID, when set, links the document to its author
+	// (DOCUMENT_AUTHORED_BY_ACTOR).
+	AuthorActorID *uuid.UUID
+	// OperatorID is who deposits it ("portal:<actor id>"); it becomes
+	// created_by and the audit actor.
+	OperatorID string
+	// Metadata is secondary data of the document (e.g. {"origin": "PORTAL"}).
+	Metadata map[string]any
+}
+
+// DepositTx creates a new document with one final version holding the
+// uploaded content, owned by the case's unit with the case's confidentiality
+// and grants, links it to the case (CASE_HAS_DOCUMENT) and to its author, and
+// audits every step, in the caller's transaction. It never reuses an existing
+// document: a citizen never learns that identical content exists elsewhere.
+func DepositTx(ctx context.Context, tx pgx.Tx, in DepositInput) (*Document, *Version, error) {
+	in.Title = strings.TrimSpace(in.Title)
+	if in.CaseID == uuid.Nil || in.Title == "" || in.OperatorID == "" {
+		return nil, nil, fmt.Errorf("%w: a deposit needs a case, a title and an operator", core.ErrInvalidInput)
+	}
+	if _, err := lockBlobForVersion(ctx, tx, in.ContentBlobID); err != nil {
+		return nil, nil, fmt.Errorf("content blob: %w", err)
+	}
+	caseGov, err := core.GetRecordMetadataTx(ctx, tx, in.CaseID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("case governance: %w", err)
+	}
+	docType, err := getDocumentTypeByCode(ctx, tx, in.DocumentTypeCode)
+	if err != nil {
+		return nil, nil, err
+	}
+	ref, err := core.InsertSubjectRefTx(ctx, tx, core.SubjectKindDocument, in.Title, "")
+	if err != nil {
+		return nil, nil, fmt.Errorf("insert subject_ref: %w", err)
+	}
+	if _, err := core.InsertRecordMetadataTx(ctx, tx, core.CreateSubjectInput{
+		Kind: core.SubjectKindDocument, DisplayLabel: in.Title, OperatorID: in.OperatorID, NoCreatorGrant: true,
+		OwnerOrgID: caseGov.OwnerOrgID, ConfidentialityLevel: caseGov.ConfidentialityLevel,
+	}, ref.ID); err != nil {
+		return nil, nil, fmt.Errorf("insert record_metadata: %w", err)
+	}
+	if err := insertDocument(ctx, tx, ref.ID, docType.ID, CreateInput{Title: in.Title, Metadata: in.Metadata, OperatorID: in.OperatorID}); err != nil {
+		return nil, nil, err
+	}
+	blobID := in.ContentBlobID
+	doc, version, err := addVersion(ctx, tx, ref.ID, VersionInput{ContentBlobID: &blobID, IsFinal: true, OperatorID: in.OperatorID})
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
+		SubjectID: ref.ID, EventType: "DOCUMENT_CREATED", ActorUserID: in.OperatorID,
+		AfterState: map[string]any{"title": doc.Title, "document_type": docType.Code, "version_no": version.VersionNo, "content_blob_id": blobID.String()},
+		Metadata:   map[string]any{"deposited_on": in.CaseID.String()},
+	}); err != nil {
+		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
+	}
+	if err := depositLinkTx(ctx, tx, in.CaseID, ref.ID, caseHasDocumentCode, in.OperatorID); err != nil {
+		return nil, nil, err
+	}
+	if err := core.CopyGrantsTx(ctx, tx, in.CaseID, ref.ID, in.OperatorID); err != nil {
+		return nil, nil, err
+	}
+	if in.AuthorActorID != nil {
+		if err := depositLinkTx(ctx, tx, ref.ID, *in.AuthorActorID, "DOCUMENT_AUTHORED_BY_ACTOR", in.OperatorID); err != nil {
+			return nil, nil, err
+		}
+	}
+	return doc, version, nil
+}
+
+// depositLinkTx links source to target on the server's authority and audits
+// RELATIONSHIP_LINKED on the source (the case, or the document for its author).
+func depositLinkTx(ctx context.Context, tx pgx.Tx, source, target uuid.UUID, typeCode, operatorID string) error {
+	rel, err := core.LinkSubjectsAsServerTx(ctx, tx, core.LinkInput{
+		SourceSubjectID: source, TargetSubjectID: target, RelationshipTypeCode: typeCode, OperatorID: operatorID,
+	})
+	if err != nil {
+		return fmt.Errorf("link %s: %w", typeCode, err)
+	}
+	if _, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
+		SubjectID: source, EventType: "RELATIONSHIP_LINKED", ActorUserID: operatorID,
+		AfterState: map[string]any{"relationship_id": rel.ID.String(), "type": typeCode, "source": source.String(), "target": target.String()},
+	}); err != nil {
+		return fmt.Errorf("insert link audit_event: %w", err)
+	}
+	return nil
+}

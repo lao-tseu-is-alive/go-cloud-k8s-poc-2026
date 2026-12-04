@@ -171,6 +171,12 @@ Every verified caller is recorded in `app_user` (operator id, display name, e-ma
 seen) so governance and audit can show names: employee personal data, mirrored from the auth
 service and never edited here; the audit log records name changes, not e-mail addresses.
 
+**Citizens are a world apart (GLD-086).** A token carrying `goeland:portal` is a citizen's: the
+verifier keeps that scope alone (never `goeland:read` / `goeland:write` / `goeland:admin`) and never
+records the caller in `app_user`. It reaches only `/api/portal/*`, and only once an administrator
+mapped its id to a person actor (`portal_account`); the auth service must issue that scope to
+citizens only. No real citizen login provider is wired yet (AGOV is an open question).
+
 **Administrators are decided in Goéland (GLD-047).** The token only authenticates: the
 `goeland:admin` scope comes from the ADMIN application role (`app_user_role`, granted and revoked
 with a reason, audited on the user, kept as history), and the auth server's `IsAdmin` flag is

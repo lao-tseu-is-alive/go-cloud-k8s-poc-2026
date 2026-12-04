@@ -204,3 +204,19 @@ func TestRecordingVerifierFailsClosedOnRoles(t *testing.T) {
 		t.Fatalf("unreadable roles give no admin scope but keep the authentication: %v (%v)", user.Scopes, err)
 	}
 }
+
+func TestRecordingVerifierKeepsCitizensApart(t *testing.T) {
+	rec := &fakeRecorder{roles: map[string][]string{"7": {RoleAdmin}}}
+	token := &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{ScopePortal, ScopeRead, ScopeWrite, ScopeAdmin}}
+	v, _ := NewRecordingVerifier(&fakeVerifier{user: token}, rec, []string{"7"}, nil)
+	user, err := v.VerifyBearerToken(context.Background(), "t")
+	if err != nil || !slices.Equal(user.Scopes, []string{ScopePortal}) {
+		t.Fatalf("a citizen keeps its portal scope alone: %v (%v)", user.Scopes, err)
+	}
+	if len(rec.profiles) != 0 || len(rec.grants) != 0 || rec.roleReads != 0 {
+		t.Fatalf("a citizen is never an application user: recorded=%v grants=%v", rec.profiles, rec.grants)
+	}
+	if user.HasScope(ScopeRead) || user.HasScope(ScopeWrite) {
+		t.Fatal("a citizen reaches no employee RPC")
+	}
+}

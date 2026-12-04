@@ -1,0 +1,400 @@
+// Goéland POC - citizen view (e-guichet, GLD-086).
+//
+// Proto-first definition for PortalService (the citizen's side) and
+// PortalStaffService (the employees' side) + supporting messages.
+//
+// A citizen is an ACTOR with a portal account, a world apart from the
+// employees: its tokens carry goeland:portal only, never goeland:read or
+// goeland:write, it is never an application user, and no employee role, grant,
+// unit or group applies to it. PortalService builds its own read view of the
+// citizen's requests (the cases where its actor is the requester) and never
+// reuses an employee RPC with a filter: the citizen sees the reference, title,
+// type and status of each request, its status steps, and only what an employee
+// shared with it explicitly (a validated or locked timeline entry, one version
+// of a document). It answers a request for more information (a REQUEST entry
+// shared with it) with a text and attachments, which become a locked RESPONSE
+// entry and incoming documents of the case, shared back with it. Its reads and
+// downloads are recorded in the access log, its answers in the audit, under the
+// operator id "portal:<actor id>".
+
+syntax = "proto3";
+
+package goeland.v1;
+
+import "buf/validate/validate.proto";
+import "goeland/v1/case.proto";
+import "goeland/v1/core.proto";
+import "goeland/v1/timeline.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1;goelandv1";
+
+// =============================================
+// CITIZEN VIEW MESSAGES
+// =============================================
+
+// PortalProfile is the citizen signed in on the portal.
+message PortalProfile {
+  // actor_id is the citizen's ACTOR subject.
+  string actor_id = 1;
+  // display_name is the actor's display name.
+  string display_name = 2;
+}
+
+// PortalRequest is one of the citizen's requests, as the citizen sees it.
+message PortalRequest {
+  // case_id is the case UUID.
+  string case_id = 1;
+  // business_ref_namespace is the namespace of the case reference (e.g. OPC).
+  string business_ref_namespace = 2;
+  // business_ref is the case reference (e.g. 2026-000087).
+  string business_ref = 3;
+  // title is the case title.
+  string title = 4;
+  // case_type_label is the label of the case type.
+  string case_type_label = 5;
+  // status is the case status.
+  CaseStatus status = 6;
+  // opened_at is when the case was opened.
+  google.protobuf.Timestamp opened_at = 7;
+  // closed_at is when the case was closed; absent while it is not.
+  google.protobuf.Timestamp closed_at = 8;
+  // service_label is the label of the unit handling the case; empty without one.
+  string service_label = 9;
+  // last_shared_at is when something was last shared with the citizen; absent when nothing was.
+  google.protobuf.Timestamp last_shared_at = 10;
+  // awaiting_answer counts the requests for more information the citizen has not answered yet.
+  int32 awaiting_answer = 11;
+}
+
+// PortalStep is a change of status of a request, without its internal reason.
+message PortalStep {
+  // status is the status the case moved to.
+  CaseStatus status = 1;
+  // at is when it moved.
+  google.protobuf.Timestamp at = 2;
+}
+
+// PortalDocument is a document version shared with the citizen.
+message PortalDocument {
+  // document_id is the DOCUMENT subject.
+  string document_id = 1;
+  // version_id is the shared version, the one the citizen downloads.
+  string version_id = 2;
+  // version_no is the shared version number.
+  int32 version_no = 3;
+  // title is the document title.
+  string title = 4;
+  // filename is the name offered for the download: the title with the extension of the content type.
+  string filename = 5;
+  // mime_type is the content type; empty without content.
+  string mime_type = 6;
+  // size_bytes is the content size in bytes; 0 without content.
+  int64 size_bytes = 7;
+  // shared_at is when it was shared.
+  google.protobuf.Timestamp shared_at = 8;
+  // from_requester tells a document the citizen sent itself.
+  bool from_requester = 9;
+}
+
+// PortalEntry is a timeline entry shared with the citizen.
+message PortalEntry {
+  // id is the entry UUID.
+  string id = 1;
+  // entry_type is the nature of the entry (REQUEST for a request for more
+  // information, RESPONSE for the citizen's own answers).
+  TimelineEntryType entry_type = 2;
+  // title is the entry title.
+  string title = 3;
+  // body is the entry text.
+  string body = 4;
+  // occurred_at is the business time of the entry.
+  google.protobuf.Timestamp occurred_at = 5;
+  // shared_at is when it was shared.
+  google.protobuf.Timestamp shared_at = 6;
+  // from_requester tells an answer the citizen wrote itself.
+  bool from_requester = 7;
+  // answers_entry_id is the request an answer of the citizen replies to; empty otherwise.
+  string answers_entry_id = 8;
+  // answerable tells a request for more information the citizen may answer (the case is not closed).
+  bool answerable = 9;
+  // answered tells a request for more information the citizen has answered at least once.
+  bool answered = 10;
+  // document_version_ids are the shared versions cited by the entry (see PortalRequestDetail.documents).
+  repeated string document_version_ids = 11;
+}
+
+// PortalRequestDetail is a request with its steps and what was shared.
+message PortalRequestDetail {
+  // request is the request summary.
+  PortalRequest request = 1;
+  // steps are its status changes, oldest first, starting with its opening.
+  repeated PortalStep steps = 2;
+  // entries are the shared timeline entries, oldest first.
+  repeated PortalEntry entries = 3;
+  // documents are the shared document versions, oldest first.
+  repeated PortalDocument documents = 4;
+}
+
+// =============================================
+// CITIZEN REQUESTS / RESPONSES
+// =============================================
+
+// GetPortalProfileRequest has no field.
+message GetPortalProfileRequest {}
+
+// GetPortalProfileResponse returns the signed-in citizen.
+message GetPortalProfileResponse {
+  // profile is the citizen.
+  PortalProfile profile = 1;
+}
+
+// ListMyRequestsRequest has no field: the citizen's requests are few.
+message ListMyRequestsRequest {}
+
+// ListMyRequestsResponse returns the citizen's requests, most recent first.
+message ListMyRequestsResponse {
+  // requests are the requests.
+  repeated PortalRequest requests = 1;
+}
+
+// GetMyRequestRequest names one of the citizen's requests.
+message GetMyRequestRequest {
+  // case_id is the case UUID.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// GetMyRequestResponse returns the request.
+message GetMyRequestResponse {
+  // detail is the request with its steps and what was shared.
+  PortalRequestDetail detail = 1;
+}
+
+// PortalAttachment is a file the citizen uploaded, attached to an answer.
+message PortalAttachment {
+  // content_blob_id is the content registered by POST /api/portal/uploads.
+  string content_blob_id = 1 [(buf.validate.field).string.uuid = true];
+  // title is the document title (the portal page proposes the upload's filename).
+  string title = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 300
+  ];
+}
+
+// AnswerMyRequestRequest answers a request for more information.
+message AnswerMyRequestRequest {
+  // case_id is the case UUID.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // request_entry_id is the REQUEST entry shared with the citizen it answers.
+  string request_entry_id = 2 [(buf.validate.field).string.uuid = true];
+  // text is the answer.
+  string text = 3 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 8000
+  ];
+  // attachments are the files sent with the answer, at most 10.
+  repeated PortalAttachment attachments = 4 [(buf.validate.field).repeated.max_items = 10];
+}
+
+// AnswerMyRequestResponse returns the request as it now stands.
+message AnswerMyRequestResponse {
+  // detail is the request, with the answer and its documents.
+  PortalRequestDetail detail = 1;
+}
+
+// =============================================
+// STAFF MESSAGES
+// =============================================
+
+// RequesterShare is something shared with the requester of a case.
+message RequesterShare {
+  // id is the share UUID.
+  string id = 1;
+  // case_id is the case.
+  string case_id = 2;
+  // entry_id is the shared timeline entry; empty for a document.
+  string entry_id = 3;
+  // document_id is the shared document; empty for an entry.
+  string document_id = 4;
+  // document_version_id is the shared version; empty for an entry.
+  string document_version_id = 5;
+  // shared_by is the operator id of who shared it ("portal:<actor id>" for the citizen's own answers).
+  string shared_by = 6;
+  // shared_at is when it was shared.
+  google.protobuf.Timestamp shared_at = 7;
+}
+
+// PortalAccount links a login of the portal to a citizen's ACTOR.
+message PortalAccount {
+  // id is the account UUID.
+  string id = 1;
+  // actor_id is the citizen's ACTOR subject.
+  string actor_id = 2;
+  // external_id is the citizen's id at the identity provider.
+  string external_id = 3;
+  // created_at is when the account was created.
+  google.protobuf.Timestamp created_at = 4;
+  // created_by is the administrator who created it.
+  string created_by = 5;
+  // disabled_at is when it was disabled; absent while it is active.
+  google.protobuf.Timestamp disabled_at = 6;
+}
+
+// ShareWithRequesterRequest shares an entry or a document version with the requester of a case.
+message ShareWithRequesterRequest {
+  // case_id is the case.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // what is shared: exactly one.
+  oneof target {
+    option (buf.validate.oneof).required = true;
+    // entry_id is a validated or locked entry of the case, visible to its participants.
+    string entry_id = 2 [(buf.validate.field).string.uuid = true];
+    // document_version_id is a version of a document of the case.
+    string document_version_id = 3 [(buf.validate.field).string.uuid = true];
+  }
+}
+
+// ShareWithRequesterResponse returns the share and its audit event.
+message ShareWithRequesterResponse {
+  // share is the new share.
+  RequesterShare share = 1;
+  // shared_event is the SHARED_WITH_REQUESTER audit event, on the case.
+  AuditEvent shared_event = 2;
+}
+
+// ListRequesterSharesRequest names a case.
+message ListRequesterSharesRequest {
+  // case_id is the case.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// ListRequesterSharesResponse returns what was shared with the requester of the case.
+message ListRequesterSharesResponse {
+  // shares are the shares, oldest first.
+  repeated RequesterShare shares = 1;
+  // has_portal_requester tells whether a requester of the case has an active portal account.
+  bool has_portal_requester = 2;
+}
+
+// CreatePortalAccountRequest gives a citizen a portal account.
+message CreatePortalAccountRequest {
+  // actor_id is the citizen's ACTOR (a person).
+  string actor_id = 1 [(buf.validate.field).string.uuid = true];
+  // external_id is the citizen's id at the identity provider.
+  string external_id = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 200
+  ];
+}
+
+// CreatePortalAccountResponse returns the account and its audit event.
+message CreatePortalAccountResponse {
+  // account is the new account.
+  PortalAccount account = 1;
+  // created_event is the PORTAL_ACCOUNT_CREATED audit event, on the actor.
+  AuditEvent created_event = 2;
+}
+
+// DisablePortalAccountRequest disables a portal account.
+message DisablePortalAccountRequest {
+  // id is the account.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // reason says why.
+  string reason = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 2000
+  ];
+}
+
+// DisablePortalAccountResponse returns the account and its audit event.
+message DisablePortalAccountResponse {
+  // account is the disabled account.
+  PortalAccount account = 1;
+  // disabled_event is the PORTAL_ACCOUNT_DISABLED audit event, on the actor.
+  AuditEvent disabled_event = 2;
+}
+
+// ListPortalAccountsRequest names an actor.
+message ListPortalAccountsRequest {
+  // actor_id is the actor.
+  string actor_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// ListPortalAccountsResponse returns the actor's accounts, active first.
+message ListPortalAccountsResponse {
+  // accounts are the accounts.
+  repeated PortalAccount accounts = 1;
+}
+
+// =============================================
+// SERVICES
+// =============================================
+
+// PortalService is the citizen's side of the portal. Every RPC requires a
+// token carrying goeland:portal and an active portal account; an employee's
+// token is refused.
+service PortalService {
+  // The signed-in citizen.
+  rpc GetPortalProfile(GetPortalProfileRequest) returns (GetPortalProfileResponse) {
+    option (google.api.http) = {get: "/api/portal/me"};
+  }
+
+  // The citizen's requests (the cases where its actor is the requester).
+  rpc ListMyRequests(ListMyRequestsRequest) returns (ListMyRequestsResponse) {
+    option (google.api.http) = {get: "/api/portal/requests"};
+  }
+
+  // One of the citizen's requests, with its steps and what was shared; recorded in the access log.
+  rpc GetMyRequest(GetMyRequestRequest) returns (GetMyRequestResponse) {
+    option (google.api.http) = {get: "/api/portal/requests/{case_id}"};
+  }
+
+  // Answer a request for more information shared with the citizen, on a case that is not closed.
+  rpc AnswerMyRequest(AnswerMyRequestRequest) returns (AnswerMyRequestResponse) {
+    option (google.api.http) = {
+      post: "/api/portal/requests/{case_id}/answers"
+      body: "*"
+    };
+  }
+}
+
+// PortalStaffService is the employees' side of the portal: sharing with the
+// requester of a case, and the citizens' accounts.
+service PortalStaffService {
+  // Share a validated or locked entry visible to the participants, or a document version of the case,
+  // with its requester. Requires goeland:write and CONTRIBUTE on the case (and READ on the document).
+  rpc ShareWithRequester(ShareWithRequesterRequest) returns (ShareWithRequesterResponse) {
+    option (google.api.http) = {
+      post: "/api/cases/{case_id}/requester-shares"
+      body: "*"
+    };
+  }
+
+  // What was shared with the requester of a case. Requires goeland:read and READ on the case.
+  rpc ListRequesterShares(ListRequesterSharesRequest) returns (ListRequesterSharesResponse) {
+    option (google.api.http) = {get: "/api/cases/{case_id}/requester-shares"};
+  }
+
+  // Give a citizen a portal account. Requires goeland:admin.
+  rpc CreatePortalAccount(CreatePortalAccountRequest) returns (CreatePortalAccountResponse) {
+    option (google.api.http) = {
+      post: "/api/portal-accounts"
+      body: "*"
+    };
+  }
+
+  // Disable a portal account. Requires goeland:admin.
+  rpc DisablePortalAccount(DisablePortalAccountRequest) returns (DisablePortalAccountResponse) {
+    option (google.api.http) = {
+      post: "/api/portal-accounts/{id}/disable"
+      body: "*"
+    };
+  }
+
+  // The portal accounts of an actor. Requires goeland:admin.
+  rpc ListPortalAccounts(ListPortalAccountsRequest) returns (ListPortalAccountsResponse) {
+    option (google.api.http) = {get: "/api/actors/{actor_id}/portal-accounts"};
+  }
+}

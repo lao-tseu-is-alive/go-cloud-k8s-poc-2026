@@ -62,6 +62,15 @@ tags:
       OrgUnitService manages the organizational units of the Goéland POC. Every RPC
       carries a google.api.http annotation so Vanguard also exposes it as
       REST/JSON; the Connect/gRPC path /goeland.v1.OrgUnitService/<Method> stays available.
+  - name: PortalService
+    description: |-
+      PortalService is the citizen's side of the portal. Every RPC requires a
+      token carrying goeland:portal and an active portal account; an employee's
+      token is refused.
+  - name: PortalStaffService
+    description: |-
+      PortalStaffService is the employees' side of the portal: sharing with the
+      requester of a case, and the citizens' accounts.
   - name: ProposalService
     description: ProposalService holds the AI proposals of cases and their human decisions.
   - name: RetentionService
@@ -279,6 +288,27 @@ paths:
           type: boolean
       tags:
         - ActorService
+  /api/actors/{actorId}/portal-accounts:
+    get:
+      summary: The portal accounts of an actor. Requires goeland:admin.
+      operationId: ListPortalAccounts
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListPortalAccountsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: actorId
+          description: actor_id is the actor.
+          in: path
+          required: true
+          type: string
+      tags:
+        - PortalStaffService
   /api/actors/{id}:
     get:
       summary: |-
@@ -879,6 +909,54 @@ paths:
             $ref: '#/definitions/ProposalServiceProposeTaskBody'
       tags:
         - ProposalService
+  /api/cases/{caseId}/requester-shares:
+    get:
+      summary: What was shared with the requester of a case. Requires goeland:read and READ on the case.
+      operationId: ListRequesterShares
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListRequesterSharesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case.
+          in: path
+          required: true
+          type: string
+      tags:
+        - PortalStaffService
+    post:
+      summary: |-
+        Share a validated or locked entry visible to the participants, or a document version of the case,
+        with its requester. Requires goeland:write and CONTRIBUTE on the case (and READ on the document).
+      operationId: ShareWithRequester
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ShareWithRequesterResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/PortalStaffServiceShareWithRequesterBody'
+      tags:
+        - PortalStaffService
   /api/cases/{caseId}/retention:
     get:
       summary: Read the retention of a case. Requires goeland:read and READ on the case.
@@ -2655,6 +2733,131 @@ paths:
             $ref: '#/definitions/v1ReplayOutboxEventsRequest'
       tags:
         - CoreService
+  /api/portal-accounts:
+    post:
+      summary: Give a citizen a portal account. Requires goeland:admin.
+      operationId: CreatePortalAccount
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1CreatePortalAccountResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: CreatePortalAccountRequest gives a citizen a portal account.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1CreatePortalAccountRequest'
+      tags:
+        - PortalStaffService
+  /api/portal-accounts/{id}/disable:
+    post:
+      summary: Disable a portal account. Requires goeland:admin.
+      operationId: DisablePortalAccount
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1DisablePortalAccountResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the account.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/PortalStaffServiceDisablePortalAccountBody'
+      tags:
+        - PortalStaffService
+  /api/portal/me:
+    get:
+      summary: The signed-in citizen.
+      operationId: GetPortalProfile
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetPortalProfileResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
+  /api/portal/requests:
+    get:
+      summary: The citizen's requests (the cases where its actor is the requester).
+      operationId: ListMyRequests
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListMyRequestsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
+  /api/portal/requests/{caseId}:
+    get:
+      summary: One of the citizen's requests, with its steps and what was shared; recorded in the access log.
+      operationId: GetMyRequest
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetMyRequestResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID.
+          in: path
+          required: true
+          type: string
+      tags:
+        - PortalService
+  /api/portal/requests/{caseId}/answers:
+    post:
+      summary: Answer a request for more information shared with the citizen, on a case that is not closed.
+      operationId: AnswerMyRequest
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1AnswerMyRequestResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/PortalServiceAnswerMyRequestBody'
+      tags:
+        - PortalService
   /api/proposals/mine:
     get:
       summary: List the pending proposals made for the caller. Requires goeland:read.
@@ -5049,6 +5252,39 @@ definitions:
     description: |-
       UpdateOrgUnitTypeRequest changes a unit type (administrators only); absent
       fields are kept. Entries are never deleted: deactivate them with is_active = false.
+  PortalServiceAnswerMyRequestBody:
+    type: object
+    properties:
+      requestEntryId:
+        type: string
+        description: request_entry_id is the REQUEST entry shared with the citizen it answers.
+      text:
+        type: string
+        description: text is the answer.
+      attachments:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalAttachment'
+        description: attachments are the files sent with the answer, at most 10.
+    description: AnswerMyRequestRequest answers a request for more information.
+  PortalStaffServiceDisablePortalAccountBody:
+    type: object
+    properties:
+      reason:
+        type: string
+        description: reason says why.
+    description: DisablePortalAccountRequest disables a portal account.
+  PortalStaffServiceShareWithRequesterBody:
+    type: object
+    properties:
+      entryId:
+        type: string
+        description: entry_id is a validated or locked entry of the case, visible to its participants.
+      documentVersionId:
+        type: string
+        description: document_version_id is a version of a document of the case.
+    description: ShareWithRequesterRequest shares an entry or a document version with the requester of a case.
   ProposalServiceAcceptProposalBody:
     type: object
     properties:
@@ -5870,6 +6106,13 @@ definitions:
        - ADDRESS_TYPE_BILLING: ADDRESS_TYPE_BILLING is where invoices are sent.
        - ADDRESS_TYPE_RESIDENCE: ADDRESS_TYPE_RESIDENCE is a person's home (domicile).
        - ADDRESS_TYPE_OTHER: ADDRESS_TYPE_OTHER is any other role; label should describe it.
+  v1AnswerMyRequestResponse:
+    type: object
+    properties:
+      detail:
+        $ref: '#/definitions/v1PortalRequestDetail'
+        description: detail is the request, with the answer and its documents.
+    description: AnswerMyRequestResponse returns the request as it now stands.
   v1AppRole:
     type: object
     properties:
@@ -7022,6 +7265,26 @@ definitions:
         $ref: '#/definitions/v1ReferenceChange'
         description: change is the REFERENCE_CREATED entry of the reference change log.
     description: CreateOrganizationCategoryResponse returns the new organization category and its log entry.
+  v1CreatePortalAccountRequest:
+    type: object
+    properties:
+      actorId:
+        type: string
+        description: actor_id is the citizen's ACTOR (a person).
+      externalId:
+        type: string
+        description: external_id is the citizen's id at the identity provider.
+    description: CreatePortalAccountRequest gives a citizen a portal account.
+  v1CreatePortalAccountResponse:
+    type: object
+    properties:
+      account:
+        $ref: '#/definitions/v1PortalAccount'
+        description: account is the new account.
+      createdEvent:
+        $ref: '#/definitions/v1AuditEvent'
+        description: created_event is the PORTAL_ACCOUNT_CREATED audit event, on the actor.
+    description: CreatePortalAccountResponse returns the account and its audit event.
   v1CreateRelationshipTypeRequest:
     type: object
     properties:
@@ -7346,6 +7609,16 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: delete_event is the THING_DELETED audit event.
     description: DeleteThingResponse confirms a soft delete.
+  v1DisablePortalAccountResponse:
+    type: object
+    properties:
+      account:
+        $ref: '#/definitions/v1PortalAccount'
+        description: account is the disabled account.
+      disabledEvent:
+        $ref: '#/definitions/v1AuditEvent'
+        description: disabled_event is the PORTAL_ACCOUNT_DISABLED audit event, on the actor.
+    description: DisablePortalAccountResponse returns the account and its audit event.
   v1DispositionBordereau:
     type: object
     properties:
@@ -7886,6 +8159,13 @@ definitions:
         $ref: '#/definitions/v1Access'
         description: access is the caller's effective level.
     description: GetMyAccessResponse returns it.
+  v1GetMyRequestResponse:
+    type: object
+    properties:
+      detail:
+        $ref: '#/definitions/v1PortalRequestDetail'
+        description: detail is the request with its steps and what was shared.
+    description: GetMyRequestResponse returns the request.
   v1GetOrgUnitResponse:
     type: object
     properties:
@@ -7957,6 +8237,13 @@ definitions:
           $ref: '#/definitions/v1OutboxEvent'
         description: recent_failed are the latest given-up events (at most 50), newest first.
     description: GetOutboxStatusResponse is the state of the outbox.
+  v1GetPortalProfileResponse:
+    type: object
+    properties:
+      profile:
+        $ref: '#/definitions/v1PortalProfile'
+        description: profile is the citizen.
+    description: GetPortalProfileResponse returns the signed-in citizen.
   v1GetProposalResponse:
     type: object
     properties:
@@ -8324,6 +8611,16 @@ definitions:
           $ref: '#/definitions/v1Proposal'
         description: proposals are the pending proposals made for the caller on cases it may read, newest first.
     description: ListMyProposalsResponse returns the caller's pending proposals.
+  v1ListMyRequestsResponse:
+    type: object
+    properties:
+      requests:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalRequest'
+        description: requests are the requests.
+    description: ListMyRequestsResponse returns the citizen's requests, most recent first.
   v1ListMyTasksResponse:
     type: object
     properties:
@@ -8371,6 +8668,16 @@ definitions:
           $ref: '#/definitions/v1OrganizationCategory'
         description: categories are the matching categories, ordered by label (code as tie-break).
     description: ListOrganizationCategoriesResponse returns the matching categories.
+  v1ListPortalAccountsResponse:
+    type: object
+    properties:
+      accounts:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalAccount'
+        description: accounts are the accounts.
+    description: ListPortalAccountsResponse returns the actor's accounts, active first.
   v1ListReferenceChangesResponse:
     type: object
     properties:
@@ -8420,6 +8727,19 @@ definitions:
           total_size_capped reports that total_size is a lower bound: counting stops
           at 10000 matches, and so does paging (refine the search to go further).
     description: ListRelationshipsResponse is one page of edges.
+  v1ListRequesterSharesResponse:
+    type: object
+    properties:
+      shares:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1RequesterShare'
+        description: shares are the shares, oldest first.
+      hasPortalRequester:
+        type: boolean
+        description: has_portal_requester tells whether a requester of the case has an active portal account.
+    description: ListRequesterSharesResponse returns what was shared with the requester of the case.
   v1ListRetentionPoliciesResponse:
     type: object
     properties:
@@ -8801,6 +9121,204 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the RETENTION_HOLD_PLACED event on the case.
     description: PlaceRetentionHoldResponse returns the hold and its audit event.
+  v1PortalAccount:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the account UUID.
+      actorId:
+        type: string
+        description: actor_id is the citizen's ACTOR subject.
+      externalId:
+        type: string
+        description: external_id is the citizen's id at the identity provider.
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the account was created.
+      createdBy:
+        type: string
+        description: created_by is the administrator who created it.
+      disabledAt:
+        type: string
+        format: date-time
+        description: disabled_at is when it was disabled; absent while it is active.
+    description: PortalAccount links a login of the portal to a citizen's ACTOR.
+  v1PortalAttachment:
+    type: object
+    properties:
+      contentBlobId:
+        type: string
+        description: content_blob_id is the content registered by POST /api/portal/uploads.
+      title:
+        type: string
+        description: title is the document title (the portal page proposes the upload's filename).
+    description: PortalAttachment is a file the citizen uploaded, attached to an answer.
+  v1PortalDocument:
+    type: object
+    properties:
+      documentId:
+        type: string
+        description: document_id is the DOCUMENT subject.
+      versionId:
+        type: string
+        description: version_id is the shared version, the one the citizen downloads.
+      versionNo:
+        type: integer
+        format: int32
+        description: version_no is the shared version number.
+      title:
+        type: string
+        description: title is the document title.
+      filename:
+        type: string
+        description: 'filename is the name offered for the download: the title with the extension of the content type.'
+      mimeType:
+        type: string
+        description: mime_type is the content type; empty without content.
+      sizeBytes:
+        type: string
+        format: int64
+        description: size_bytes is the content size in bytes; 0 without content.
+      sharedAt:
+        type: string
+        format: date-time
+        description: shared_at is when it was shared.
+      fromRequester:
+        type: boolean
+        description: from_requester tells a document the citizen sent itself.
+    description: PortalDocument is a document version shared with the citizen.
+  v1PortalEntry:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the entry UUID.
+      entryType:
+        $ref: '#/definitions/v1TimelineEntryType'
+        description: |-
+          entry_type is the nature of the entry (REQUEST for a request for more
+          information, RESPONSE for the citizen's own answers).
+      title:
+        type: string
+        description: title is the entry title.
+      body:
+        type: string
+        description: body is the entry text.
+      occurredAt:
+        type: string
+        format: date-time
+        description: occurred_at is the business time of the entry.
+      sharedAt:
+        type: string
+        format: date-time
+        description: shared_at is when it was shared.
+      fromRequester:
+        type: boolean
+        description: from_requester tells an answer the citizen wrote itself.
+      answersEntryId:
+        type: string
+        description: answers_entry_id is the request an answer of the citizen replies to; empty otherwise.
+      answerable:
+        type: boolean
+        description: answerable tells a request for more information the citizen may answer (the case is not closed).
+      answered:
+        type: boolean
+        description: answered tells a request for more information the citizen has answered at least once.
+      documentVersionIds:
+        type: array
+        items:
+          type: string
+        description: document_version_ids are the shared versions cited by the entry (see PortalRequestDetail.documents).
+    description: PortalEntry is a timeline entry shared with the citizen.
+  v1PortalProfile:
+    type: object
+    properties:
+      actorId:
+        type: string
+        description: actor_id is the citizen's ACTOR subject.
+      displayName:
+        type: string
+        description: display_name is the actor's display name.
+    description: PortalProfile is the citizen signed in on the portal.
+  v1PortalRequest:
+    type: object
+    properties:
+      caseId:
+        type: string
+        description: case_id is the case UUID.
+      businessRefNamespace:
+        type: string
+        description: business_ref_namespace is the namespace of the case reference (e.g. OPC).
+      businessRef:
+        type: string
+        description: business_ref is the case reference (e.g. 2026-000087).
+      title:
+        type: string
+        description: title is the case title.
+      caseTypeLabel:
+        type: string
+        description: case_type_label is the label of the case type.
+      status:
+        $ref: '#/definitions/v1CaseStatus'
+        description: status is the case status.
+      openedAt:
+        type: string
+        format: date-time
+        description: opened_at is when the case was opened.
+      closedAt:
+        type: string
+        format: date-time
+        description: closed_at is when the case was closed; absent while it is not.
+      serviceLabel:
+        type: string
+        description: service_label is the label of the unit handling the case; empty without one.
+      lastSharedAt:
+        type: string
+        format: date-time
+        description: last_shared_at is when something was last shared with the citizen; absent when nothing was.
+      awaitingAnswer:
+        type: integer
+        format: int32
+        description: awaiting_answer counts the requests for more information the citizen has not answered yet.
+    description: PortalRequest is one of the citizen's requests, as the citizen sees it.
+  v1PortalRequestDetail:
+    type: object
+    properties:
+      request:
+        $ref: '#/definitions/v1PortalRequest'
+        description: request is the request summary.
+      steps:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalStep'
+        description: steps are its status changes, oldest first, starting with its opening.
+      entries:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalEntry'
+        description: entries are the shared timeline entries, oldest first.
+      documents:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalDocument'
+        description: documents are the shared document versions, oldest first.
+    description: PortalRequestDetail is a request with its steps and what was shared.
+  v1PortalStep:
+    type: object
+    properties:
+      status:
+        $ref: '#/definitions/v1CaseStatus'
+        description: status is the status the case moved to.
+      at:
+        type: string
+        format: date-time
+        description: at is when it moved.
+    description: PortalStep is a change of status of a request, without its internal reason.
   v1Proposal:
     type: object
     properties:
@@ -9328,6 +9846,32 @@ definitions:
         $ref: '#/definitions/v1CaseExport'
         description: export is the new job, QUEUED.
     description: RequestCaseExportResponse returns the queued export.
+  v1RequesterShare:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the share UUID.
+      caseId:
+        type: string
+        description: case_id is the case.
+      entryId:
+        type: string
+        description: entry_id is the shared timeline entry; empty for a document.
+      documentId:
+        type: string
+        description: document_id is the shared document; empty for an entry.
+      documentVersionId:
+        type: string
+        description: document_version_id is the shared version; empty for an entry.
+      sharedBy:
+        type: string
+        description: shared_by is the operator id of who shared it ("portal:<actor id>" for the citizen's own answers).
+      sharedAt:
+        type: string
+        format: date-time
+        description: shared_at is when it was shared.
+    description: RequesterShare is something shared with the requester of a case.
   v1RespondToCirculationResponse:
     type: object
     properties:
@@ -9648,6 +10192,16 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the ACCESS_GRANTED or ACCESS_CHANGED event on the subject.
     description: SetGrantResponse returns the current grant and its audit event.
+  v1ShareWithRequesterResponse:
+    type: object
+    properties:
+      share:
+        $ref: '#/definitions/v1RequesterShare'
+        description: share is the new share.
+      sharedEvent:
+        $ref: '#/definitions/v1AuditEvent'
+        description: shared_event is the SHARED_WITH_REQUESTER audit event, on the case.
+    description: ShareWithRequesterResponse returns the share and its audit event.
   v1SimulateEliminationResponse:
     type: object
     properties:

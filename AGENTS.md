@@ -131,6 +131,16 @@ whenever a task starts, completes, changes scope or order.
   reason (the person it was made for, or MANAGE). An agent's timeline draft leaves a TIMELINE_ENTRY
   trace decided by `timeline` on validate / lock / withdraw (`core.DecideTimelineDraftTraceTx`);
   closing a case expires pending proposals (`core.ExpireCaseAIActionsTx`, AI_PROPOSALS_EXPIRED).
+- **portal** (`pkg/portal`) — the citizen view (GLD-086) → `PortalService` (citizens) and
+  `PortalStaffService` (employees). A token carrying `core.ScopePortal` (`goeland:portal`) is a
+  citizen's: `core.RecordingVerifier` keeps that scope alone and never records it as an `app_user`;
+  `portal_account` maps its id to a person ACTOR, whose open `CASE_HAS_ACTOR_REQUESTER` edges are
+  its requests. It sees only what an employee with CONTRIBUTE shared in the append-only
+  `requester_share` (a validated or locked entry of participant visibility, or one document
+  version), plus status steps without reasons; never reuse an employee RPC with a filter for it.
+  Its answer to a REQUEST entry is a locked RESPONSE (`timeline.RecordRequesterAnswerTx`, origin
+  REQUESTER) with attachments deposited by `document.DepositTx`, shared back. Reads and downloads
+  are logged with the source REQUESTER; the citizen's upload never reveals a digest or a reuse.
 - **access** (`pkg/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
   READ < CONTRIBUTE < MANAGE < FULL_CONTROL on one subject to a user, a GROUP subject or an org
   unit (covering its sub-units); changes keep history, are audited on the subject, and the last
@@ -216,7 +226,7 @@ conversation. Rules and runbook: `docs/IMPORT_MAPPING.md`; rebuild with `scripts
 ## Key paths
 
 ```text
-proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto  (API contract, source of truth)
+proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto  (API contract, source of truth)
 gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit)
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
 pkg/version/                 build/version metadata
@@ -224,7 +234,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0044 (dbmate format)
+  │   └── db/migrations/     0001..0045 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -248,6 +258,8 @@ pkg/retention/               retention of closed cases: policies, snapshot at cl
 pkg/circulation/             case circulations (recipients by step, answers in the timeline)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
+  └── module/                bundleable module (NO migrations; core owns schema)
+pkg/portal/                  citizen view: requests, shares with the requester, answers, portal accounts
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/task/                    case tasks (assignment history, lifecycle, "my tasks")
   └── module/                bundleable module (NO migrations; core owns schema)
@@ -594,6 +606,10 @@ RetentionService: `/api/retention-policies` (+ `/{code}`), `/api/cases/{case_id}
 `/api/cases/{case_id}/retention-hold` (+ `/release`), `/api/retentions/due`,
 `/api/case-types/{case_type_code}/apply-retention`, `/api/disposition-bordereaux` (+ `/{id}`, `/execute`,
 `/simulate`, `/cancel`), `/api/disposition-items/mine`, `/api/disposition-items/{id}/decide`;
+PortalService: `/api/portal/me`, `/api/portal/requests` (+ `/{case_id}`, `/{case_id}/answers`), plus
+the plain `POST /api/portal/uploads` and `GET /api/portal/documents/{version_id}/content`;
+PortalStaffService: `/api/cases/{case_id}/requester-shares`, `/api/portal-accounts` (+ `/{id}/disable`),
+`/api/actors/{actor_id}/portal-accounts`;
 TimelineService: `/api/cases/{case_id}/timeline`, `/api/timeline-entries/{id}` with
 `/validate`, `/lock`, `/withdraw` and `/documents[/{document_id}]`).
 

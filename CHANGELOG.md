@@ -8,6 +8,20 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Citizen view, backend (GLD-086, step 1): `PortalService` (`/api/portal/me`, `/api/portal/requests`,
+  `/api/portal/requests/{case_id}` and its `/answers`) gives a citizen, authenticated with the
+  `goeland:portal` scope only and mapped to its person actor by a portal account, its own requests,
+  their status steps (without internal reasons) and only what employees shared with it; it answers a
+  request for more information with a text and attachments (`POST /api/portal/uploads`), recorded as
+  a locked timeline entry from the requester and incoming documents shared back. Shared documents
+  download from `GET /api/portal/documents/{version_id}/content`; every read and download is in the
+  access log (source REQUESTER). `PortalStaffService`: `POST`/`GET /api/cases/{case_id}/requester-shares`
+  (CONTRIBUTE on the case; only a validated or locked participant entry, or a version of a document
+  of the case) and the portal accounts of an actor (`/api/portal-accounts`, administrators).
+  Migration `0045` (`portal_account`, append-only `requester_share`).
+
 ### Fixed
 
 - The demo's nightly reset (`goeland-demo-reset.timer`) runs at 03:30 Swiss time

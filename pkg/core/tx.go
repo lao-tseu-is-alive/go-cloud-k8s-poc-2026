@@ -384,6 +384,14 @@ func SoftDeleteRecordMetadataTx(ctx context.Context, q Querier, subjectID uuid.U
 	return md, nil
 }
 
+// LinkSubjectsAsServerTx is LinkSubjectsTx without the operator's access
+// check: the server links on its own authority after checking the right
+// itself (a citizen's answer on the portal attaches its documents to its own
+// request, GLD-086). Never call it with a level the caller has not checked.
+func LinkSubjectsAsServerTx(ctx context.Context, q Querier, in LinkInput) (*SubjectRelationship, error) {
+	return linkSubjectsTx(ctx, q, in, false)
+}
+
 // LinkSubjectsTx validates kind compatibility and inserts a typed relationship using q.
 // It enforces (via the DB partial unique index) that no identical open edge exists;
 // an ended edge (valid_to set) does not block a new one.
@@ -395,12 +403,19 @@ func SoftDeleteRecordMetadataTx(ctx context.Context, q Querier, subjectID uuid.U
 // ErrConflict for a duplicate open edge. It writes no audit
 // event: the caller records RELATIONSHIP_LINKED in the same transaction.
 func LinkSubjectsTx(ctx context.Context, q Querier, in LinkInput) (*SubjectRelationship, error) {
+	return linkSubjectsTx(ctx, q, in, true)
+}
+
+// linkSubjectsTx links, checking the operator's access when checkAccess.
+func linkSubjectsTx(ctx context.Context, q Querier, in LinkInput, checkAccess bool) (*SubjectRelationship, error) {
 	source, target, rt, err := checkLinkTx(ctx, q, in)
 	if err != nil {
 		return nil, err
 	}
-	if err := ensureLinkAccessTx(ctx, q, in.OperatorID, source.ID, target.ID, rt.Code); err != nil {
-		return nil, err
+	if checkAccess {
+		if err := ensureLinkAccessTx(ctx, q, in.OperatorID, source.ID, target.ID, rt.Code); err != nil {
+			return nil, err
+		}
 	}
 	rows, err := q.Query(ctx, insertSubjectRelationshipSQL, pgx.NamedArgs{
 		"source_subject_id":    in.SourceSubjectID,

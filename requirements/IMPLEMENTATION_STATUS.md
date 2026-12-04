@@ -6,7 +6,7 @@ of each slice (a few lines), and keep it honest.
 - **Active spec (immutable):** [`goeland_poc_domain_model_agent_v2.md`](goeland_poc_domain_model_agent_v2.md) — spec v2, adopted 2026-09-23; cite it as "v2 §N". Do not rewrite it to match reality; record reconciliations in §3g.
 - **Historical spec (immutable):** [`goeland_poc_domain_model_agent.md`](goeland_poc_domain_model_agent.md) — v1; §1–§2 below and older "spec §N" citations still refer to it.
 - **This document (living):** maps the spec to the current state + records intentional deviations. Task order lives in [`docs/ROADMAP.md`](../docs/ROADMAP.md).
-- **Snapshot:** as of **2026-12-03**, app version **0.29.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0044` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
+- **Snapshot:** as of **2026-12-03**, app version **0.29.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0045` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -258,6 +258,19 @@ The Actor component (spec §6.4) was designed against the **real production Goé
 ### 3g. V2 reconciliation decisions (2026-09-23)
 
 Decisions taken when adopting v2; they complete or adjust the spec without rewriting it.
+
+- **Citizen view (v2 §31, GLD-086 step 1, 2026-12-04)** — the requester reads its cases through a
+  separate `PortalService` (`/api/portal/*`), never an employee RPC with a filter: a token carrying
+  `goeland:portal` keeps that scope alone and is never recorded as an `app_user`; a
+  `portal_account` (migration `0045`) maps it to the person ACTOR holding the open
+  `CASE_HAS_ACTOR_REQUESTER` edge. Nothing is visible by default: an employee with CONTRIBUTE
+  shares a validated or locked entry of participant visibility, or one document version, in the
+  append-only `requester_share` (audited `SHARED_WITH_REQUESTER`). Status steps are shown without
+  their reason. The citizen's answer to a REQUEST entry is a RESPONSE entry born LOCKED (not merely
+  validated: nobody may edit what a citizen sent) with `metadata.origin = REQUESTER`; its
+  attachments are INCOMING_LETTER documents deposited on the server's authority
+  (`document.DepositTx`, no creator grant) and shared back. Reads and downloads are logged with the
+  source REQUESTER; the upload answer reveals no digest, storage reference or reuse.
 
 - **AI proposals (v2 §40, GLD-030, 2026-12-03)** — the reserved AI_PROPOSAL timeline entry type is
   retired: a proposal is an `ai_action` row (migration `0044`) of kind TASK, RELATIONSHIP,

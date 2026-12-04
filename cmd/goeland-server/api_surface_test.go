@@ -31,6 +31,7 @@ func TestAPISurface(t *testing.T) {
 	s.tasksAndCirculations()
 	s.access()
 	s.retention()
+	s.portal()
 }
 
 // gRPC status codes asserted by the surface test.
@@ -690,6 +691,41 @@ func (s *surface) bordereaux() {
 	// The package is still queued: nothing to rebuild yet (GLD-077).
 	s.fails(codeFailedPrecondition, "POST", "/api/disposition-items/"+item+"/rebuild-transfer", map[string]any{})
 	s.fails(codeNotFound, "POST", missing("/api/disposition-items")+"/rebuild-transfer", map[string]any{})
+}
+
+// portal covers the citizen view (GLD-086). The test servers authenticate
+// employees only, so every citizen RPC and plain endpoint refuses them (the
+// citizen's side is driven by pkg/integration's TestPortalCitizenView); the
+// staff RPCs run once with their not-found mapping.
+func (s *surface) portal() {
+	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID} {
+		s.fails(codePermissionDenied, "GET", path, nil)
+	}
+	s.fails(codePermissionDenied, "POST", "/api/portal/requests/"+s.caseID+"/answers", map[string]any{"requestEntryId": uuid.NewString(), "text": "x"})
+	if r := s.call(s.admin, adminToken, "GET", "/api/portal/documents/"+uuid.NewString()+"/content", nil); r.status != http.StatusForbidden {
+		s.t.Fatalf("an employee downloads from the portal: HTTP %d", r.status)
+	}
+	if r := s.call(s.admin, adminToken, "POST", "/api/portal/uploads", nil); r.status != http.StatusForbidden {
+		s.t.Fatalf("an employee uploads to the portal: HTTP %d", r.status)
+	}
+	if shares := s.ok("GET", "/api/cases/"+s.caseID+"/requester-shares", nil); shares["hasPortalRequester"] == true || len(list(shares, "shares")) != 0 {
+		s.t.Fatalf("a case without a citizen requester shares nothing: %v", shares)
+	}
+	s.fails(codeNotFound, "GET", missing("/api/cases")+"/requester-shares", nil)
+	s.fails(codeNotFound, "POST", missing("/api/cases")+"/requester-shares", map[string]any{"entryId": uuid.NewString()})
+	s.fails(codeInvalidArgument, "POST", "/api/cases/"+s.caseID+"/requester-shares", map[string]any{})
+	person := str(s.ok("POST", "/api/actors", map[string]any{
+		"actorKind": "ACTOR_KIND_PERSON", "person": map[string]any{"lastName": "Portail", "firstName": s.token},
+	}), "actor", "subjectRef", "id")
+	externalID := strconv.FormatInt(800_000_000+rand.Int64N(100_000_000), 10)
+	account := str(s.ok("POST", "/api/portal-accounts", map[string]any{"actorId": person, "externalId": externalID}), "account", "id")
+	s.fails(codeAlreadyExists, "POST", "/api/portal-accounts", map[string]any{"actorId": person, "externalId": externalID})
+	if accounts := list(s.ok("GET", "/api/actors/"+person+"/portal-accounts", nil), "accounts"); len(accounts) != 1 {
+		s.t.Fatalf("the actor's portal account is listed: %v", accounts)
+	}
+	s.ok("POST", "/api/portal-accounts/"+account+"/disable", map[string]any{"reason": "test"})
+	s.fails(codeNotFound, "POST", missing("/api/portal-accounts")+"/disable", map[string]any{"reason": "test"})
+	s.expect(s.call(s.writer, writerToken, "GET", "/api/actors/"+person+"/portal-accounts", nil), codePermissionDenied, "accounts are for administrators")
 }
 
 // writerDo calls as the writer (reads and writes, no role) and requires a 2xx reply.

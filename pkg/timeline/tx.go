@@ -238,3 +238,61 @@ func mapDBError(err error) error {
 		return nil
 	})
 }
+
+// RequesterAnswer is a citizen's answer to a request for more information,
+// written on the portal (GLD-086).
+type RequesterAnswer struct {
+	// CaseID is the case, which must not be closed.
+	CaseID uuid.UUID
+	// RequestEntryID is the REQUEST entry the answer replies to.
+	RequestEntryID uuid.UUID
+	// Title is the entry title.
+	Title string
+	// Body is the citizen's text.
+	Body string
+	// DocumentIDs are the documents the citizen sent, already deposited on the case.
+	DocumentIDs []uuid.UUID
+	// OperatorID is the citizen ("portal:<actor id>").
+	OperatorID string
+}
+
+// RecordRequesterAnswerTx records a citizen's answer as a RESPONSE entry
+// visible to the participants, marked as coming from the requester
+// (metadata.origin = REQUESTER, answers = the request), citing its documents
+// with their versions pinned, born locked like a server-written entry, and
+// audits TIMELINE_ENTRY_ADDED on the case, in the caller's transaction. It
+// checks no grant: the caller has checked that the citizen is the requester
+// and that the request was shared with it.
+func RecordRequesterAnswerTx(ctx context.Context, q core.Querier, in RequesterAnswer) (*Entry, error) {
+	if in.CaseID == uuid.Nil || in.RequestEntryID == uuid.Nil || in.Body == "" || in.OperatorID == "" {
+		return nil, fmt.Errorf("%w: an answer needs a case, a request, a text and an operator", core.ErrInvalidInput)
+	}
+	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
+		return nil, err
+	}
+	e, err := collectEntry(q.Query(ctx, insertEntrySQL, pgx.NamedArgs{
+		"case_id": in.CaseID, "entry_type": int16(TypeResponse), "title": in.Title, "body": in.Body,
+		"visibility": int16(VisibilityCaseParticipants), "occurred_at": nil, "corrects_entry_id": nil,
+		"metadata":   map[string]any{metadataOrigin: OriginRequester, "answers": in.RequestEntryID.String()},
+		"created_by": in.OperatorID,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	documentIDs, err := citeDocumentsTx(ctx, q, e, in.DocumentIDs, in.OperatorID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := q.Exec(ctx, pinVersionsSQL, pgx.NamedArgs{"entry_id": e.ID}); err != nil {
+		return nil, fmt.Errorf("pin document versions: %w", err)
+	}
+	if e, err = collectEntry(q.Query(ctx, lockEntrySQL, pgx.NamedArgs{"id": e.ID, "operator_id": in.OperatorID})); err != nil {
+		return nil, err
+	}
+	after := entryState(e)
+	after["document_ids"] = documentIDs
+	if _, err := auditTx(ctx, q, e, "TIMELINE_ENTRY_ADDED", in.OperatorID, "", nil, after); err != nil {
+		return nil, err
+	}
+	return e, nil
+}

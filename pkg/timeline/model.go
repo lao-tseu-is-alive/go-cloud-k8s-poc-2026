@@ -330,6 +330,10 @@ const (
 	originAgent    = "AGENT"
 )
 
+// OriginRequester is the metadata origin of an entry a citizen wrote on the
+// portal (GLD-086); metadata.answers names the request it replies to.
+const OriginRequester = "REQUESTER"
+
 // agentEntryMetadata is the metadata of a new entry: its origin and channel
 // when an agent writes it (core.AgentOrigin), none for a person.
 func agentEntryMetadata(ctx context.Context) map[string]any {

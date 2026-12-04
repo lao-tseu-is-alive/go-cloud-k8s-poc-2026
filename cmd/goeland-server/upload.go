@@ -83,33 +83,9 @@ type uploadResponse struct {
 // http.MaxBytesHandler.
 func uploadHandler(docs *document.Service, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		file, header, err := r.FormFile(uploadFormField)
-		if err != nil {
-			if errors.Is(err, http.ErrMissingFile) {
-				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
-				return
-			}
-			// http.MaxBytesReader surfaces oversize bodies here.
-			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-				writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
-				return
-			}
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart upload"})
-			return
-		}
-		defer file.Close()
-
-		// Peek the first bytes for content sniffing without consuming the
-		// stream, then hand the buffered reader to the service.
-		buffered := bufio.NewReader(file)
-		peek, _ := buffered.Peek(512)
-		mimeType := detectMimeType(header.Filename, header.Header.Get("Content-Type"), peek)
-
 		user, _ := authadapter.UserFromContext(r.Context())
-		res, err := docs.IngestContent(r.Context(), buffered, header.Filename, mimeType, core.OperatorID(user))
-		if err != nil {
-			log.Error("upload: ingest content failed", "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to store uploaded file"})
+		res, ok := ingestUpload(w, r, docs, core.OperatorID(user), log)
+		if !ok {
 			return
 		}
 		log.Info("document content uploaded",
@@ -153,30 +129,46 @@ func contentHandler(docs *document.Service, store blobstore.Store, log *slog.Log
 			writeContentError(w, log, err)
 			return
 		}
-		obj, err := store.Get(r.Context(), blob.StorageRef)
-		if errors.Is(err, blobstore.ErrInvalidRef) || errors.Is(err, blobstore.ErrNotFound) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "content not found"})
-			return
-		}
-		if err != nil {
-			log.Error("download: open blob failed", "error", err, "content_blob_id", blob.ID)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
-			return
-		}
-		defer obj.Close()
-		contentType := blob.MimeType
-		if contentType == "" {
-			contentType = "application/octet-stream"
-		}
-		w.Header().Set("Content-Type", contentType)
-		info := obj.Info()
-		if seeker, ok := obj.(io.ReadSeeker); ok {
-			http.ServeContent(w, r, info.Name, info.ModTime, seeker)
-			return
-		}
-		if _, err := io.Copy(w, obj); err != nil {
-			log.Warn("download: stream interrupted", "error", err, "content_blob_id", blob.ID)
-		}
+		serveStoredContent(w, r, store, storedContent{ref: blob.StorageRef, mimeType: blob.MimeType, blobID: blob.ID}, log)
+	}
+}
+
+// storedContent names bytes to serve: where they are, their type, the blob id
+// for the logs and, when set, the filename the browser saves them as.
+type storedContent struct {
+	ref, mimeType, filename string
+	blobID                  uuid.UUID
+}
+
+// serveStoredContent streams stored bytes: seekable objects with
+// http.ServeContent (range requests), others copied.
+func serveStoredContent(w http.ResponseWriter, r *http.Request, store blobstore.Store, c storedContent, log *slog.Logger) {
+	obj, err := store.Get(r.Context(), c.ref)
+	if errors.Is(err, blobstore.ErrInvalidRef) || errors.Is(err, blobstore.ErrNotFound) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "content not found"})
+		return
+	}
+	if err != nil {
+		log.Error("download: open blob failed", "error", err, "content_blob_id", c.blobID)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
+		return
+	}
+	defer obj.Close()
+	contentType := c.mimeType
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", contentType)
+	if c.filename != "" {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": c.filename}))
+	}
+	info := obj.Info()
+	if seeker, ok := obj.(io.ReadSeeker); ok {
+		http.ServeContent(w, r, info.Name, info.ModTime, seeker)
+		return
+	}
+	if _, err := io.Copy(w, obj); err != nil {
+		log.Warn("download: stream interrupted", "error", err, "content_blob_id", c.blobID)
 	}
 }
 
@@ -239,6 +231,40 @@ func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 		}
 		writeJSON(w, http.StatusOK, body)
 	}
+}
+
+// ingestUpload reads the multipart file field of r and stores it through the
+// document service as operatorID; on failure it writes the error answer and
+// reports false.
+func ingestUpload(w http.ResponseWriter, r *http.Request, docs *document.Service, operatorID string, log *slog.Logger) (document.IngestResult, bool) {
+	file, header, err := r.FormFile(uploadFormField)
+	if err != nil {
+		if errors.Is(err, http.ErrMissingFile) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
+			return document.IngestResult{}, false
+		}
+		// http.MaxBytesReader surfaces oversize bodies here.
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
+			return document.IngestResult{}, false
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart upload"})
+		return document.IngestResult{}, false
+	}
+	defer file.Close()
+
+	// Peek the first bytes for content sniffing without consuming the stream,
+	// then hand the buffered reader to the service.
+	buffered := bufio.NewReader(file)
+	peek, _ := buffered.Peek(512)
+	mimeType := detectMimeType(header.Filename, header.Header.Get("Content-Type"), peek)
+	res, err := docs.IngestContent(r.Context(), buffered, header.Filename, mimeType, operatorID)
+	if err != nil {
+		log.Error("upload: ingest content failed", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to store uploaded file"})
+		return document.IngestResult{}, false
+	}
+	return res, true
 }
 
 // detectMimeType prefers a meaningful client-provided Content-Type, then the

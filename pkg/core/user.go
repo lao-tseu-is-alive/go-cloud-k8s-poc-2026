@@ -21,6 +21,18 @@ const ScopeAdmin = "goeland:admin"
 // ScopeRecords is the records manager scope (retention, GLD-032).
 const ScopeRecords = "goeland:records"
 
+// ScopePortal is the scope of a citizen on the portal (GLD-086). A token
+// carrying it is a citizen's, whatever else it claims: RecordingVerifier keeps
+// that scope alone, so no employee RPC (all need goeland:read or
+// goeland:write) answers it, and never records it as an application user.
+const ScopePortal = "goeland:portal"
+
+// IsPortalUser reports a citizen's token (one carrying ScopePortal itself; the
+// administrator wildcard does not count).
+func IsPortalUser(user *authadapter.AuthenticatedUser) bool {
+	return user != nil && slices.Contains(user.Scopes, ScopePortal)
+}
+
 // roleScopes are the scopes that only a stored application role gives: a
 // token claiming them is ignored.
 var roleScopes = map[string]string{RoleAdmin: ScopeAdmin, RoleRecordsManager: ScopeRecords}
@@ -177,11 +189,17 @@ func NewRecordingVerifier(next authadapter.TokenVerifier, users UserDirectory, b
 
 // VerifyBearerToken verifies the token with the wrapped verifier, records the
 // user unless the same profile was recorded recently, and sets its scopes from
-// its stored roles.
+// its stored roles. A citizen's token (ScopePortal) keeps that scope alone and
+// is never recorded.
 func (v *RecordingVerifier) VerifyBearerToken(ctx context.Context, token string) (*authadapter.AuthenticatedUser, error) {
 	user, err := v.next.VerifyBearerToken(ctx, token)
 	if err != nil || user == nil || user.AppUserID <= 0 {
 		return user, err
+	}
+	if IsPortalUser(user) {
+		// A citizen: never an application user, no role, its portal scope only.
+		user.Scopes = []string{ScopePortal}
+		return user, nil
 	}
 	user.Scopes = slices.DeleteFunc(slices.Clone(user.Scopes), func(s string) bool { return s == ScopeAdmin || s == ScopeRecords })
 	profile := ProfileFromUser(user)

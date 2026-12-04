@@ -868,6 +868,11 @@ placed on Swiss territory.
     the answer in the timeline (and in « Mon tableau de bord »).
   - **Traceability:** every consultation and download by the citizen writes the access log
     (READ / DOWNLOAD), every answer the audit, like an employee's.
+  - Done (unreleased), step 1 — backend: `portal.proto`, migration `0045`, `pkg/portal`,
+    `document.DepositTx`, the citizen's upload and download endpoints, leak tests
+    (`pkg/integration/portal_test.go`). The answer entry is born LOCKED rather than validated.
+    Next: step 2, the staff UI (« Partager avec le requérant », « Demande de compléments »); step 3,
+    the `/portail` SPA area and the demo citizens; step 4, GLD-083.
 - [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.

@@ -33,6 +33,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/orgunit/module"
+	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/proposal/module"
 	retentionmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention/module"
 	taskmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/task/module"
@@ -117,7 +118,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	if err != nil {
 		return nil, fmt.Errorf("orphan upload collector: %w", err)
 	}
-	domainMods, exportMod, err := buildDomainModules(ctx, config, moduleDeps{
+	domain, err := buildDomainModules(ctx, config, moduleDeps{
 		pool: pool, verifier: verifier, coreSvc: coreMod.Service(), docSvc: docMod.Service(), store: blobStore, log: log,
 	})
 	if err != nil {
@@ -125,7 +126,8 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	}
 
 	// Bundle mode: aggregate every module's Vanguard services into ONE transcoder.
-	modules := append([]bundledModule{coreMod, docMod}, domainMods...)
+	exportMod := domain.export
+	modules := append([]bundledModule{coreMod, docMod}, domain.all...)
 	var services []*vanguard.Service
 	var serviceNames []string
 	for _, m := range modules {
@@ -161,6 +163,12 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		httpAuthMiddleware(verifier, log, core.ScopeRead, contentHandler(docMod.Service(), blobStore, log)))
 	mux.Handle("GET /api/case-exports/{id}/content",
 		httpAuthMiddleware(verifier, log, core.ScopeRead, exportContentHandler(exportMod.Service(), log)))
+	// The citizen's upload and download on the portal (GLD-086): a citizen's
+	// token only, its own requests only.
+	mux.Handle("POST /api/portal/uploads",
+		httpAuthMiddleware(verifier, log, core.ScopePortal, http.MaxBytesHandler(portalUploadHandler(docMod.Service(), domain.portal, log), config.MaxUploadBytes)))
+	mux.Handle("GET /api/portal/documents/{version_id}/content",
+		httpAuthMiddleware(verifier, log, core.ScopePortal, portalContentHandler(domain.portal.Service(), domain.portal, blobStore, log)))
 
 	mountTranscoder(mux, transcoder, requestMetrics.routes, serviceNames)
 	// The agent endpoint of the demo (GLD-097), when enabled.
@@ -293,54 +301,69 @@ type moduleDeps struct {
 	log      *slog.Logger
 }
 
+// domainModules are the subject domains, with the two that also serve plain
+// HTTP routes.
+type domainModules struct {
+	// all are every domain module, bundled in the transcoder.
+	all []bundledModule
+	// export is the case export module (worker and archive download).
+	export *caseexportmodule.Module
+	// portal is the citizen portal module (uploads and downloads).
+	portal *portalmodule.Module
+}
+
 // buildDomainModules wires the subject domains that share the same
 // dependencies (pool, verifier, core service, logger): actor, case, thing,
-// org unit, the case timeline, tasks, circulations, access and the AI
-// proposals, then the case
-// export over their services; the export module is also returned for its
-// worker and download route.
-func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) ([]bundledModule, *caseexportmodule.Module, error) {
+// org unit, the case timeline, tasks, circulations, access, the AI
+// proposals and the citizen portal, then the case
+// export over their services; the export and portal modules are also
+// returned for their worker and plain HTTP routes.
+func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) (domainModules, error) {
 	pool, verifier, coreSvc, log := deps.pool, deps.verifier, deps.coreSvc, deps.log
 	timeout := config.RequestTimeout
 	actorMod, err := actormodule.New(ctx, actormodule.Config{RequestTimeout: timeout}, actormodule.Deps{Pool: pool, Verifier: verifier, CoreService: coreSvc, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("actor module: %w", err)
+		return domainModules{}, fmt.Errorf("actor module: %w", err)
 	}
 	caseMod, err := casemodule.New(ctx, casemodule.Config{RequestTimeout: timeout}, casemodule.Deps{Pool: pool, Verifier: verifier, CoreService: coreSvc, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("case module: %w", err)
+		return domainModules{}, fmt.Errorf("case module: %w", err)
 	}
 	thingMod, err := thingmodule.New(ctx, thingmodule.Config{RequestTimeout: timeout}, thingmodule.Deps{Pool: pool, Verifier: verifier, CoreService: coreSvc, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("thing module: %w", err)
+		return domainModules{}, fmt.Errorf("thing module: %w", err)
 	}
 	orgUnitMod, err := orgunitmodule.New(ctx, orgunitmodule.Config{RequestTimeout: timeout}, orgunitmodule.Deps{Pool: pool, Verifier: verifier, CoreService: coreSvc, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("org unit module: %w", err)
+		return domainModules{}, fmt.Errorf("org unit module: %w", err)
 	}
 	timelineMod, err := timelinemodule.New(ctx, timelinemodule.Config{RequestTimeout: timeout}, timelinemodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("timeline module: %w", err)
+		return domainModules{}, fmt.Errorf("timeline module: %w", err)
 	}
 	taskMod, err := taskmodule.New(ctx, taskmodule.Config{RequestTimeout: timeout}, taskmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("task module: %w", err)
+		return domainModules{}, fmt.Errorf("task module: %w", err)
 	}
 	retentionMod, err := retentionmodule.New(ctx, retentionmodule.Config{RequestTimeout: timeout}, retentionmodule.Deps{Pool: pool, Verifier: verifier, Logger: log, BlobStore: deps.store, DisposalEnabled: config.DisposalEnabled})
 	if err != nil {
-		return nil, nil, fmt.Errorf("retention module: %w", err)
+		return domainModules{}, fmt.Errorf("retention module: %w", err)
 	}
 	circulationMod, err := circulationmodule.New(ctx, circulationmodule.Config{RequestTimeout: timeout}, circulationmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("circulation module: %w", err)
+		return domainModules{}, fmt.Errorf("circulation module: %w", err)
 	}
 	accessMod, err := accessmodule.New(ctx, accessmodule.Config{RequestTimeout: timeout}, accessmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("access module: %w", err)
+		return domainModules{}, fmt.Errorf("access module: %w", err)
 	}
 	proposalMod, err := proposalmodule.New(ctx, proposalmodule.Config{RequestTimeout: timeout}, proposalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
-		return nil, nil, fmt.Errorf("proposal module: %w", err)
+		return domainModules{}, fmt.Errorf("proposal module: %w", err)
+	}
+	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout}, portalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
+	if err != nil {
+		return domainModules{}, fmt.Errorf("portal module: %w", err)
 	}
 	exportMod, err := caseexportmodule.New(ctx, caseexportmodule.Config{
 		RequestTimeout: timeout,
@@ -353,9 +376,12 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 		},
 	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("case export module: %w", err)
+		return domainModules{}, fmt.Errorf("case export module: %w", err)
 	}
-	return []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, proposalMod, retentionMod, exportMod}, exportMod, nil
+	return domainModules{
+		all:    []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, proposalMod, portalMod, retentionMod, exportMod},
+		export: exportMod, portal: portalMod,
+	}, nil
 }
 
 // buildRecordingVerifier wraps the auth-mode verifier so every verified caller

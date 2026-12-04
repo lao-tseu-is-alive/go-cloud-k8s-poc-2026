@@ -86,6 +86,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `proto/goeland/v1/task.proto` — Authoritative `TaskService` contract: case tasks, lifecycle moves, assignment history, "my tasks" and the task type catalogue.
 - `proto/goeland/v1/retention.proto` — Authoritative `RetentionService` contract: retention policies, the retention and legal hold of a closed case, the due list and the application to closed cases (GLD-032).
 - `proto/goeland/v1/proposal.proto` — Authoritative `ProposalService` contract: an agent's proposals (task, link, circulation answer) and the trace of its timeline drafts, accepted (possibly edited) or rejected by a person (GLD-030).
+- `proto/goeland/v1/portal.proto` — Authoritative `PortalService` (the citizen's requests, shared entries and documents, answers) and `PortalStaffService` (sharing with the requester, portal accounts) contracts (GLD-086).
 - `proto/goeland/v1/timeline.proto` — Authoritative `TimelineService` contract: case timeline entries, lifecycle, corrections and cited documents.
 - `proto/goeland/v1/thing.proto` — Authoritative `ThingService` contract: things, types, parcel and building details, LV95 GeoJSON geometry, search by extent.
 - `api/openapi/goeland.swagger.yaml` — OpenAPI generated from the `google.api.http` annotations; never edit by hand.
@@ -100,6 +101,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/task.pb.go` — Go messages generated from `task.proto`; never edit by hand.
 - `gen/goeland/v1/retention.pb.go` — Go messages generated from `retention.proto`; never edit by hand.
 - `gen/goeland/v1/proposal.pb.go` — Go messages generated from `proposal.proto`; never edit by hand.
+- `gen/goeland/v1/portal.pb.go` — Go messages generated from `portal.proto`; never edit by hand.
 - `gen/goeland/v1/timeline.pb.go` — Go messages generated from `timeline.proto`; never edit by hand.
 - `gen/goeland/v1/thing.pb.go` — Go messages generated from `thing.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/actor.connect.go` — ConnectRPC stubs generated for `ActorService`; never edit by hand.
@@ -113,6 +115,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/goelandv1connect/task.connect.go` — ConnectRPC stubs generated for `TaskService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/retention.connect.go` — ConnectRPC `RetentionService` client and handler generated from `retention.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/proposal.connect.go` — ConnectRPC `ProposalService` client and handler generated from `proposal.proto`; never edit by hand.
+- `gen/goeland/v1/goelandv1connect/portal.connect.go` — ConnectRPC `PortalService` and `PortalStaffService` clients and handlers generated from `portal.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/timeline.connect.go` — ConnectRPC stubs generated for `TimelineService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/thing.connect.go` — ConnectRPC stubs generated for `ThingService`; never edit by hand.
 
@@ -160,6 +163,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
 - `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, database pool, outbox and export backlogs (GLD-010).
+- `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
 - `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
 - `cmd/goeland-server/tracing_test.go` — Unit tests of the request span names, the trace ids in the logs and the enabling variables.
@@ -349,6 +353,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0041_access_log.sql` — Schema migration: the access log takes every read (READ) and refused change (WRITE_DENIED), whatever the confidentiality (GLD-089).
 - `pkg/core/module/db/migrations/0043_user_preregistration.sql` — Schema migration: pre-registered users, without a sign-in yet (`first_seen_at` NULL) and with the administrator who registered them (GLD-093).
 - `pkg/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
+- `pkg/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -368,6 +373,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/document/doc.go` — Package documentation for the GED document domain.
 - `pkg/document/mappers.go` — Document domain ↔ proto mappers.
 - `pkg/document/model.go` — Document, Version and ContentBlob models with `db` tags, create/version/ingest inputs and results, search filter.
+- `pkg/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086): final version 1, the case's governance and grants, linked to the case and its author, no creator grant.
 - `pkg/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version references after the delay, by locked batches, marking them `disposed_at`.
 - `pkg/document/reference_admin.go` — Document type administration (label, description, category, activation) over `core.MutateReference`.
 - `pkg/document/repository.go` — Document persistence interface and the `ContentStore` contract for content bytes.
@@ -458,6 +464,18 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/proposal/storage_postgres.go` — pgx implementation: proposals checked with the real action's rules, acceptance running the domain helpers as the person (task of origin AI, link, circulation answer), rejection, lists with step labels.
 - `pkg/proposal/module/module.go` — Bundleable proposal module: dependency validation and lifecycle.
 - `pkg/proposal/module/routes.go` — Proposal interceptor chain, Vanguard services and standalone routes.
+
+## Portal domain (`pkg/portal`)
+
+- `pkg/portal/connect_server.go` — `PortalService` (citizens only, resolved by their portal account) and `PortalStaffService` (share needs CONTRIBUTE on the case, accounts need `goeland:admin`) ConnectRPC adapters.
+- `pkg/portal/doc.go` — Package documentation for the citizen view: what a requester sees and how employees share with them.
+- `pkg/portal/mappers.go` — Request, detail, share and account domain ↔ proto mappers; the download name of a document.
+- `pkg/portal/model.go` — Citizen, account, request, status step, shared entry and document, answer and share models with `db` tags.
+- `pkg/portal/service.go` — Portal rules: a citizen's token and account, answer text and attachment limits, exactly one share target, account and disable reason checks.
+- `pkg/portal/sql.go` — Queries of the citizen's requests (open requester edge), status steps without reasons, shared entries and documents, shares and accounts.
+- `pkg/portal/storage_postgres.go` — pgx implementation: reads logged as REQUESTER, the answer (attachments deposited and shared back, a locked RESPONSE entry), shares audited on the case, accounts audited on the actor.
+- `pkg/portal/module/module.go` — Bundleable portal module: dependency validation, both services and the citizen resolver.
+- `pkg/portal/module/routes.go` — Portal interceptor chain, Vanguard services and standalone routes.
 
 ## Retention domain (`pkg/retention`)
 
@@ -555,6 +573,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/roles_test.go` — DB test: roles granted and revoked with reasons, audited on the user, kept as history, derived admin flag and refusals.
 - `pkg/integration/access_enforcement_test.go` — DB test: access checked in the transactions of timeline entries, tasks, circulations and relationships, and a document deposited from a case.
 - `pkg/integration/proposal_test.go` — AI proposals: a task accepted after editing, a link rejected, a circulation answer only for its recipient, expiry at closing, the trace of an agent's timeline draft.
+- `pkg/integration/portal_test.go` — Citizen view (GLD-086): only one's own requests and what was shared with them, shares refused for internal or draft entries, access log, an answer with an attachment shared back and locked, refusals after closing or when the account is disabled.
 - `pkg/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
 - `pkg/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.
 - `pkg/integration/case_export_test.go` — DB test of the case export: MANAGE and its refusal recorded, archive contents filtered and deduplicated, EXPORT rows, requester-only download, expiry, revoked MANAGE.
@@ -629,6 +648,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/task_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/task.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/retention_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/retention.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/proposal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/proposal.proto` for the SPA types contract only (GLD-072); never edit by hand.
+- `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/portal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/portal.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/thing_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/thing.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/timeline_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/timeline.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/google/api/annotations_pb.ts` — TypeScript with proto3-JSON types generated from `google/api/annotations.proto` for the SPA types contract only (GLD-072); never edit by hand.

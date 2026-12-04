@@ -68,6 +68,9 @@ const (
 	SourceRole AccessSource = "ROLE"
 	// SourceBaseline is the default: READ unless the subject is confidential.
 	SourceBaseline AccessSource = "BASELINE"
+	// SourceRequester is a citizen reading its own request on the portal
+	// (GLD-086): allowed by its being the requester, never by a grant.
+	SourceRequester AccessSource = "REQUESTER"
 )
 
 // Access is a user's effective level on a subject and where it comes from.
@@ -163,7 +166,7 @@ func (a Access) Require(need Level) error {
 // insertCreatorGrantsTx gives a new subject's creator FULL_CONTROL and its
 // owning unit MANAGE (called with the subject's governance).
 func insertCreatorGrantsTx(ctx context.Context, q Querier, in CreateSubjectInput, subjectID uuid.UUID) error {
-	if in.OperatorID != "" {
+	if in.OperatorID != "" && !in.NoCreatorGrant {
 		if _, err := q.Exec(ctx, insertUserGrantSQL, pgx.NamedArgs{
 			"subject_id": subjectID, "user_id": in.OperatorID, "level": int16(LevelFullControl),
 			"granted_by": in.OperatorID, "reason": "creator of the subject",

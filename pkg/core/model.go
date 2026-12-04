@@ -248,6 +248,9 @@ type CreateSubjectInput struct {
 	// OperatorID is the authenticated caller, set server-side from OperatorID;
 	// it becomes created_by and the audit actor.
 	OperatorID string
+	// NoCreatorGrant leaves the creator without its FULL_CONTROL grant: a
+	// citizen depositing a document on the portal (GLD-086) is no grantee.
+	NoCreatorGrant bool
 	// OwnerUserID is the initial owning user; empty leaves the subject unowned
 	// (the RPC adapters default it to the operator before calling the service).
 	OwnerUserID string
