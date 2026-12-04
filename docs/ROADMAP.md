@@ -60,7 +60,8 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
-(GLD-030, MCP-2) in v0.29.0. Next: the demo's background zones and streets (GLD-096, set aside).
+(GLD-030, MCP-2) in v0.29.0. Next: the citizen view (GLD-086, consultation and answer) with the
+German demo (GLD-083); the demo's background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -834,16 +835,46 @@ placed on Swiss territory.
   `demo_dataset` row that `demo-seed` writes once it has generated the demo into a brand-new
   database (migration `0040`), so a database holding real data can never be served this way.
   Done 2026-11-26: `TestDemoSeed` checks the refusal before generation, then every public token.
-- [ ] **GLD-086 — Citizen view (e-guichet)** (to design before any code, proposed 2026-11-26): a
+- [~] **GLD-086 — Citizen view (e-guichet)** (to design before any code, proposed 2026-11-26): a
   citizen, an ACTOR with a portal account and rights entirely apart from the employees', sees his
   own requests, their status, steps and the documents explicitly shared with him (a new « visible
   to the requester » mark on timeline entries and documents), never internal notes, opinions or
   other parties; then files a request with an attachment (creating the case and its incoming
   letter) and answers a request for more information. In the demo, Mme Keller and M. Tutu join
   the user picker under « Citoyens ». Consultation first, filing next.
-- [ ] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
+  Designed 2026-12-04 with the product owner:
+  - **Scope of the next release:** consultation and the answer to a request for more information;
+    filing a new request is a later task.
+  - **Identity, a world apart:** a `portal_account` links a login to the citizen's ACTOR; its tokens
+    carry `goeland:portal` only, never `goeland:read` / `goeland:write`, and a citizen is never an
+    `app_user` (no employee role, grant, unit or group applies). Audit and access log name the
+    operator `portal:<actor id>`. In the demo, Mme Keller and M. Tutu get public demo tokens and a
+    « Citoyens » section of the user picker; a real login provider (e.g. AGOV) is left open.
+  - **A separate API:** `PortalService` (`/api/portal/*`) builds the citizen's own read view; it
+    never reuses an employee RPC with a filter, so a filtering mistake cannot show an internal note.
+    The SPA serves it in its own `/portail` area and layout.
+  - **My requests:** the cases where the citizen's actor holds an open `CASE_HAS_ACTOR_REQUESTER`
+    edge: reference, title, type, status, opening date, and the status steps (opened, suspended,
+    resumed, closed) without their internal reason.
+  - **Shared explicitly, never by default:** an employee with CONTRIBUTE on the case shares a
+    VALIDATED (or locked) timeline entry, or one document version (the citizen sees that version
+    even after a newer one), with « Partager avec le requérant ». Sharing is a sending: audited on
+    the case (`SHARED_WITH_REQUESTER`), never withdrawn. Never shown: internal notes, drafts,
+    circulations and their opinions, tasks, other parties, unshared documents, the audit.
+  - **Request for more information:** an employee writes an entry of type « Demande de compléments »
+    and shares it; the citizen answers with a text and optional attachments, which creates a
+    validated timeline entry marked as coming from the requester (`metadata.origin = REQUESTER`)
+    and incoming documents linked to the case, both shared back with the citizen; the employee sees
+    the answer in the timeline (and in « Mon tableau de bord »).
+  - **Traceability:** every consultation and download by the citizen writes the access log
+    (READ / DOWNLOAD), every answer the audit, like an employee's.
+- [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.
+  Decided 2026-12-04 to ship with GLD-086: `src/locales/de-CH.json` (every key, checked complete
+  like the other locales), the generator's `texts_de.go` family (hero, ongoing and background texts,
+  German-speaking first and last names) and `demo_seed.sh ... de`; the municipality keeps its name,
+  « Gemeinde Goéland-sur-Lac »; same territory, places and map.
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country
   profile (coordinate system, identifiers, phone numbers and addresses) first.
