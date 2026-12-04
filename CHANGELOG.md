@@ -8,6 +8,8 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-04
+
 ### Added
 
 - Citizen view, backend (GLD-086, step 1): `PortalService` (`/api/portal/me`, `/api/portal/requests`,

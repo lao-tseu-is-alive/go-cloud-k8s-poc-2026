@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.29.0**.
+Tracked version: **v0.30.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -60,8 +60,9 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 (GLD-095), the configurable map source (GLD-080) and the MCP server on the demo (GLD-097) in
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
-(GLD-030, MCP-2) in v0.29.0. Next: the citizen view (GLD-086, consultation and answer) with the
-German demo (GLD-083); the demo's background zones and streets (GLD-096) stay set aside.
+(GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
+demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101); the demo's
+background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -835,7 +836,7 @@ placed on Swiss territory.
   `demo_dataset` row that `demo-seed` writes once it has generated the demo into a brand-new
   database (migration `0040`), so a database holding real data can never be served this way.
   Done 2026-11-26: `TestDemoSeed` checks the refusal before generation, then every public token.
-- [~] **GLD-086 — Citizen view (e-guichet)** (to design before any code, proposed 2026-11-26): a
+- [x] **GLD-086 — Citizen view (e-guichet)** (to design before any code, proposed 2026-11-26): a
   citizen, an ACTOR with a portal account and rights entirely apart from the employees', sees his
   own requests, their status, steps and the documents explicitly shared with him (a new « visible
   to the requester » mark on timeline entries and documents), never internal notes, opinions or
@@ -883,7 +884,12 @@ placed on Swiss territory.
     and an unanswered request for information on the bench (§4.11); `TestDemoSeed` signs in as both
     and answers. Received letters are comment entries in the demo now. Next: step 4, GLD-083.
   - Done (unreleased), step 4: GLD-083 below. Filing a new request from the portal stays a later task.
-- [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
+  Done 2026-12-04 (v0.30.0): consultation and answer; filing a new request continues as GLD-101.
+- [ ] **GLD-101 — Filing a request from the portal** (split from GLD-086): a citizen files a new
+  request with attachments from `/portail` (choosing among the case types open to the public),
+  which creates the case, its requester edge and its incoming letter, routed to the type's owning
+  unit, and shares the filing back with the citizen.
+- [x] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.
   Decided 2026-12-04 to ship with GLD-086: `src/locales/de-CH.json` (every key, checked complete
@@ -894,6 +900,7 @@ placed on Swiss territory.
   also checks `en`), German dates and relationship headings (`roleHeadings.ts`, genitive or
   dative), `texts_de.go`, `texts_ongoing_de.go`, `texts_background_de.go`, `seeded_de.go`, name
   lists per language region (`background_names.go`); `TestDemoSeed` generates `de` too.
+  Done 2026-12-04 (v0.30.0).
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country
   profile (coordinate system, identifiers, phone numbers and addresses) first.
