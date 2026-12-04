@@ -8,6 +8,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Fixed
+
+- The demo's nightly reset (`goeland-demo-reset.timer`) runs at 03:30 Swiss time
+  (`OnCalendar=... Europe/Zurich`), as the banner announces, also on a server whose clock is in UTC.
+
 ## [0.29.0] - 2026-12-03
 
 AI proposals decided by a person (GLD-030, MCP-2). Upgrading: migration `0044` (new table

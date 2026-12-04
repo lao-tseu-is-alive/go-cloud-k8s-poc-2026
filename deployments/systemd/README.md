@@ -10,7 +10,7 @@ The server runs as a systemd service; a second, one-shot service regenerates the
 | `install.sh` | (run from this directory) | Installs or upgrades everything below, then generates the demo |
 | `goeland.service` | `/etc/systemd/system/goeland.service` | The server, as the runtime role, in demo mode |
 | `goeland-demo-reset.service` | `/etc/systemd/system/goeland-demo-reset.service` | Stops the server, recreates the demo, starts the server again |
-| `goeland-demo-reset.timer` | `/etc/systemd/system/goeland-demo-reset.timer` | Optional: the reset every night at 03:30 |
+| `goeland-demo-reset.timer` | `/etc/systemd/system/goeland-demo-reset.timer` | Optional: the reset every night at 03:30 Swiss time |
 | `goeland-demo-recreate-db` | `/usr/local/sbin/goeland-demo-recreate-db` | Root step of the reset: drop and recreate the demo database, empty its documents |
 | `config.env.sample` | `/etc/goeland/config.env` | Settings of the server (runtime role) |
 | `seed.env.sample` | `/etc/goeland/seed.env` | Settings of the reset (schema owner) |

@@ -5,7 +5,8 @@
 Description=Regenerate the goeland demo every night
 
 [Timer]
-OnCalendar=*-*-* 03:30
+# Swiss time whatever the server's time zone (often UTC), as GOELAND_DEMO_RESET_AT announces it.
+OnCalendar=*-*-* 03:30 Europe/Zurich
 Persistent=true
 
 [Install]
