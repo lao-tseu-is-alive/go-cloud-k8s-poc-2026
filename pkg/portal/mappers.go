@@ -95,7 +95,10 @@ func ShareToProto(s *Share) *goelandv1.RequesterShare {
 	if s == nil {
 		return nil
 	}
-	out := &goelandv1.RequesterShare{Id: s.ID.String(), CaseId: s.CaseID.String(), SharedBy: s.SharedBy, SharedAt: timestamppb.New(s.SharedAt)}
+	out := &goelandv1.RequesterShare{Id: s.ID.String(), CaseId: s.CaseID.String(), SharedBy: s.SharedBy, SharedAt: timestamppb.New(s.SharedAt), Label: s.Label}
+	if s.VersionNo != nil {
+		out.VersionNo = *s.VersionNo
+	}
 	if s.EntryID != nil {
 		out.EntryId = s.EntryID.String()
 	}

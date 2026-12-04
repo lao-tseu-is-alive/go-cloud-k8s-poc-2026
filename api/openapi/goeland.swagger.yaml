@@ -9871,6 +9871,13 @@ definitions:
         type: string
         format: date-time
         description: shared_at is when it was shared.
+      label:
+        type: string
+        description: label is the entry's title or the document's title; empty for a document the caller may not read.
+      versionNo:
+        type: integer
+        format: int32
+        description: version_no is the number of the shared version; 0 for an entry.
     description: RequesterShare is something shared with the requester of a case.
   v1RespondToCirculationResponse:
     type: object

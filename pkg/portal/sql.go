@@ -131,11 +131,17 @@ INSERT INTO requester_share (case_id, entry_id, document_id, document_version_id
 VALUES (@case_id, @entry_id, @document_id, @document_version_id, @shared_by)
 RETURNING id, case_id, entry_id, document_id, document_version_id, shared_by, shared_at;`
 
+// listSharesSQL labels each share: the entry's title, or the document's title
+// and version number (the adapter blanks a title the caller may not read).
 const listSharesSQL = `
-SELECT id, case_id, entry_id, document_id, document_version_id, shared_by, shared_at
-FROM requester_share
-WHERE case_id = @case_id
-ORDER BY shared_at, id;`
+SELECT s.id, s.case_id, s.entry_id, s.document_id, s.document_version_id, s.shared_by, s.shared_at,
+       COALESCE(e.title, d.title, '') AS label, v.version_no
+FROM requester_share s
+LEFT JOIN case_timeline_entry e ON e.id = s.entry_id
+LEFT JOIN document d ON d.id = s.document_id
+LEFT JOIN document_version v ON v.id = s.document_version_id
+WHERE s.case_id = @case_id
+ORDER BY s.shared_at, s.id;`
 
 // hasPortalRequesterSQL tells whether a requester of the case has an active portal account.
 const hasPortalRequesterSQL = `

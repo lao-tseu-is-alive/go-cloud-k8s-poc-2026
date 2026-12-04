@@ -1708,3 +1708,62 @@ export interface AcceptProposalRequest {
 export interface ProposalDecisionResponse {
   proposal?: Proposal
 }
+
+// ---- Citizen view, staff side (GLD-086) ----------------------------------
+
+/** An entry or a document version shared with the requester of a case; never withdrawn. */
+export interface RequesterShare {
+  id: string
+  caseId: string
+  /** The shared timeline entry; empty for a document. */
+  entryId?: string
+  documentId?: string
+  documentVersionId?: string
+  /** Operator id; "portal:<actor id>" for the citizen's own answers. */
+  sharedBy?: string
+  sharedAt?: string
+  /** The entry's or the document's title; empty for a document the caller may not read. */
+  label?: string
+  /** 0 (absent in JSON) for an entry. */
+  versionNo?: number
+}
+
+export interface ListRequesterSharesResponse {
+  shares?: RequesterShare[]
+  /** Whether a requester of the case has an active portal account. */
+  hasPortalRequester?: boolean
+}
+
+/** Body of POST /api/cases/{caseId}/requester-shares: exactly one target. */
+export interface ShareWithRequesterRequest {
+  entryId?: string
+  documentVersionId?: string
+}
+
+export interface ShareWithRequesterResponse {
+  share?: RequesterShare
+}
+
+/** A citizen's sign-in id mapped to its person actor. */
+export interface PortalAccount {
+  id: string
+  actorId: string
+  externalId: string
+  createdAt?: string
+  createdBy?: string
+  disabledAt?: string
+}
+
+export interface ListPortalAccountsResponse {
+  accounts?: PortalAccount[]
+}
+
+export interface CreatePortalAccountRequest {
+  actorId: string
+  externalId: string
+}
+
+/** Answer of the account creation and disabling. */
+export interface PortalAccountResponse {
+  account?: PortalAccount
+}

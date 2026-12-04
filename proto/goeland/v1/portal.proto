@@ -224,6 +224,10 @@ message RequesterShare {
   string shared_by = 6;
   // shared_at is when it was shared.
   google.protobuf.Timestamp shared_at = 7;
+  // label is the entry's title or the document's title; empty for a document the caller may not read.
+  string label = 8;
+  // version_no is the number of the shared version; 0 for an entry.
+  int32 version_no = 9;
 }
 
 // PortalAccount links a login of the portal to a citizen's ACTOR.

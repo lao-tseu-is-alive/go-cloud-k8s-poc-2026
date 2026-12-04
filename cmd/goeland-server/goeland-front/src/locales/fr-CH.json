@@ -414,6 +414,49 @@
       "reason": "Motif : {reason}"
     }
   },
+  "portalStaff": {
+    "title": "Partagé avec le requérant",
+    "hint": "Sur le portail, le requérant voit les étapes de sa demande et seulement ce qui est listé ici, ses propres réponses comprises. Un partage est un envoi : il ne se retire pas.",
+    "empty": "Rien n'a encore été partagé avec le requérant.",
+    "shared": "Partagé avec le requérant",
+    "sharedHint": "Le requérant voit cette entrée sur le portail.",
+    "fromRequester": "Requérant (portail)",
+    "fromRequesterHint": "Écrit par le requérant depuis le portail ; la réponse d'un citoyen ne se modifie pas.",
+    "untitledEntry": "Entrée sans titre",
+    "requestHint": "Une fois validée, partagez cette demande avec le requérant : il pourra y répondre depuis le portail, avec des pièces jointes.",
+    "confirmEntry": "Le requérant verra le type, le titre, le texte et la date de cette entrée. Un partage ne se retire pas.",
+    "confirmDocument": "Le requérant pourra consulter et télécharger cette version. Un partage ne se retire pas.",
+    "citedDocuments": "Documents cités, partagés avec l'entrée",
+    "fields": {
+      "document": "Document de l'affaire",
+      "version": "Version"
+    },
+    "actions": {
+      "share": "Partager avec le requérant",
+      "shareDocument": "Partager un document",
+      "confirmShare": "Partager"
+    },
+    "messages": {
+      "shared": "Partagé avec le requérant."
+    },
+    "account": {
+      "title": "Compte portail",
+      "hint": "Un compte portail relie l'identifiant de connexion d'un citoyen à cette personne : il voit alors sur le portail les affaires dont il est le requérant.",
+      "empty": "Aucun compte portail.",
+      "externalId": "Identifiant de connexion",
+      "externalIdHint": "L'identifiant du citoyen auprès du fournisseur d'identité.",
+      "active": "Actif depuis le {date}",
+      "disabled": "Désactivé le {date}",
+      "create": "Ouvrir un compte portail",
+      "disable": "Désactiver",
+      "disableTitle": "Désactiver le compte portail",
+      "reason": "Motif",
+      "messages": {
+        "created": "Compte portail ouvert.",
+        "disabled": "Compte portail désactivé."
+      }
+    }
+  },
   "app": {
     "about": "Goéland POC v{version}",
     "versionHint": "révision {revision} · construit le {build}",
@@ -1340,7 +1383,7 @@
       "TIMELINE_ENTRY_TYPE_COMMENT": "Commentaire",
       "TIMELINE_ENTRY_TYPE_OPINION": "Préavis",
       "TIMELINE_ENTRY_TYPE_DECISION": "Décision",
-      "TIMELINE_ENTRY_TYPE_REQUEST": "Demande",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Demande de compléments",
       "TIMELINE_ENTRY_TYPE_RESPONSE": "Réponse",
       "TIMELINE_ENTRY_TYPE_VALIDATION": "Validation",
       "TIMELINE_ENTRY_TYPE_SYSTEM": "Système",

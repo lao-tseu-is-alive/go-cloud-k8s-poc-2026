@@ -3,17 +3,20 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import UserLabel from '@/components/core/UserLabel.vue'
+  import { fromRequester } from '@/components/portal/requesterShares'
   import { entryStatusColor, entryTypeStyle, isCorrectable, isDraft, metadataText, writtenByAgent } from '@/components/timeline/timelineForm'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { formatDateTime } from '@/utils/formatters'
 
   // One timeline entry: type, status, business date, author, content, cited
   // documents (with the pinned version once frozen) and correction links.
-  const props = defineProps<{ entry: TimelineEntry, canEdit?: boolean }>()
+  // shared / shareable come from the case's shares with its requester (GLD-086).
+  const props = defineProps<{ entry: TimelineEntry, canEdit?: boolean, shared?: boolean, shareable?: boolean }>()
   const emit = defineEmits<{
     edit: [entry: TimelineEntry]
     status: [entry: TimelineEntry, action: 'validate' | 'lock' | 'withdraw']
     correct: [entry: TimelineEntry]
+    share: [entry: TimelineEntry]
   }>()
 
   const { t } = useI18n()
@@ -87,6 +90,11 @@
     return props.entry.title
   })
 
+  // The citizen's answer (GLD-086) is born locked: nobody corrects what a citizen sent.
+  const byRequester = computed(() => fromRequester(props.entry))
+  const editActions = computed(() => props.canEdit && !isSystem.value && !responseMeta.value && !byRequester.value
+    && (draft.value || isCorrectable(props.entry)))
+
   const frozenBy = computed(() => props.entry.validatedBy || props.entry.lockedBy)
   const frozenAt = computed(() => props.entry.validatedAt || props.entry.lockedAt)
 </script>
@@ -111,6 +119,28 @@
           variant="tonal"
         >
           {{ t('timeline.byAgent') }}
+        </v-chip>
+
+        <v-chip
+          v-if="byRequester"
+          color="teal"
+          prepend-icon="mdi-account-arrow-left-outline"
+          size="x-small"
+          :title="t('portalStaff.fromRequesterHint')"
+          variant="tonal"
+        >
+          {{ t('portalStaff.fromRequester') }}
+        </v-chip>
+
+        <v-chip
+          v-else-if="shared"
+          color="orange-darken-2"
+          prepend-icon="mdi-account-arrow-right-outline"
+          size="x-small"
+          :title="t('portalStaff.sharedHint')"
+          variant="tonal"
+        >
+          {{ t('portalStaff.shared') }}
         </v-chip>
 
         <v-spacer />
@@ -163,8 +193,8 @@
       </div>
     </v-card-text>
 
-    <v-card-actions v-if="canEdit && !isSystem && !responseMeta && (draft || isCorrectable(entry))">
-      <template v-if="draft">
+    <v-card-actions v-if="editActions || shareable">
+      <template v-if="editActions && draft">
         <v-btn prepend-icon="mdi-pencil" size="small" variant="text" @click="emit('edit', entry)">{{ t('timeline.actions.edit') }}</v-btn>
 
         <v-btn
@@ -192,13 +222,24 @@
       </template>
 
       <v-btn
-        v-else
+        v-else-if="editActions"
         prepend-icon="mdi-file-replace-outline"
         size="small"
         variant="text"
         @click="emit('correct', entry)"
       >
         {{ t('timeline.actions.correct') }}
+      </v-btn>
+
+      <v-btn
+        v-if="shareable"
+        color="orange-darken-2"
+        prepend-icon="mdi-account-arrow-right-outline"
+        size="small"
+        variant="text"
+        @click="emit('share', entry)"
+      >
+        {{ t('portalStaff.actions.share') }}
       </v-btn>
     </v-card-actions>
   </v-card>

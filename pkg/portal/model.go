@@ -186,6 +186,10 @@ type Share struct {
 	SharedBy string `db:"shared_by"`
 	// SharedAt is when.
 	SharedAt time.Time `db:"shared_at"`
+	// Label is the entry's title or the document's title (listed shares only).
+	Label string `db:"label"`
+	// VersionNo is the shared version's number; nil for an entry.
+	VersionNo *int32 `db:"version_no"`
 }
 
 // ShareInput shares an entry or a document version with the requester of a case.

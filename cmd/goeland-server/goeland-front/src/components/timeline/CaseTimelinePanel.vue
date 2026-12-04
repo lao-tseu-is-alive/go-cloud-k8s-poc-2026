@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type { TimelineEntry, TimelineEntryType } from '@/api/types'
   import type { EntrySubmission } from '@/components/timeline/timelineForm'
+  import type { RequesterShares } from '@/composables/useRequesterShares'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import {
@@ -11,6 +12,8 @@
     unlinkTimelineDocument,
     updateTimelineEntry,
   } from '@/api/timelineClient'
+  import RequesterShareDialog from '@/components/portal/RequesterShareDialog.vue'
+  import { isShareableEntry } from '@/components/portal/requesterShares'
   import TimelineEntryCard from '@/components/timeline/TimelineEntryCard.vue'
   import TimelineEntryDialog from '@/components/timeline/TimelineEntryDialog.vue'
   import { entryTypeStyle, FILTER_ENTRY_TYPES } from '@/components/timeline/timelineForm'
@@ -23,7 +26,9 @@
   // type, with draft editing, validation / locking / withdrawal and corrections.
   // reloadKey lets the page refresh it (a status change adds a SYSTEM entry);
   // changed tells the page to reload (citing a document links it to the case).
-  const props = defineProps<{ caseId: string, canEdit?: boolean, reloadKey?: number }>()
+  // requester carries the shares with the case's requester (GLD-086), offered
+  // when canShare (CONTRIBUTE) and the requester has a portal account.
+  const props = defineProps<{ caseId: string, canEdit?: boolean, reloadKey?: number, requester?: RequesterShares, canShare?: boolean }>()
   const emit = defineEmits<{ changed: [], drafts: [count: number] }>()
 
   const { t } = useI18n()
@@ -50,6 +55,12 @@
   const statusBusy = ref(false)
 
   const reasonRequired = computed(() => statusAction.value === 'withdraw')
+
+  const shareEntry = ref<TimelineEntry | null>(null)
+  const sharedEntries = computed(() => props.requester?.index.value.entries ?? new Set<string>())
+  function shareable (entry: TimelineEntry): boolean {
+    return !!props.canShare && !!props.requester?.hasPortalRequester.value && isShareableEntry(entry) && !sharedEntries.value.has(entry.id)
+  }
 
   async function load (append = false) {
     loading.value = true
@@ -200,8 +211,11 @@
         <TimelineEntryCard
           :can-edit="canEdit"
           :entry="entry"
+          :shareable="shareable(entry)"
+          :shared="sharedEntries.has(entry.id)"
           @correct="openDialog('correct', $event)"
           @edit="openDialog('edit', $event)"
+          @share="shareEntry = $event"
           @status="askStatus"
         />
       </v-timeline-item>
@@ -220,6 +234,8 @@
       :mode="dialogMode"
       @submit="submitDialog"
     />
+
+    <RequesterShareDialog v-if="requester" v-model:entry="shareEntry" :requester="requester" />
 
     <v-dialog max-width="480" :model-value="!!statusEntry" @update:model-value="statusEntry = null">
       <v-card>

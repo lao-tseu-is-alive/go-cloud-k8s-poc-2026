@@ -144,6 +144,10 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 	if err := share(nil, &sharedVersion, testOperator); err != nil {
 		t.Fatalf("share the document: %v", err)
 	}
+	listed, hasPortal, err := f.svc.ListShares(ctx, caseID)
+	if err != nil || !hasPortal || len(listed) != 2 || listed[1].Label != "Accusé de réception" || listed[1].VersionNo == nil || *listed[1].VersionNo != 1 {
+		t.Fatalf("the shares are listed with their labels: %v %v", hasPortal, err)
+	}
 	_, otherVersion := titledCaseDocument(t, env, f.other.ID, "Pièce d'une autre affaire")
 	if err := share(nil, &otherVersion, testOperator); !errors.Is(err, core.ErrInvalidInput) {
 		t.Fatalf("a document of another case is not shared: %v", err)

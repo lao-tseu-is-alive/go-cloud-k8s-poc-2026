@@ -414,6 +414,49 @@
       "reason": "Reason: {reason}"
     }
   },
+  "portalStaff": {
+    "title": "Shared with the requester",
+    "hint": "On the portal, the requester sees the steps of the request and only what is listed here, their own answers included. A share is a sending: it cannot be withdrawn.",
+    "empty": "Nothing has been shared with the requester yet.",
+    "shared": "Shared with the requester",
+    "sharedHint": "The requester sees this entry on the portal.",
+    "fromRequester": "Requester (portal)",
+    "fromRequesterHint": "Written by the requester on the portal; a citizen's answer is never changed.",
+    "untitledEntry": "Untitled entry",
+    "requestHint": "Once validated, share this request with the requester: they can answer it on the portal, with attachments.",
+    "confirmEntry": "The requester will see the type, title, text and date of this entry. A share cannot be withdrawn.",
+    "confirmDocument": "The requester will be able to read and download this version. A share cannot be withdrawn.",
+    "citedDocuments": "Cited documents, shared with the entry",
+    "fields": {
+      "document": "Document of the case",
+      "version": "Version"
+    },
+    "actions": {
+      "share": "Share with the requester",
+      "shareDocument": "Share a document",
+      "confirmShare": "Share"
+    },
+    "messages": {
+      "shared": "Shared with the requester."
+    },
+    "account": {
+      "title": "Portal account",
+      "hint": "A portal account links a citizen's sign-in id to this person: they then see on the portal the cases they requested.",
+      "empty": "No portal account.",
+      "externalId": "Sign-in id",
+      "externalIdHint": "The citizen's id at the identity provider.",
+      "active": "Active since {date}",
+      "disabled": "Disabled on {date}",
+      "create": "Open a portal account",
+      "disable": "Disable",
+      "disableTitle": "Disable the portal account",
+      "reason": "Reason",
+      "messages": {
+        "created": "Portal account opened.",
+        "disabled": "Portal account disabled."
+      }
+    }
+  },
   "app": {
     "about": "Goéland POC v{version}",
     "versionHint": "revision {revision} · built {build}",
@@ -1340,7 +1383,7 @@
       "TIMELINE_ENTRY_TYPE_COMMENT": "Comment",
       "TIMELINE_ENTRY_TYPE_OPINION": "Opinion",
       "TIMELINE_ENTRY_TYPE_DECISION": "Decision",
-      "TIMELINE_ENTRY_TYPE_REQUEST": "Request",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Request for information",
       "TIMELINE_ENTRY_TYPE_RESPONSE": "Response",
       "TIMELINE_ENTRY_TYPE_VALIDATION": "Validation",
       "TIMELINE_ENTRY_TYPE_SYSTEM": "System",

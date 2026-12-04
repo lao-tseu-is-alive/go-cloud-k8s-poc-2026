@@ -121,6 +121,17 @@
             </v-col>
           </v-row>
 
+          <v-alert
+            v-if="entryType === 'TIMELINE_ENTRY_TYPE_REQUEST'"
+            class="mb-3"
+            density="compact"
+            icon="mdi-account-arrow-right-outline"
+            type="info"
+            variant="tonal"
+          >
+            {{ t('portalStaff.requestHint') }}
+          </v-alert>
+
           <v-text-field v-model="title" :label="t('timeline.fields.title')" :rules="[maxLength(t, 500)]" />
 
           <v-textarea

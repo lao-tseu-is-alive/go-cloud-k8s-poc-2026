@@ -17,11 +17,13 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
+  import PortalAccountCard from '@/components/portal/PortalAccountCard.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
   import { useSubjectLinks } from '@/composables/useSubjectLinks'
+  import { useAuthStore } from '@/stores/auth'
   import { useUiStore } from '@/stores/ui'
   import { addressLines } from '@/utils/address'
   import { contactHref, formatContactValue, phoneDirectoryHref } from '@/utils/contactRules'
@@ -72,6 +74,9 @@
   const editable = computed(() => !isLocked.value && !isDeleted.value && canManage.value)
   const { linkOpen, linkBusy, doLink, doUnlink } = useSubjectLinks(id, reload)
   const isOrganization = computed(() => actor.value?.actorKind === 'ACTOR_KIND_ORGANIZATION')
+  // A person's portal account (GLD-086) is administered by administrators.
+  const auth = useAuthStore()
+  const portalAccounts = computed(() => auth.isAdmin && actor.value?.actorKind === 'ACTOR_KIND_PERSON')
   const isConfidential = computed(() => (actor.value?.recordMetadata?.confidentialityLevel ?? 0) > 0)
   const categoryLabel = computed(() => {
     const code = actor.value?.organization?.categoryCode
@@ -460,6 +465,8 @@
               </v-card>
 
               <AccessLogCard :subject-id="id" />
+
+              <PortalAccountCard v-if="portalAccounts" :actor-id="id" />
             </v-col>
 
             <v-col cols="12" md="6">

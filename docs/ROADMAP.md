@@ -871,8 +871,11 @@ placed on Swiss territory.
   - Done (unreleased), step 1 — backend: `portal.proto`, migration `0045`, `pkg/portal`,
     `document.DepositTx`, the citizen's upload and download endpoints, leak tests
     (`pkg/integration/portal_test.go`). The answer entry is born LOCKED rather than validated.
-    Next: step 2, the staff UI (« Partager avec le requérant », « Demande de compléments »); step 3,
-    the `/portail` SPA area and the demo citizens; step 4, GLD-083.
+  - Done (unreleased), step 2 — staff UI: « Partager avec le requérant » on a timeline entry (with
+    its cited versions), the « Partagé avec le requérant » card of the case (labels from
+    `ListRequesterShares`), the REQUEST type labelled « Demande de compléments », the citizen's
+    answer marked and not correctable, the portal account card of a person (administrators).
+    Next: step 3, the `/portail` SPA area and the demo citizens; step 4, GLD-083.
 - [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.

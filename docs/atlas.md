@@ -630,6 +630,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/taskClient.ts` — REST client for `TaskService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/retentionClient.ts` — REST client for `RetentionService` bindings and the list of final dispositions.
 - `cmd/goeland-server/goeland-front/src/api/proposalClient.ts` — REST client for the `ProposalService` reads and decisions (the agent alone proposes).
+- `cmd/goeland-server/goeland-front/src/api/portalClient.ts` — REST client for the `PortalStaffService`: shares with the requester of a case and the portal accounts of a person (GLD-086).
 - `cmd/goeland-server/goeland-front/src/api/thingClient.ts` — REST client for `ThingService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/circulationClient.ts` — REST client for `CirculationService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/client.ts` — Minimal fetch client: bearer token, JSON, query params, typed `ApiError`, authenticated file download.
@@ -701,6 +702,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/proposal/ProposalList.vue` — The assistant's proposals of a case or waiting for the caller: summary, rationale, agent, decision, accept and reject actions.
 - `cmd/goeland-server/goeland-front/src/components/proposal/ProposalAcceptDialog.vue` — Accept a proposal after reviewing and editing its content (task, link, circulation answer), with an optional note.
 - `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
+- `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
+- `cmd/goeland-server/goeland-front/src/components/portal/RequesterShareDialog.vue` — Confirms sharing a timeline entry with the requester, with the document versions it cites.
+- `cmd/goeland-server/goeland-front/src/components/portal/RequesterSharesCard.vue` — « Partagé avec le requérant » on the case page: what the requester sees on the portal, and the sharing of a version of a document of the case.
+- `cmd/goeland-server/goeland-front/src/components/portal/requesterShares.ts` — Pure rules of sharing with the requester: which entries may be shared, the share index, the cited versions offered, the citizen's answer.
+- `cmd/goeland-server/goeland-front/src/components/portal/__tests__/requesterShares.test.ts` — Vitest tests of the sharing rules.
 - `cmd/goeland-server/goeland-front/src/components/proposal/__tests__/proposalForm.test.ts` — Vitest tests of the proposal helpers.
 - `cmd/goeland-server/goeland-front/src/components/circulation/circulationForm.ts` — Circulation responses, colors, answer-text rule and grouping by step.
 - `cmd/goeland-server/goeland-front/src/components/core/AuditTimeline.vue` — Read-only audit event timeline.
@@ -756,6 +762,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/composables/useSubjectLinks.ts` — Link and unlink handlers shared by the case, document and actor detail pages.
 - `cmd/goeland-server/goeland-front/src/composables/useApiErrors.ts` — Maps API errors and validation violations to translated snackbar messages.
 - `cmd/goeland-server/goeland-front/src/composables/useMyAccess.ts` — The caller's level on a subject (contribute, manage, full control) to hide what the server would refuse.
+- `cmd/goeland-server/goeland-front/src/composables/useRequesterShares.ts` — The shares with the requester of a case (GLD-086), shared by the case page between its timeline and its shares card.
 - `cmd/goeland-server/goeland-front/src/composables/useAppInfo.ts` — The running server version from `/goAppInfo`, shown in the app bar and the user menu (GLD-063).
 - `cmd/goeland-server/goeland-front/src/composables/usePagedRelationships.ts` — The relationships of a subject in both directions, loaded page by page with totals and "load more" (GLD-053) and sorted on the server (GLD-056).
 - `cmd/goeland-server/goeland-front/src/composables/useDebouncedSearch.ts` — A search run while typing: debounced, the request in flight cancelled, errors reported.

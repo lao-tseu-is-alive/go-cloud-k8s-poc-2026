@@ -20,6 +20,7 @@ import type * as corePb from './gen/goeland/v1/core_pb'
 import type * as documentPb from './gen/goeland/v1/document_pb'
 import type * as exportPb from './gen/goeland/v1/export_pb'
 import type * as orgunitPb from './gen/goeland/v1/orgunit_pb'
+import type * as portalPb from './gen/goeland/v1/portal_pb'
 import type * as proposalPb from './gen/goeland/v1/proposal_pb'
 import type * as retentionPb from './gen/goeland/v1/retention_pb'
 import type * as taskPb from './gen/goeland/v1/task_pb'
@@ -236,4 +237,13 @@ export type TypesContract = [
   Ok<Conforms<T.AcceptProposalRequest, proposalPb.AcceptProposalRequestJson>>,
   Ok<Conforms<T.ProposalDecisionResponse, proposalPb.AcceptProposalResponseJson>>,
   Ok<Conforms<T.ProposalDecisionResponse, proposalPb.RejectProposalResponseJson>>,
+  Ok<Conforms<T.RequesterShare, portalPb.RequesterShareJson>>,
+  Ok<Conforms<T.ListRequesterSharesResponse, portalPb.ListRequesterSharesResponseJson>>,
+  Ok<Conforms<T.ShareWithRequesterRequest, portalPb.ShareWithRequesterRequestJson>>,
+  Ok<Conforms<T.ShareWithRequesterResponse, portalPb.ShareWithRequesterResponseJson>>,
+  Ok<Conforms<T.PortalAccount, portalPb.PortalAccountJson>>,
+  Ok<Conforms<T.ListPortalAccountsResponse, portalPb.ListPortalAccountsResponseJson>>,
+  Ok<Conforms<T.CreatePortalAccountRequest, portalPb.CreatePortalAccountRequestJson>>,
+  Ok<Conforms<T.PortalAccountResponse, portalPb.CreatePortalAccountResponseJson>>,
+  Ok<Conforms<T.PortalAccountResponse, portalPb.DisablePortalAccountResponseJson>>,
 ]

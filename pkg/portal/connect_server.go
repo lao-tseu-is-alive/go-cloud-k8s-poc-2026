@@ -209,11 +209,35 @@ func (s *StaffConnectServer) ListRequesterShares(ctx context.Context, req *conne
 	if err != nil {
 		return nil, s.mapError(err)
 	}
+	if err := s.blankUnreadableDocuments(ctx, shares); err != nil {
+		return nil, err
+	}
 	out := &goelandv1.ListRequesterSharesResponse{HasPortalRequester: portal}
 	for _, sh := range shares {
 		out.Shares = append(out.Shares, ShareToProto(sh))
 	}
 	return connect.NewResponse(out), nil
+}
+
+// blankUnreadableDocuments blanks the title of a shared document the caller
+// may not read (GLD-070); an entry's title follows the case, already readable.
+func (s *StaffConnectServer) blankUnreadableDocuments(ctx context.Context, shares []*Share) error {
+	var ids []uuid.UUID
+	for _, sh := range shares {
+		if sh.DocumentID != nil {
+			ids = append(ids, *sh.DocumentID)
+		}
+	}
+	hidden, err := s.authz.Unreadable(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, sh := range shares {
+		if sh.DocumentID != nil && hidden[*sh.DocumentID] {
+			sh.Label = ""
+		}
+	}
+	return nil
 }
 
 // CreatePortalAccount gives a citizen a portal account (administrators).

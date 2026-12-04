@@ -21,6 +21,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   (CONTRIBUTE on the case; only a validated or locked participant entry, or a version of a document
   of the case) and the portal accounts of an actor (`/api/portal-accounts`, administrators).
   Migration `0045` (`portal_account`, append-only `requester_share`).
+- Citizen view, staff side (GLD-086, step 2): on a case whose requester has a portal account, a
+  validated « Demande de compléments » (the REQUEST entry type, renamed) or any other validated entry
+  visible to the participants gets « Partager avec le requérant », which also offers the document
+  versions it cites; the « Partagé avec le requérant » card lists what the citizen sees and shares a
+  version of a document of the case. The citizen's answers are marked « Requérant (portail) » and
+  cannot be corrected. Administrators open and disable a person's portal account on the actor page.
 
 ### Fixed
 

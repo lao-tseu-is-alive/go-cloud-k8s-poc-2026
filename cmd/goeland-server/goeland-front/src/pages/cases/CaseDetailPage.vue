@@ -17,6 +17,7 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
+  import RequesterSharesCard from '@/components/portal/RequesterSharesCard.vue'
   import ProposalList from '@/components/proposal/ProposalList.vue'
   import CaseRetentionPanel from '@/components/retention/CaseRetentionPanel.vue'
   import CaseTasksPanel from '@/components/task/CaseTasksPanel.vue'
@@ -25,6 +26,7 @@
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
+  import { useRequesterShares } from '@/composables/useRequesterShares'
   import { useSubjectLinks } from '@/composables/useSubjectLinks'
   import { useUiStore } from '@/stores/ui'
   import { formatDateTime } from '@/utils/formatters'
@@ -77,6 +79,8 @@
   const openCirculations = ref(0)
   // The assistant's proposals (GLD-030): the card shows once the case has some.
   const proposalCount = ref(0)
+  // What the requester sees on the portal (GLD-086), once it has a portal account.
+  const requester = useRequesterShares(id)
 
   // ---- derived state rules -------------------------------------------------
   const isLocked = computed(() => !!current.value?.recordMetadata?.isLocked)
@@ -86,6 +90,8 @@
   const editable = computed(() => mutable.value && !isClosed.value && canManage.value)
   const contributable = computed(() => mutable.value && !isClosed.value && canContribute.value)
   const linkable = computed(() => mutable.value && canManage.value)
+  // Sharing with the requester needs CONTRIBUTE, also after closing (a final decision).
+  const shareable = computed(() => !isDeleted.value && canContribute.value)
   const transitions = computed(() => (mutable.value && canManage.value && current.value?.status ? CASE_TRANSITIONS[current.value.status] : []))
   const reasonRequired = computed(() => !!transitionTarget.value && transitionNeedsReason(current.value?.status, transitionTarget.value))
   // A case with draft timeline entries or open tasks cannot be closed (server rule).
@@ -103,7 +109,7 @@
       const res = await getCase(id.value, { includeAudit: true })
       current.value = res.case ?? null
       rolesKey.value++
-      await reloadRelationships()
+      await Promise.all([reloadRelationships(), requester.reload()])
       audit.value = res.recentAudit ?? []
     } catch (error) {
       report(error)
@@ -384,13 +390,22 @@
             <v-card-text>
               <CaseTimelinePanel
                 :can-edit="contributable"
+                :can-share="shareable"
                 :case-id="id"
                 :reload-key="timelineKey"
+                :requester="requester"
                 @changed="reload"
                 @drafts="draftCount = $event"
               />
             </v-card-text>
           </v-card>
+
+          <RequesterSharesCard
+            v-if="requester.hasPortalRequester.value"
+            :can-share="shareable"
+            :case-id="id"
+            :requester="requester"
+          />
 
           <v-card class="mb-4">
             <v-card-title class="text-subtitle-1">{{ t('sections.case.tasks') }}</v-card-title>

@@ -1065,7 +1065,11 @@ type RequesterShare struct {
 	// shared_by is the operator id of who shared it ("portal:<actor id>" for the citizen's own answers).
 	SharedBy string `protobuf:"bytes,6,opt,name=shared_by,json=sharedBy,proto3" json:"shared_by,omitempty"`
 	// shared_at is when it was shared.
-	SharedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=shared_at,json=sharedAt,proto3" json:"shared_at,omitempty"`
+	SharedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=shared_at,json=sharedAt,proto3" json:"shared_at,omitempty"`
+	// label is the entry's title or the document's title; empty for a document the caller may not read.
+	Label string `protobuf:"bytes,8,opt,name=label,proto3" json:"label,omitempty"`
+	// version_no is the number of the shared version; 0 for an entry.
+	VersionNo     int32 `protobuf:"varint,9,opt,name=version_no,json=versionNo,proto3" json:"version_no,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1147,6 +1151,20 @@ func (x *RequesterShare) GetSharedAt() *timestamppb.Timestamp {
 		return x.SharedAt
 	}
 	return nil
+}
+
+func (x *RequesterShare) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *RequesterShare) GetVersionNo() int32 {
+	if x != nil {
+		return x.VersionNo
+	}
+	return 0
 }
 
 // PortalAccount links a login of the portal to a citizen's ACTOR.
@@ -1888,7 +1906,7 @@ const file_goeland_v1_portal_proto_rawDesc = "" +
 	"\vattachments\x18\x04 \x03(\v2\x1c.goeland.v1.PortalAttachmentB\b\xbaH\x05\x92\x01\x02\x10\n" +
 	"R\vattachments\"R\n" +
 	"\x17AnswerMyRequestResponse\x127\n" +
-	"\x06detail\x18\x01 \x01(\v2\x1f.goeland.v1.PortalRequestDetailR\x06detail\"\xfb\x01\n" +
+	"\x06detail\x18\x01 \x01(\v2\x1f.goeland.v1.PortalRequestDetailR\x06detail\"\xb0\x02\n" +
 	"\x0eRequesterShare\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\acase_id\x18\x02 \x01(\tR\x06caseId\x12\x19\n" +
@@ -1897,7 +1915,10 @@ const file_goeland_v1_portal_proto_rawDesc = "" +
 	"documentId\x12.\n" +
 	"\x13document_version_id\x18\x05 \x01(\tR\x11documentVersionId\x12\x1b\n" +
 	"\tshared_by\x18\x06 \x01(\tR\bsharedBy\x127\n" +
-	"\tshared_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bsharedAt\"\xf2\x01\n" +
+	"\tshared_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bsharedAt\x12\x14\n" +
+	"\x05label\x18\b \x01(\tR\x05label\x12\x1d\n" +
+	"\n" +
+	"version_no\x18\t \x01(\x05R\tversionNo\"\xf2\x01\n" +
 	"\rPortalAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bactor_id\x18\x02 \x01(\tR\aactorId\x12\x1f\n" +
