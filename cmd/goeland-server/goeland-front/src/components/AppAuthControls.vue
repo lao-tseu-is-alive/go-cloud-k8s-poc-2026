@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { storeToRefs } from 'pinia'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { buildHint, useAppInfo } from '@/composables/useAppInfo'
   import { useAuthStore } from '@/stores/auth'
@@ -9,8 +10,14 @@
   defineProps<{ compact?: boolean }>()
   const { t } = useI18n()
   const auth = useAuthStore()
-  const { isAuthenticated, mode, displayName, me, isAdmin, scopes } = storeToRefs(auth)
+  const { isAuthenticated, isCitizen, mode, displayName, me, isAdmin, scopes } = storeToRefs(auth)
   const appInfo = useAppInfo()
+  const accountIcon = computed(() => {
+    if (isCitizen.value) {
+      return 'mdi-home-account'
+    }
+    return isAdmin.value ? 'mdi-shield-account' : 'mdi-account-circle'
+  })
 </script>
 
 <template>
@@ -22,12 +29,12 @@
           v-if="compact"
           v-bind="props"
           :aria-label="displayName || t('auth.connected')"
-          :icon="isAdmin ? 'mdi-shield-account' : 'mdi-account-circle'"
+          :icon="accountIcon"
           :title="displayName || t('auth.connected')"
           variant="text"
         />
 
-        <v-btn v-else v-bind="props" :prepend-icon="isAdmin ? 'mdi-shield-account' : 'mdi-account-circle'" variant="text">
+        <v-btn v-else v-bind="props" :prepend-icon="accountIcon" variant="text">
           {{ displayName || t('auth.connected') }}
         </v-btn>
       </template>
@@ -39,20 +46,28 @@
           </template>
         </v-list-item>
 
-        <!-- The Goéland user id is the one grants, roles and GOELAND_BOOTSTRAP_ADMINS name. -->
-        <v-list-item v-if="me?.id" prepend-icon="mdi-identifier" :title="t('auth.userId', { id: me.id })" />
+        <!-- A citizen (GLD-086) has no user id, role, unit or module of the employees. -->
+        <template v-if="isCitizen">
+          <v-list-item prepend-icon="mdi-folder-account-outline" :title="t('portal.myRequests')" to="/portail" />
+          <v-divider />
+        </template>
 
-        <v-list-item class="text-caption text-medium-emphasis">
-          {{ t('auth.modeLabel', { mode: mode.toUpperCase() }) }}
-          <div>{{ t('auth.roles') }} : {{ me?.roles?.length ? me.roles.join(', ') : t('auth.noRole') }}</div>
-          <div v-if="scopes.length > 0">{{ t('auth.scopes') }} : {{ scopes.join(', ') }}</div>
-        </v-list-item>
+        <template v-else>
+          <!-- The Goéland user id is the one grants, roles and GOELAND_BOOTSTRAP_ADMINS name. -->
+          <v-list-item v-if="me?.id" prepend-icon="mdi-identifier" :title="t('auth.userId', { id: me.id })" />
 
-        <v-divider />
-        <v-list-item prepend-icon="mdi-checkbox-marked-circle-outline" :title="t('nav.myTasks')" :to="{ path: '/home', query: { tab: 'tasks' } }" />
-        <v-list-item prepend-icon="mdi-account-group-outline" :title="t('nav.groups')" to="/groups" />
-        <v-list-item v-if="isAdmin" prepend-icon="mdi-cog-outline" :title="t('nav.admin')" to="/admin" />
-        <v-divider />
+          <v-list-item class="text-caption text-medium-emphasis">
+            {{ t('auth.modeLabel', { mode: mode.toUpperCase() }) }}
+            <div>{{ t('auth.roles') }} : {{ me?.roles?.length ? me.roles.join(', ') : t('auth.noRole') }}</div>
+            <div v-if="scopes.length > 0">{{ t('auth.scopes') }} : {{ scopes.join(', ') }}</div>
+          </v-list-item>
+
+          <v-divider />
+          <v-list-item prepend-icon="mdi-checkbox-marked-circle-outline" :title="t('nav.myTasks')" :to="{ path: '/home', query: { tab: 'tasks' } }" />
+          <v-list-item prepend-icon="mdi-account-group-outline" :title="t('nav.groups')" to="/groups" />
+          <v-list-item v-if="isAdmin" prepend-icon="mdi-cog-outline" :title="t('nav.admin')" to="/admin" />
+          <v-divider />
+        </template>
 
         <v-list-item
           v-if="appInfo.version"

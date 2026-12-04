@@ -876,6 +876,12 @@ placed on Swiss territory.
     `ListRequesterShares`), the REQUEST type labelled « Demande de compléments », the citizen's
     answer marked and not correctable, the portal account card of a person (administrators).
     Next: step 3, the `/portail` SPA area and the demo citizens; step 4, GLD-083.
+  - Done (unreleased), step 3 — the citizen portal: `/portail` (« Mes demandes », a request's steps,
+    shared entries and documents, the answer with attachments) in its own layout, a citizen kept on
+    it and an employee off it; demo citizens Mme Keller and M. Tutu (`demodata.Citizens()`, public
+    tokens carrying `goeland:portal` only, never in `Users()` nor the agent endpoint), with shares
+    and an unanswered request for information on the bench (§4.11); `TestDemoSeed` signs in as both
+    and answers. Received letters are comment entries in the demo now. Next: step 4, GLD-083.
 - [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.

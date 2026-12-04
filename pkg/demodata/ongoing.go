@@ -113,7 +113,7 @@ func (r *run) chalet() {
 	r.link(userBruno, c, chalet, "CASE_CONCERNS_THING")
 	form := r.document(userBruno, docForm, t.RequestForm, c, true)
 	plan := r.document(userBruno, docPlan, t.Plan, c, false)
-	r.entry(userBruno, c, request, t.Filed, participants, form, plan)
+	r.entry(userBruno, c, received, t.Filed, participants, form, plan)
 	check := r.taskDue(userBruno, c, "DOCUMENT_CHECK", t.CheckTask, userBruno, "", r.dueIn(-14, "17:00"))
 	r.daysAgo(20, "10:30")
 	r.openDocument(userBruno, form, plan)
@@ -146,7 +146,7 @@ func (r *run) cedar() {
 	r.link(userHugo, c, tree, "CASE_CONCERNS_THING")
 	letter := r.document(userHugo, docIncomingLetter, t.Letter, c, true)
 	r.link(userHugo, letter, resident, "DOCUMENT_AUTHORED_BY_ACTOR")
-	r.entry(userHugo, c, request, t.Received, participants, letter)
+	r.entry(userHugo, c, received, t.Received, participants, letter)
 	visit := r.taskDue(userHugo, c, "SITE_VISIT", t.VisitTask, userHugo, "", r.dueIn(1, "12:00"))
 	r.taskDue(userHugo, c, "CALLBACK", t.CallbackTask, "", unitParks, r.dueIn(5, "17:00"))
 	r.daysAgo(2, "07:45")
@@ -166,7 +166,7 @@ func (r *run) terrace(cafe string) {
 	r.link(userChloe, c, area, "CASE_CONCERNS_THING")
 	req := r.document(userChloe, docForm, t.Request, c, true)
 	r.link(userChloe, req, cafe, "DOCUMENT_AUTHORED_BY_ACTOR")
-	r.entry(userChloe, c, request, t.Received, participants, req)
+	r.entry(userChloe, c, received, t.Received, participants, req)
 	r.taskDue(userChloe, c, "DOCUMENT_CHECK", t.CheckTask, userChloe, "", r.dueIn(4, "17:00"))
 	lighting := r.taskDue(userChloe, c, "OTHER", t.LightingTask, userChloe, "", r.dueIn(7, "17:00"))
 	r.daysAgo(1, "11:00")
@@ -174,7 +174,8 @@ func (r *run) terrace(cafe string) {
 }
 
 // bench is M. Tutu's request for a bench (§4.11): Félix's call-back due
-// today, a duplicate order cancelled, the site visit done then reopened.
+// today, a duplicate order cancelled, the site visit done then reopened, and
+// a request for more information shared with M. Tutu on the portal, unanswered.
 func (r *run) bench(tutu string) {
 	t := r.t.Ongoing.Bench
 	r.daysAgo(8, "10:00")
@@ -182,7 +183,10 @@ func (r *run) bench(tutu string) {
 	r.link(userFelix, c, tutu, "CASE_HAS_ACTOR_REQUESTER")
 	letter := r.document(userFelix, docIncomingLetter, t.Letter, c, true)
 	r.link(userFelix, letter, tutu, "DOCUMENT_AUTHORED_BY_ACTOR")
-	r.entry(userFelix, c, request, t.Received, participants, letter)
+	// M. Tutu opens a portal account; Félix shares the acknowledgement and the letter.
+	r.portalAccount(tutu, citizenTutu)
+	r.shareEntry(userFelix, c, r.entry(userFelix, c, received, t.Received, participants, letter))
+	r.shareDocument(userFelix, c, letter)
 	r.taskDue(userFelix, c, "CALLBACK", t.CallbackTask, userFelix, "", r.dueIn(0, "16:00"))
 	visit := r.taskDue(userFelix, c, "SITE_VISIT", t.VisitTask, userFelix, "", r.dueIn(3, "12:00"))
 	r.daysAgo(7, "09:30")
@@ -194,6 +198,10 @@ func (r *run) bench(tutu string) {
 	r.complete(userFelix, visit, t.VisitNote)
 	r.daysAgo(2, "08:50")
 	r.reopen(userFelix, visit, t.ReopenReason)
+	// The place is to be chosen again: Félix asks M. Tutu, whose answer is
+	// left to the visitor signing in as him (GLD-086).
+	r.daysAgo(2, "09:10")
+	r.shareEntry(userFelix, c, r.entry(userFelix, c, request, t.InfoRequest, participants))
 }
 
 // newSubsidy is the new confidential subsidy (§4.12): Emma's check open, and
@@ -209,7 +217,7 @@ func (r *run) newSubsidy() {
 	r.link(userEmma, c, requester, "CASE_HAS_ACTOR_REQUESTER")
 	r.link(userEmma, c, house, "CASE_CONCERNS_THING")
 	form := r.document(userEmma, docForm, t.Form, c, true)
-	r.entry(userEmma, c, request, t.Filed, participants, form)
+	r.entry(userEmma, c, received, t.Filed, participants, form)
 	r.taskDue(userEmma, c, "DOCUMENT_CHECK", t.CheckTask, userEmma, "", r.dueIn(5, "17:00"))
 	cell := r.group(g.EnergyPlanning, userBruno, userEmma)
 	r.grantGroup(userEmma, c, cell, readLevel, t.GrantReason)

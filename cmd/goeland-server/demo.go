@@ -200,20 +200,28 @@ type frontendDemoUser struct {
 	Token string `json:"token"`
 }
 
-// frontend is the demo block of GET /config: the dataset and the demo users
-// with their public tokens.
+// frontend is the demo block of GET /config: the dataset, the demo users and
+// the demo citizens of the portal (GLD-086), with their public tokens.
 func (d *demoDataset) frontend() map[string]any {
-	users := make([]frontendDemoUser, 0, len(demodata.Users()))
-	for _, u := range demodata.Users() {
-		users = append(users, frontendDemoUser{
-			Key: u.Key, ID: strconv.FormatInt(u.ID, 10), DisplayName: u.DisplayName, Email: u.Email, Token: demodata.PublicToken(u.Key),
-		})
+	out := map[string]any{
+		"profile": d.Profile, "language": d.Language,
+		"users": frontendDemoUsers(demodata.Users()), "citizens": frontendDemoUsers(demodata.Citizens()),
 	}
-	out := map[string]any{"profile": d.Profile, "language": d.Language, "users": users}
 	if d.ResetAt != "" {
 		out["resetAt"] = d.ResetAt
 	}
 	return out
+}
+
+// frontendDemoUsers lists demo users as GET /config shows them.
+func frontendDemoUsers(list []demodata.DemoUser) []frontendDemoUser {
+	users := make([]frontendDemoUser, 0, len(list))
+	for _, u := range list {
+		users = append(users, frontendDemoUser{
+			Key: u.Key, ID: strconv.FormatInt(u.ID, 10), DisplayName: u.DisplayName, Email: u.Email, Token: demodata.PublicToken(u.Key),
+		})
+	}
+	return users
 }
 
 // ensureBrandNew refuses a database holding any subject: the demo never mixes

@@ -511,6 +511,8 @@ export interface DemoConfig {
   /** Time of day (HH:MM, Europe/Zurich) the deployment regenerates the demo (GOELAND_DEMO_RESET_AT), if set. */
   resetAt?: string
   users: DemoUser[]
+  /** The citizens one may sign in as on the portal (GLD-086). */
+  citizens?: DemoUser[]
 }
 
 /** A demo user anyone may sign in as; its token is public on purpose. */
@@ -1766,4 +1768,111 @@ export interface CreatePortalAccountRequest {
 /** Answer of the account creation and disabling. */
 export interface PortalAccountResponse {
   account?: PortalAccount
+}
+
+// ---- Citizen view, citizen side (GLD-086) --------------------------------
+
+/** The signed-in citizen: its person actor. */
+export interface PortalProfile {
+  actorId: string
+  displayName: string
+}
+
+export interface GetPortalProfileResponse {
+  profile?: PortalProfile
+}
+
+/** One of the citizen's requests: a case where it is the requester. */
+export interface PortalRequest {
+  caseId: string
+  businessRefNamespace?: string
+  businessRef?: string
+  title?: string
+  caseTypeLabel?: string
+  status?: CaseStatus
+  openedAt?: string
+  closedAt?: string
+  /** The unit handling the case. */
+  serviceLabel?: string
+  /** When something was last shared with the citizen. */
+  lastSharedAt?: string
+  /** Requests for more information awaiting the citizen's answer. */
+  awaitingAnswer?: number
+}
+
+/** A status step of a request, without its internal reason. */
+export interface PortalStep {
+  status?: CaseStatus
+  at?: string
+}
+
+/** A document version shared with the citizen (or deposited by it). */
+export interface PortalDocument {
+  documentId: string
+  versionId: string
+  versionNo?: number
+  title?: string
+  /** The name offered for the download. */
+  filename?: string
+  mimeType?: string
+  /** int64 as a string (proto3 JSON). */
+  sizeBytes?: string
+  sharedAt?: string
+  fromRequester?: boolean
+}
+
+/** A timeline entry shared with the citizen, or one of its answers. */
+export interface PortalEntry {
+  id: string
+  entryType?: TimelineEntryType
+  title?: string
+  body?: string
+  occurredAt?: string
+  sharedAt?: string
+  fromRequester?: boolean
+  /** For an answer: the request for more information it answers. */
+  answersEntryId?: string
+  /** A request for more information the citizen may answer now. */
+  answerable?: boolean
+  answered?: boolean
+  /** The shared versions the entry cites. */
+  documentVersionIds?: string[]
+}
+
+export interface PortalRequestDetail {
+  request?: PortalRequest
+  steps?: PortalStep[]
+  entries?: PortalEntry[]
+  documents?: PortalDocument[]
+}
+
+export interface ListMyRequestsResponse {
+  requests?: PortalRequest[]
+}
+
+/** Answer of GetMyRequest and AnswerMyRequest. */
+export interface PortalRequestDetailResponse {
+  detail?: PortalRequestDetail
+}
+
+/** A file attached to an answer, uploaded first through POST /api/portal/uploads. */
+export interface PortalAttachment {
+  contentBlobId: string
+  title: string
+}
+
+/** Body of POST /api/portal/requests/{caseId}/answers. */
+export interface AnswerMyRequestRequest {
+  requestEntryId: string
+  text: string
+  attachments?: PortalAttachment[]
+}
+
+/** Answer of the citizen's upload: never the digest nor whether the content was known. */
+export interface PortalUploadResult {
+  contentBlobId: string
+  filename: string
+  mimeType: string
+  /** int64 as a string. */
+  fileSizeBytes: string
 }

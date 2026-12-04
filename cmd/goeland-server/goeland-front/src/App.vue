@@ -2,6 +2,7 @@
   import { storeToRefs } from 'pinia'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useRoute, useRouter } from 'vue-router'
   import { useDisplay } from 'vuetify'
   import AppAuthControls from '@/components/AppAuthControls.vue'
   import GlobalSearch from '@/components/GlobalSearch.vue'
@@ -12,11 +13,17 @@
   import { useUiStore } from '@/stores/ui'
   import { setDateLocale } from '@/utils/formatters'
   import { navItemsFor } from '@/utils/navigation'
+  import { portalRedirect } from '@/utils/portalRoutes'
 
   const { t, locale } = useI18n()
   const auth = useAuthStore()
   const ui = useUiStore()
-  const { isAuthenticated, isAdmin, isRecordsManager, ready, demo } = storeToRefs(auth)
+  const { isAuthenticated, isCitizen, isAdmin, isRecordsManager, ready, demo } = storeToRefs(auth)
+  const route = useRoute()
+  const router = useRouter()
+  // An employee gets the modules and the search; a citizen (GLD-086) the portal only.
+  const staff = computed(() => isAuthenticated.value && !isCitizen.value)
+  const onItsSide = computed(() => portalRedirect(route.path, isCitizen.value) === undefined)
   const { snackbar } = storeToRefs(ui)
   const appInfo = useAppInfo()
   const versionHint = computed(() => buildHint(appInfo.value, t))
@@ -39,6 +46,14 @@
   watch(demo, d => {
     if (d) {
       locale.value = d.language === 'en' ? 'en' : 'fr-CH'
+    }
+  })
+
+  // Whoever signs in on a page not made for them goes to their home (the router guards later navigations).
+  watch([isAuthenticated, isCitizen], ([signedIn, citizen]) => {
+    const to = signedIn ? portalRedirect(route.path, citizen) : undefined
+    if (to) {
+      void router.replace(to)
     }
   })
 
@@ -68,13 +83,13 @@
       to a drawer behind the menu button and the search opens on a second row.
     -->
     <v-app-bar color="primary" density="comfortable" flat>
-      <template v-if="isAuthenticated && !lgAndUp" #prepend>
+      <template v-if="staff && !lgAndUp" #prepend>
         <v-app-bar-nav-icon :aria-label="t('nav.menu')" @click="drawer = !drawer" />
       </template>
 
       <v-app-bar-title class="app-title">
         <span class="font-weight-bold">{{ t('app.title') }}</span>
-        <span class="ml-1 d-none d-sm-inline">{{ t('app.edition') }}</span>
+        <span class="ml-1 d-none d-sm-inline">{{ isCitizen ? t('portal.edition') : t('app.edition') }}</span>
 
         <v-chip
           v-if="appInfo.version && xlAndUp"
@@ -88,7 +103,7 @@
         <span class="text-caption ml-2 d-none d-xxl-inline">— {{ t('app.subtitle') }}</span>
       </v-app-bar-title>
 
-      <template v-if="isAuthenticated && lgAndUp">
+      <template v-if="staff && lgAndUp">
         <template v-for="item in navItems" :key="item.to">
           <v-btn v-if="xlAndUp || item.primary" :prepend-icon="item.icon" :to="item.to" variant="text">{{ t(item.label) }}</v-btn>
 
@@ -107,7 +122,7 @@
       </template>
 
       <v-btn
-        v-if="isAuthenticated && !lgAndUp"
+        v-if="staff && !lgAndUp"
         :aria-label="t(searchOpen ? 'globalSearch.close' : 'globalSearch.label')"
         :aria-pressed="searchOpen"
         :icon="searchOpen ? 'mdi-close' : 'mdi-magnify'"
@@ -133,12 +148,12 @@
 
       <AppAuthControls class="ml-1" :compact="!xlAndUp" />
 
-      <template v-if="isAuthenticated && !lgAndUp && searchOpen" #extension>
+      <template v-if="staff && !lgAndUp && searchOpen" #extension>
         <div class="px-3 w-100"><GlobalSearch autofocus block @navigated="searchOpen = false" /></div>
       </template>
     </v-app-bar>
 
-    <v-navigation-drawer v-if="isAuthenticated && !lgAndUp" v-model="drawer" temporary>
+    <v-navigation-drawer v-if="staff && !lgAndUp" v-model="drawer" temporary>
       <v-list nav>
         <v-list-item
           v-for="item in navItems"
@@ -154,7 +169,8 @@
     <v-main>
       <!-- Gate the app behind authentication -->
       <template v-if="ready">
-        <router-view v-if="isAuthenticated" />
+        <!-- Never a page made for the other side, not even for the instant before the redirect. -->
+        <router-view v-if="isAuthenticated && onItsSide" />
 
         <v-container v-else class="d-flex justify-center align-center" style="min-height: 60vh">
           <SignInPanel />

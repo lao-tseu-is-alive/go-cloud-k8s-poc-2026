@@ -133,8 +133,58 @@ func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 		}
 	}
 	e.expect(e.call(srv, "not-a-demo-token", "GET", "/api/me", nil), codeUnauthenticated, "an unknown token")
+	checkDemoCitizens(t, e, srv, list(config.body, "demo", "citizens"))
 	checkStoryRights(t, e, srv, ownerDSN)
 	checkMCP(t, srv, ownerDSN)
+}
+
+// checkDemoCitizens checks the citizens of the portal (GLD-086): /config lists
+// them apart from the employees, their token opens the portal only, Mme Keller
+// sees her closed report with what Chloé shared, and M. Tutu his three
+// requests, the bench awaiting his answer, which he gives.
+func checkDemoCitizens(t *testing.T, e *e2e, srv *httptest.Server, citizens []any) {
+	t.Helper()
+	tokens := map[string]string{}
+	for _, c := range citizens {
+		tokens[str(c, "key")] = str(c, "token")
+	}
+	if len(citizens) != len(demodata.Citizens()) || tokens["keller"] == "" || tokens["tutu"] == "" {
+		t.Fatalf("/config lists the citizens %v", citizens)
+	}
+	e.expect(e.call(srv, tokens["keller"], "GET", "/api/me", nil), codePermissionDenied, "a citizen is no employee")
+	e.expect(e.call(srv, demodata.PublicToken("chloe"), "GET", "/api/portal/requests", nil), codePermissionDenied, "an employee is no citizen")
+	if me := e.call(srv, tokens["keller"], "GET", "/api/portal/me", nil); str(me.body, "profile", "displayName") != "Sofia Keller" {
+		t.Errorf("Mme Keller's profile: HTTP %d %v", me.status, me.body)
+	}
+	keller := list(e.call(srv, tokens["keller"], "GET", "/api/portal/requests", nil).body, "requests")
+	if len(keller) != 1 || str(keller[0], "status") != "CASE_STATUS_CLOSED" {
+		t.Fatalf("Mme Keller's requests: %v", keller)
+	}
+	detail := e.call(srv, tokens["keller"], "GET", "/api/portal/requests/"+str(keller[0], "caseId"), nil).body
+	if n := len(list(detail, "detail", "entries")); n != 2 || len(list(detail, "detail", "documents")) != 0 {
+		t.Errorf("Mme Keller sees %d entries and %v (want the 2 shared entries, no document)", n, list(detail, "detail", "documents"))
+	}
+	var bench map[string]any
+	tutu := list(e.call(srv, tokens["tutu"], "GET", "/api/portal/requests", nil).body, "requests")
+	for _, r := range tutu {
+		if n, _ := r.(map[string]any)["awaitingAnswer"].(float64); n == 1 {
+			bench, _ = r.(map[string]any)
+		}
+	}
+	if len(tutu) != 3 || bench == nil {
+		t.Fatalf("M. Tutu's requests (3, the bench awaiting his answer): %v", tutu)
+	}
+	path := "/api/portal/requests/" + str(bench, "caseId")
+	var asked string
+	for _, entry := range list(e.call(srv, tokens["tutu"], "GET", path, nil).body, "detail", "entries") {
+		if answerable, _ := entry.(map[string]any)["answerable"].(bool); answerable {
+			asked = str(entry, "id")
+		}
+	}
+	answer := e.call(srv, tokens["tutu"], "POST", path+"/answers", map[string]any{"requestEntryId": asked, "text": "Near the fountain, please."})
+	if asked == "" || answer.status != 200 {
+		t.Errorf("M. Tutu answers the request %q: HTTP %d %v", asked, answer.status, answer.body)
+	}
 }
 
 // checkStoryRights checks the rights the demo script shows (§4.3, §4.4):

@@ -213,7 +213,7 @@ func (b *backdrop) story(bc backgroundCase) {
 	}
 	ref := ct.namespace + " " + number
 	filed := b.documents(bc.user, c, title, ref, requester.name, bc.filed, true)
-	b.entry(bc.user, c, request, text.Received, participants, filed...)
+	b.entry(bc.user, c, received, text.Received, participants, filed...)
 
 	// Each step is two days or more after the previous one, so moving it off a
 	// weekend never puts it before that step.

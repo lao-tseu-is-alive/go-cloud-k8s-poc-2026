@@ -1,4 +1,4 @@
-import type { DemoConfig, DemoUser, FrontendConfig, TokenResponse, TokenUser, User } from '@/api/types'
+import type { DemoConfig, DemoUser, FrontendConfig, PortalProfile, TokenResponse, TokenUser, User } from '@/api/types'
 import type { MapSourceId } from '@/utils/mapSources'
 /**
  * Authentication store (setup style).
@@ -8,7 +8,8 @@ import type { MapSourceId } from '@/utils/mapSources'
  *   - jwt:  short-lived JWTs are minted silently from the SSO session cookie
  *           at ${authBaseUrl}/auth/token and re-minted before expiry.
  *   - demo: the synthetic demo (GLD-085); the visitor picks a demo user, whose
- *           public token the server lists in /config.
+ *           public token the server lists in /config, or a demo citizen, who
+ *           sees the citizen portal only (GLD-086).
  *
  * The token is kept in memory only (never localStorage) and mirrored into the
  * REST client via setAuthToken so every apiFetch carries it. In demo mode only,
@@ -17,6 +18,7 @@ import type { MapSourceId } from '@/utils/mapSources'
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { getPortalProfile } from '@/api/citizenPortalClient'
 import { ApiError, setAuthToken } from '@/api/client'
 import { getCurrentUser } from '@/api/coreClient'
 import { useUsersStore } from '@/stores/users'
@@ -62,11 +64,14 @@ export const useAuthStore = defineStore('auth', () => {
   // The caller as the Goéland server records it (GET /api/me), with its scopes.
   const me = ref<User | null>(null)
   const scopes = ref<string[]>([])
+  // A citizen signed in to the portal (GLD-086): never an employee, it sees /portail only.
+  const citizen = ref<PortalProfile | null>(null)
   let remintTimer: ReturnType<typeof setTimeout> | null = null
 
   const isAuthenticated = computed(() => token.value !== '')
+  const isCitizen = computed(() => citizen.value !== null)
   const displayName = computed(() =>
-    me.value?.displayName || user.value?.name || user.value?.email || me.value?.email || '')
+    citizen.value?.displayName || me.value?.displayName || user.value?.name || user.value?.email || me.value?.email || '')
   const isAdmin = computed(() => !!me.value?.isAdmin || scopes.value.includes('goeland:admin'))
   // The records manager (archivist) follows the retention of the cases (GLD-032); administrators too.
   const isRecordsManager = computed(() => isAdmin.value || scopes.value.includes('goeland:records'))
@@ -98,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     me.value = null
     scopes.value = []
+    citizen.value = null
     useUsersStore().clear()
     setAuthToken('')
     if (remintTimer) {
@@ -195,12 +201,31 @@ export const useAuthStore = defineStore('auth', () => {
     return ok
   }
 
-  /** demo mode: sign in again as the demo user this browser picked last, if the demo still has it. */
+  /** demo mode: sign in to the portal as a demo citizen, checked by its profile (GLD-086). */
+  async function signInAsCitizen (demoCitizen: DemoUser): Promise<boolean> {
+    setAuthToken(demoCitizen.token)
+    const profile = await getPortalProfile().catch(() => null)
+    if (!profile) {
+      clear()
+      rememberDemoUser(null)
+      return false
+    }
+    setToken(demoCitizen.token, null)
+    citizen.value = profile
+    error.value = ''
+    rememberDemoUser(demoCitizen.key)
+    return true
+  }
+
+  /** demo mode: sign in again as the demo user or citizen this browser picked last, if the demo still has it. */
   async function resumeDemoUser (): Promise<void> {
     const key = rememberedDemoUser()
     const demoUser = demo.value?.users.find(u => u.key === key)
+    const demoCitizen = demo.value?.citizens?.find(u => u.key === key)
     if (demoUser) {
       await signInAsDemo(demoUser)
+    } else if (demoCitizen) {
+      await signInAsCitizen(demoCitizen)
     } else if (key) {
       rememberDemoUser(null)
     }
@@ -227,8 +252,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    mode, demo, authBaseUrl, disposalEnabled, mapSource, token, user, me, scopes, ready, error,
-    isAuthenticated, displayName, isAdmin, isRecordsManager, loadMe,
-    bootstrap, applyDevToken, signInAsDemo, mintToken, signIn, signOut, clear,
+    mode, demo, authBaseUrl, disposalEnabled, mapSource, token, user, me, scopes, citizen, ready, error,
+    isAuthenticated, isCitizen, displayName, isAdmin, isRecordsManager, loadMe,
+    bootstrap, applyDevToken, signInAsDemo, signInAsCitizen, mintToken, signIn, signOut, clear,
   }
 })

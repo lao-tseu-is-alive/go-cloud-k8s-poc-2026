@@ -27,6 +27,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   versions it cites; the « Partagé avec le requérant » card lists what the citizen sees and shares a
   version of a document of the case. The citizen's answers are marked « Requérant (portail) » and
   cannot be corrected. Administrators open and disable a person's portal account on the actor page.
+- Citizen view, the portal (GLD-086, step 3): the SPA's own `/portail` area and layout for a signed-in
+  citizen (no module, search or employee menu; a citizen is kept on it and an employee off it): « Mes
+  demandes » with their status in the citizen's words and the answers expected, and a request's page
+  with its status steps, what the services shared (most recent first), its documents to download and
+  the answer to a « Demande de compléments » (a text and up to 10 files). In the demo, Mme Keller and
+  M. Tutu have portal accounts, public tokens (`GET /config` lists them as `demo.citizens`) and a
+  « Citoyens » section of the user picker; Chloé shared Mme Keller's report and Félix asks M. Tutu
+  where to put his bench, unanswered so the visitor answers it as him.
+
+### Changed
+
+- Demo: the timeline entry of a letter, e-mail or form received is now a comment; the REQUEST type is
+  kept for the « Demande de compléments » sent to the requester (GLD-086).
 
 ### Fixed
 

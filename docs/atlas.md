@@ -633,6 +633,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/portalClient.ts` — REST client for the `PortalStaffService`: shares with the requester of a case and the portal accounts of a person (GLD-086).
 - `cmd/goeland-server/goeland-front/src/api/thingClient.ts` — REST client for `ThingService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/circulationClient.ts` — REST client for `CirculationService` bindings.
+- `cmd/goeland-server/goeland-front/src/api/citizenPortalClient.ts` — REST client of the citizen's `PortalService` (GLD-086): profile, requests, answer, upload and download of shared documents.
 - `cmd/goeland-server/goeland-front/src/api/client.ts` — Minimal fetch client: bearer token, JSON, query params, typed `ApiError`, authenticated file download.
 - `cmd/goeland-server/goeland-front/src/api/coreClient.ts` — REST client for `CoreService` bindings (relationships, types, audit).
 - `cmd/goeland-server/goeland-front/src/api/documentClient.ts` — REST client for `DocumentService` plus blob upload/download.
@@ -661,7 +662,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/assets/logo.png` — Raster logo asset.
 - `cmd/goeland-server/goeland-front/src/assets/logo.svg` — Vector logo asset.
 - `cmd/goeland-server/goeland-front/src/components/AppAuthControls.vue` — App bar login/logout controls for dev-token and JWT modes, and « Changer d'utilisateur » in demo mode.
-- `cmd/goeland-server/goeland-front/src/components/DemoUserPicker.vue` — Demo mode sign-in (GLD-085): one entry per demo user with its role and what it shows; a click signs in as that user.
+- `cmd/goeland-server/goeland-front/src/components/DemoUserPicker.vue` — Demo mode sign-in (GLD-085): one entry per demo user with its role and what it shows, the demo citizens in their own section (GLD-086); a click signs in as that user.
 - `cmd/goeland-server/goeland-front/src/components/DevTokenForm.vue` — Dev-mode static token entry shared by the app bar and the sign-in panel.
 - `cmd/goeland-server/goeland-front/src/components/README.md` — Scaffold note on component auto-import.
 - `cmd/goeland-server/goeland-front/src/components/GlobalSearch.vue` — App bar global search (GLD-064): suggestions grouped by kind with counts, "/" shortcut, every result on Enter.
@@ -702,6 +703,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/proposal/ProposalList.vue` — The assistant's proposals of a case or waiting for the caller: summary, rationale, agent, decision, accept and reject actions.
 - `cmd/goeland-server/goeland-front/src/components/proposal/ProposalAcceptDialog.vue` — Accept a proposal after reviewing and editing its content (task, link, circulation answer), with an optional note.
 - `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
+- `cmd/goeland-server/goeland-front/src/components/portal/PortalAnswerDialog.vue` — The citizen's answer to a request for more information: a text and up to 10 files, uploaded then sent in one answer.
+- `cmd/goeland-server/goeland-front/src/components/portal/PortalDocumentList.vue` — Documents shared with the citizen, each downloaded with one click.
+- `cmd/goeland-server/goeland-front/src/components/portal/PortalStatusChip.vue` — The status of a citizen's request in the citizen's words.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
 - `cmd/goeland-server/goeland-front/src/components/portal/RequesterShareDialog.vue` — Confirms sharing a timeline entry with the requester, with the document versions it cites.
 - `cmd/goeland-server/goeland-front/src/components/portal/RequesterSharesCard.vue` — « Partagé avec le requérant » on the case page: what the requester sees on the portal, and the sharing of a version of a document of the case.
@@ -791,6 +795,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitDetailPage.vue` — Unit detail: breadcrumbs, summary, sub-units, relationships, governance, audit; admin edit, add sub-unit, dissolve.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitTreePage.vue` — Organization tree with filter and dissolved toggle; admin creation.
+- `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestsPage.vue` — « Mes demandes », the citizen portal's home (GLD-086): the citizen's requests, those awaiting an answer first.
+- `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestPage.vue` — One of the citizen's requests: status steps, what the services shared, documents, and the answer to a request for more information.
 - `cmd/goeland-server/goeland-front/src/pages/retention/RetentionDuePage.vue` — Retention page for records managers: deadlines (day, disposition, held cases) with selection into a bordereau, the bordereaux tab and, for administrators, a type's policy applied to its closed cases.
 - `cmd/goeland-server/goeland-front/src/pages/retention/BordereauDetailPage.vue` — A bordereau: its cases and decisions, execution and cancellation, transfer packages to download, proof.
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingListPage.vue` — Thing list page: title, creation button and `ThingSearchList`.
@@ -815,6 +821,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/activity.test.ts` — Vitest unit tests of the caller's latest activity and its index by subject.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/contactRules.test.ts` — Contact rules against the cases shared with the server, display format and links.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/formatters.test.ts` — Byte sizes, short digests and absent or unparseable dates.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/portalRoutes.test.ts` — Vitest tests of the portal's routing rule and status step names.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/navigation.test.ts` — Vitest unit test of the navigation entries shown to administrators and records managers only.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/retention.test.ts` — Vitest unit tests of the Zurich day, the due rule and the disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
@@ -836,6 +843,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/swissProjection.ts` — The LV95 projection (EPSG:2056) registered with OpenLayers, swisstopo's grid extent and the extent test.
 - `cmd/goeland-server/goeland-front/src/utils/swisstopoMap.ts` — swisstopo maps: national maps, SWISSIMAGE and CadastralWebMap on the fixed LV95 tile grid, credits, map.geo.admin.ch link (GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
+- `cmd/goeland-server/goeland-front/src/utils/portalRoutes.ts` — The citizen portal's place in the SPA: a citizen kept on `/portail`, an employee off it, and the status steps named for a citizen.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).
 - `cmd/goeland-server/goeland-front/src/utils/retention.ts` — Retention helpers: today in Europe/Zurich, due rule, disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/routeFilters.ts` — A list's filters in the URL: read, write, compare, count the active ones; the shared record filter keys (GLD-074).

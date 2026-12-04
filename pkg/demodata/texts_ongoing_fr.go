@@ -67,6 +67,7 @@ var ongoingFR = ongoingText{
 		VisitTask:    "Repérer l'emplacement du banc",
 		VisitNote:    "Emplacement repéré sous le grand tilleul.",
 		ReopenReason: "Le tilleul sera taillé : l'emplacement est à revoir",
+		InfoRequest:  entryText{Title: "Emplacement du banc", Body: "Le grand tilleul sera taillé cet hiver. Préférez-vous le banc près de la fontaine ou le long de l'allée ? Une photo de l'endroit souhaité nous aiderait."},
 	},
 	NewSubsidy: newSubsidyText{
 		CaseTitle:       "Subvention — pompe à chaleur, rue du Midi 7",

@@ -1,7 +1,9 @@
 /**
- * router/index.ts — case, document, actor, thing and org unit routes for the Goéland POC.
+ * router/index.ts — case, document, actor, thing and org unit routes for the Goéland POC, and the citizen portal.
  */
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { portalRedirect } from '@/utils/portalRoutes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -126,7 +128,25 @@ const router = createRouter({
       name: 'actor-detail',
       component: () => import('@/pages/actors/ActorDetailPage.vue'),
     },
+    // The citizen portal (GLD-086): its own pages, for citizens only.
+    {
+      path: '/portail',
+      name: 'portal',
+      component: () => import('@/pages/portal/PortalRequestsPage.vue'),
+    },
+    {
+      path: '/portail/demandes/:caseId',
+      name: 'portal-request',
+      component: () => import('@/pages/portal/PortalRequestPage.vue'),
+    },
   ],
+})
+
+// A citizen stays on the portal, an employee off it (App.vue applies the same
+// rule when someone signs in on the page they are on).
+router.beforeEach(to => {
+  const auth = useAuthStore()
+  return auth.isAuthenticated ? portalRedirect(to.path, auth.isCitizen) ?? true : true
 })
 
 export default router

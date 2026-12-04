@@ -55,6 +55,7 @@ export const UNCHECKED_TYPES: Readonly<Record<string, string>> = {
   TokenResponse: 'answer of the authentication server',
   TokenUser: 'answer of the authentication server',
   UploadResult: 'out-of-proto POST /api/documents/upload',
+  PortalUploadResult: 'out-of-proto POST /api/portal/uploads',
 }
 
 export type TypesContract = [
@@ -246,4 +247,16 @@ export type TypesContract = [
   Ok<Conforms<T.CreatePortalAccountRequest, portalPb.CreatePortalAccountRequestJson>>,
   Ok<Conforms<T.PortalAccountResponse, portalPb.CreatePortalAccountResponseJson>>,
   Ok<Conforms<T.PortalAccountResponse, portalPb.DisablePortalAccountResponseJson>>,
+  Ok<Conforms<T.PortalProfile, portalPb.PortalProfileJson>>,
+  Ok<Conforms<T.GetPortalProfileResponse, portalPb.GetPortalProfileResponseJson>>,
+  Ok<Conforms<T.PortalRequest, portalPb.PortalRequestJson>>,
+  Ok<Conforms<T.PortalStep, portalPb.PortalStepJson>>,
+  Ok<Conforms<T.PortalDocument, portalPb.PortalDocumentJson>>,
+  Ok<Conforms<T.PortalEntry, portalPb.PortalEntryJson>>,
+  Ok<Conforms<T.PortalRequestDetail, portalPb.PortalRequestDetailJson>>,
+  Ok<Conforms<T.ListMyRequestsResponse, portalPb.ListMyRequestsResponseJson>>,
+  Ok<Conforms<T.PortalRequestDetailResponse, portalPb.GetMyRequestResponseJson>>,
+  Ok<Conforms<T.PortalRequestDetailResponse, portalPb.AnswerMyRequestResponseJson>>,
+  Ok<Conforms<T.PortalAttachment, portalPb.PortalAttachmentJson>>,
+  Ok<Conforms<T.AnswerMyRequestRequest, portalPb.AnswerMyRequestRequestJson>>,
 ]

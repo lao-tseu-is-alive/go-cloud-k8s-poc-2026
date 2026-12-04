@@ -67,6 +67,7 @@ var ongoingEN = ongoingText{
 		VisitTask:    "Find a place for the bench",
 		VisitNote:    "Place found under the big lime tree.",
 		ReopenReason: "The lime tree will be pruned: the place must be reviewed",
+		InfoRequest:  entryText{Title: "Place of the bench", Body: "The big lime tree will be pruned this winter. Would you rather have the bench near the fountain or along the path? A photo of the place you have in mind would help us."},
 	},
 	NewSubsidy: newSubsidyText{
 		CaseTitle:       "Subsidy — heat pump, rue du Midi 7",

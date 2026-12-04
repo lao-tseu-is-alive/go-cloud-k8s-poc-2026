@@ -99,6 +99,16 @@ promenades, Police municipale, Cohésion sociale, Énergie, Archives communales,
 | Félix | agent | Cohésion sociale | complaint (§4.3); does not see the police note |
 | Hugo | agent | Parcs et promenades | answers the circulation of §4.1 |
 
+### Demo citizens (GLD-086)
+
+Two requesters have a portal account and sign in from the « Citoyens » section of the user picker;
+they see the citizen portal (`/portail`) only, never an employee screen.
+
+| Citizen | Used in |
+| --- | --- |
+| Mme Sofia Keller | her street light report (§4.6): Chloé shared its acknowledgement and the repair |
+| M. Jean Tutu | his complaints (§4.3, steps only, nothing shared) and his bench (§4.11): Félix shared the acknowledgement and the letter, and asks where to put the bench |
+
 Bruno, a member of Urbanisme (whose cases its members manage), approves the disposal item of §4.5:
 an item is approved by a holder of MANAGE on the case's owning unit, never by the preparer.
 
@@ -184,7 +194,8 @@ an item is approved by a holder of MANAGE on the case's owning unit, never by th
 - **Story:** on Monday 9 February 2026 Mme Sofia Keller's e-mail arrives with a photo (the
   original e-mail is filed as an incoming letter); a task goes to the unit Éclairage public, which
   replaces the lamp on Thursday 12; Chloé closes the case on Friday 13.
-- **Show:** the shortest case, in contrast with the complaint of §4.3.
+- **Show:** the shortest case, in contrast with the complaint of §4.3; as Mme Keller, the same case
+  on the portal: two steps and the two entries Chloé shared, never the task nor the photo.
 
 ### 4.7 Consultations and refusals (every story)
 
@@ -214,7 +225,7 @@ The stories above are closed; these cases are still open, dated from the day the
 | 4.8 | Permit « Chalet des Pins » (Bruno, OPC D-year-000087), filed D-21 | file check **done** (D-20); circulation for opinions (D-14, due D-2): Voirie **answered** (Chloé, D-10), Parcs **overdue** (unit task), Énergie **in progress** (Emma started it on D-1); Bruno's « prepare the decision » **open**, due D+14 |
 | 4.9 | Felling of a diseased cedar, Roseraie park (Hugo, ABA), reported D-6 | site visit **in progress** for Hugo (due D+1); call-back assigned to the **Parcs unit**, nobody named (due D+5) |
 | 4.10 | Summer terrace of the Café du Lac (Chloé, ODP), D-3 | file check **open** (D+4); lighting check **reassigned** to the street lighting unit (D-1, Chloé away), history kept |
-| 4.11 | M. Tutu's request for a bench (Félix, PLA), D-8 | « call M. Tutu back » **due today**; a duplicate order **cancelled** (D-5); the site visit **done** (D-4) then **reopened** (D-2) |
+| 4.11 | M. Tutu's request for a bench (Félix, PLA), D-8 | « call M. Tutu back » **due today**; a duplicate order **cancelled** (D-5); the site visit **done** (D-4) then **reopened** (D-2); a « Demande de compléments » on the bench's place **shared with M. Tutu** (D-2), unanswered |
 | 4.12 | New confidential subsidy, rue du Midi 7 (Emma, SUB, level 2), D-2 | file check **open** (D+5); the group « Cellule énergie et urbanisme » (Bruno, Emma) may **read** it, so Bruno, refused the subsidy of §4.4, opens this one (D-1) |
 
 **Security groups:** « Commission de salubrité » (Chloé, Félix, Hugo) may contribute to M. Tutu's
@@ -250,6 +261,8 @@ and year, above the stories'. The profile `small` keeps the heroes only, for the
 4. As Bruno, then Emma, then Alice: the confidential subsidy and its access log, Bruno's refusal
    included (§4.4, §4.7).
 5. As David: the due list, the bordereau and the simulation (§4.5).
+6. As M. Tutu (« Citoyens »): « Mes demandes », the bench awaiting his answer; answer it with a
+   photo; then as Félix, the answer locked in the bench's timeline, marked « Requérant (portail) ».
 
 ## 7. Generating the demo
 

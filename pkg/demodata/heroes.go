@@ -18,14 +18,17 @@ const (
 const (
 	participants = v1.TimelineVisibility_TIMELINE_VISIBILITY_CASE_PARTICIPANTS
 	internal     = v1.TimelineVisibility_TIMELINE_VISIBILITY_INTERNAL
-	request      = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_REQUEST
-	comment      = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_COMMENT
-	decision     = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_DECISION
-	closed       = v1.CaseStatus_CASE_STATUS_CLOSED
-	favorable    = v1.CirculationResponse_CIRCULATION_RESPONSE_FAVORABLE
-	remark       = v1.CirculationResponse_CIRCULATION_RESPONSE_COMMENT
-	madame       = v1.Salutation_SALUTATION_MADAME
-	monsieur     = v1.Salutation_SALUTATION_MONSIEUR
+	// received is the entry of a letter, e-mail or form received: a note
+	// (REQUEST is the « Demande de compléments » sent to the requester, GLD-086).
+	received  = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_COMMENT
+	request   = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_REQUEST
+	comment   = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_COMMENT
+	decision  = v1.TimelineEntryType_TIMELINE_ENTRY_TYPE_DECISION
+	closed    = v1.CaseStatus_CASE_STATUS_CLOSED
+	favorable = v1.CirculationResponse_CIRCULATION_RESPONSE_FAVORABLE
+	remark    = v1.CirculationResponse_CIRCULATION_RESPONSE_COMMENT
+	madame    = v1.Salutation_SALUTATION_MADAME
+	monsieur  = v1.Salutation_SALUTATION_MONSIEUR
 )
 
 // permitAndOpposition is the building permit « Villa Les Tilleuls » (§4.1)
@@ -63,7 +66,7 @@ func (r *run) permitAndOpposition() {
 	r.link(userBruno, plan, architect, "DOCUMENT_AUTHORED_BY_ACTOR")
 	site := r.photo(userBruno, t.SitePhoto, "permit-villa-lime-trees.jpg", permit)
 	r.link(userBruno, site, building, "DOCUMENT_REPRESENTS_THING")
-	r.entry(userBruno, permit, request, t.Filed, participants, form, plan, site)
+	r.entry(userBruno, permit, received, t.Filed, participants, form, plan, site)
 	check := r.task(userBruno, permit, "DOCUMENT_CHECK", t.CheckTask, userBruno, "")
 
 	r.at("2025-03-05 14:20")
@@ -137,7 +140,7 @@ func (r *run) oppose(permit string) string {
 	r.openDocument(userBruno, letter, pump)
 	ack := r.document(userBruno, docOutgoingLetter, t.Acknowledgement, opposition, true)
 	r.link(userBruno, ack, neighbour, "DOCUMENT_SENT_TO_ACTOR")
-	r.entry(userBruno, opposition, request, t.Received, participants, letter, pump, ack)
+	r.entry(userBruno, opposition, received, t.Received, participants, letter, pump, ack)
 	return opposition
 }
 
@@ -158,7 +161,8 @@ func (r *run) liftOpposition(opposition, granted string) {
 
 // citizenReport is the street light out « avenue des Cèdres » (§4.6): the
 // resident's e-mail on a Monday morning, the street lighting unit replaces the
-// lamp on Thursday, Chloé closes the case on Friday.
+// lamp on Thursday, Chloé closes the case on Friday. Mme Keller has a portal
+// account and sees what Chloé shared with her.
 func (r *run) citizenReport() {
 	t := r.t.Report
 	r.at("2026-02-09 07:40")
@@ -173,7 +177,10 @@ func (r *run) citizenReport() {
 	r.link(userChloe, email, resident, "DOCUMENT_AUTHORED_BY_ACTOR")
 	photo := r.photo(userChloe, t.Photo, "report-streetlight-off.jpg", report)
 	r.link(userChloe, photo, lamp, "DOCUMENT_REPRESENTS_THING")
-	r.entry(userChloe, report, request, t.Received, participants, email, photo)
+	// Mme Keller follows her report on the portal (GLD-086): Chloé shares the
+	// acknowledgement, later the repair; never the task nor the photo.
+	r.portalAccount(resident, citizenKeller)
+	r.shareEntry(userChloe, report, r.entry(userChloe, report, received, t.Received, participants, email, photo))
 	repair := r.task(userChloe, report, "OTHER", t.Task, "", unitLighting)
 	r.at("2026-02-10 08:20")
 	r.openCase(userChloe, report)
@@ -182,7 +189,7 @@ func (r *run) citizenReport() {
 	r.at("2026-02-12 13:30")
 	r.openCase(userChloe, report)
 	r.complete(userChloe, repair, t.TaskNote)
-	r.entry(userChloe, report, comment, t.Repaired, participants)
+	r.shareEntry(userChloe, report, r.entry(userChloe, report, comment, t.Repaired, participants))
 	r.at("2026-02-13 08:15")
 	r.transition(userChloe, report, closed, t.ClosingReason)
 }

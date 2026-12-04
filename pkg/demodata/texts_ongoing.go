@@ -105,6 +105,8 @@ type benchText struct {
 	VisitNote string
 	// ReopenReason is why it was reopened.
 	ReopenReason string
+	// InfoRequest is the request for more information shared with M. Tutu.
+	InfoRequest entryText
 }
 
 // newSubsidyText holds the texts of the new confidential subsidy (§4.12).

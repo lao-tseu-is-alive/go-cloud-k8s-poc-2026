@@ -414,6 +414,72 @@
       "reason": "Motif : {reason}"
     }
   },
+  "portal": {
+    "title": "Mon portail",
+    "edition": "Portail citoyen",
+    "myRequests": "Mes demandes",
+    "intro": "Suivez ici vos demandes à la commune : leur état, et ce que les services vous ont transmis.",
+    "empty": "Vous n'avez aucune demande en cours auprès de la commune.",
+    "loadFailed": "Vos demandes n'ont pas pu être chargées.",
+    "notFound": "Cette demande n'existe pas ou ne vous concerne pas.",
+    "back": "Mes demandes",
+    "openedOn": "Déposée le {date}",
+    "closedOn": "Terminée le {date}",
+    "service": "Service : {service}",
+    "lastShared": "Dernière nouvelle le {date}",
+    "awaiting": "Réponse attendue | Réponse attendue | {n} réponses attendues",
+    "status": {
+      "CASE_STATUS_OPEN": "Enregistrée",
+      "CASE_STATUS_IN_PROGRESS": "En traitement",
+      "CASE_STATUS_SUSPENDED": "En attente",
+      "CASE_STATUS_CLOSED": "Terminée"
+    },
+    "steps": {
+      "title": "Étapes",
+      "received": "Demande enregistrée",
+      "inProgress": "En traitement",
+      "suspended": "Mise en attente",
+      "resumed": "Reprise",
+      "closed": "Terminée",
+      "reopened": "Rouverte"
+    },
+    "news": {
+      "title": "Ce que la commune vous a transmis",
+      "empty": "Rien ne vous a encore été transmis pour cette demande.",
+      "from": "Votre réponse",
+      "answered": "Répondu",
+      "answer": "Répondre",
+      "documents": "Documents joints"
+    },
+    "entryType": {
+      "TIMELINE_ENTRY_TYPE_COMMENT": "Information",
+      "TIMELINE_ENTRY_TYPE_OPINION": "Avis",
+      "TIMELINE_ENTRY_TYPE_DECISION": "Décision",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Demande de compléments",
+      "TIMELINE_ENTRY_TYPE_RESPONSE": "Réponse",
+      "TIMELINE_ENTRY_TYPE_VALIDATION": "Validation"
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "Aucun document ne vous a été transmis.",
+      "yours": "Envoyé par vous",
+      "version": "version {n}",
+      "download": "Télécharger « {title} »",
+      "downloadFailed": "Le document n'a pas pu être téléchargé."
+    },
+    "answer": {
+      "title": "Répondre à « {title} »",
+      "text": "Votre réponse",
+      "files": "Pièces jointes (facultatif)",
+      "filesHint": "Jusqu'à {max} fichiers ; ils seront joints à votre demande.",
+      "tooManyFiles": "{max} fichiers au plus.",
+      "send": "Envoyer",
+      "cancel": "Annuler",
+      "sent": "Votre réponse a été transmise au service.",
+      "failed": "Votre réponse n'a pas pu être envoyée.",
+      "notice": "Une réponse envoyée ne peut plus être modifiée. Elle sera versée à votre dossier."
+    }
+  },
   "portalStaff": {
     "title": "Partagé avec le requérant",
     "hint": "Sur le portail, le requérant voit les étapes de sa demande et seulement ce qui est listé ici, ses propres réponses comprises. Un partage est un envoi : il ne se retire pas.",
@@ -581,6 +647,8 @@
     "banner": "Données fictives de démonstration",
     "bannerReset": "Démo fictive : tout est effacé chaque nuit à {time}",
     "municipality": "Commune de Goéland-sur-Lac",
+    "employees": "Employés de la commune",
+    "citizens": "Citoyens — portail",
     "users": {
       "alice": { "role": "Administratrice", "hint": "Catalogues, organigramme et audit des accès sensibles" },
       "bruno": { "role": "Agent — Urbanisme", "hint": "Permis de construire « Villa Les Tilleuls » et opposition" },
@@ -588,7 +656,9 @@
       "david": { "role": "Gestionnaire d'archives — Archives communales", "hint": "Échéances de conservation et bordereaux" },
       "emma": { "role": "Agente — Énergie", "hint": "Préavis énergie et subvention confidentielle" },
       "felix": { "role": "Agent — Cohésion sociale", "hint": "Plainte suivie à plusieurs, sans la note de la police" },
-      "hugo": { "role": "Agent — Parcs et promenades", "hint": "Préavis sur le permis de construire" }
+      "hugo": { "role": "Agent — Parcs et promenades", "hint": "Préavis sur le permis de construire" },
+      "keller": { "role": "Citoyenne", "hint": "Son signalement d'un lampadaire éteint, traité et clos" },
+      "tutu": { "role": "Citoyen", "hint": "Ses plaintes, et une demande de compléments à laquelle répondre" }
     }
   },
   "resources": {

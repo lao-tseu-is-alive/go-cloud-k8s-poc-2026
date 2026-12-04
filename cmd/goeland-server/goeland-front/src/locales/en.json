@@ -414,6 +414,72 @@
       "reason": "Reason: {reason}"
     }
   },
+  "portal": {
+    "title": "My portal",
+    "edition": "Citizen portal",
+    "myRequests": "My requests",
+    "intro": "Follow your requests to the municipality here: where they stand, and what the services sent you.",
+    "empty": "You have no request with the municipality.",
+    "loadFailed": "Your requests could not be loaded.",
+    "notFound": "This request does not exist or does not concern you.",
+    "back": "My requests",
+    "openedOn": "Filed on {date}",
+    "closedOn": "Completed on {date}",
+    "service": "Service: {service}",
+    "lastShared": "Latest news on {date}",
+    "awaiting": "Answer expected | Answer expected | {n} answers expected",
+    "status": {
+      "CASE_STATUS_OPEN": "Registered",
+      "CASE_STATUS_IN_PROGRESS": "In progress",
+      "CASE_STATUS_SUSPENDED": "On hold",
+      "CASE_STATUS_CLOSED": "Completed"
+    },
+    "steps": {
+      "title": "Steps",
+      "received": "Request registered",
+      "inProgress": "In progress",
+      "suspended": "Put on hold",
+      "resumed": "Resumed",
+      "closed": "Completed",
+      "reopened": "Reopened"
+    },
+    "news": {
+      "title": "What the municipality sent you",
+      "empty": "Nothing has been sent to you for this request yet.",
+      "from": "Your answer",
+      "answered": "Answered",
+      "answer": "Answer",
+      "documents": "Attached documents"
+    },
+    "entryType": {
+      "TIMELINE_ENTRY_TYPE_COMMENT": "Information",
+      "TIMELINE_ENTRY_TYPE_OPINION": "Opinion",
+      "TIMELINE_ENTRY_TYPE_DECISION": "Decision",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Request for information",
+      "TIMELINE_ENTRY_TYPE_RESPONSE": "Answer",
+      "TIMELINE_ENTRY_TYPE_VALIDATION": "Validation"
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "No document has been sent to you.",
+      "yours": "Sent by you",
+      "version": "version {n}",
+      "download": "Download “{title}”",
+      "downloadFailed": "The document could not be downloaded."
+    },
+    "answer": {
+      "title": "Answer “{title}”",
+      "text": "Your answer",
+      "files": "Attachments (optional)",
+      "filesHint": "Up to {max} files; they will be added to your request.",
+      "tooManyFiles": "At most {max} files.",
+      "send": "Send",
+      "cancel": "Cancel",
+      "sent": "Your answer was sent to the service.",
+      "failed": "Your answer could not be sent.",
+      "notice": "An answer once sent cannot be changed. It is added to your file."
+    }
+  },
   "portalStaff": {
     "title": "Shared with the requester",
     "hint": "On the portal, the requester sees the steps of the request and only what is listed here, their own answers included. A share is a sending: it cannot be withdrawn.",
@@ -581,6 +647,8 @@
     "banner": "Fictional demonstration data",
     "bannerReset": "Fictional demo: everything is erased every night at {time}",
     "municipality": "Municipality of Goéland-sur-Lac",
+    "employees": "Municipal staff",
+    "citizens": "Citizens — portal",
     "users": {
       "alice": { "role": "Administrator", "hint": "Catalogues, org chart and sensitive read audit" },
       "bruno": { "role": "Agent — Planning", "hint": "Building permit « Villa Les Tilleuls » and opposition" },
@@ -588,7 +656,9 @@
       "david": { "role": "Records manager — Municipal archives", "hint": "Retention due dates and bordereaux" },
       "emma": { "role": "Agent — Energy", "hint": "Energy opinion and confidential subsidy" },
       "felix": { "role": "Agent — Social cohesion", "hint": "Complaint followed by several services, without the police note" },
-      "hugo": { "role": "Agent — Parks and gardens", "hint": "Opinion on the building permit" }
+      "hugo": { "role": "Agent — Parks and gardens", "hint": "Opinion on the building permit" },
+      "keller": { "role": "Citizen", "hint": "Her report of a street light out, handled and closed" },
+      "tutu": { "role": "Citizen", "hint": "His complaints, and a request for information to answer" }
     }
   },
   "resources": {

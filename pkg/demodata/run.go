@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -180,14 +181,41 @@ func (r *run) uploadAs(user, filename string, content []byte) string {
 }
 
 // entry writes a validated timeline entry of the case at the story time,
-// citing documents.
-func (r *run) entry(user, caseID string, kind v1.TimelineEntryType, e entryText, visibility v1.TimelineVisibility, documents ...string) {
+// citing documents, and returns its id.
+func (r *run) entry(user, caseID string, kind v1.TimelineEntryType, e entryText, visibility v1.TimelineVisibility, documents ...string) string {
 	created := call(r, user, "timeline entry "+e.Title, r.c.timeline.CreateTimelineEntry, &v1.CreateTimelineEntryRequest{
 		CaseId: caseID, EntryType: kind, Title: e.Title, Body: e.Body, Visibility: visibility,
 		OccurredAt: timestamppb.New(r.now), DocumentIds: slices.DeleteFunc(documents, func(id string) bool { return id == "" }),
 	})
 	call(r, user, "validate entry "+e.Title, r.c.timeline.ValidateTimelineEntry, &v1.ValidateTimelineEntryRequest{Id: created.GetEntry().GetId()})
 	r.count["timeline entries"]++
+	return created.GetEntry().GetId()
+}
+
+// portalAccount gives the person actor of the demo citizen key a portal
+// account (GLD-086), as the administrator.
+func (r *run) portalAccount(actorID, citizen string) {
+	call(r, userAlice, "portal account of "+citizen, r.c.portalStaff.CreatePortalAccount, &v1.CreatePortalAccountRequest{
+		ActorId: actorID, ExternalId: strconv.FormatInt(citizenOf(citizen).ID, 10),
+	})
+	r.count["portal accounts"]++
+}
+
+// shareEntry shares a timeline entry of the case with its requester.
+func (r *run) shareEntry(user, caseID, entryID string) {
+	call(r, user, "share an entry with the requester", r.c.portalStaff.ShareWithRequester, &v1.ShareWithRequesterRequest{
+		CaseId: caseID, Target: &v1.ShareWithRequesterRequest_EntryId{EntryId: entryID},
+	})
+	r.count["requester shares"]++
+}
+
+// shareDocument shares the current version of a document of the case with its requester.
+func (r *run) shareDocument(user, caseID, documentID string) {
+	doc := call(r, user, "read the document to share", r.c.documents.GetDocument, &v1.GetDocumentRequest{Id: documentID})
+	call(r, user, "share a document with the requester", r.c.portalStaff.ShareWithRequester, &v1.ShareWithRequesterRequest{
+		CaseId: caseID, Target: &v1.ShareWithRequesterRequest_DocumentVersionId{DocumentVersionId: doc.GetDocument().GetCurrentVersion().GetId()},
+	})
+	r.count["requester shares"]++
 }
 
 // task creates a task of the case, assigned to a user key or a unit key.
