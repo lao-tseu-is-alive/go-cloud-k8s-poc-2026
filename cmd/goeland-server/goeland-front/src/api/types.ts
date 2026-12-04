@@ -506,7 +506,7 @@ export interface FrontendConfig {
 /** The synthetic demo a server in demo mode serves (GET /config, GLD-085). */
 export interface DemoConfig {
   profile: string
-  /** Language of the generated data: fr or en. */
+  /** Language of the generated data: fr, en or de. */
   language: string
   /** Time of day (HH:MM, Europe/Zurich) the deployment regenerates the demo (GOELAND_DEMO_RESET_AT), if set. */
   resetAt?: string

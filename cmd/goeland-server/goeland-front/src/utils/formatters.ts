@@ -1,9 +1,9 @@
 /** Display formatters. All accept the proto-JSON string shapes. */
 import { ref } from 'vue'
 
-// Dates follow the interface language, not the browser's: the FR/EN switch
+// Dates follow the interface language, not the browser's: the language switch
 // changes them too, and English uses day/month/year as in Switzerland.
-const DATE_LOCALES: Record<string, string> = { 'fr-CH': 'fr-CH', 'en': 'en-GB' }
+const DATE_LOCALES: Record<string, string> = { 'fr-CH': 'fr-CH', 'de-CH': 'de-CH', 'en': 'en-GB' }
 // Reactive, so the dates on screen change with the language.
 const interfaceLocale = ref('fr-CH')
 

@@ -882,6 +882,7 @@ placed on Swiss territory.
     tokens carrying `goeland:portal` only, never in `Users()` nor the agent endpoint), with shares
     and an unanswered request for information on the bench (§4.11); `TestDemoSeed` signs in as both
     and answers. Received letters are comment entries in the demo now. Next: step 4, GLD-083.
+  - Done (unreleased), step 4: GLD-083 below. Filing a new request from the portal stays a later task.
 - [~] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.
@@ -889,6 +890,10 @@ placed on Swiss territory.
   like the other locales), the generator's `texts_de.go` family (hero, ongoing and background texts,
   German-speaking first and last names) and `demo_seed.sh ... de`; the municipality keeps its name,
   « Gemeinde Goéland-sur-Lac »; same territory, places and map.
+  Done (unreleased) 2026-12-04: `de-CH.json` (checked against fr-CH by `locales.test.ts`, which
+  also checks `en`), German dates and relationship headings (`roleHeadings.ts`, genitive or
+  dative), `texts_de.go`, `texts_ongoing_de.go`, `texts_background_de.go`, `seeded_de.go`, name
+  lists per language region (`background_names.go`); `TestDemoSeed` generates `de` too.
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country
   profile (coordinate system, identifiers, phone numbers and addresses) first.

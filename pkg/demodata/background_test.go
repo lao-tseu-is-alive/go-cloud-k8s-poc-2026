@@ -44,11 +44,28 @@ func TestBackgroundTexts(t *testing.T) {
 	}
 }
 
-// TestBackgroundPlan checks the planned background: the actors' names are
-// unique, every thing lies inside the map tiles with a geometry its type
-// takes, and the reference numbers start above the stories'.
+// TestBackgroundPlan checks the planned background in every language (each
+// draws the names of its language region): the actors' names are unique,
+// every thing lies inside the map tiles with a geometry its type takes, and
+// the reference numbers start above the stories'.
 func TestBackgroundPlan(t *testing.T) {
-	b := newBackdrop(&run{})
+	for _, lang := range Languages() {
+		t.Run(lang, func(t *testing.T) {
+			texts, err := textsFor(lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkBackgroundPlan(t, newBackdrop(&run{t: texts}))
+		})
+	}
+	if namesFor("de") == namesFor("fr") || namesFor("en") != namesFor("fr") {
+		t.Error("the German demo draws German-speaking names, the French and English ones French-speaking names")
+	}
+}
+
+// checkBackgroundPlan checks one planned background.
+func checkBackgroundPlan(t *testing.T, b *backdrop) {
+	t.Helper()
 	names := map[string]bool{}
 	for _, p := range b.parties {
 		if names[p.name] {

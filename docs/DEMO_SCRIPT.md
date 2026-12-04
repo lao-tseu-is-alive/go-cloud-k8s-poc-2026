@@ -42,8 +42,10 @@ every document of this repository.
   mistaken for real records.
 - **One language per demo:** the generator takes the language of the generated data (`--lang`,
   `fr` by default; `en` with GLD-079, `de` with GLD-083, `es` with GLD-084). Every text is in a
-  catalogue per language; the cases, links, dates and seed are the same in every language. The
-  French labels quoted in this script are those of the `fr` catalogue.
+  catalogue per language; the cases, links, dates and seed are the same in every language, the
+  background persons, companies and streets taking the names of the language region (French-speaking
+  for `fr` and `en`, German-speaking for `de`, « Gemeinde Goéland-sur-Lac »). The French labels
+  quoted in this script are those of the `fr` catalogue.
 - **Photographs and places live in the repository** (`pkg/demodata`): the AI-generated
   photographs in `assets/` (their prompts in `assets/README.md`; no real photograph, person or
   brand) and the positions of the things in `geodata/things.geojson`, which anyone can edit with

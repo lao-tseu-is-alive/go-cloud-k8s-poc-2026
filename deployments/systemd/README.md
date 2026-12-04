@@ -61,7 +61,7 @@ Options of `install.sh`:
 | Option | Effect |
 | --- | --- |
 | `-b <binary>` | The binary to install (default: `goeland-server-linux-amd64` next to the script, else the one already installed) |
-| `-l fr\|en` | Demo language, written only into env files the script creates (default `fr`) |
+| `-l fr\|en\|de` | Demo language, written only into env files the script creates (default `fr`) |
 | `-t` | Also enable the nightly reset timer (03:30) |
 | `-n` | Install only: do not generate the demo nor start the server |
 

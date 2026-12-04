@@ -365,7 +365,7 @@ func checkDemoDatabase(t *testing.T, dsn, lang string, documents int) {
 	if err := pool.QueryRow(t.Context(), `SELECT label FROM case_type WHERE code = 'CITIZEN_REPORT'`).Scan(&label); err != nil {
 		t.Fatalf("read case type: %v", err)
 	}
-	if want := map[string]string{"fr": "Signalement citoyen", "en": "Citizen report"}[lang]; label != want {
+	if want := map[string]string{"fr": "Signalement citoyen", "en": "Citizen report", "de": "Meldung aus der Bevölkerung"}[lang]; label != want {
 		t.Errorf("case type label in %s: %q", lang, label)
 	}
 	// The seeded catalogues follow the demo language (GLD-092).
@@ -374,7 +374,7 @@ func checkDemoDatabase(t *testing.T, dsn, lang string, documents int) {
 		       (SELECT label FROM task_type WHERE code = 'SITE_VISIT')`).Scan(&role, &taskType); err != nil {
 		t.Fatalf("read seeded labels: %v", err)
 	}
-	if want := map[string]string{"fr": "Requérant Visite sur place", "en": "Applicant Site visit"}[lang]; role+" "+taskType != want {
+	if want := map[string]string{"fr": "Requérant Visite sur place", "en": "Applicant Site visit", "de": "Gesuchsteller Augenschein"}[lang]; role+" "+taskType != want {
 		t.Errorf("seeded labels in %s: %q %q", lang, role, taskType)
 	}
 	checkOngoingWork(t, pool)

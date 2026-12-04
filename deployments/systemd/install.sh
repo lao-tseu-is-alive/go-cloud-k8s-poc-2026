@@ -3,11 +3,11 @@
 # install.sh — install (or upgrade) the Goéland synthetic demo on a Linux server with systemd
 # (deployments/systemd/README.md). Run as root from a copy of this directory:
 #
-#   sudo ./install.sh [-b <binary>] [-l fr|en] [-t] [-n]
+#   sudo ./install.sh [-b <binary>] [-l fr|en|de] [-t] [-n]
 #
 #   -b <binary>  the release binary to install (default: ./goeland-server-linux-amd64 next to
 #                this script, else the one already in /usr/local/bin)
-#   -l fr|en     demo language, used only when the env files are created (default: fr)
+#   -l fr|en|de     demo language, used only when the env files are created (default: fr)
 #   -t           also enable the nightly reset timer (03:30)
 #   -n           install only: do not generate the demo nor start the server
 #
@@ -61,7 +61,7 @@ parse_args() {
             *) usage ;;
         esac
     done
-    [[ "$lang" == fr || "$lang" == en ]] || fail "-l takes fr or en, not '${lang}'"
+    [[ "$lang" =~ ^(fr|en|de)$ ]] || fail "-l takes fr, en or de, not '${lang}'"
 }
 
 check_prerequisites() {

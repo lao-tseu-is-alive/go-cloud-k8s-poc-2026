@@ -32,7 +32,7 @@
 # directory under ./demo_documents, then generates the demo again.
 #
 # Usage:
-#   scripts/demo_seed.sh [-r | -s] [-e <env-file>] [<database>] [fr|en]
+#   scripts/demo_seed.sh [-r | -s] [-e <env-file>] [<database>] [fr|en|de]
 #   scripts/demo_seed.sh goeland_demo en
 #   scripts/demo_seed.sh -e .env_demo_small_fr
 #   scripts/demo_seed.sh -r -e .env_demo_small_fr
@@ -42,7 +42,7 @@ set -euo pipefail
 
 # psql keeps its warnings and errors, not the notices ("extension already exists").
 export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
-readonly USAGE="usage: $0 [-r | -s] [-e <env-file>] [<database>] [fr|en]"
+readonly USAGE="usage: $0 [-r | -s] [-e <env-file>] [<database>] [fr|en|de]"
 
 fail() {
     local message="$1"
@@ -176,7 +176,7 @@ main() {
     load_env .env
     local lang="${positional[1]:-${GOELAND_DEMO_LANG:-fr}}"
     [[ "$database" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || fail "give the database as argument or as DB_NAME in the -e file (lower-case letters, digits and _)"
-    [[ "$lang" =~ ^(fr|en)$ ]] || fail "language must be fr or en"
+    [[ "$lang" =~ ^(fr|en|de)$ ]] || fail "language must be fr, en or de"
     local profile="${GOELAND_DEMO_PROFILE:-small}"
     [[ "$profile" =~ ^(small|demo)$ ]] || fail "GOELAND_DEMO_PROFILE must be small or demo"
     local owner="${DB_USER:-}"

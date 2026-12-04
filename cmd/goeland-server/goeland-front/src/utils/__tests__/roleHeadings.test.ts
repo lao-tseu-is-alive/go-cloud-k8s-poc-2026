@@ -1,6 +1,6 @@
 import type { RelationshipType } from '@/api/types'
 import { describe, expect, it } from 'vitest'
-import { pluralizeRole, roleHeading } from '../roleHeadings'
+import { headingLang, pluralizeRole, roleHeading } from '../roleHeadings'
 
 const caseClient: RelationshipType = {
   code: 'CASE_HAS_ACTOR_CLIENT', label: 'Affaire a client', inverseLabel: 'Acteur client dans affaire',
@@ -47,6 +47,21 @@ describe('role headings (GLD-063)', () => {
 
   it('composes in English', () => {
     expect(roleHeading(caseClient, 'TARGET', 2, 'en')).toBe('Client of the following cases')
+  })
+
+  it('composes in German: a genitive after « de », a dative after the other prepositions (GLD-083)', () => {
+    const requester: RelationshipType = { ...caseClient, roleLabel: 'Gesuchsteller', roleLabelPlural: 'Gesuchsteller' }
+    expect(roleHeading(requester, 'TARGET', 2, 'de')).toBe('Gesuchsteller der folgenden Geschäfte')
+    expect(roleHeading(requester, 'TARGET', 1, 'de')).toBe('Gesuchsteller des folgenden Geschäfts')
+    const related: RelationshipType = { ...caseClient, targetKind: 'SUBJECT_KIND_CASE', roleLabel: 'Verbundenes Geschäft', rolePreposition: 'à' }
+    expect(roleHeading(related, 'TARGET', 2, 'de')).toBe('Verbundenes Geschäft an den folgenden Geschäften')
+    expect(roleHeading(related, 'SOURCE', 2, 'de')).toBe('Verbundenes Geschäft')
+  })
+
+  it('picks the heading language of the interface locale', () => {
+    expect(headingLang('fr-CH')).toBe('fr')
+    expect(headingLang('de-CH')).toBe('de')
+    expect(headingLang('en')).toBe('en')
   })
 
   it('pluralizes the first word of a role', () => {

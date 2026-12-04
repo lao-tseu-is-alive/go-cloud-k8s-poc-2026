@@ -532,7 +532,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 - `pkg/demodata/doc.go` — Package documentation: a fictional municipality generated through the public API, one demo user at a time, every value invented (GLD-079).
 - `pkg/demodata/background.go` — The background of profile `demo` (DEMO_SCRIPT §5): actors, things and some 400 cases of the last four years drawn from a fixed seed, each created at its first use by the agent of the case's unit.
-- `pkg/demodata/background_names.go` — Invented first and last names, companies, streets and the map area of the background (the same in every language).
+- `pkg/demodata/background_names.go` — Invented first and last names, companies and streets of the background per language region (French-speaking for fr and en, German-speaking for de), and its map area.
 - `pkg/demodata/background_test.go` — Unit tests of the background: texts of every case type in every language, unique actor names, geometries inside the map, reference numbers.
 - `pkg/demodata/catalogue.go` — The demo's org chart, case types, document types and retention policies, and their creation (or relabelling of the seeded ones) by the demo administrator; the users' memberships and roles.
 - `pkg/demodata/consult.go` — Consultations of the stories (GLD-089): opening cases, things and documents (with the download) as a demo user, and the refusals a story expects.
@@ -558,11 +558,15 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/demodata/texts_background.go` — Text types of the background: case subjects per type, thing names, document lines, timeline entries.
 - `pkg/demodata/texts_background_fr.go` — French texts of the background.
 - `pkg/demodata/texts_background_en.go` — English texts of the background.
+- `pkg/demodata/texts_background_de.go` — German texts of the background (GLD-083).
+- `pkg/demodata/texts_de.go` — German texts of the demo (GLD-083), « Gemeinde Goéland-sur-Lac ».
 - `pkg/demodata/texts_en.go` — English texts of the demo.
 - `pkg/demodata/texts_ongoing.go` — Text types of the ongoing work, of the demo groups and of the seeded catalogue labels, and the seeded codes an English demo relabels.
 - `pkg/demodata/texts_ongoing_fr.go` — French texts of the ongoing work and of the demo groups.
 - `pkg/demodata/texts_ongoing_en.go` — English texts of the ongoing work and of the demo groups.
+- `pkg/demodata/texts_ongoing_de.go` — German texts of the ongoing work and of the demo groups.
 - `pkg/demodata/seeded_en.go` — English labels of the catalogues the migrations seed in French (task, org unit, thing and relationship types).
+- `pkg/demodata/seeded_de.go` — German labels of the catalogues the migrations seed in French.
 - `pkg/demodata/texts_fr.go` — French texts of the demo (default language).
 - `pkg/demodata/demodata_test.go` — Unit tests: every language complete, PDF structure and encoding, places and their conversion, photographs and their provenance, demo user tokens.
 
@@ -773,6 +777,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/composables/usePagedSearch.ts` — State of a paged list: filters kept in the URL, server sort, pages, capped total; a URL change searches again (GLD-074).
 - `cmd/goeland-server/goeland-front/src/composables/useI18nEnum.ts` — Display-only translation of enum codes.
 - `cmd/goeland-server/goeland-front/src/locales/en.json` — English UI messages.
+- `cmd/goeland-server/goeland-front/src/locales/de-CH.json` — Swiss German UI messages (GLD-083).
 - `cmd/goeland-server/goeland-front/src/locales/fr-CH.json` — Swiss French UI messages (default locale).
 - `cmd/goeland-server/goeland-front/src/main.ts` — SPA bootstrap: registers plugins and mounts the app.
 - `cmd/goeland-server/goeland-front/src/pages/DashboardPage.vue` — « Mon tableau de bord », the home page (GLD-088): tabs for the caller's tasks and the cases, documents, objects and actors they changed or consulted, with counts.
@@ -803,7 +808,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/plugins/__tests__/icons.test.ts` — Vitest check that the icon registry holds exactly the `mdi-*` names the sources use.
 - `cmd/goeland-server/goeland-front/src/plugins/icons.ts` — Registry of the Material Design Icons used, imported one by one from `@mdi/js` (GLD-073).
 - `cmd/goeland-server/goeland-front/src/plugins/README.md` — Scaffold note on the plugins folder.
-- `cmd/goeland-server/goeland-front/src/plugins/i18n.ts` — vue-i18n setup with fr-CH default and English.
+- `cmd/goeland-server/goeland-front/src/plugins/i18n.ts` — vue-i18n setup with fr-CH default, de-CH and English.
 - `cmd/goeland-server/goeland-front/src/plugins/index.ts` — Registers Vuetify, Pinia, router and i18n on the app.
 - `cmd/goeland-server/goeland-front/src/plugins/vuetify.ts` — Vuetify instance, theme and the SVG icon set resolving `mdi-*` names.
 - `cmd/goeland-server/goeland-front/src/router/index.ts` — Client-side routes: cases, documents, things, actors and administration.
@@ -827,6 +832,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/documents.test.ts` — Vitest unit tests of the document icon and download helpers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/globalSearch.test.ts` — Vitest unit tests of the global search suggestions and routes.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/locales.test.ts` — Vitest test that every locale holds the keys, placeholders and plural forms of fr-CH, and of the demo language mapping.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/listSort.test.ts` — Vitest unit tests of the list sort helpers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/roleHeadings.test.ts` — Vitest unit tests of the relationship headings: viewpoints, French contractions, plurals, fallbacks.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/textSearch.test.ts` — Accent- and case-insensitive matching of the searchable pickers.
@@ -842,6 +848,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/mapSources.ts` — The map sources of the object pages (Lausanne, swisstopo) behind one interface, picked from GET /config (GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/swissProjection.ts` — The LV95 projection (EPSG:2056) registered with OpenLayers, swisstopo's grid extent and the extent test.
 - `cmd/goeland-server/goeland-front/src/utils/swisstopoMap.ts` — swisstopo maps: national maps, SWISSIMAGE and CadastralWebMap on the fixed LV95 tile grid, credits, map.geo.admin.ch link (GLD-080).
+- `cmd/goeland-server/goeland-front/src/utils/demoLocale.ts` — The interface language a demo opens in, from the language of its data (fr, en, de).
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
 - `cmd/goeland-server/goeland-front/src/utils/portalRoutes.ts` — The citizen portal's place in the SPA: a citizen kept on `/portail`, an employee off it, and the status steps named for a citizen.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).

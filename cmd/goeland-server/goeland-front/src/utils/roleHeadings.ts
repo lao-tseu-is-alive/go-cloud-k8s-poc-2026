@@ -30,7 +30,15 @@ export interface RoleSection {
 export type ViewedFrom = 'SOURCE' | 'TARGET'
 
 /** Languages the headings are composed in. */
-export type HeadingLang = 'fr' | 'en'
+export type HeadingLang = 'fr' | 'en' | 'de'
+
+/** The heading language of an interface locale (fr-CH, de-CH, en). */
+export function headingLang (locale: string): HeadingLang {
+  if (locale.startsWith('fr')) {
+    return 'fr'
+  }
+  return locale.startsWith('de') ? 'de' : 'en'
+}
 
 interface KindPhrase { one: string, many: string }
 
@@ -52,6 +60,55 @@ const EN_KINDS: Partial<Record<SubjectKind, KindPhrase>> = {
   SUBJECT_KIND_USER: { one: 'the following user', many: 'the following users' },
   SUBJECT_KIND_ORG_UNIT: { one: 'the following unit', many: 'the following units' },
   SUBJECT_KIND_GROUP: { one: 'the following group', many: 'the following groups' },
+}
+
+/** German phrases: genitive after « de », dative after the other prepositions. */
+interface GermanPhrase { genitive: KindPhrase, dative: KindPhrase }
+
+const DE_KINDS: Partial<Record<SubjectKind, GermanPhrase>> = {
+  SUBJECT_KIND_CASE: {
+    genitive: { one: 'des folgenden Geschäfts', many: 'der folgenden Geschäfte' },
+    dative: { one: 'dem folgenden Geschäft', many: 'den folgenden Geschäften' },
+  },
+  SUBJECT_KIND_DOCUMENT: {
+    genitive: { one: 'des folgenden Dokuments', many: 'der folgenden Dokumente' },
+    dative: { one: 'dem folgenden Dokument', many: 'den folgenden Dokumenten' },
+  },
+  SUBJECT_KIND_THING: {
+    genitive: { one: 'des folgenden Objekts', many: 'der folgenden Objekte' },
+    dative: { one: 'dem folgenden Objekt', many: 'den folgenden Objekten' },
+  },
+  SUBJECT_KIND_ACTOR: {
+    genitive: { one: 'des folgenden Akteurs', many: 'der folgenden Akteure' },
+    dative: { one: 'dem folgenden Akteur', many: 'den folgenden Akteuren' },
+  },
+  SUBJECT_KIND_USER: {
+    genitive: { one: 'des folgenden Benutzers', many: 'der folgenden Benutzer' },
+    dative: { one: 'dem folgenden Benutzer', many: 'den folgenden Benutzern' },
+  },
+  SUBJECT_KIND_ORG_UNIT: {
+    genitive: { one: 'der folgenden Einheit', many: 'der folgenden Einheiten' },
+    dative: { one: 'der folgenden Einheit', many: 'den folgenden Einheiten' },
+  },
+  SUBJECT_KIND_GROUP: {
+    genitive: { one: 'der folgenden Gruppe', many: 'der folgenden Gruppen' },
+    dative: { one: 'der folgenden Gruppe', many: 'den folgenden Gruppen' },
+  },
+}
+
+/** German prepositions taking the dative, for the French ones a type stores (« de » is a genitive). */
+const DE_PREPOSITIONS: Record<string, string> = { à: 'an', par: 'von', sur: 'auf', dans: 'in', avec: 'mit', pour: 'zu' }
+
+/** The German heading of a role seen from the end playing it ("Gesuchsteller der folgenden Geschäfte"). */
+function germanHeading (role: string, preposition: string, otherKind: SubjectKind, count: number): string {
+  const phrases = DE_KINDS[otherKind]
+  if (!phrases) {
+    return role
+  }
+  const dative = DE_PREPOSITIONS[preposition]
+  const phrase = dative ? phrases.dative : phrases.genitive
+  const words = count === 1 ? phrase.one : phrase.many
+  return dative ? `${role} ${dative} ${words}` : `${role} ${words}`
 }
 
 const EN_PREPOSITIONS: Record<string, string> = { de: 'of', à: 'to', par: 'by', sur: 'on', dans: 'in', avec: 'with', pour: 'for' }
@@ -104,9 +161,13 @@ export function roleHeading (type: RelationshipType, from: ViewedFrom, count: nu
     return from === 'SOURCE' ? type.label : (type.inverseLabel || type.label)
   }
   if (from !== roleEnd(type)) {
-    return count === 1 ? role : (type.roleLabelPlural?.trim() || pluralizeRole(role))
+    // The French plural rule would be wrong in German: a German role without its plural keeps its label.
+    return count === 1 ? role : (type.roleLabelPlural?.trim() || (lang === 'de' ? role : pluralizeRole(role)))
   }
   const otherKind = from === 'TARGET' ? type.sourceKind : type.targetKind
+  if (lang === 'de') {
+    return germanHeading(role, type.rolePreposition || 'de', otherKind ?? 'SUBJECT_KIND_UNSPECIFIED', count)
+  }
   const phrases = (lang === 'en' ? EN_KINDS : FR_KINDS)[otherKind ?? 'SUBJECT_KIND_UNSPECIFIED']
   if (!phrases) {
     return role

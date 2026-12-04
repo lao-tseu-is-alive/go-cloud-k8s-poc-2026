@@ -323,10 +323,10 @@ docs/                        DOCUMENTATION.md (normative doc contract), ROADMAP.
   `stop`. Never point them at the developer's own Garage or a shared bucket. With those variables
   set, the scenario and API surface servers use the `s3` backend; CI sets
   `GOELAND_REQUIRE_S3_TESTS=true`.
-- **Synthetic demo (GLD-079):** `scripts/demo_seed.sh [-r | -s] [-e <env-file>] [<database>] [fr|en]`
+- **Synthetic demo (GLD-079):** `scripts/demo_seed.sh [-r | -s] [-e <env-file>] [<database>] [fr|en|de]`
   (creates the database if missing, owner from `.env`; `-e` adds Git-ignored demo settings,
   `.env_demo.sample`; `-r` drops a previous demo first, only one carrying the `demo_dataset` marker;
-  `-s` serves the existing demo instead) runs `goeland-server demo-seed -profile small|demo -lang fr|en` (`GOELAND_DEMO_PROFILE`; `demo` adds
+  `-s` serves the existing demo instead) runs `goeland-server demo-seed -profile small|demo -lang fr|en|de` (`GOELAND_DEMO_PROFILE`; `demo` adds
   the background of DEMO_SCRIPT §5, `pkg/demodata/background.go`, about two minutes)
   (`cmd/goeland-server/demo.go`, `pkg/demodata`) writes docs/DEMO_SCRIPT.md into a brand-new
   database through the in-process API, each request as a demo user (tokens drawn per run, never
@@ -616,7 +616,8 @@ TimelineService: `/api/cases/{case_id}/timeline`, `/api/timeline-entries/{id}` w
 ## Frontend (embedded SPA)
 
 `cmd/goeland-server/goeland-front` is a **Vue 3 + Vuetify 4** SPA (Vite, bun,
-Pinia, vue-router, vue-i18n; fr-CH default, en). `make front-build` produces
+Pinia, vue-router, vue-i18n; fr-CH default, de-CH, en: every key in every locale, checked by
+`utils/__tests__/locales.test.ts`). `make front-build` produces
 `dist/`, which the server embeds with `//go:embed all:goeland-front/dist` (`all:` keeps the
 chunks whose names start with `_`, such as Vite's `_plugin-vue_export-helper`) and serves
 at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a

@@ -11,6 +11,7 @@
   import { SUPPORTED_LOCALES } from '@/plugins/i18n'
   import { useAuthStore } from '@/stores/auth'
   import { useUiStore } from '@/stores/ui'
+  import { demoLocale } from '@/utils/demoLocale'
   import { setDateLocale } from '@/utils/formatters'
   import { navItemsFor } from '@/utils/navigation'
   import { portalRedirect } from '@/utils/portalRoutes'
@@ -45,7 +46,7 @@
   // demo mode: the interface opens in the language of the generated data.
   watch(demo, d => {
     if (d) {
-      locale.value = d.language === 'en' ? 'en' : 'fr-CH'
+      locale.value = demoLocale(d.language)
     }
   })
 

@@ -1,0 +1,1665 @@
+{
+  "caseTypeDefaults": {
+    "open": "Standardberechtigungen",
+    "title": "Standardberechtigungen — {type}",
+    "hint": "Diese Berechtigungen werden einmalig auf jedes neue Geschäft dieses Typs kopiert, zusätzlich zum Vollzugriff des Erstellers und zur Verwaltung durch die besitzende Einheit. Änderungen wirken sich nicht auf bestehende Geschäfte aus.",
+    "empty": "Keine Standardberechtigungen.",
+    "grantee": "Berechtigte(r)",
+    "kinds": {
+      "creatorUnits": "Einheiten des Erstellers",
+      "user": "Benutzer",
+      "group": "Gruppe",
+      "unit": "Einheit"
+    },
+    "creatorUnitsHint": "Die Einheiten, denen der Ersteller zum Zeitpunkt der Erstellung direkt angehört (und deren Untereinheiten).",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "saved": "Standardberechtigungen gespeichert."
+  },
+  "groups": {
+    "title": "Sicherheitsgruppen",
+    "intro": "Eine Gruppe fasst Benutzer aus mehreren Einheiten zusammen (eine Kommission, ein Projekt), um ihnen einen gemeinsamen Zugriff zu geben. Ein persönlicher Zugriff hat Vorrang vor dem einer Gruppe, dieser vor dem einer Einheit.",
+    "includeArchived": "Archivierte Gruppen einschliessen",
+    "archived": "Archiviert",
+    "noMembers": "Diese Gruppe hat noch keine Mitglieder.",
+    "archiveConfirm": "Eine archivierte Gruppe gewährt keinen Zugriff mehr. Ihre Mitglieder und ihre Historie bleiben erhalten.",
+    "actions": {
+      "create": "Neue Gruppe",
+      "edit": "Bearbeiten",
+      "archive": "Archivieren",
+      "addMember": "Mitglied hinzufügen",
+      "removeMember": "Aus der Gruppe entfernen"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "members": "Mitglieder",
+      "user": "Benutzer",
+      "since": "Seit"
+    },
+    "messages": {
+      "created": "Gruppe erstellt.",
+      "updated": "Gruppe geändert.",
+      "archived": "Gruppe archiviert.",
+      "memberAdded": "Mitglied hinzugefügt.",
+      "memberRemoved": "Mitglied entfernt."
+    }
+  },
+  "access": {
+    "title": "Zugriff",
+    "mine": "Mein Zugriff:",
+    "confidential": "Vertraulich",
+    "history": "Historie",
+    "revoked": "Entzogen",
+    "revokedOn": "Entzogen am {date}",
+    "revokeTitle": "Zugriff von {grantee} entziehen",
+    "actions": {
+      "grant": "Zugriff gewähren",
+      "change": "Stufe ändern",
+      "revoke": "Zugriff entziehen"
+    },
+    "fields": {
+      "level": "Stufe",
+      "reason": "Begründung"
+    },
+    "grantee": {
+      "user": "Benutzer",
+      "group": "Gruppe",
+      "unit": "Einheit",
+      "pickUser": "Benutzer suchen",
+      "pickGroup": "Gruppe suchen",
+      "pickUnit": "Einheit suchen",
+      "unitHint": "Der Zugriff einer Einheit gilt auch für ihre Untereinheiten; die dem Benutzer nächstgelegene Einheit hat Vorrang."
+    },
+    "messages": {
+      "granted": "Zugriff gespeichert.",
+      "revoked": "Zugriff entzogen."
+    },
+    "audit": {
+      "subjectTitle": "Zugriffe",
+      "tab": "Zugriffsprotokoll",
+      "hint": "Aufrufe von Detailseiten, Downloads und Exporte, gewährt oder verweigert, sowie verweigerte Änderungen. Dieselbe Aktion innerhalb von 15 Minuten wird nur einmal erfasst.",
+      "empty": "Keine protokollierten Zugriffe.",
+      "total": "{total} Zugriffe",
+      "occurredAt": "Datum",
+      "reader": "Leser",
+      "subject": "Subjekt",
+      "action": "Aktion",
+      "outcome": "Ergebnis",
+      "level": "Zugriffsstufe",
+      "confidentiality": "Vertraulichkeit {level}",
+      "version": "Version {id}…",
+      "hiddenLabel": "Bezeichnung verborgen: Sie haben keinen Zugriff auf dieses Subjekt"
+    }
+  },
+  "users": {
+    "tab": "Benutzer",
+    "hint": "Die internen Benutzer, die Goéland kennt (die sich mindestens einmal angemeldet haben), und ihre Rollen. Rollen werden im Register « Rollen » vergeben und entzogen.",
+    "search": "Name oder E-Mail suchen",
+    "onlyAdmins": "Nur Administratoren",
+    "count": "{n} Benutzer, davon {admins} Administrator(en)",
+    "limited": "Nur die ersten {n} werden angezeigt: Suche verfeinern.",
+    "name": "Name",
+    "email": "E-Mail",
+    "roles": "Rollen",
+    "firstSeen": "Erste Anmeldung",
+    "lastSeen": "Letzte Aktivität",
+    "pending": "Erste Anmeldung ausstehend",
+    "register": "Benutzer vorregistrieren",
+    "registerTitle": "Neue Mitarbeiterin oder neuen Mitarbeiter vorregistrieren",
+    "registerHint": "Für Mitarbeitende, die sich noch nicht angemeldet haben: Kennung im Verzeichnis, Name und E-Mail. Bei der ersten Anmeldung ergänzt das Verzeichnis die Angaben.",
+    "userId": "Kennung im Verzeichnis",
+    "userIdHint": "Eine Zahl: die Kennung, die der Authentifizierungsdienst vergibt",
+    "unit": "Zugehörige Einheit (optional)",
+    "registered": "Benutzer vorregistriert."
+  },
+  "userAdmin": {
+    "notFound": "Unbekannter Benutzer.",
+    "identity": "Identität",
+    "identityHint": "Name und E-Mail stammen aus dem Verzeichnis (Authentifizierungsdienst) und werden bei jeder Anmeldung aktualisiert: Sie können hier nicht geändert werden.",
+    "id": "Kennung",
+    "registeredBy": "Vorregistriert von",
+    "noRoles": "Keine Anwendungsrolle.",
+    "addRole": "Rolle vergeben",
+    "units": "Einheiten",
+    "noUnits": "Keiner Einheit zugeordnet.",
+    "addUnit": "Einer Einheit zuordnen",
+    "attach": "Zuordnen",
+    "removeUnit": "Von der Einheit lösen",
+    "groups": "Sicherheitsgruppen",
+    "noGroups": "Mitglied keiner Gruppe.",
+    "addGroup": "Zu einer Gruppe hinzufügen",
+    "join": "Hinzufügen",
+    "removeGroup": "Aus der Gruppe entfernen",
+    "since": "seit {date}",
+    "removeTitle": "« {label} » entfernen",
+    "remove": "Entfernen",
+    "messages": {
+      "unitAdded": "Benutzer der Einheit zugeordnet.",
+      "unitRemoved": "Benutzer von der Einheit gelöst.",
+      "groupAdded": "Benutzer zur Gruppe hinzugefügt.",
+      "groupRemoved": "Benutzer aus der Gruppe entfernt.",
+      "roleGranted": "Rolle vergeben.",
+      "roleRemoved": "Rolle entzogen."
+    }
+  },
+  "roles": {
+    "tab": "Rollen",
+    "empty": "Niemand hat diese Rolle.",
+    "current": "Aktuell",
+    "pickUser": "Benutzer suchen",
+    "signedInOnly": "Nur Benutzer, die sich bereits bei Goéland angemeldet haben, werden angezeigt.",
+    "lastAdmin": "Der letzte Administrator kann nicht entfernt werden: Vergeben Sie die Rolle zuerst jemand anderem.",
+    "grantTitle": "Rolle « {role} » vergeben",
+    "revokeTitle": "Rolle « {role} » von {user} entziehen",
+    "historyTitle": "Rollenhistorie von {user}",
+    "actions": {
+      "grant": "Vergeben",
+      "revoke": "Entziehen",
+      "history": "Historie"
+    },
+    "fields": {
+      "role": "Rolle",
+      "user": "Benutzer",
+      "email": "E-Mail",
+      "reason": "Begründung",
+      "granted": "Vergeben",
+      "revoked": "Entzogen"
+    },
+    "messages": {
+      "granted": "Rolle vergeben.",
+      "revoked": "Rolle entzogen."
+    }
+  },
+  "circulations": {
+    "empty": "Keine Zirkulation.",
+    "badge": "Zirkulation",
+    "awaiting": "Antwort erwartet",
+    "notYet": "Schritt noch nicht eröffnet",
+    "step": "Schritt {step}",
+    "stepOf": "Schritt {step} / {count}",
+    "due": "Antworten erwartet am {date}",
+    "overdue": "Überfällig (Frist {date})",
+    "cancelledBecause": "Abgebrochen: {reason}",
+    "cancelConfirm": "Die noch offenen Aufgaben der Empfänger werden abgebrochen. Eine Begründung ist erforderlich.",
+    "respondFor": "Antwort von: {recipient}",
+    "respondHint": "Die Antwort wird dem Verlauf des Geschäfts hinzugefügt und schliesst die Aufgabe des Empfängers ab.",
+    "stepsHint": "Die Empfänger desselben Schritts antworten parallel; der nächste Schritt wird eröffnet, wenn alle geantwortet haben.",
+    "recipientsRequired": "Wählen Sie mindestens einen Empfänger.",
+    "fields": {
+      "title": "Betreff",
+      "message": "Nachricht an die Empfänger",
+      "dueAt": "Antworten erwartet am",
+      "recipients": "Empfänger",
+      "step": "Schritt",
+      "responseText": "Text der Antwort"
+    },
+    "dialog": {
+      "create": "Neue Zirkulation"
+    },
+    "actions": {
+      "create": "In Zirkulation geben",
+      "send": "Senden",
+      "respond": "Antworten",
+      "cancel": "Zirkulation abbrechen",
+      "addRecipient": "Empfänger hinzufügen",
+      "removeRecipient": "Diesen Empfänger entfernen"
+    },
+    "messages": {
+      "created": "Zirkulation gesendet.",
+      "responded": "Antwort gespeichert.",
+      "cancelled": "Zirkulation abgebrochen."
+    }
+  },
+  "proposals": {
+    "empty": "Keine offenen Vorschläge.",
+    "emptyMine": "Es warten keine Vorschläge des Assistenten auf Sie.",
+    "showDecided": "Entschiedene Vorschläge anzeigen",
+    "by": "von {agent}",
+    "decided": "Entschieden am {date} von",
+    "hiddenSubject": "(Element nicht zugänglich)",
+    "openSubject": "Vorgeschlagenes Element öffnen",
+    "timelineHint": "Dieser Entwurf wird im Verlauf des Geschäfts validiert oder zurückgezogen.",
+    "fields": {
+      "assignee": "Zugewiesen an",
+      "response": "Antwort",
+      "answerText": "Text der Antwort",
+      "note": "Notiz (optional)",
+      "step": "Schritt",
+      "rationale": "Begründung des Assistenten",
+      "rejectReason": "Begründung der Ablehnung"
+    },
+    "accept": {
+      "title": "Vorschlag annehmen",
+      "hint": "Prüfen und bei Bedarf korrigieren: Die Aktion erfolgt in Ihrem Namen, mit Ihren Berechtigungen."
+    },
+    "actions": {
+      "review": "Prüfen und annehmen",
+      "accept": "Annehmen",
+      "reject": "Ablehnen"
+    },
+    "messages": {
+      "accepted": "Vorschlag angenommen.",
+      "rejected": "Vorschlag abgelehnt."
+    }
+  },
+  "tasks": {
+    "showAll": "Erledigte und abgebrochene anzeigen",
+    "empty": "Keine offenen Aufgaben.",
+    "emptyAll": "Keine Aufgaben.",
+    "noHistory": "Nie zugewiesen.",
+    "timelineHint": "Ein Eintrag « System » wird dem Verlauf des Geschäfts hinzugefügt.",
+    "fields": {
+      "title": "Aufgabe",
+      "case": "Geschäft",
+      "assignee": "Zugewiesen an",
+      "dueAt": "Frist",
+      "status": "Status",
+      "type": "Aufgabentyp",
+      "description": "Beschreibung",
+      "note": "Abschlussnotiz (optional)"
+    },
+    "assignee": {
+      "none": "Niemand",
+      "user": "Benutzer",
+      "unit": "Einheit",
+      "pickUser": "Benutzer suchen",
+      "pickUnit": "Einheit suchen"
+    },
+    "actions": {
+      "create": "Neue Aufgabe",
+      "edit": "Bearbeiten",
+      "assign": "Zuweisen",
+      "history": "Zuweisungshistorie",
+      "start": "Beginnen",
+      "complete": "Erledigen",
+      "cancel": "Aufgabe abbrechen",
+      "reopen": "Wiedereröffnen"
+    },
+    "dialog": {
+      "create": "Neue Aufgabe",
+      "edit": "Aufgabe bearbeiten"
+    },
+    "messages": {
+      "create": "Aufgabe erstellt.",
+      "edit": "Aufgabe aktualisiert.",
+      "assign": "Zuweisung gespeichert.",
+      "start": "Aufgabe begonnen.",
+      "complete": "Aufgabe erledigt.",
+      "cancel": "Aufgabe abgebrochen.",
+      "reopen": "Aufgabe wiedereröffnet."
+    },
+    "mine": {
+      "title": "Meine Aufgaben",
+      "count": "{n} Aufgabe(n)",
+      "overdue": "{n} überfällig",
+      "includeUnits": "Aufgaben meiner Einheiten einschliessen",
+      "empty": "Keine Aufgaben für Sie."
+    }
+  },
+  "orgUnits": {
+    "noMembers": "Keine Mitglieder.",
+    "membersHint": "Die Mitglieder sehen die Aufgaben der Einheit unter « Meine Aufgaben ».",
+    "members": "Mitglieder ({n})",
+    "title": "Organisationseinheiten",
+    "count": "{n} aktive Einheiten",
+    "search": "Nach Name oder Kürzel filtern",
+    "showDissolved": "Aufgelöste anzeigen",
+    "empty": "Keine Einheiten. Ein Administrator kann die Wurzel der Organisation erstellen.",
+    "dissolved": "Aufgelöst",
+    "root": "Wurzel der Organisation",
+    "children": "Untereinheiten ({n})",
+    "restricted": "Eingeschränkte Einheit",
+    "noChildren": "Keine Untereinheiten.",
+    "relationshipsHint": "Geschäfte, die diese Einheit federführend leitet, verwaltet oder begleitet (Verknüpfungen werden vom Geschäft aus erstellt).",
+    "fields": {
+      "label": "Name",
+      "labelHint": "Eindeutig unter den aktiven Einheiten derselben übergeordneten Einheit.",
+      "abbreviation": "Kürzel",
+      "abbreviationHint": "Oft dasjenige der übergeordneten Dienststelle.",
+      "type": "Einheitstyp",
+      "parent": "Übergeordnete Einheit",
+      "email": "Funktionspostfach",
+      "emailInvalid": "Ungültige E-Mail-Adresse",
+      "description": "Auftrag",
+      "externalRef": "Externe Referenz"
+    },
+    "dialog": {
+      "create": "Neue Einheit",
+      "edit": "Einheit bearbeiten"
+    },
+    "actions": {
+      "addMember": "Mitglied hinzufügen",
+      "create": "Neue Einheit",
+      "createChild": "Untereinheit hinzufügen",
+      "edit": "Bearbeiten",
+      "dissolve": "Auflösen",
+      "changeParent": "Ändern",
+      "makeRoot": "Auf oberste Ebene setzen"
+    },
+    "messages": {
+      "memberRemoved": "Mitglied entfernt.",
+      "memberAdded": "Mitglied hinzugefügt.",
+      "created": "Einheit erstellt.",
+      "updated": "Einheit aktualisiert.",
+      "dissolved": "Einheit aufgelöst.",
+      "dissolveConfirm": "Die aufgelöste Einheit bleibt in der Historie sichtbar, erhält aber keine Untereinheiten und keine neuen Verknüpfungen mehr. Eine Begründung ist erforderlich.",
+      "dissolveBlocked": "Nicht möglich: {n} aktive Untereinheit(en). Verschieben oder lösen Sie diese zuerst auf.",
+      "dissolvedReadOnly": "Einheit aufgelöst am {date}: {reason}"
+    }
+  },
+  "timeline": {
+    "response": "Antwort: {response} — {recipient}",
+    "byAgent": "Vom Assistenten verfasst",
+    "byAgentHint": "Von einem KI-Assistenten im Namen dieses Benutzers geschrieben; eine Person validiert ihn oder zieht ihn zurück.",
+    "empty": "Noch keine Einträge.",
+    "showWithdrawn": "Zurückgezogene anzeigen",
+    "pinnedVersion": "Version {n}",
+    "restrictedDocument": "Eingeschränktes Dokument",
+    "validatedBy": "Validiert am {date} von",
+    "lockedBy": "Gesperrt am {date} von",
+    "updatedAt": "Entwurf geändert am {date}",
+    "withdrawnBy": "Zurückgezogen am {date}: {reason}",
+    "correctsLink": "Korrigiert einen früheren Eintrag",
+    "correctedByLink": "Dieser Eintrag wurde korrigiert: Korrektur ansehen",
+    "fields": {
+      "type": "Eintragstyp",
+      "occurredAt": "Datum des Ereignisses",
+      "occurredAtHint": "Fachliches Datum (ein Anruf von gestern, ein eingegangener Brief…); nicht in der Zukunft.",
+      "recordedAt": "Erfasst am {date}",
+      "title": "Titel (optional)",
+      "body": "Inhalt",
+      "visibility": "Sichtbarkeit",
+      "visibilityHint": "Hinweis: Sie wird mit der Berechtigungsverwaltung angewendet.",
+      "documents": "Zitierte Dokumente",
+      "documentsHint": "Ein zitiertes Dokument wird auch dem Geschäft zugeordnet. Seine aktuelle Version wird bei der Validierung festgeschrieben.",
+      "addDocument": "Dokument hinzufügen"
+    },
+    "dialog": {
+      "create": "Neuer Eintrag",
+      "edit": "Entwurf bearbeiten",
+      "correct": "Eintrag korrigieren",
+      "correctHint": "Ein validierter oder gesperrter Eintrag ändert sich nicht mehr: Die Korrektur ist ein neuer Eintrag, verknüpft mit dem Original, das sichtbar bleibt."
+    },
+    "actions": {
+      "add": "Eintrag hinzufügen",
+      "edit": "Bearbeiten",
+      "validate": "Validieren",
+      "lock": "Sperren",
+      "withdraw": "Zurückziehen",
+      "correct": "Korrigieren"
+    },
+    "confirm": {
+      "validate": "Der validierte Eintrag kann nicht mehr geändert werden; die aktuelle Version der zitierten Dokumente wird festgeschrieben.",
+      "lock": "Der Eintrag wird unverändert festgeschrieben, ohne Genehmigungswirkung; die aktuelle Version der zitierten Dokumente wird festgeschrieben.",
+      "withdraw": "Der Entwurf wird aus dem Verlauf zurückgezogen (er bleibt aufbewahrt). Eine Begründung ist erforderlich."
+    },
+    "messages": {
+      "create": "Eintrag hinzugefügt.",
+      "edit": "Entwurf gespeichert.",
+      "correct": "Korrektur hinzugefügt.",
+      "validate": "Eintrag validiert.",
+      "lock": "Eintrag gesperrt.",
+      "withdraw": "Entwurf zurückgezogen."
+    },
+    "system": {
+      "circulationCancelled": "Zirkulation abgebrochen",
+      "circulationCompleted": "Zirkulation abgeschlossen",
+      "circulationCreated": "Zirkulation gesendet",
+      "note": "Notiz: {note}",
+      "taskCancelled": "Aufgabe abgebrochen",
+      "taskCompleted": "Aufgabe erledigt",
+      "title": "Statusänderung",
+      "statusChanged": "Status des Geschäfts: {from} → {to}",
+      "reason": "Begründung: {reason}"
+    }
+  },
+  "portal": {
+    "title": "Mein Portal",
+    "edition": "Bürgerportal",
+    "myRequests": "Meine Anliegen",
+    "intro": "Verfolgen Sie hier Ihre Anliegen an die Gemeinde: ihren Stand und was Ihnen die Dienststellen übermittelt haben.",
+    "empty": "Sie haben keine laufenden Anliegen bei der Gemeinde.",
+    "loadFailed": "Ihre Anliegen konnten nicht geladen werden.",
+    "notFound": "Dieses Anliegen existiert nicht oder betrifft Sie nicht.",
+    "back": "Meine Anliegen",
+    "openedOn": "Eingereicht am {date}",
+    "closedOn": "Abgeschlossen am {date}",
+    "service": "Dienststelle: {service}",
+    "lastShared": "Letzte Mitteilung am {date}",
+    "awaiting": "Antwort erwartet | Antwort erwartet | {n} Antworten erwartet",
+    "status": {
+      "CASE_STATUS_OPEN": "Erfasst",
+      "CASE_STATUS_IN_PROGRESS": "In Bearbeitung",
+      "CASE_STATUS_SUSPENDED": "Pausiert",
+      "CASE_STATUS_CLOSED": "Abgeschlossen"
+    },
+    "steps": {
+      "title": "Schritte",
+      "received": "Anliegen erfasst",
+      "inProgress": "In Bearbeitung",
+      "suspended": "Pausiert",
+      "resumed": "Wieder aufgenommen",
+      "closed": "Abgeschlossen",
+      "reopened": "Wiedereröffnet"
+    },
+    "news": {
+      "title": "Was Ihnen die Gemeinde übermittelt hat",
+      "empty": "Zu diesem Anliegen wurde Ihnen noch nichts übermittelt.",
+      "from": "Ihre Antwort",
+      "answered": "Beantwortet",
+      "answer": "Antworten",
+      "documents": "Beigefügte Dokumente"
+    },
+    "entryType": {
+      "TIMELINE_ENTRY_TYPE_COMMENT": "Information",
+      "TIMELINE_ENTRY_TYPE_OPINION": "Stellungnahme",
+      "TIMELINE_ENTRY_TYPE_DECISION": "Entscheid",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Ergänzungsanfrage",
+      "TIMELINE_ENTRY_TYPE_RESPONSE": "Antwort",
+      "TIMELINE_ENTRY_TYPE_VALIDATION": "Validierung"
+    },
+    "documents": {
+      "title": "Dokumente",
+      "empty": "Es wurden Ihnen keine Dokumente übermittelt.",
+      "yours": "Von Ihnen gesendet",
+      "version": "Version {n}",
+      "download": "« {title} » herunterladen",
+      "downloadFailed": "Das Dokument konnte nicht heruntergeladen werden."
+    },
+    "answer": {
+      "title": "Auf « {title} » antworten",
+      "text": "Ihre Antwort",
+      "files": "Anhänge (optional)",
+      "filesHint": "Bis zu {max} Dateien; sie werden Ihrem Anliegen beigefügt.",
+      "tooManyFiles": "Höchstens {max} Dateien.",
+      "send": "Senden",
+      "cancel": "Abbrechen",
+      "sent": "Ihre Antwort wurde der Dienststelle übermittelt.",
+      "failed": "Ihre Antwort konnte nicht gesendet werden.",
+      "notice": "Eine gesendete Antwort kann nicht mehr geändert werden. Sie wird zu Ihrem Dossier genommen."
+    }
+  },
+  "portalStaff": {
+    "title": "Mit dem Gesuchsteller geteilt",
+    "hint": "Im Portal sieht der Gesuchsteller die Schritte seines Anliegens und nur, was hier aufgeführt ist, einschliesslich seiner eigenen Antworten. Eine Freigabe ist ein Versand: Sie kann nicht zurückgenommen werden.",
+    "empty": "Mit dem Gesuchsteller wurde noch nichts geteilt.",
+    "shared": "Mit dem Gesuchsteller geteilt",
+    "sharedHint": "Der Gesuchsteller sieht diesen Eintrag im Portal.",
+    "fromRequester": "Gesuchsteller (Portal)",
+    "fromRequesterHint": "Vom Gesuchsteller im Portal geschrieben; die Antwort einer Bürgerin oder eines Bürgers wird nicht geändert.",
+    "untitledEntry": "Eintrag ohne Titel",
+    "requestHint": "Teilen Sie diese Anfrage nach der Validierung mit dem Gesuchsteller: Er kann sie im Portal beantworten, mit Anhängen.",
+    "confirmEntry": "Der Gesuchsteller sieht Typ, Titel, Text und Datum dieses Eintrags. Eine Freigabe kann nicht zurückgenommen werden.",
+    "confirmDocument": "Der Gesuchsteller kann diese Version ansehen und herunterladen. Eine Freigabe kann nicht zurückgenommen werden.",
+    "citedDocuments": "Zitierte Dokumente, mit dem Eintrag geteilt",
+    "fields": {
+      "document": "Dokument des Geschäfts",
+      "version": "Version"
+    },
+    "actions": {
+      "share": "Mit dem Gesuchsteller teilen",
+      "shareDocument": "Dokument teilen",
+      "confirmShare": "Teilen"
+    },
+    "messages": {
+      "shared": "Mit dem Gesuchsteller geteilt."
+    },
+    "account": {
+      "title": "Portalkonto",
+      "hint": "Ein Portalkonto verknüpft die Anmeldekennung einer Bürgerin oder eines Bürgers mit dieser Person: Sie sieht dann im Portal die Geschäfte, in denen sie Gesuchsteller ist.",
+      "empty": "Kein Portalkonto.",
+      "externalId": "Anmeldekennung",
+      "externalIdHint": "Die Kennung der Bürgerin oder des Bürgers beim Identitätsanbieter.",
+      "active": "Aktiv seit {date}",
+      "disabled": "Deaktiviert am {date}",
+      "create": "Portalkonto eröffnen",
+      "disable": "Deaktivieren",
+      "disableTitle": "Portalkonto deaktivieren",
+      "reason": "Begründung",
+      "messages": {
+        "created": "Portalkonto eröffnet.",
+        "disabled": "Portalkonto deaktiviert."
+      }
+    }
+  },
+  "app": {
+    "about": "Goéland POC v{version}",
+    "versionHint": "Revision {revision} · erstellt am {build}",
+    "title": "Goéland",
+    "edition": "POC",
+    "subtitle": "Dokumentenverwaltung",
+    "language": "Sprache"
+  },
+  "globalSearch": {
+    "close": "Suche schliessen",
+    "label": "Globale Suche",
+    "placeholder": "Geschäft, Akteur … suchen",
+    "shortcut": "Tastenkürzel: /",
+    "minChars": "Mindestens 2 Zeichen eingeben",
+    "searching": "Suche läuft…",
+    "noResult": "Keine Ergebnisse für « {query} »",
+    "all": "Alle Ergebnisse für « {query} »",
+    "seeAll": "Alle {count} in {list} anzeigen",
+    "resultsTitle": "Ergebnisse für « {query} »",
+    "kinds": {
+      "SUBJECT_KIND_CASE": "Geschäfte",
+      "SUBJECT_KIND_ACTOR": "Akteure",
+      "SUBJECT_KIND_DOCUMENT": "Dokumente",
+      "SUBJECT_KIND_THING": "Objekte",
+      "SUBJECT_KIND_ORG_UNIT": "Einheiten",
+      "SUBJECT_KIND_USER": "Mitarbeitende",
+      "SUBJECT_KIND_GROUP": "Gruppen"
+    }
+  },
+  "outbox": {
+    "tab": "Outbox",
+    "intro": "Jede Änderung meldet den Abnehmern (Suchindex, Benachrichtigungen …) ein Ereignis. Ein abgelehntes Ereignis wird mit zunehmender Verzögerung erneut versucht und nach {attempts} Versuchen aufgegeben; zugestellte Ereignisse werden {days} Tage aufbewahrt.",
+    "pending": "Ausstehend",
+    "failed": "Aufgegeben",
+    "published": "Zugestellt (aufbewahrt)",
+    "oldestPending": "Ältestes ausstehendes: {at}",
+    "consumers": "Abnehmer",
+    "noConsumer": "Kein Abnehmer registriert: Ereignisse gelten beim Schreiben als zugestellt.",
+    "consumerFailed": "nichts aufgegeben | {n} aufgegeben | {n} aufgegeben",
+    "recentFailed": "Zuletzt aufgegebene Ereignisse",
+    "noFailure": "Kein aufgegebenes Ereignis.",
+    "replayAll": "Alle erneut senden ({count})",
+    "replay": "Erneut senden",
+    "replayed": "Kein Ereignis erneut gesendet | {n} Ereignis wieder eingereiht | {n} Ereignisse wieder eingereiht",
+    "event": "Ereignis",
+    "subject": "Subjekt",
+    "attempts": "Versuche",
+    "error": "Letzter Fehler",
+    "failedAt": "Aufgegeben am"
+  },
+  "filters": {
+    "more": "Weitere Filter",
+    "from": "{label} vom",
+    "to": "bis",
+    "opened": "Eröffnung",
+    "official": "Amtliches Datum",
+    "created": "Erstellung",
+    "createdBy": "Erstellt von"
+  },
+  "dashboard": {
+    "title": "Meine Übersicht",
+    "hint": "Was Sie geändert oder angesehen haben, das Neueste zuerst. Die Filter schränken die Liste ein.",
+    "tabs": {
+      "tasks": "Meine Aufgaben",
+      "cases": "Geschäfte",
+      "documents": "Dokumente",
+      "things": "Objekte",
+      "actors": "Akteure",
+      "proposals": "Vorschläge des Assistenten"
+    },
+    "activity": {
+      "column": "Meine Aktivität",
+      "changed": "Geändert",
+      "viewed": "Angesehen"
+    }
+  },
+  "nav": {
+    "home": "Meine Übersicht",
+    "menu": "Menü",
+    "language": "Sprache",
+    "groups": "Gruppen",
+    "myTasks": "Meine Aufgaben",
+    "orgUnits": "Organigramm",
+    "cases": "Geschäfte",
+    "createCase": "Neues Geschäft",
+    "documents": "Dokumente",
+    "createDocument": "Neues Dokument",
+    "actors": "Akteure",
+    "createActor": "Neuer Akteur",
+    "admin": "Administration",
+    "retention": "Aufbewahrung",
+    "things": "Objekte",
+    "createThing": "Neues Objekt"
+  },
+  "auth": {
+    "notConnected": "Nicht angemeldet",
+    "connected": "Angemeldet",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "devTokenLabel": "Entwicklungs-Token",
+    "devTokenHint": "Dev-Modus: Fügen Sie das statische Token des Servers ein.",
+    "apply": "Übernehmen",
+    "unreachable": "Authentifizierungsdienst nicht erreichbar.",
+    "devExplain": "Entwicklungsmodus: Fügen Sie das auf dem Server konfigurierte statische Token ein (GOELAND_DEV_TOKEN).",
+    "ssoExplain": "Melden Sie sich über den Authentifizierungsdienst (SSO) an; Sie werden automatisch hierher zurückgeleitet. Wenn Sie bereits in einem anderen Tab angemeldet sind, versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "originMismatch": "Der Authentifizierungsdienst läuft unter einem anderen lokalen Hostnamen: Er wird Sie nicht hierher zurückleiten. Öffnen Sie die Anwendung unter der Adresse:",
+    "ssoAllowlist": "Schlägt die Anmeldung fehl, muss der Authentifizierungsdienst {origin} zulassen (ALLOWED_REDIRECT_URIS und ALLOWED_ORIGINS).",
+    "devTokenRejected": "Der Server hat dieses Token abgelehnt.",
+    "admin": "Administrator",
+    "modeLabel": "Anmeldemodus: {mode}",
+    "scopes": "Berechtigungen",
+    "userId": "Benutzer-ID: {id}",
+    "roles": "Goéland-Rollen",
+    "noRole": "keine",
+    "demoTitle": "Demo — Benutzer wählen",
+    "demoExplain": "Alle Daten sind fiktiv. Jeder Benutzer hat andere Berechtigungen: Wechseln Sie den Benutzer, um zu sehen, was jeder tun kann.",
+    "demoRejected": "Der Server hat diesen Demo-Benutzer abgelehnt.",
+    "switchUser": "Benutzer wechseln"
+  },
+  "demo": {
+    "banner": "Fiktive Demo-Daten",
+    "bannerReset": "Fiktive Demo: Alles wird jede Nacht um {time} gelöscht",
+    "municipality": "Gemeinde Goéland-sur-Lac",
+    "employees": "Mitarbeitende der Gemeinde",
+    "citizens": "Bürgerinnen und Bürger — Portal",
+    "users": {
+      "alice": { "role": "Administratorin", "hint": "Kataloge, Organigramm und Protokoll der sensiblen Zugriffe" },
+      "bruno": { "role": "Sachbearbeiter — Bauverwaltung", "hint": "Baubewilligung « Villa Les Tilleuls » und Einsprache" },
+      "chloe": { "role": "Sachbearbeiterin — Strassen und Reinigung", "hint": "Bürgermeldung, Beschwerde und « Meine Aufgaben »" },
+      "david": { "role": "Archivverantwortlicher — Gemeindearchiv", "hint": "Aufbewahrungsfristen und Ablieferungsverzeichnisse" },
+      "emma": { "role": "Sachbearbeiterin — Energie", "hint": "Stellungnahme Energie und vertraulicher Beitrag" },
+      "felix": { "role": "Sachbearbeiter — Soziales", "hint": "Gemeinsam bearbeitete Beschwerde, ohne die Notiz der Polizei" },
+      "hugo": { "role": "Sachbearbeiter — Parkanlagen", "hint": "Stellungnahme zur Baubewilligung" },
+      "keller": { "role": "Bürgerin", "hint": "Ihre Meldung einer erloschenen Strassenlaterne, bearbeitet und abgeschlossen" },
+      "tutu": { "role": "Bürger", "hint": "Seine Beschwerden und eine Ergänzungsanfrage, die zu beantworten ist" }
+    }
+  },
+  "resources": {
+    "document": { "label": "Dokument", "plural": "Dokumente" }
+  },
+  "pages": {
+    "cases": {
+      "list": { "title": "Geschäfte", "queryHint": "Titel, Beschreibung oder Geschäftsnummer (z. B. 2026-000042)" },
+      "detail": { "title": "Geschäftsdetails" },
+      "create": { "title": "Geschäft eröffnen", "businessRefHint": "Die Geschäftsnummer wird je nach Geschäftsart automatisch vergeben." }
+    },
+    "documents": {
+      "list": { "title": "Dokumente" },
+      "detail": { "title": "Dokumentdetails" },
+      "create": { "title": "Dokument erstellen" }
+    },
+    "actors": {
+      "list": { "title": "Akteure" },
+      "detail": { "title": "Akteurdetails" },
+      "create": { "title": "Akteur erstellen" }
+    },
+    "admin": {
+      "title": "Administration"
+    },
+    "things": {
+      "list": {
+        "title": "Objekte (Parzellen, Gebäude …)",
+        "queryHint": "Name, Beschreibung, Parzellennummer, EGRID oder EGID"
+      },
+      "create": {
+        "title": "Neues Objekt"
+      },
+      "detail": {
+        "title": "Objektdetails"
+      }
+    }
+  },
+  "sections": {
+    "case": {
+      "circulations": "Zirkulationen",
+      "tasks": "Aufgaben",
+      "proposals": "Vorschläge des Assistenten",
+      "timeline": "Verlauf",
+      "summary": "Übersicht",
+      "relationships": "Beteiligte, Dokumente und verknüpfte Subjekte"
+    },
+    "document": {
+      "summary": "Übersicht",
+      "storage": "Speicherung",
+      "integrity": "Integrität",
+      "relationships": "Beziehungen",
+      "governance": "Governance",
+      "audit": "Audit",
+      "versions": "Versionen"
+    },
+    "actor": {
+      "identity": "Identität",
+      "contacts": "Ergänzungen (Tel., E-Mail, Kennungen)",
+      "relationships": "Beziehungen",
+      "governance": "Governance",
+      "audit": "Audit",
+      "addresses": "Adressen"
+    },
+    "recordMetadata": {
+      "lifecycle": "Lebenszyklus",
+      "ownership": "Eigentum",
+      "locking": "Sperrung",
+      "retention": "Aufbewahrung"
+    },
+    "reference": {
+      "task_type": "Aufgabenarten",
+      "retention_policy": "Aufbewahrungsregeln",
+      "org_unit_type": "Einheitsarten",
+      "case_type": "Geschäftsarten",
+      "relationship_type": "Beziehungsarten",
+      "organization_category": "Organisationskategorien",
+      "document_type": "Dokumentarten",
+      "log": "Änderungsprotokoll",
+      "thing_type": "Objektarten"
+    },
+    "thing": {
+      "identity": "Identifikation",
+      "geometry": "Geometrie",
+      "relationships": "Verknüpfte Geschäfte, Dokumente, Akteure und Objekte"
+    }
+  },
+  "fields": {
+    "case": {
+      "case_type": "Geschäftsart",
+      "title": "Titel",
+      "description": "Beschreibung",
+      "status": "Status",
+      "opened_at": "Eröffnet am",
+      "closed_at": "Abgeschlossen am",
+      "closure_reason": "Begründung des Abschlusses"
+    },
+    "document": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "official_date": "Amtliches Datum",
+      "document_type": "Dokumentart",
+      "storage_ref": "Speicherreferenz",
+      "external_system": "Externes System",
+      "external_id": "Externe Kennung",
+      "external_url": "Externer Link",
+      "mime_type": "MIME-Typ",
+      "file_size_bytes": "Dateigrösse",
+      "sha256": "SHA-256-Prüfsumme",
+      "sha256_verified_at": "Letzte SHA-256-Prüfung",
+      "version": "Version",
+      "previous_version_id": "Vorherige Version",
+      "is_final": "Finalisiert",
+      "is_record": "Beweiskräftiges Dokument",
+      "language": "Sprache des Dokuments",
+      "page_count": "Seitenzahl",
+      "status": "Status",
+      "metadata": "Metadaten",
+      "file": "Datei",
+      "only_records": "Nur beweiskräftige Dokumente",
+      "only_final": "Nur finalisierte Dokumente",
+      "include_deleted": "Gelöschte einschliessen"
+    },
+    "actor": {
+      "actor_kind": "Akteurart",
+      "display_name": "Gebräuchlicher Name",
+      "name_for_search": "Suchname",
+      "legal_name": "Firmenname",
+      "category": "Kategorie",
+      "org_complement": "Namenszusatz",
+      "is_ch_register": "Mit dem Einwohnerregister verknüpft",
+      "ch_register_ref": "Registerreferenz",
+      "ch_register_ref_hint": "Externer Schlüssel des Einwohnerregisters (keine weiteren Personenstandsdaten werden gespeichert).",
+      "publication_code": "Publikationscode",
+      "is_active": "Aktiv",
+      "only_active": "Nur aktive",
+      "contact_type": "Art",
+      "contact_value": "Wert",
+      "contact_primary": "Hauptangabe",
+      "display_name_hint": "Angezeigter und gesuchter Name; wird aus Vor- und Nachname vorgeschlagen.",
+      "display_name_hint_org": "Angezeigter und gesuchter Name (Geschäftsbezeichnung, gebräuchlicher Name), z. B. « Migros Flon ».",
+      "legal_name_hint": "Genauer im Handelsregister eingetragener Name, z. B. « Société coopérative Migros Vaud ».",
+      "org_complement_hint": "Zusatz zum Namen: « c/o … », « Filiale Nyon », « Abteilung Parkanlagen ». Telefonnummern, E-Mails und Kennungen gehören in die Ergänzungen unten.",
+      "contact_label": "Präzisierung (optional)",
+      "salutation": "Anrede",
+      "last_name": "Name",
+      "first_name": "Vorname"
+    },
+    "recordMetadata": {
+      "created_at": "Erstellt am",
+      "created_by": "Erstellt von",
+      "updated_at": "Geändert am",
+      "updated_by": "Geändert von",
+      "deleted_at": "Gelöscht am",
+      "deleted_by": "Gelöscht von",
+      "owner_user_id": "Eigentümer (Benutzer)",
+      "owner_org_id": "Eigentümer (Einheit)",
+      "confidentiality_level": "Vertraulichkeitsstufe",
+      "version": "Version",
+      "is_locked": "Gesperrt",
+      "locked_at": "Gesperrt am",
+      "locked_by": "Gesperrt von",
+      "retention_until": "Aufzubewahren bis",
+      "sort_final": "Endgültiger Verbleib"
+    },
+    "subject": {
+      "kind": "Subjektart",
+      "display_label": "Bezeichnung",
+      "canonical_url": "Kanonische URL",
+      "created_at": "Erstellt am",
+      "id": "Kennung",
+      "business_ref": "Geschäftsnummer"
+    },
+    "relationship": {
+      "source": "Quelle",
+      "type": "Beziehungsart",
+      "target": "Ziel",
+      "role_detail": "Rollendetail",
+      "valid_from": "Gültig ab",
+      "valid_to": "Gültig bis",
+      "created_at": "Erstellt am",
+      "created_by": "Erstellt von",
+      "deleted_at": "Gelöscht am",
+      "target_subject_id": "Kennung des Zielsubjekts",
+      "validity": "Gültigkeit",
+      "ended": "Beendet",
+      "ending": "Geplantes Ende",
+      "end_reason": "Begründung"
+    },
+    "audit": {
+      "occurred_at": "Erfolgt am",
+      "event_type": "Ereignisart",
+      "actor_user_id": "Von",
+      "reason": "Begründung",
+      "correlation_id": "Korrelation",
+      "request_id": "Anfrage",
+      "before_state": "Zustand vorher",
+      "after_state": "Zustand nachher"
+    },
+    "search": { "query": "Suche" },
+    "common": { "created_at": "Erstellt am", "actions": "Aktionen" },
+    "address": {
+      "type": "Rolle der Adresse",
+      "label": "Präzisierung (optional)",
+      "principal": "Hauptadresse",
+      "street": "Strasse",
+      "house_number": "Nr.",
+      "address_line2": "Zusatz (c/o, Gebäude, Stockwerk)",
+      "postal_code": "PLZ",
+      "locality": "Ort",
+      "country_code": "Land"
+    },
+    "reference": {
+      "confidentialLevel": "{level} — vertraulich",
+      "defaultConfidentialityLevel": "Standard-Vertraulichkeit",
+      "defaultRetentionPolicyCode": "Aufbewahrungsregel",
+      "durationYears": "Dauer (Jahre)",
+      "finalDisposition": "Endgültiger Verbleib",
+      "legalBasis": "Rechtsgrundlage",
+      "code": "Code",
+      "label": "Bezeichnung",
+      "description": "Beschreibung",
+      "businessRefNamespace": "Nummernkreis",
+      "category": "Kategorie",
+      "sourceKind": "Art der Quelle",
+      "targetKind": "Art des Ziels",
+      "isDirected": "Gerichtete Beziehung",
+      "inverseLabel": "Umgekehrte Bezeichnung",
+      "roleLabel": "Rolle",
+      "roleLabelPlural": "Rolle im Plural (falls unregelmässig)",
+      "roleEnd": "Rolle gespielt von",
+      "rolePreposition": "Präposition im Titel",
+      "isActive": "Aktiv",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "reason": "Begründung (Protokoll)",
+      "occurredAt": "Datum",
+      "catalogue": "Katalog",
+      "event": "Ereignis"
+    },
+    "thing": {
+      "thing_type": "Objektart",
+      "name": "Name",
+      "name_hint": "Bleibt das Feld leer, wird der Name abgeleitet (« Parzelle 1234 », « Gebäude EGID … »).",
+      "description": "Beschreibung",
+      "external_ref": "Externe Referenz (GIS …)",
+      "geometry": "Geometrie (GeoJSON, LV95 / EPSG:2056)",
+      "geometry_hint": "Schweizer Koordinaten LV95 in Metern, z. B. [2538000, 1152000]; ein Polygon für eine Parzelle, ein Punkt oder ein Polygon für ein Gebäude.",
+      "extent": "Ausdehnung {m} m",
+      "area": "Berechnete Fläche",
+      "anchor": "Punkt LV95 (E / N)",
+      "identifiers": "Kennungen",
+      "created_at": "Erstellt am",
+      "commune_ofs": "BFS-Nr. der Gemeinde",
+      "commune_ofs_hint": "Lausanne: 5586",
+      "parcel_number": "Parzellennummer",
+      "egrid": "EGRID",
+      "surface_m2": "Fläche GB (m²)",
+      "egid": "EGID",
+      "eca_number": "Nr. Gebäudeversicherung (ECA)",
+      "construction_year": "Baujahr",
+      "building_status": "Status (RegBL)"
+    }
+  },
+  "actions": {
+    "relationship": {
+      "end": "Beziehung beenden",
+      "unlink": "Verknüpfung aufheben (irrtümlich erstellt)"
+    },
+    "case": {
+      "create": "Geschäft eröffnen",
+      "edit": "Geschäft bearbeiten",
+      "delete": "Geschäft löschen",
+      "moveTo": "Wechseln zu « {status} »"
+    },
+    "document": {
+      "create": "Dokument erstellen",
+      "updateMetadata": "Metadaten bearbeiten",
+      "finalize": "Dokument finalisieren",
+      "verifyIntegrity": "Integrität prüfen",
+      "delete": "Dokument löschen",
+      "download": "Herunterladen",
+      "link": "Mit einem Subjekt verknüpfen"
+    },
+    "actor": {
+      "create": "Akteur erstellen",
+      "edit": "Akteur bearbeiten",
+      "delete": "Akteur löschen",
+      "activate": "Aktivieren",
+      "deactivate": "Deaktivieren",
+      "addContact": "Ergänzung hinzufügen",
+      "removeContact": "Diese Ergänzung entfernen",
+      "addAddress": "Adresse hinzufügen",
+      "removeAddress": "Diese Adresse entfernen",
+      "showOnMap": "Auf der Karte anzeigen (map.geo.admin.ch)"
+    },
+    "common": {
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "close": "Schliessen",
+      "open": "Öffnen",
+      "search": "Suchen",
+      "reset": "Zurücksetzen",
+      "confirm": "Bestätigen",
+      "back": "Zurück",
+      "refresh": "Aktualisieren",
+      "loadMore": "Mehr laden"
+    },
+    "reference": {
+      "create": "Neuer Eintrag",
+      "edit": "Eintrag bearbeiten"
+    },
+    "thing": {
+      "create": "Objekt erstellen",
+      "edit": "Objekt bearbeiten",
+      "delete": "Objekt löschen",
+      "showOnMap": "Auf map.geo.admin.ch anzeigen",
+      "sampleGeometry": "Beispiel einfügen"
+    }
+  },
+  "upload": {
+    "chooseFile": "Datei auswählen",
+    "uploading": "Wird hochgeladen…",
+    "uploaded": "Datei hochgeladen",
+    "replace": "Datei ersetzen",
+    "computed": "Prüfsumme und Grösse vom Server berechnet",
+    "reused": "Dieser Inhalt war bereits bekannt: Er wird nicht ein zweites Mal gespeichert."
+  },
+  "versions": {
+    "number": "Nr.",
+    "content": "Inhalt",
+    "noContent": "Ohne Inhalt (nur Metadaten)",
+    "current": "Aktuell",
+    "add": "Version hinzufügen",
+    "addHint": "Laden Sie die neue Datei hoch (oder keine für eine Version ohne Inhalt) und bestätigen Sie dann.",
+    "empty": "Keine Version."
+  },
+  "finalize": {
+    "title": "Dokument finalisieren",
+    "reason": "Begründung",
+    "alsoLock": "Auch die Governance sperren (unveränderlich)"
+  },
+  "delete": {
+    "title": "Dokument löschen",
+    "reason": "Begründung der Löschung"
+  },
+  "link": {
+    "title": "Mit einem anderen Subjekt verknüpfen",
+    "chooseType": "Beziehungsart",
+    "targetId": "Kennung des Zielsubjekts",
+    "target": "Verknüpftes Subjekt",
+    "pickerHint": "Geben Sie einen Teil des Namens, des Titels oder der Referenz ein.",
+    "noMatch": "Keine Ergebnisse",
+    "chooseTypeFirst": "Wählen Sie zuerst die Beziehungsart: Sie bestimmt, welche Subjekte verknüpft werden können."
+  },
+  "integrity": {
+    "verified": "Geprüft",
+    "notVerified": "Nicht geprüft",
+    "expected": "Erwartete Prüfsumme (optional)",
+    "check": "Prüfsumme vergleichen",
+    "verifyContent": "Gespeicherten Inhalt prüfen",
+    "computed": "Gelesen: {sha256} ({size} Bytes)",
+    "outcome": {
+      "verified": "Inhalt unversehrt: Die gespeicherten Bytes haben die beim Hochladen erfasste Prüfsumme und Grösse. Die Prüfung wird protokolliert.",
+      "mismatch": "Inhalt verändert: Die gespeicherten Bytes entsprechen nicht der erfassten Prüfsumme. Der Fehler wird protokolliert.",
+      "missing": "Inhalt nicht gefunden: Die Datei ist nicht mehr im Speicher. Der Fehler wird protokolliert.",
+      "notHeld": "Goéland besitzt die Bytes dieser Version nicht (importiertes Dokument oder vernichteter Inhalt): Es gibt nichts zu prüfen."
+    }
+  },
+  "states": {
+    "draft": "Entwurf",
+    "final": "Final",
+    "locked": "Gesperrt",
+    "deleted": "Gelöscht",
+    "record": "Beweiskräftig",
+    "confidential": "Vertraulich",
+    "active": "Aktiv",
+    "inactive": "Inaktiv"
+  },
+  "retention": {
+    "title": "Aufbewahrung",
+    "hint": "Beim Abschluss erhält das Geschäft die Aufbewahrungsregel seiner Geschäftsart: Es wird bis zum Ablauf der Frist aufbewahrt und dann ans Archiv abgeliefert, vernichtet oder bewertet. Eine Vernichtungssperre verhindert jede Vernichtung.",
+    "running": "Aufbewahrt bis {until}",
+    "since": "seit dem Abschluss am {start}, {years} Jahr(e) gemäss « {policy} »",
+    "due": "Fällig",
+    "notClosed": "Offenes Geschäft: Die Regel « {policy} » wird beim Abschluss angewendet.",
+    "noPolicy": "Keine Aufbewahrungsregel für diese Geschäftsart.",
+    "closedWithout": "Ohne Aufbewahrungsregel abgeschlossen.",
+    "onHold": "Vernichtungssperre",
+    "holdSince": "Vernichtungssperre gesetzt am {at}: {reason}",
+    "placeHold": "Vernichtung sperren",
+    "releaseHold": "Vernichtungssperre aufheben",
+    "holdReason": "Begründung der Vernichtungssperre",
+    "releaseReason": "Begründung der Aufhebung",
+    "holdPlaced": "Vernichtungssperre gesetzt.",
+    "holdReleased": "Vernichtungssperre aufgehoben.",
+    "history": "Verlauf",
+    "ended": "beendet am {at}: {reason}",
+    "released": "aufgehoben am {at}: {reason}",
+    "disposed": "Vernichtet am {at}: Nur ein Nachweis wird aufbewahrt.",
+    "archived": "Ans Archiv abgeliefert am {at}",
+    "bordereau": {
+      "eliminate": "Vernichten",
+      "eliminateWarning": "Die Vernichtung ist endgültig: {n} genehmigte(s) Geschäft(e) werden zu blossen Nachweisen; ihre Texte, die Zustände ihres Audits und die Dokumente, die nur sie enthalten, werden gelöscht, und Dateien, auf die kein Dokument mehr verweist, werden vernichtet. Das Ablieferungsverzeichnis und sein Nachweis werden aufbewahrt.",
+      "eliminateConfirm": "Ich bestätige die endgültige Vernichtung dieser Geschäfte",
+      "rebuild": "Paket neu erstellen",
+      "rebuilt": "Ablieferungspaket wird neu vorbereitet.",
+      "simulate": "Vernichtung simulieren",
+      "disposalDisabled": "Die Vernichtung ist auf diesem Server deaktiviert: Sie können sie nur simulieren. Nichts wird gelöscht, solange der Betrieb GOELAND_DISPOSAL_ENABLED nicht aktiviert hat.",
+      "previewTitle": "Simulation der Vernichtung",
+      "previewHint": "Was die Ausführung bewirken würde, Geschäft für Geschäft. Es wurde nichts geschrieben oder vernichtet.",
+      "documentsEliminated": "Vernichtete Dokumente",
+      "documentsKept": "Aufbewahrte Dokumente",
+      "filesDestroyed": "Vernichtete Dateien",
+      "exportsPurged": "Gelöschte Exporte",
+      "tab": "Ablieferungsverzeichnisse",
+      "title": "Verzeichnis zur Vernichtung oder Ablieferung ans Archiv",
+      "create": "Ablieferungsverzeichnis vorbereiten",
+      "createN": "Ablieferungsverzeichnis vorbereiten ({n})",
+      "createHint": "{n} fällige(s) Geschäft(e). Jedes wird von einer verantwortlichen Person seiner Eigentümer-Einheit (oder des Geschäfts, falls es keine hat) genehmigt, nie von Ihnen.",
+      "prepare": "Vorbereiten",
+      "select": "Geschäft auswählen",
+      "reason": "Begründung",
+      "empty": "Kein Ablieferungsverzeichnis.",
+      "preparedAt": "Vorbereitet am",
+      "cases": "Geschäfte",
+      "counts": "{total} (ausstehend {pending}, genehmigt {approved})",
+      "status": "Status",
+      "preparedBy": "Vorbereitet am {at} von",
+      "closedBy": "Abgeschlossen am {at} von",
+      "proof": "Nachweis (SHA-256 des Manifests):",
+      "approvalHint": "Jedes Geschäft wartet auf den Entscheid einer verantwortlichen Person seiner Eigentümer-Einheit. Die Ausführung ist möglich, sobald über alle entschieden ist; nur genehmigte Geschäfte werden verarbeitet.",
+      "execute": "Ausführen",
+      "executed": "Ablieferungsverzeichnis ausgeführt.",
+      "cancel": "Ablieferungsverzeichnis stornieren",
+      "cancelReason": "Begründung der Stornierung",
+      "cancelled": "Ablieferungsverzeichnis storniert.",
+      "approver": "Genehmigung durch",
+      "decision": "Entscheid",
+      "package": "Ablieferungspaket",
+      "manifest": "Manifest (JSON)",
+      "download": "Herunterladen"
+    },
+    "approvals": {
+      "title": "Zu genehmigender endgültiger Verbleib ({n})",
+      "hint": "Die Archivverantwortlichen schlagen diese fälligen Geschäfte zur Ablieferung ans Archiv oder zur Vernichtung vor; Sie sind über deren Eigentümer-Einheit oder über das Geschäft dafür verantwortlich.",
+      "approve": "Genehmigen",
+      "reject": "Ablehnen",
+      "approveReason": "Begründung der Genehmigung",
+      "rejectReason": "Begründung der Ablehnung",
+      "done": "Entscheid gespeichert."
+    },
+    "page": {
+      "dueTab": "Fristen",
+      "title": "Aufbewahrungsfristen",
+      "hint": "Geschäfte, deren Aufbewahrung spätestens am gewählten Tag endet, älteste Frist zuerst. Der endgültige Verbleib (Ablieferung, Vernichtung) folgt mit den Ablieferungsverzeichnissen.",
+      "forbidden": "Diese Seite ist den Archivverantwortlichen (Rolle Archivverantwortliche) und den Administratoren vorbehalten.",
+      "dueOn": "Fällig am",
+      "disposition": "Endgültiger Verbleib",
+      "includeHeld": "Geschäfte mit Vernichtungssperre einschliessen",
+      "case": "Geschäft",
+      "type": "Art",
+      "until": "Frist",
+      "hidden": "(Geschäft nicht lesbar)",
+      "empty": "Keine Frist an diesem Datum.",
+      "apply": "Regel einer Geschäftsart auf bereits abgeschlossene Geschäfte anwenden",
+      "applyHint": "Für eine Geschäftsart, die gerade eine Regel erhalten hat, oder für importierte Geschäfte: Abgeschlossene Geschäfte ohne Aufbewahrung erhalten sie (1000 pro Aufruf).",
+      "applyType": "Geschäftsart",
+      "applyReason": "Begründung",
+      "applySubmit": "Anwenden",
+      "applied": "{applied} Geschäft(e) verarbeitet, {remaining} verbleibend."
+    }
+  },
+  "export": {
+    "title": "Export des Geschäfts",
+    "hint": "Ein ZIP-Archiv des Geschäfts: Daten, Einträge, Aufgaben, Zirkulationen, Verknüpfungen, Dokumente mit allen Versionen und Audit-Protokoll. Es enthält nur, was Sie lesen dürfen, wird im Hintergrund vorbereitet und kann bis zum Ablauf nur von Ihnen heruntergeladen werden. Jede Anfrage wird protokolliert.",
+    "ask": "Export anfordern",
+    "reason": "Begründung (optional)",
+    "submit": "Export starten",
+    "requested": "Export angefordert: Das Archiv wird vorbereitet.",
+    "empty": "Kein Export dieses Geschäfts.",
+    "requestedAt": "Angefordert am",
+    "requestedBy": "Von",
+    "status": "Status",
+    "archive": "Archiv",
+    "expires": "bis {at}"
+  },
+  "relGroups": {
+    "by": {
+      "SUBJECT_KIND_CASE": {
+        "sections": {
+          "SUBJECT_KIND_CASE": "Verknüpfte Geschäfte",
+          "SUBJECT_KIND_DOCUMENT": "Dokumente des Geschäfts",
+          "SUBJECT_KIND_THING": "Betroffene Objekte",
+          "SUBJECT_KIND_ACTOR": "Beteiligte",
+          "SUBJECT_KIND_ORG_UNIT": "Einheiten",
+          "SUBJECT_KIND_USER": "Mitarbeitende",
+          "SUBJECT_KIND_GROUP": "Gruppen"
+        },
+        "jump": {
+          "SUBJECT_KIND_CASE": "Verknüpfte Geschäfte",
+          "SUBJECT_KIND_DOCUMENT": "Dokumente",
+          "SUBJECT_KIND_ACTOR": "Beteiligte"
+        }
+      },
+      "SUBJECT_KIND_DOCUMENT": {
+        "sections": {
+          "SUBJECT_KIND_CASE": "In Geschäften",
+          "SUBJECT_KIND_ACTOR": "Akteure",
+          "SUBJECT_KIND_THING": "Betroffene Objekte",
+          "SUBJECT_KIND_DOCUMENT": "Verknüpfte Dokumente"
+        },
+        "jump": {
+          "SUBJECT_KIND_CASE": "Geschäfte",
+          "SUBJECT_KIND_ACTOR": "Akteure",
+          "SUBJECT_KIND_THING": "Objekte",
+          "SUBJECT_KIND_DOCUMENT": "Verknüpfte Dokumente"
+        }
+      },
+      "SUBJECT_KIND_THING": {
+        "sections": {
+          "SUBJECT_KIND_THING": "Mit anderen Objekten",
+          "SUBJECT_KIND_ACTOR": "Akteure"
+        },
+        "jump": {
+          "SUBJECT_KIND_THING": "Verknüpfte Objekte",
+          "SUBJECT_KIND_ACTOR": "Akteure"
+        }
+      }
+    },
+    "empty": "Keine lesbaren Beziehungen.",
+    "links": "keine Verknüpfung | {n} Verknüpfung | {n} Verknüpfungen",
+    "roles": "keine Rolle | {n} Rolle | {n} Rollen",
+    "active": "keines aktiv | {n} aktiv | {n} aktiv",
+    "activeHint": "Nicht abgeschlossene Geschäfte (offen, in Bearbeitung oder sistiert)",
+    "noMatch": "Keine passenden Elemente.",
+    "shown": "{shown} von {total} angezeigt",
+    "endedOn": "Verknüpfung beendet am {date}",
+    "sections": {
+      "SUBJECT_KIND_CASE": "In Geschäften",
+      "SUBJECT_KIND_DOCUMENT": "In Dokumenten",
+      "SUBJECT_KIND_THING": "Bei Objekten",
+      "SUBJECT_KIND_ACTOR": "Mit anderen Akteuren",
+      "SUBJECT_KIND_ORG_UNIT": "Mit Einheiten",
+      "SUBJECT_KIND_USER": "Mit Mitarbeitenden",
+      "SUBJECT_KIND_GROUP": "Mit Gruppen",
+      "other": "Weitere Beziehungen"
+    },
+    "jump": {
+      "SUBJECT_KIND_CASE": "Geschäfte",
+      "SUBJECT_KIND_DOCUMENT": "Dokumente",
+      "SUBJECT_KIND_THING": "Objekte",
+      "SUBJECT_KIND_ACTOR": "Verknüpfte Akteure",
+      "SUBJECT_KIND_ORG_UNIT": "Einheiten",
+      "SUBJECT_KIND_USER": "Mitarbeitende",
+      "SUBJECT_KIND_GROUP": "Gruppen",
+      "other": "Weitere"
+    },
+    "columns": {
+      "reference": "Nummer",
+      "date": "Datum",
+      "type": "Typ",
+      "state": "Status",
+      "subject": {
+        "SUBJECT_KIND_CASE": "Geschäft",
+        "SUBJECT_KIND_DOCUMENT": "Dokument",
+        "SUBJECT_KIND_THING": "Objekt",
+        "SUBJECT_KIND_ACTOR": "Akteur",
+        "other": "Subjekt"
+      }
+    },
+    "filters": {
+      "all": "Alle",
+      "active": "Aktiv ({n})",
+      "closed": "Abgeschlossen",
+      "text": "In der Liste suchen",
+      "type": {
+        "SUBJECT_KIND_CASE": "Geschäftstyp",
+        "SUBJECT_KIND_DOCUMENT": "Dokumentfamilie",
+        "SUBJECT_KIND_THING": "Objekttyp",
+        "other": "Typ"
+      },
+      "period": "Zeitraum",
+      "anyType": "Alle Typen",
+      "anyPeriod": "Alle Zeiträume",
+      "before": "Vor {year}"
+    }
+  },
+  "actorPage": {
+    "header": {
+      "ide": "UID {value}",
+      "ideHint": "Eintrag im UID-Register des Bundes (neuer Tab)",
+      "abacus": "ABACUS-Debitor {value}",
+      "abacusHint": "ABACUS-Debitorenblatt (neuer Tab)",
+      "phoneDirectory": "Diese Nummer im Schweizer Telefonbuch suchen (neuer Tab)",
+      "address": "Hauptadresse",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "website": "Website"
+    },
+    "tabs": {
+      "roles": "Rollen des Akteurs"
+    },
+    "brief": {
+      "title": "Kurz gefasst",
+      "confidentiality": "Vertraulichkeit",
+      "myAccess": "Mein Zugriff",
+      "updated": "Geändert am"
+    }
+  },
+  "detailPage": {
+    "link": "Verknüpfen mit…",
+    "more": "Weitere Aktionen",
+    "jump": "Zum Abschnitt springen",
+    "newTab": "neuer Tab",
+    "tabs": {
+      "governance": "Governance und Historie"
+    },
+    "allRelationships": "Alle Beziehungen (technische Ansicht)",
+    "allRelationshipsHint": "Die Rohliste der Verknüpfungen in beide Richtungen, mit den Aktionen zum Beenden oder Lösen einer Verknüpfung."
+  },
+  "documentPage": {
+    "tabs": {
+      "document": "Dokument"
+    },
+    "openExternal": "In {system} öffnen",
+    "externalSystem": "dem externen System"
+  },
+  "documentPreview": {
+    "title": "Vorschau",
+    "version": "Version {n}",
+    "backToCurrent": "Zurück zur aktuellen Version",
+    "show": "Vorschau anzeigen",
+    "showVersion": "Vorschau der Version {n} anzeigen",
+    "askAudited": "Vertrauliches Dokument: Jeder Zugriff auf seinen Inhalt wird im Zugriffsprotokoll erfasst.",
+    "askLarge": "Grosse Datei ({size}): Die Vorschau wird auf Anfrage geladen.",
+    "unsupported": "Keine Vorschau für diesen Dateityp: Bitte laden Sie die Datei herunter.",
+    "noContent": "Diese Version hat keinen Inhalt.",
+    "missing": "Der Inhalt dieser Version ist nicht mehr verfügbar.",
+    "denied": "Sie sind nicht berechtigt, diesen Inhalt zu lesen.",
+    "failed": "Die Vorschau konnte nicht geladen werden: Bitte laden Sie die Datei herunter.",
+    "truncated": "Text gekürzt: Laden Sie die Datei herunter, um sie vollständig zu lesen.",
+    "imageAlt": "Bild des Dokuments",
+    "pdfTitle": "PDF des Dokuments"
+  },
+  "thingPage": {
+    "tabs": {
+      "object": "Objekt"
+    },
+    "map": {
+      "label": "Karte des Objekts",
+      "baseLayer": "Hintergrundkarte",
+      "noGeometry": "Dieses Objekt ist nicht georeferenziert.",
+      "sources": {
+        "lausanne": {
+          "openApp": "In der Karte der Stadt öffnen",
+          "outside": "Dieses Objekt liegt ausserhalb des Perimeters der Karten der Stadt Lausanne.",
+          "unavailable": "Die Karten der Stadt sind zurzeit nicht verfügbar."
+        },
+        "swisstopo": {
+          "openApp": "In map.geo.admin.ch öffnen",
+          "outside": "Dieses Objekt liegt ausserhalb des Perimeters der Karten von swisstopo.",
+          "unavailable": "Die Karten von swisstopo sind zurzeit nicht verfügbar."
+        }
+      },
+      "layers": {
+        "planVille": "Stadtplan",
+        "cadastral": "Katasterplan",
+        "ortho2024": "Orthofoto 2024",
+        "ortho2016": "Orthofoto 2016",
+        "nationalMap": "Landeskarte",
+        "nationalMapGrey": "Landeskarte (grau)",
+        "swissimage": "Luftbild (SWISSIMAGE)",
+        "cadastralWebMap": "Katasterplan (CadastralWebMap)"
+      }
+    }
+  },
+  "casePage": {
+    "byRef": {
+      "looking": "Geschäft {ref} wird gesucht…",
+      "notFound": "Kein für Sie einsehbares Geschäft trägt die Geschäftsnummer {ref}.",
+      "toList": "Liste der Geschäfte anzeigen"
+    },
+    "tabs": {
+      "progress": "Ablauf",
+      "parties": "Beteiligte und Dokumente"
+    },
+    "changeStatus": "Status ändern",
+    "activity": "Laufend",
+    "activitySummary": "{tasks} offene Aufgabe(n) · {circulations} Zirkulation(en) · {drafts} Eintrag/Einträge im Entwurf"
+  },
+  "enums": {
+    "RoleEnd": {
+      "ROLE_END_UNSPECIFIED": "—",
+      "ROLE_END_TARGET": "das Ziel",
+      "ROLE_END_SOURCE": "die Quelle"
+    },
+    "BordereauStatus": {
+      "BORDEREAU_STATUS_UNSPECIFIED": "—",
+      "BORDEREAU_STATUS_OPEN": "Offen",
+      "BORDEREAU_STATUS_EXECUTED": "Ausgeführt",
+      "BORDEREAU_STATUS_CANCELLED": "Abgebrochen"
+    },
+    "DispositionDecision": {
+      "DISPOSITION_DECISION_UNSPECIFIED": "—",
+      "DISPOSITION_DECISION_PENDING": "Ausstehend",
+      "DISPOSITION_DECISION_APPROVED": "Genehmigt",
+      "DISPOSITION_DECISION_REJECTED": "Abgelehnt"
+    },
+    "FinalDisposition": {
+      "FINAL_DISPOSITION_UNSPECIFIED": "—",
+      "FINAL_DISPOSITION_ARCHIVE": "Archivierung",
+      "FINAL_DISPOSITION_DESTROY": "Vernichtung",
+      "FINAL_DISPOSITION_REVIEW": "Bewertung durch das Archiv"
+    },
+    "CaseExportStatus": {
+      "CASE_EXPORT_STATUS_UNSPECIFIED": "—",
+      "CASE_EXPORT_STATUS_QUEUED": "Ausstehend",
+      "CASE_EXPORT_STATUS_RUNNING": "In Vorbereitung",
+      "CASE_EXPORT_STATUS_DONE": "Bereit",
+      "CASE_EXPORT_STATUS_FAILED": "Fehlgeschlagen",
+      "CASE_EXPORT_STATUS_EXPIRED": "Abgelaufen"
+    },
+    "AccessAuditAction": {
+      "READ": "Zugriff",
+      "READ_SENSITIVE": "Zugriff (vertraulich)",
+      "DOWNLOAD": "Download",
+      "EXPORT": "Export",
+      "WRITE_DENIED": "Änderung verweigert"
+    },
+    "AccessAuditOutcome": {
+      "GRANTED": "Erlaubt",
+      "DENIED": "Verweigert"
+    },
+    "AccessSource": {
+      "ACCESS_SOURCE_UNSPECIFIED": "—",
+      "ACCESS_SOURCE_PERSONAL": "persönliche Berechtigung",
+      "ACCESS_SOURCE_GROUP": "über eine Gruppe",
+      "ACCESS_SOURCE_ORG_UNIT": "über eine Einheit",
+      "ACCESS_SOURCE_ROLE": "über eine Anwendungsrolle",
+      "ACCESS_SOURCE_BASELINE": "Standardberechtigung"
+    },
+    "ProposalKind": {
+      "PROPOSAL_KIND_UNSPECIFIED": "—",
+      "PROPOSAL_KIND_TASK": "Vorgeschlagene Aufgabe",
+      "PROPOSAL_KIND_RELATIONSHIP": "Vorgeschlagene Verknüpfung",
+      "PROPOSAL_KIND_CIRCULATION_ANSWER": "Vorgeschlagene Zirkulationsantwort",
+      "PROPOSAL_KIND_TIMELINE_ENTRY": "Eintragsentwurf"
+    },
+    "ProposalStatus": {
+      "PROPOSAL_STATUS_UNSPECIFIED": "—",
+      "PROPOSAL_STATUS_PROPOSED": "Ausstehend",
+      "PROPOSAL_STATUS_ACCEPTED": "Angenommen",
+      "PROPOSAL_STATUS_REJECTED": "Abgelehnt",
+      "PROPOSAL_STATUS_EXPIRED": "Abgelaufen"
+    },
+    "CirculationResponse": {
+      "CIRCULATION_RESPONSE_UNSPECIFIED": "Ohne Antwort",
+      "CIRCULATION_RESPONSE_FAVORABLE": "Positiv",
+      "CIRCULATION_RESPONSE_UNFAVORABLE": "Negativ",
+      "CIRCULATION_RESPONSE_COMMENT": "Bemerkung",
+      "CIRCULATION_RESPONSE_NOT_CONCERNED": "Nicht betroffen",
+      "CIRCULATION_RESPONSE_NEED_MORE_INFO": "Zusatzinformationen verlangt"
+    },
+    "CirculationStatus": {
+      "CIRCULATION_STATUS_UNSPECIFIED": "Status nicht angegeben",
+      "CIRCULATION_STATUS_OPEN": "In Zirkulation",
+      "CIRCULATION_STATUS_COMPLETED": "Abgeschlossen",
+      "CIRCULATION_STATUS_CANCELLED": "Abgebrochen"
+    },
+    "TaskStatus": {
+      "TASK_STATUS_UNSPECIFIED": "Status nicht angegeben",
+      "TASK_STATUS_OPEN": "Zu erledigen",
+      "TASK_STATUS_IN_PROGRESS": "In Bearbeitung",
+      "TASK_STATUS_DONE": "Erledigt",
+      "TASK_STATUS_CANCELLED": "Abgebrochen"
+    },
+    "TimelineVisibility": {
+      "TIMELINE_VISIBILITY_UNSPECIFIED": "Sichtbarkeit nicht angegeben",
+      "TIMELINE_VISIBILITY_CASE_PARTICIPANTS": "Beteiligte des Geschäfts",
+      "TIMELINE_VISIBILITY_INTERNAL": "Verwaltungsintern",
+      "TIMELINE_VISIBILITY_RESTRICTED": "Eingeschränkt"
+    },
+    "TimelineEntryStatus": {
+      "TIMELINE_ENTRY_STATUS_UNSPECIFIED": "Status nicht angegeben",
+      "TIMELINE_ENTRY_STATUS_DRAFT": "Entwurf",
+      "TIMELINE_ENTRY_STATUS_VALIDATED": "Validiert",
+      "TIMELINE_ENTRY_STATUS_LOCKED": "Gesperrt",
+      "TIMELINE_ENTRY_STATUS_WITHDRAWN": "Zurückgezogen"
+    },
+    "TimelineEntryType": {
+      "TIMELINE_ENTRY_TYPE_UNSPECIFIED": "Typ nicht angegeben",
+      "TIMELINE_ENTRY_TYPE_COMMENT": "Kommentar",
+      "TIMELINE_ENTRY_TYPE_OPINION": "Stellungnahme",
+      "TIMELINE_ENTRY_TYPE_DECISION": "Entscheid",
+      "TIMELINE_ENTRY_TYPE_REQUEST": "Ergänzungsanfrage",
+      "TIMELINE_ENTRY_TYPE_RESPONSE": "Antwort",
+      "TIMELINE_ENTRY_TYPE_VALIDATION": "Validierung",
+      "TIMELINE_ENTRY_TYPE_SYSTEM": "System",
+      "TIMELINE_ENTRY_TYPE_AI_PROPOSAL": "KI-Vorschlag"
+    },
+    "CaseStatus": {
+      "CASE_STATUS_UNSPECIFIED": "Status nicht angegeben",
+      "CASE_STATUS_OPEN": "Offen",
+      "CASE_STATUS_IN_PROGRESS": "In Bearbeitung",
+      "CASE_STATUS_SUSPENDED": "Sistiert",
+      "CASE_STATUS_CLOSED": "Abgeschlossen"
+    },
+    "ActorKind": {
+      "ACTOR_KIND_UNSPECIFIED": "Typ nicht angegeben",
+      "ACTOR_KIND_PERSON": "Natürliche Person",
+      "ACTOR_KIND_ORGANIZATION": "Juristische Person"
+    },
+    "ContactType": {
+      "CONTACT_TYPE_UNSPECIFIED": "Nicht angegeben",
+      "CONTACT_TYPE_PHONE": "Telefon",
+      "CONTACT_TYPE_PHONE_PRIVATE": "Telefon privat",
+      "CONTACT_TYPE_PHONE_PRO": "Telefon geschäftlich",
+      "CONTACT_TYPE_MOBILE": "Mobile",
+      "CONTACT_TYPE_FAX": "Fax",
+      "CONTACT_TYPE_EMAIL": "E-Mail-Adresse",
+      "CONTACT_TYPE_WEBSITE": "Website",
+      "CONTACT_TYPE_POSTAL_BOX": "Postfach",
+      "CONTACT_TYPE_IDE_FEDERAL": "UID des Bundes",
+      "CONTACT_TYPE_VAT_NUMBER": "MWST-Nummer",
+      "CONTACT_TYPE_ABACUS_DEBTOR": "ABACUS-Debitorennr.",
+      "CONTACT_TYPE_COMMERCIAL_REGISTER": "Handelsregister",
+      "CONTACT_TYPE_OTHER": "Andere"
+    },
+    "DocumentStatus": {
+      "DOCUMENT_STATUS_UNSPECIFIED": "Status nicht angegeben",
+      "DOCUMENT_STATUS_DRAFT": "Entwurf",
+      "DOCUMENT_STATUS_FINAL": "Definitiv",
+      "DOCUMENT_STATUS_SUPERSEDED": "Ersetzt",
+      "DOCUMENT_STATUS_ARCHIVED": "Archiviert"
+    },
+    "SubjectKind": {
+      "SUBJECT_KIND_GROUP": "Gruppe",
+      "SUBJECT_KIND_UNSPECIFIED": "Typ nicht angegeben",
+      "SUBJECT_KIND_CASE": "Geschäft",
+      "SUBJECT_KIND_DOCUMENT": "Dokument",
+      "SUBJECT_KIND_THING": "Objekt",
+      "SUBJECT_KIND_ACTOR": "Akteur",
+      "SUBJECT_KIND_USER": "Benutzer",
+      "SUBJECT_KIND_ORG_UNIT": "Organisationseinheit"
+    },
+    "Permission": {
+      "PERMISSION_UNSPECIFIED": "Berechtigung nicht angegeben",
+      "PERMISSION_NONE": "Kein Zugriff",
+      "PERMISSION_READ": "Lesen",
+      "PERMISSION_CONTRIBUTE": "Mitwirken",
+      "PERMISSION_MANAGE": "Verwalten",
+      "PERMISSION_FULL_CONTROL": "Vollzugriff"
+    },
+    "Salutation": {
+      "SALUTATION_UNSPECIFIED": "Nicht angegeben",
+      "SALUTATION_MADAME": "Frau",
+      "SALUTATION_MONSIEUR": "Herr",
+      "SALUTATION_NEUTRAL": "Neutral (Vor- und Nachname)"
+    },
+    "AddressType": {
+      "ADDRESS_TYPE_UNSPECIFIED": "Nicht angegeben",
+      "ADDRESS_TYPE_HEAD_OFFICE": "Hauptsitz",
+      "ADDRESS_TYPE_BRANCH": "Zweigniederlassung",
+      "ADDRESS_TYPE_CORRESPONDENCE": "Korrespondenzadresse",
+      "ADDRESS_TYPE_BILLING": "Rechnungsadresse",
+      "ADDRESS_TYPE_RESIDENCE": "Wohnsitz",
+      "ADDRESS_TYPE_OTHER": "Andere"
+    },
+    "BuildingStatus": {
+      "BUILDING_STATUS_UNSPECIFIED": "Nicht angegeben",
+      "BUILDING_STATUS_PLANNED": "Projektiert",
+      "BUILDING_STATUS_AUTHORIZED": "Bewilligt",
+      "BUILDING_STATUS_UNDER_CONSTRUCTION": "Im Bau",
+      "BUILDING_STATUS_EXISTING": "Bestehend",
+      "BUILDING_STATUS_UNUSABLE": "Nicht nutzbar",
+      "BUILDING_STATUS_DEMOLISHED": "Abgebrochen",
+      "BUILDING_STATUS_NOT_REALIZED": "Nicht realisiert"
+    }
+  },
+  "validation": {
+    "required": "Dieses Feld ist obligatorisch.",
+    "minLength": "Dieses Feld muss mindestens {min} Zeichen enthalten.",
+    "maxLength": "Dieses Feld darf höchstens {max} Zeichen enthalten.",
+    "range": "Geben Sie eine ganze Zahl zwischen {min} und {max} ein.",
+    "uuid": "Ungültige Kennung.",
+    "sha256": "Der SHA-256-Hashwert muss 64 Hexadezimalzeichen enthalten.",
+    "pattern": "Das Format dieses Felds ist ungültig.",
+    "contact": {
+      "phone": "Ungültige Nummer: Schweizer Format ({example}) oder international (+41 …).",
+      "email": "Ungültige E-Mail-Adresse, z. B. {example}.",
+      "website": "Ungültige Webadresse, z. B. {example}.",
+      "postalBox": "Postfachnummer erwartet, z. B. {example}.",
+      "ide": "Ungültige UID (inkl. Prüfziffer), z. B. {example}.",
+      "vat": "MWST-Nummer erwartet: UID gefolgt von MWST, TVA oder IVA, z. B. {example}.",
+      "abacus": "Debitorennr.: 1 bis 10 Ziffern.",
+      "register": "HR-Kennung ({example}) oder Webadresse des Registers erwartet.",
+      "other": "Ungültiger Wert."
+    },
+    "postalCodeCH": "Eine Schweizer PLZ hat vier Ziffern (1000 bis 9999).",
+    "countryCode": "Ländercode mit zwei Buchstaben (ISO), z. B. CH, FR.",
+    "referenceCode": "Code: Grossbuchstaben, Ziffern und _, beginnend mit einem Buchstaben (2 bis 100).",
+    "geometry": {
+      "json": "Dies ist keine gültige GeoJSON-Geometrie.",
+      "type": "Geometrietyp hier nicht zulässig (zulässig: {allowed}).",
+      "extent": "Koordinaten ausserhalb der Schweiz: Verwenden Sie Meter LV95 (EPSG:2056), keine Grad WGS84."
+    },
+    "egrid": "EGRID: CH gefolgt von 12 Buchstaben oder Ziffern.",
+    "communeOfs": "BFS-Nr. zwischen 1 und 9999."
+  },
+  "errors": {
+    "unauthenticated": "Anmeldung erforderlich.",
+    "permission_denied": "Sie haben nicht die nötige Berechtigung für diesen Vorgang.",
+    "not_found": "Element nicht gefunden.",
+    "already_exists": "Dieses Element existiert bereits.",
+    "failed_precondition": "Vorgang im aktuellen Zustand des Dokuments nicht möglich.",
+    "invalid_argument": "Ungültige Daten."
+  },
+  "messages": {
+    "relationships": {
+      "shown": "{shown} von {total}",
+      "loaded": "{shown} angezeigt",
+      "loadMore": "Mehr laden"
+    },
+    "relationship": {
+      "ended": "Beziehung beendet; sie bleibt in der Historie.",
+      "endHint": "Beenden bedeutet, dass die Beziehung geendet hat (zum Beispiel ein abgelaufenes Mandat), und behält sie in der Historie. Lösen Sie nur eine irrtümlich erstellte Verknüpfung.",
+      "endDateHint": "Leer bedeutet jetzt. Ein künftiges Datum plant das Ende.",
+      "linked": "Beziehung erstellt."
+    },
+    "case": {
+      "circulationsBlockClosing": "Eine Zirkulation ist noch offen: Warten Sie die Antworten ab oder brechen Sie sie ab, bevor Sie abschliessen. | {count} Zirkulationen sind noch offen: Warten Sie die Antworten ab oder brechen Sie sie ab, bevor Sie abschliessen.",
+      "tasksBlockClosing": "Eine Aufgabe ist noch offen: Erledigen Sie sie oder brechen Sie sie ab, bevor Sie abschliessen. | {count} Aufgaben sind noch offen: Erledigen Sie sie oder brechen Sie sie ab, bevor Sie abschliessen.",
+      "draftsBlockClosing": "Ein Eintrag ist noch im Entwurf: Validieren, sperren oder ziehen Sie ihn zurück, bevor Sie abschliessen. | {count} Einträge sind noch im Entwurf: Validieren, sperren oder ziehen Sie sie zurück, bevor Sie abschliessen.",
+      "createSuccess": "Geschäft {ref} eröffnet.",
+      "updateSuccess": "Geschäft aktualisiert.",
+      "statusChanged": "Status des Geschäfts geändert.",
+      "deleted": "Das Geschäft wurde logisch gelöscht.",
+      "deleteConfirm": "Das Geschäft wird logisch gelöscht. Es bleibt in der Historie erhalten.",
+      "closedReadOnly": "Dieses Geschäft ist abgeschlossen: Eröffnen Sie es wieder, um seine Metadaten zu ändern.",
+      "deletedReadOnly": "Dieses Geschäft ist logisch gelöscht (schreibgeschützt).",
+      "relationshipsHint": "Akteure (Gesuchsteller, Vertreter), Dokumente, Objekte und Geschäfte, die mit diesem Geschäft verknüpft sind, in beide Richtungen.",
+      "reasonRequired": "Zum Abschliessen oder Wiedereröffnen eines Geschäfts ist eine Begründung erforderlich."
+    },
+    "document": {
+      "lockedCannotEdit": "Dieses Dokument ist gesperrt und kann nicht mehr geändert werden.",
+      "deletedReadOnly": "Dieses Dokument ist logisch gelöscht (schreibgeschützt).",
+      "finalizeConfirm": "Das Finalisieren macht das Dokument beweiskräftig. Bestätigen Sie diese Aktion?",
+      "finalizeSuccess": "Das Dokument wurde finalisiert.",
+      "updateSuccess": "Metadaten aktualisiert.",
+      "createSuccess": "Dokument erstellt.",
+      "integrityVerified": "Die Integrität des Dokuments wurde geprüft.",
+      "integrityFailed": "Die Integrität des Dokuments konnte nicht geprüft werden.",
+      "deleteConfirm": "Das Dokument wird logisch gelöscht. Es bleibt in der Historie erhalten.",
+      "deleted": "Das Dokument wurde logisch gelöscht.",
+      "linked": "Beziehung erstellt.",
+      "reused": "Dieser Inhalt gehört bereits zu einem bestehenden Dokument, das wiederverwendet wurde.",
+      "versionAdded": "Neue Version hinzugefügt."
+    },
+    "actor": {
+      "createSuccess": "Akteur erstellt.",
+      "updateSuccess": "Akteur aktualisiert.",
+      "deleted": "Der Akteur wurde logisch gelöscht.",
+      "deleteConfirm": "Der Akteur wird logisch gelöscht. Er bleibt in der Historie erhalten.",
+      "lockedCannotEdit": "Dieser Akteur ist gesperrt und kann nicht mehr geändert werden.",
+      "deletedReadOnly": "Dieser Akteur ist logisch gelöscht (schreibgeschützt).",
+      "relationshipsHint": "Rollen des Akteurs in Geschäften und Dokumenten sowie Verknüpfungen mit anderen Akteuren (Zweigniederlassung, Kontaktperson).",
+      "contactsHint": "Kontaktmöglichkeiten des Akteurs und amtliche Kennungen (UID, MWST, HR…). Eine Kontaktperson im Unternehmen ist ein anderer Akteur, verknüpft über eine Beziehung.",
+      "addressesHint": "Adressen des Akteurs nach ihrer Rolle; der Stern markiert die Hauptadresse. Eine Zweigniederlassung, die als eigene Partei auftritt, ist ein anderer Akteur, verknüpft über « Zweigniederlassung von »."
+    },
+    "common": {
+      "sortBy": "Sortieren nach {column}",
+      "loading": "Wird geladen…",
+      "error": "Ein Fehler ist aufgetreten.",
+      "noData": "Keine Daten anzuzeigen.",
+      "signInRequired": "Melden Sie sich an, um die Anwendung zu nutzen."
+    },
+    "reference": {
+      "saved": "Stammdaten gespeichert.",
+      "adminOnly": "Diese Seite ist Administratoren vorbehalten (Rolle Administrator).",
+      "codeHint": "Grossbuchstaben, Ziffern und _ (z. B. OPC_DEMANDE_PC); kann danach nicht mehr geändert werden.",
+      "inactiveHint": "Ein inaktiver Eintrag bleibt für bestehende Daten gültig, wird aber nicht mehr angeboten. Einträge werden nie gelöscht.",
+      "hint": {
+        "task_type": "Aufgabentypen, die beim Erstellen einer Aufgabe angeboten werden.",
+        "retention_policy": "Aufbewahrungsplan: Dauer nach dem Abschluss und endgültige Verfügung. Eine Änderung gilt für danach abgeschlossene Geschäfte; die mitgelieferten Regeln sind Beispiele, bis der Plan des Archivs vorliegt.",
+        "org_unit_type": "Typen von Organisationseinheiten; neue Typen werden nach den sieben offiziellen Typen eingereiht.",
+        "case_type": "Geschäftstypen, die beim Eröffnen angeboten werden; der Nummernraum bestimmt die Nummerierung (z. B. OPC).",
+        "relationship_type": "Typen von Verknüpfungen zwischen Subjekten; Quell- und Zieltyp lassen sich nach der Erstellung nicht mehr ändern.",
+        "organization_category": "Klassifizierung der juristischen Personen.",
+        "document_type": "Dokumenttypen, die beim Erstellen angeboten werden.",
+        "thing_type": "Objekttypen; neue Typen sind generisch (Parzellen und Gebäude sind vordefiniert)."
+      },
+      "event": {"REFERENCE_CREATED": "Erstellung", "REFERENCE_UPDATED": "Änderung"}
+    },
+    "thing": {
+      "createSuccess": "Objekt erstellt.",
+      "updateSuccess": "Objekt aktualisiert.",
+      "deleted": "Objekt (logisch) gelöscht.",
+      "deleteConfirm": "Das Objekt wird logisch gelöscht; es bleibt in der Historie.",
+      "deletedReadOnly": "Dieses Objekt ist gelöscht (schreibgeschützt).",
+      "noGeometry": "Keine Geometrie.",
+      "relationshipsHint": "Geschäfte, die dieses Objekt betreffen, Dokumente, die es darstellen, Akteure (Eigentümer, Mieter, Baurechtsberechtigte…) und enthaltene Objekte."
+    }
+  }
+}

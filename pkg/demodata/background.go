@@ -88,6 +88,7 @@ type backdrop struct {
 	spots    map[string][]*spot
 	spotUsed map[string]int
 	numbers  map[string]int // namespace and year -> last reference number
+	names    *backgroundNames
 }
 
 // background writes the background of profile demo (§5): cases of the last
@@ -115,6 +116,7 @@ func newBackdrop(r *run) *backdrop {
 		spots:    map[string][]*spot{},
 		spotUsed: map[string]int{},
 		numbers:  map[string]int{},
+		names:    namesFor(r.t.Language),
 	}
 	b.planParties()
 	b.planSpots()
@@ -127,7 +129,7 @@ func (b *backdrop) planParties() {
 	seen := map[string]bool{}
 	for len(b.parties) < backgroundPersons {
 		woman := b.rng.IntN(2) == 0
-		p := &party{person: true, salutation: monsieur, first: pick(b.rng, backgroundFirstNames[woman]), last: pick(b.rng, backgroundLastNames)}
+		p := &party{person: true, salutation: monsieur, first: pick(b.rng, b.names.FirstNames[woman]), last: pick(b.rng, b.names.LastNames)}
 		if woman {
 			p.salutation = madame
 		}
@@ -138,8 +140,8 @@ func (b *backdrop) planParties() {
 		}
 	}
 	for len(b.parties) < backgroundPersons+backgroundCompanies {
-		trade := pick(b.rng, backgroundTrades)
-		name := joinWords(trade.prefix, pick(b.rng, backgroundLastNames), trade.suffix)
+		trade := pick(b.rng, b.names.Trades)
+		name := joinWords(trade.prefix, pick(b.rng, b.names.LastNames), trade.suffix)
 		if !seen[name] {
 			seen[name] = true
 			b.parties = append(b.parties, &party{name: name, category: trade.category})
@@ -153,20 +155,20 @@ func (b *backdrop) planSpots() {
 	addresses := map[string]bool{}
 	address := func() string {
 		for {
-			a := fmt.Sprintf("%s %d", pick(b.rng, backgroundStreets), 1+b.rng.IntN(60))
+			a := fmt.Sprintf("%s %d", pick(b.rng, b.names.Streets), 1+b.rng.IntN(60))
 			if !addresses[a] {
 				addresses[a] = true
 				return a
 			}
 		}
 	}
-	streets := b.rng.Perm(len(backgroundStreets))
+	streets := b.rng.Perm(len(b.names.Streets))
 	for i := range backgroundThings["STREET"] {
 		east, north := b.point()
 		angle := b.rng.Float64() * math.Pi
 		end := [2]float64{east + 150*math.Cos(angle), north + 150*math.Sin(angle)}
 		b.spots["STREET"] = append(b.spots["STREET"], &spot{
-			address:  backgroundStreets[streets[i%len(streets)]],
+			address:  b.names.Streets[streets[i%len(streets)]],
 			geometry: fmt.Sprintf(`{"type":"LineString","coordinates":[[%.1f,%.1f],[%.1f,%.1f]]}`, east, north, end[0], end[1]),
 		})
 	}
@@ -195,7 +197,7 @@ func (b *backdrop) story(bc backgroundCase) {
 	opened := b.workday(14 + b.rng.IntN(backgroundDays-14))
 	requester := b.party(bc.user, b.rng.IntN(len(b.parties)))
 	thing := b.spot(bc.user, bc.thingType)
-	address := pick(b.rng, backgroundStreets)
+	address := pick(b.rng, b.names.Streets)
 	if thing != nil {
 		address = thing.address
 	}

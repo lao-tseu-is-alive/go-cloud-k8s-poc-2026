@@ -36,6 +36,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   « Citoyens » section of the user picker; Chloé shared Mme Keller's report and Félix asks M. Tutu
   where to put his bench, unanswered so the visitor answers it as him.
 
+- German demo (GLD-083): the SPA in `de-CH` (a third interface language, every message checked
+  against fr-CH with its placeholders and plural forms; dates and relationship headings in German)
+  and the generator's `de` catalogue (`demo-seed -lang de`, `scripts/demo_seed.sh … de`,
+  `install.sh -l de`): « Gemeinde Goéland-sur-Lac », the same territory, places and stories, the
+  seeded catalogues relabelled, and background persons, companies and streets with
+  German-speaking Swiss names. A demo opens in the language of its data.
+
 ### Changed
 
 - Demo: the timeline entry of a letter, e-mail or form received is now a comment; the REQUEST type is

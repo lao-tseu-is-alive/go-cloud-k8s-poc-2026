@@ -336,7 +336,7 @@ type signsText struct {
 }
 
 // catalogues lists the languages the generator writes, by code.
-var catalogues = map[string]*textSet{"fr": &textsFR, "en": &textsEN}
+var catalogues = map[string]*textSet{"fr": &textsFR, "en": &textsEN, "de": &textsDE}
 
 // Languages returns the language codes the generator supports, sorted.
 func Languages() []string {

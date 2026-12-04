@@ -349,7 +349,7 @@ Open <http://127.0.0.1:8088/> for the embedded **Vue 3 + Vuetify 4** SPA
   complete package, freezes the case and keeps a SHA-256 proof (GLD-076); executing an elimination
   keeps a notice of the case and erases the rest, destroying the files only it held (GLD-077). What it does, who decides and what is kept: [`docs/RETENTION.md`](docs/RETENTION.md).
 
-All add read-only governance and audit panels. Bilingual (fr-CH default, en).
+All add read-only governance and audit panels. Trilingual (fr-CH default, de-CH, en).
 
 - The SPA reads `GET /config` → `{authMode, authBaseUrl}` and drives either `dev`
   (manual static token) or `jwt` (silent-mint from the `go-cloud-k8s-auth` SSO

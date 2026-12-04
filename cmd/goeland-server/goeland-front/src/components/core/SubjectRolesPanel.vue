@@ -6,7 +6,7 @@
   import { summarizeRelationships } from '@/api/coreClient'
   import RoleGroup from '@/components/core/RoleGroup.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
-  import { roleHeading } from '@/utils/roleHeadings'
+  import { headingLang, roleHeading } from '@/utils/roleHeadings'
   import { kindIcon } from '@/utils/subjects'
 
   // The relationships of a subject organized for reading (GLD-063): one
@@ -30,7 +30,7 @@
   const groups = ref<RelationshipGroup[]>([])
   const loading = ref(false)
 
-  const lang = computed(() => (String(locale.value).startsWith('fr') ? 'fr' : 'en'))
+  const lang = computed(() => headingLang(String(locale.value)))
 
   /** The title or jump label of the section of kind, seen from the subject on screen. */
   function sectionText (part: 'sections' | 'jump', kind: SubjectKind): string {
@@ -64,7 +64,7 @@
         group: g,
       })
     }
-    const collator = new Intl.Collator(lang.value === 'fr' ? 'fr' : 'en', { sensitivity: 'base' })
+    const collator = new Intl.Collator(lang.value, { sensitivity: 'base' })
     for (const section of byKind.values()) {
       section.groups = section.groups.toSorted((a, b) => collator.compare(a.heading, b.heading))
     }
