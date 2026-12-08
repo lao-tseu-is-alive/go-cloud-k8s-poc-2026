@@ -61,7 +61,7 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
-demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101); the demo's
+demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101, designed), then notifications (GLD-102); the demo's
 background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
@@ -885,10 +885,37 @@ placed on Swiss territory.
     and answers. Received letters are comment entries in the demo now. Next: step 4, GLD-083.
   - Done (unreleased), step 4: GLD-083 below. Filing a new request from the portal stays a later task.
   Done 2026-12-04 (v0.30.0): consultation and answer; filing a new request continues as GLD-101.
-- [ ] **GLD-101 — Filing a request from the portal** (split from GLD-086): a citizen files a new
+- [~] **GLD-101 — Filing a request from the portal** (split from GLD-086): a citizen files a new
   request with attachments from `/portail` (choosing among the case types open to the public),
   which creates the case, its requester edge and its incoming letter, routed to the type's owning
   unit, and shares the filing back with the citizen.
+  Designed 2026-12-08 with the product owner:
+  - **Case types open to the public:** a case type gains a portal flag, a citizen-facing label and
+    help text, and a responsible org unit (administered with the other case type fields, logged in
+    `reference_change`). The citizen picks from a short list of open types plus « Autre demande »
+    (the seeded `GENERIC_REQUEST`), which the service requalifies; a type without a live
+    responsible unit cannot be opened to the portal.
+  - **Filing:** a title, a text and attachments (`POST /api/portal/uploads`, then a `PortalService`
+    RPC) create in one transaction the case, OPEN like any other (no new state), the citizen's
+    `CASE_HAS_ACTOR_REQUESTER` edge, the incoming documents and a validated entry of the filing
+    (`metadata.origin = REQUESTER`), all shared with the citizen. The operator is `portal:<actor id>`.
+  - **Rights:** a citizen never holds a grant; the responsible unit gets MANAGE (standing for the
+    creator's FULL_CONTROL), then the type's default grants and confidentiality apply (GLD-050).
+  - **Triage:** a task « Prendre en charge la demande » (origin PORTAL) assigned to the responsible
+    unit, so it appears in « Mes tâches » and the dashboard without a new screen.
+  - **Acknowledgement:** a SYSTEM entry giving the reference and filing date, shared at once.
+  - **Withdrawal:** while the triage task is still open, the citizen may withdraw with a reason; the
+    task is cancelled and the case closed (reason shown to the employees, not a new status).
+  - **Limits:** number and size of attachments per filing, and filings per account per day
+    (configurable, refused with RESOURCE_EXHAUSTED).
+  - **Demo:** M. Tutu files a request; `TestDemoSeed` files one, withdraws another and checks the
+    triage task.
+  - Later, apart: e-mail notifications (GLD-102), a place on the map, self-registration or AGOV.
+- [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
+  of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
+  élément vous a été partagé », never its content) and, for employees, when a task is assigned to
+  them or their unit or a citizen answers; idempotent, preferences per person, a log of what was
+  sent; in the demo, the mails go to a local catcher, never outside.
 - [x] **GLD-083 — German demo**: the SPA in `de-CH` (a locale beside `fr-CH` and `en`, kept up to
   date with every new feature) and the `de` catalogue of the generator, with German-speaking
   name lists; the data stays Swiss.
