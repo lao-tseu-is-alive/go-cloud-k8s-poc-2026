@@ -633,6 +633,7 @@ func (s *surface) retention() {
 	s.ok("POST", "/api/cases/"+id+"/transition", map[string]any{"targetStatus": "CASE_STATUS_CLOSED", "reason": "terminé"})
 	s.fails(codeFailedPrecondition, "POST", "/api/case-types/"+code+"/apply-retention", map[string]any{"reason": "calendrier"})
 	s.fails(codeInvalidArgument, "PATCH", "/api/case-types/"+code, map[string]any{"defaultRetentionPolicyCode": "NO_SUCH_POLICY", "reason": "x"})
+	s.fails(codeInvalidArgument, "PATCH", "/api/case-types/"+code, map[string]any{"portalOpen": true, "reason": "no responsible unit"})
 	s.ok("PATCH", "/api/case-types/"+code, map[string]any{"defaultRetentionPolicyCode": "EXAMPLE_DESTROY_5", "reason": "calendrier"})
 	if applied := s.ok("POST", "/api/case-types/"+code+"/apply-retention", map[string]any{"reason": "calendrier"}); applied["applied"] != float64(1) {
 		s.t.Fatalf("apply retention: %v", applied)
@@ -693,15 +694,17 @@ func (s *surface) bordereaux() {
 	s.fails(codeNotFound, "POST", missing("/api/disposition-items")+"/rebuild-transfer", map[string]any{})
 }
 
-// portal covers the citizen view (GLD-086). The test servers authenticate
-// employees only, so every citizen RPC and plain endpoint refuses them (the
-// citizen's side is driven by pkg/integration's TestPortalCitizenView); the
-// staff RPCs run once with their not-found mapping.
+// portal covers the citizen view (GLD-086, GLD-101). The test servers
+// authenticate employees only, so every citizen RPC and plain endpoint refuses
+// them (the citizen's side is driven by pkg/integration's TestPortalCitizenView
+// and TestPortalFiling); the staff RPCs run once with their not-found mapping.
 func (s *surface) portal() {
-	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID} {
+	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID, "/api/portal/case-types"} {
 		s.fails(codePermissionDenied, "GET", path, nil)
 	}
 	s.fails(codePermissionDenied, "POST", "/api/portal/requests/"+s.caseID+"/answers", map[string]any{"requestEntryId": uuid.NewString(), "text": "x"})
+	s.fails(codePermissionDenied, "POST", "/api/portal/requests", map[string]any{"caseTypeCode": "GENERIC_REQUEST", "title": "x", "text": "y"})
+	s.fails(codePermissionDenied, "POST", "/api/portal/requests/"+s.caseID+"/withdraw", map[string]any{"reason": "x"})
 	if r := s.call(s.admin, adminToken, "GET", "/api/portal/documents/"+uuid.NewString()+"/content", nil); r.status != http.StatusForbidden {
 		s.t.Fatalf("an employee downloads from the portal: HTTP %d", r.status)
 	}

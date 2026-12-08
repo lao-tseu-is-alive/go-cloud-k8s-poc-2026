@@ -46,26 +46,8 @@ func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Serv
 // Create validates and opens a new case (status OPEN), allocating its business
 // reference in the case type's namespace unless one is given explicitly.
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Case, *core.AuditEvent, error) {
-	in.CaseTypeCode = strings.TrimSpace(in.CaseTypeCode)
-	if in.CaseTypeCode == "" {
-		return nil, nil, fmt.Errorf("%w: case_type_code is required", core.ErrInvalidInput)
-	}
-	title, err := validateText(in.Title, in.Description)
-	if err != nil {
+	if err := prepareCreate(&in); err != nil {
 		return nil, nil, err
-	}
-	in.Title = title
-	if !in.BusinessRef.IsZero() {
-		if in.BusinessRef, err = in.BusinessRef.Normalized(); err != nil {
-			return nil, nil, err
-		}
-	}
-	// Complete the governance/identity input consistently with the case.
-	in.Governance.Kind = core.SubjectKindCase
-	in.Governance.DisplayLabel = in.Title
-	in.Governance.OperatorID = in.OperatorID
-	if in.Governance.OwnerUserID == "" {
-		in.Governance.OwnerUserID = in.OperatorID
 	}
 	c, ev, err := s.repo.Create(ctx, in)
 	if err != nil {
@@ -73,6 +55,33 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Case, *core.Audi
 	}
 	s.log.Info("opened case", "case_id", c.ID, "type", in.CaseTypeCode)
 	return c, ev, nil
+}
+
+// prepareCreate validates a new case and completes its governance input
+// consistently with the case; the operator is the default owner unless it
+// gets no creator grant (a citizen filing on the portal).
+func prepareCreate(in *CreateInput) error {
+	in.CaseTypeCode = strings.TrimSpace(in.CaseTypeCode)
+	if in.CaseTypeCode == "" {
+		return fmt.Errorf("%w: case_type_code is required", core.ErrInvalidInput)
+	}
+	title, err := validateText(in.Title, in.Description)
+	if err != nil {
+		return err
+	}
+	in.Title = title
+	if !in.BusinessRef.IsZero() {
+		if in.BusinessRef, err = in.BusinessRef.Normalized(); err != nil {
+			return err
+		}
+	}
+	in.Governance.Kind = core.SubjectKindCase
+	in.Governance.DisplayLabel = in.Title
+	in.Governance.OperatorID = in.OperatorID
+	if in.Governance.OwnerUserID == "" && !in.Governance.NoCreatorGrant {
+		in.Governance.OwnerUserID = in.OperatorID
+	}
+	return nil
 }
 
 // Get loads a case by id.

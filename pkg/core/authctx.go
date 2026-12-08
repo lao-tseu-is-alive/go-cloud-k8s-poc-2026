@@ -78,6 +78,8 @@ func MapError(err error) *connect.Error {
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, ErrPermissionDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, ErrResourceExhausted):
+		return connect.NewError(connect.CodeResourceExhausted, err)
 	default:
 		return nil
 	}

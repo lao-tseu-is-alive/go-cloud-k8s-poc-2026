@@ -47,7 +47,8 @@ RETURNING ` + caseColumns + `;`
 // --- case_type -------------------------------------------------------------------
 
 const caseTypeColumns = `id, code, label, description, business_ref_namespace, is_active, default_confidentiality_level,
-coalesce(default_retention_policy_code, '') AS default_retention_policy_code`
+coalesce(default_retention_policy_code, '') AS default_retention_policy_code,
+responsible_org_unit_id, portal_open, portal_label, portal_help`
 
 const getCaseTypeByCodeSQL = `
 SELECT ` + caseTypeColumns + `
@@ -108,8 +109,10 @@ WHERE (@query = ''
 // --- case_type administration (GLD-040) ---------------------------------------------
 
 const insertCaseTypeSQL = `
-INSERT INTO case_type (code, label, description, business_ref_namespace, default_confidentiality_level, default_retention_policy_code)
-VALUES (@code, @label, @description, @business_ref_namespace, @default_confidentiality_level, nullif(@default_retention_policy_code::text, ''))
+INSERT INTO case_type (code, label, description, business_ref_namespace, default_confidentiality_level, default_retention_policy_code,
+                       responsible_org_unit_id, portal_open, portal_label, portal_help)
+VALUES (@code, @label, @description, @business_ref_namespace, @default_confidentiality_level, nullif(@default_retention_policy_code::text, ''),
+        @responsible_org_unit_id, @portal_open, @portal_label, @portal_help)
 RETURNING ` + caseTypeColumns + `;`
 
 const getCaseTypeForUpdateSQL = `
@@ -128,7 +131,12 @@ SET label = coalesce(@label::text, label),
     is_active = coalesce(@is_active::boolean, is_active),
     default_confidentiality_level = coalesce(@default_confidentiality_level::smallint, default_confidentiality_level),
     default_retention_policy_code = CASE WHEN @default_retention_policy_code::text IS NULL THEN default_retention_policy_code
-                                         ELSE nullif(@default_retention_policy_code::text, '') END
+                                         ELSE nullif(@default_retention_policy_code::text, '') END,
+    responsible_org_unit_id = CASE WHEN @responsible_org_unit_id::text IS NULL THEN responsible_org_unit_id
+                                   ELSE nullif(@responsible_org_unit_id::text, '')::uuid END,
+    portal_open = coalesce(@portal_open::boolean, portal_open),
+    portal_label = coalesce(@portal_label::text, portal_label),
+    portal_help = coalesce(@portal_help::text, portal_help)
 WHERE code = @code
 RETURNING ` + caseTypeColumns + `;`
 

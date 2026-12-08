@@ -76,6 +76,15 @@ message CaseType {
   // default_retention_policy_code is the retention policy given to its cases
   // when they are closed (GLD-032); empty when none.
   string default_retention_policy_code = 9;
+  // responsible_org_unit_id is the unit responsible for the requests of this
+  // type filed on the portal (it owns them and gets their triage task, GLD-101); empty when none.
+  string responsible_org_unit_id = 10;
+  // portal_open offers the type to citizens on the portal (needs a live responsible unit).
+  bool portal_open = 11;
+  // portal_label is the label citizens see; empty uses label.
+  string portal_label = 12;
+  // portal_help is the help text citizens see when they choose the type.
+  string portal_help = 13;
 }
 
 // CaseTypeDefaultGrant is one line of a case type's default grants.
@@ -372,6 +381,17 @@ message CreateCaseTypeRequest {
   // default_retention_policy_code is an active retention policy given to its
   // cases when they are closed; empty for none.
   string default_retention_policy_code = 7 [(buf.validate.field).string.max_len = 100];
+  // responsible_org_unit_id is a live org unit responsible for the portal requests of the type; empty for none.
+  string responsible_org_unit_id = 8 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  // portal_open offers the type on the portal (needs responsible_org_unit_id).
+  bool portal_open = 9;
+  // portal_label is the label citizens see (at most 200 characters); empty uses label.
+  string portal_label = 10 [(buf.validate.field).string.max_len = 200];
+  // portal_help is the help text citizens see (at most 2000 characters).
+  string portal_help = 11 [(buf.validate.field).string.max_len = 2000];
 }
 
 // CreateCaseTypeResponse returns the new case type and its log entry.
@@ -415,6 +435,15 @@ message UpdateCaseTypeRequest {
   // default_retention_policy_code replaces the retention policy given to
   // cases closed afterwards when present (an active policy; empty for none).
   optional string default_retention_policy_code = 8 [(buf.validate.field).string.max_len = 100];
+  // responsible_org_unit_id replaces the responsible unit when present (a live
+  // org unit; empty removes it, refused while the type is open to the portal).
+  optional string responsible_org_unit_id = 9 [(buf.validate.field).string.pattern = "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+  // portal_open opens or closes the type on the portal when present.
+  optional bool portal_open = 10;
+  // portal_label replaces the label citizens see when present (at most 200 characters).
+  optional string portal_label = 11 [(buf.validate.field).string.max_len = 200];
+  // portal_help replaces the help text citizens see when present (at most 2000 characters).
+  optional string portal_help = 12 [(buf.validate.field).string.max_len = 2000];
 }
 
 // SetCaseTypeDefaultGrantsRequest replaces the default grants of a case type.

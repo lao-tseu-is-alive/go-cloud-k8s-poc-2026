@@ -16,12 +16,16 @@ export function isCirculationTask (task: Task): boolean {
   return task.origin === 'TASK_ORIGIN_CIRCULATION'
 }
 
+/** The origins of tasks people handle directly (GLD-030 AI proposals, GLD-101 portal triage). */
+const PEOPLE_OWNED: ReadonlySet<string> = new Set(['TASK_ORIGIN_MANUAL', 'TASK_ORIGIN_AI', 'TASK_ORIGIN_PORTAL'])
+
 /**
  * A task another component manages (circulation, workflow). A task from an
- * accepted AI proposal (GLD-030) belongs to people, like a manual one.
+ * accepted AI proposal (GLD-030) or the triage task of a portal filing
+ * (GLD-101) belongs to people, like a manual one.
  */
 export function isManaged (task: Task): boolean {
-  return !!task.origin && task.origin !== 'TASK_ORIGIN_MANUAL' && task.origin !== 'TASK_ORIGIN_AI'
+  return !!task.origin && !PEOPLE_OWNED.has(task.origin)
 }
 
 /**

@@ -9,6 +9,7 @@ var seededDE = seededText{
 		"DOCUMENT_CHECK":       {"Dossierprüfung", "Dokumente und Vollständigkeit des Dossiers prüfen"},
 		"OPINION_REQUEST":      {"Anfrage um Stellungnahme", "Die Stellungnahme eines Dienstes oder Gremiums einholen"},
 		"OTHER":                {"Andere", "Aufgabe ohne besondere Art"},
+		"PORTAL_TRIAGE":        {"Übernahme eines Gesuchs", "Ein im Portal eingereichtes Gesuch prüfen und übernehmen"},
 		"SITE_VISIT":           {"Augenschein", "Den Ort des Geschäfts besichtigen"},
 	},
 	OrgUnitTypes: map[string]label{

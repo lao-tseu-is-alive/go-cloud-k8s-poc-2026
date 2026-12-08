@@ -20,6 +20,10 @@ func TypeToProto(t *CaseType) *goelandv1.CaseType {
 		DefaultConfidentialityLevel: t.DefaultConfidentialityLevel,
 		DefaultGrants:               DefaultGrantsToProto(t.DefaultGrants),
 		DefaultRetentionPolicyCode:  t.DefaultRetentionPolicyCode,
+		ResponsibleOrgUnitId:        core.UUIDPtrString(t.ResponsibleOrgUnitID),
+		PortalOpen:                  t.PortalOpen,
+		PortalLabel:                 t.PortalLabel,
+		PortalHelp:                  t.PortalHelp,
 	}
 }
 

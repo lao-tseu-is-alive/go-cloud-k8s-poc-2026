@@ -24,4 +24,7 @@ var (
 	// ErrPermissionDenied is returned when the caller's effective access level on
 	// a subject is below what the operation needs (GLD-048).
 	ErrPermissionDenied = errors.New("permission denied")
+	// ErrResourceExhausted is returned when the caller exceeded a quota (e.g.
+	// the requests a citizen may file per day, GLD-101).
+	ErrResourceExhausted = errors.New("quota exceeded")
 )

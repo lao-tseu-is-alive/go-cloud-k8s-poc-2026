@@ -911,6 +911,12 @@ placed on Swiss territory.
   - **Demo:** M. Tutu files a request; `TestDemoSeed` files one, withdraws another and checks the
     triage task.
   - Later, apart: e-mail notifications (GLD-102), a place on the map, self-registration or AGOV.
+  - Done (unreleased), step 1 — backend: migration `0046`, the case type's portal fields and
+    responsible unit (administered with the type), `ListPortalCaseTypes`, `FileRequest`,
+    `WithdrawMyRequest`, task origin PORTAL, `GOELAND_PORTAL_MAX_FILINGS_PER_DAY`, tests
+    (`pkg/integration/portal_filing_test.go`, API surface). Next: step 2, the staff screens (the
+    case type's portal fields in Administration, the portal origin on the case page); step 3, the
+    filing form and the withdrawal in `/portail`, and the demo.
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to

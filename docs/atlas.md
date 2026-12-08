@@ -354,6 +354,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0043_user_preregistration.sql` — Schema migration: pre-registered users, without a sign-in yet (`first_seen_at` NULL) and with the administrator who registered them (GLD-093).
 - `pkg/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
 - `pkg/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
+- `pkg/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -468,6 +469,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Portal domain (`pkg/portal`)
 
 - `pkg/portal/connect_server.go` — `PortalService` (citizens only, resolved by their portal account) and `PortalStaffService` (share needs CONTRIBUTE on the case, accounts need `goeland:admin`) ConnectRPC adapters.
+- `pkg/portal/filing.go` — Filing from the portal (GLD-101): the offered case types, a filing (case owned by the responsible unit, requester edge, attachments, filing entry, shared acknowledgement, triage task) within the daily quota, and the withdrawal while the triage task is open.
+- `pkg/portal/filing_test.go` — Unit tests of the case description excerpt and the attachment rules.
 - `pkg/portal/doc.go` — Package documentation for the citizen view: what a requester sees and how employees share with them.
 - `pkg/portal/mappers.go` — Request, detail, share and account domain ↔ proto mappers; the download name of a document.
 - `pkg/portal/model.go` — Citizen, account, request, status step, shared entry and document, answer and share models with `db` tags.
@@ -577,6 +580,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/roles_test.go` — DB test: roles granted and revoked with reasons, audited on the user, kept as history, derived admin flag and refusals.
 - `pkg/integration/access_enforcement_test.go` — DB test: access checked in the transactions of timeline entries, tasks, circulations and relationships, and a document deposited from a case.
 - `pkg/integration/proposal_test.go` — AI proposals: a task accepted after editing, a link rejected, a circulation answer only for its recipient, expiry at closing, the trace of an agent's timeline draft.
+- `pkg/integration/portal_filing_test.go` — Filing from the portal (GLD-101): opening a case type needs a responsible unit, the filed case's owner, grants, shares and triage task, the daily quota, a withdrawal, and none once the request is taken in charge.
 - `pkg/integration/portal_test.go` — Citizen view (GLD-086): only one's own requests and what was shared with them, shares refused for internal or draft entries, access log, an answer with an attachment shared back and locked, refusals after closing or when the account is disabled.
 - `pkg/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
 - `pkg/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.

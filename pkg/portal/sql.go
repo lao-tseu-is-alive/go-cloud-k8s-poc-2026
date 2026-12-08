@@ -39,7 +39,9 @@ const requestColumns = `
     (SELECT count(*)::int
        FROM requester_share s
        JOIN case_timeline_entry e ON e.id = s.entry_id
-      WHERE s.case_id = c.id AND e.entry_type = 4 AND c.status <> 4 AND NOT ` + answeredSQL + `) AS awaiting_answer`
+      WHERE s.case_id = c.id AND e.entry_type = 4 AND c.status <> 4 AND NOT ` + answeredSQL + `) AS awaiting_answer,
+    (c.status <> 4 AND c.created_by = '` + OperatorPrefix + `' || (@actor_id::uuid)::text AND EXISTS (
+        SELECT 1 FROM case_task t WHERE t.case_id = c.id AND t.origin = 5 AND t.status = 1)) AS withdrawable`
 
 // requestFromSQL joins the case c with its reference, type, governance and unit.
 const requestFromSQL = `
@@ -216,3 +218,47 @@ SELECT ` + accountColumns + `
 FROM portal_account
 WHERE actor_id = @actor_id
 ORDER BY disabled_at IS NOT NULL, created_at DESC;`
+
+// --- filing a request (GLD-101) -------------------------------------------------
+
+// genericRequestType is the seeded catch-all case type, « Autre demande » on
+// the portal, listed after the others.
+const genericRequestType = "GENERIC_REQUEST"
+
+// portalCaseTypesSQL lists the active case types open to the portal whose
+// responsible unit is live.
+const portalCaseTypesSQL = `
+SELECT ct.code, coalesce(nullif(ct.portal_label, ''), ct.label) AS label, ct.portal_help AS help
+FROM case_type ct
+JOIN org_unit ou ON ou.id = ct.responsible_org_unit_id AND ou.dissolved_at IS NULL
+WHERE ct.is_active AND ct.portal_open
+ORDER BY ct.code = '` + genericRequestType + `', label, ct.code;`
+
+// portalCaseTypeUnitSQL reads the responsible unit of a case type the portal
+// offers; no row when it does not offer it.
+const portalCaseTypeUnitSQL = `
+SELECT ct.responsible_org_unit_id
+FROM case_type ct
+JOIN org_unit ou ON ou.id = ct.responsible_org_unit_id AND ou.dissolved_at IS NULL
+WHERE ct.code = @code AND ct.is_active AND ct.portal_open;`
+
+// lockAccountSQL locks the citizen's active account, so that its filings are
+// counted one at a time.
+const lockAccountSQL = `
+SELECT id FROM portal_account WHERE id = @account_id AND disabled_at IS NULL FOR UPDATE;`
+
+// filingsTodaySQL counts the cases the citizen filed since midnight in Zurich.
+const filingsTodaySQL = `
+SELECT count(*)::int
+FROM case_file c
+WHERE c.created_by = @operator_id
+  AND c.created_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Zurich') AT TIME ZONE 'Europe/Zurich');`
+
+// openTriageTaskSQL locks the open triage task of a request the citizen filed;
+// no row once an employee took it in charge (or for a case it did not file).
+const openTriageTaskSQL = `
+SELECT t.id
+FROM case_task t
+JOIN case_file c ON c.id = t.case_id
+WHERE t.case_id = @case_id AND t.origin = 5 AND t.status = 1 AND c.created_by = @operator_id
+FOR UPDATE OF t;`

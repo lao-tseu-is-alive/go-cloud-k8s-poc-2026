@@ -235,9 +235,14 @@ func (s *ConnectServer) CreateCaseType(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 	m := req.Msg
+	unit, err := core.OptionalUUID(m.ResponsibleOrgUnitId)
+	if err != nil {
+		return nil, err
+	}
 	entry, change, err := s.service.CreateCaseType(ctx, CaseTypeInput{
 		Code: m.Code, Label: m.Label, Description: m.Description, BusinessRefNamespace: m.BusinessRefNamespace,
 		DefaultConfidentialityLevel: m.DefaultConfidentialityLevel, DefaultRetentionPolicyCode: m.DefaultRetentionPolicyCode,
+		Portal:     PortalSettings{ResponsibleOrgUnitID: unit, Open: m.PortalOpen, Label: m.PortalLabel, Help: m.PortalHelp},
 		OperatorID: core.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
@@ -253,15 +258,37 @@ func (s *ConnectServer) UpdateCaseType(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 	m := req.Msg
+	portal, err := portalUpdateFromProto(m)
+	if err != nil {
+		return nil, err
+	}
 	entry, change, err := s.service.UpdateCaseType(ctx, m.Code, CaseTypeUpdate{
 		Label: m.Label, Description: m.Description, BusinessRefNamespace: m.BusinessRefNamespace, IsActive: m.IsActive,
 		DefaultConfidentialityLevel: m.DefaultConfidentialityLevel, DefaultRetentionPolicyCode: m.DefaultRetentionPolicyCode,
-		OperatorID: core.OperatorID(user), Reason: m.Reason,
+		Portal: portal, OperatorID: core.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
 	return connect.NewResponse(&goelandv1.UpdateCaseTypeResponse{CaseType: TypeToProto(entry), Change: core.DomainReferenceChangeToProto(change)}), nil
+}
+
+// portalUpdateFromProto reads the portal fields of a case type update; an
+// empty responsible unit removes it (uuid.Nil).
+func portalUpdateFromProto(m *goelandv1.UpdateCaseTypeRequest) (PortalUpdate, error) {
+	out := PortalUpdate{Open: m.PortalOpen, Label: m.PortalLabel, Help: m.PortalHelp}
+	if m.ResponsibleOrgUnitId != nil {
+		unit := uuid.Nil
+		if *m.ResponsibleOrgUnitId != "" {
+			id, err := core.ParseUUID(*m.ResponsibleOrgUnitId)
+			if err != nil {
+				return PortalUpdate{}, err
+			}
+			unit = id
+		}
+		out.ResponsibleOrgUnitID = &unit
+	}
+	return out, nil
 }
 
 // SetCaseTypeDefaultGrants replaces the default grants of a case type (administrators only).

@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/blobstore/s3store"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal"
 )
 
 const (
@@ -113,6 +114,9 @@ type serverConfig struct {
 	S3 s3store.Config
 	// MaxUploadBytes caps the size of a single multipart upload.
 	MaxUploadBytes int64
+	// PortalFilingsPerDay is how many requests a citizen may file per day on
+	// the portal (GOELAND_PORTAL_MAX_FILINGS_PER_DAY, default 5, GLD-101).
+	PortalFilingsPerDay int
 	// ExportTTL is how long a built case export stays downloadable
 	// (GOELAND_EXPORT_TTL_HOURS, default 24 h).
 	ExportTTL time.Duration
@@ -429,6 +433,11 @@ func (c *serverConfig) readLimits() error {
 	if err := c.readOrphanUploadSettings(); err != nil {
 		return err
 	}
+	filings, err := envInt64InRange("GOELAND_PORTAL_MAX_FILINGS_PER_DAY", portal.DefaultFilingsPerDay, 1, 1000)
+	if err != nil {
+		return err
+	}
+	c.PortalFilingsPerDay = int(filings)
 	return c.readOutboxSettings()
 }
 

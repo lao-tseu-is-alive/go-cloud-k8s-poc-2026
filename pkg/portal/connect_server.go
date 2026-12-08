@@ -116,15 +116,71 @@ func answerFromProto(m *goelandv1.AnswerMyRequestRequest) (AnswerInput, error) {
 	if err != nil {
 		return AnswerInput{}, err
 	}
-	in := AnswerInput{CaseID: caseID, RequestEntryID: entryID, Text: m.Text}
-	for _, a := range m.Attachments {
+	attachments, err := attachmentsFromProto(m.Attachments)
+	if err != nil {
+		return AnswerInput{}, err
+	}
+	return AnswerInput{CaseID: caseID, RequestEntryID: entryID, Text: m.Text, Attachments: attachments}, nil
+}
+
+// attachmentsFromProto reads the attachments of an answer or a filing.
+func attachmentsFromProto(list []*goelandv1.PortalAttachment) ([]Attachment, error) {
+	out := make([]Attachment, 0, len(list))
+	for _, a := range list {
 		blobID, err := core.ParseUUID(a.ContentBlobId)
 		if err != nil {
-			return AnswerInput{}, err
+			return nil, err
 		}
-		in.Attachments = append(in.Attachments, Attachment{ContentBlobID: blobID, Title: a.Title})
+		out = append(out, Attachment{ContentBlobID: blobID, Title: a.Title})
 	}
-	return in, nil
+	return out, nil
+}
+
+// ListPortalCaseTypes returns the kinds of request a citizen may file.
+func (s *ConnectServer) ListPortalCaseTypes(ctx context.Context, _ *connect.Request[goelandv1.ListPortalCaseTypesRequest]) (*connect.Response[goelandv1.ListPortalCaseTypesResponse], error) {
+	if _, err := s.Citizen(ctx); err != nil {
+		return nil, err
+	}
+	types, err := s.service.CaseTypes(ctx)
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.ListPortalCaseTypesResponse{CaseTypes: CaseTypesToProto(types)}), nil
+}
+
+// FileRequest files a new request of the citizen.
+func (s *ConnectServer) FileRequest(ctx context.Context, req *connect.Request[goelandv1.FileRequestRequest]) (*connect.Response[goelandv1.FileRequestResponse], error) {
+	c, err := s.Citizen(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m := req.Msg
+	attachments, err := attachmentsFromProto(m.Attachments)
+	if err != nil {
+		return nil, err
+	}
+	detail, err := s.service.File(ctx, c, FilingInput{CaseTypeCode: m.CaseTypeCode, Title: m.Title, Text: m.Text, Attachments: attachments})
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.FileRequestResponse{Detail: DetailToProto(detail)}), nil
+}
+
+// WithdrawMyRequest withdraws a request no employee has taken in charge.
+func (s *ConnectServer) WithdrawMyRequest(ctx context.Context, req *connect.Request[goelandv1.WithdrawMyRequestRequest]) (*connect.Response[goelandv1.WithdrawMyRequestResponse], error) {
+	c, err := s.Citizen(ctx)
+	if err != nil {
+		return nil, err
+	}
+	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	if err != nil {
+		return nil, err
+	}
+	detail, err := s.service.Withdraw(ctx, c, WithdrawInput{CaseID: caseID, Reason: req.Msg.Reason})
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.WithdrawMyRequestResponse{Detail: DetailToProto(detail)}), nil
 }
 
 // mapError converts a domain error to a Connect error.

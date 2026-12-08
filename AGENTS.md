@@ -141,6 +141,14 @@ whenever a task starts, completes, changes scope or order.
   Its answer to a REQUEST entry is a locked RESPONSE (`timeline.RecordRequesterAnswerTx`, origin
   REQUESTER) with attachments deposited by `document.DepositTx`, shared back. Reads and downloads
   are logged with the source REQUESTER; the citizen's upload never reveals a digest or a reuse.
+  It files a new request (GLD-101, `pkg/portal/filing.go`) of a case type open to the portal
+  (`case_type.portal_open`, which needs a live `responsible_org_unit_id`): `casefile.CreateTx` with
+  no creator grant, owned by that unit (MANAGE), a REQUESTER filing entry
+  (`timeline.RecordRequesterFilingTx`), a shared acknowledgement and a triage task of origin PORTAL
+  (people handle it like a manual one) for the unit; at most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY`
+  per day (`core.ErrResourceExhausted`). While that task is OPEN it may withdraw the request
+  (`task.MoveTx` with `AsServer`, then `casefile.TransitionTx` to CLOSED). Import order: portal →
+  casefile (never the reverse).
 - **access** (`pkg/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
   READ < CONTRIBUTE < MANAGE < FULL_CONTROL on one subject to a user, a GROUP subject or an org
   unit (covering its sub-units); changes keep history, are audited on the subject, and the last
@@ -234,7 +242,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0045 (dbmate format)
+  │   └── db/migrations/     0001..0046 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain

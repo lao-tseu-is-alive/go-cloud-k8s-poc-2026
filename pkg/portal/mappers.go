@@ -20,8 +20,17 @@ func RequestToProto(r *Request) *goelandv1.PortalRequest {
 		CaseId: r.CaseID.String(), BusinessRefNamespace: r.Namespace, BusinessRef: r.BusinessRef, Title: r.Title,
 		CaseTypeLabel: r.CaseTypeLabel, Status: goelandv1.CaseStatus(r.Status), OpenedAt: timestamppb.New(r.OpenedAt),
 		ClosedAt: core.TimestampPtrOrNil(r.ClosedAt), ServiceLabel: r.ServiceLabel,
-		LastSharedAt: core.TimestampPtrOrNil(r.LastSharedAt), AwaitingAnswer: r.AwaitingAnswer,
+		LastSharedAt: core.TimestampPtrOrNil(r.LastSharedAt), AwaitingAnswer: r.AwaitingAnswer, Withdrawable: r.Withdrawable,
 	}
+}
+
+// CaseTypesToProto maps the kinds of request a citizen may file.
+func CaseTypesToProto(list []*CaseType) []*goelandv1.PortalCaseType {
+	out := make([]*goelandv1.PortalCaseType, len(list))
+	for i, t := range list {
+		out[i] = &goelandv1.PortalCaseType{Code: t.Code, Label: t.Label, Help: t.Help}
+	}
+	return out
 }
 
 // RequestsToProto maps a list of requests.

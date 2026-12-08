@@ -5,6 +5,7 @@ package demodata
 var seededEN = seededText{
 	TaskTypes: map[string]label{
 		"CALLBACK":             {"Call back", "Get back to a party"},
+		"PORTAL_TRIAGE":        {"Request intake", "Qualify and take in charge a request filed on the portal"},
 		"CIRCULATION_RESPONSE": {"Circulation answer", "Give the answer a circulation recipient owes"},
 		"DOCUMENT_CHECK":       {"File check", "Check the documents and the completeness of the file"},
 		"OPINION_REQUEST":      {"Opinion request", "Obtain the opinion of a service or a body"},

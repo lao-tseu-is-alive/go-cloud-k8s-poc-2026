@@ -1058,6 +1058,7 @@ export type TaskOrigin
     | 'TASK_ORIGIN_CIRCULATION'
     | 'TASK_ORIGIN_WORKFLOW'
     | 'TASK_ORIGIN_AI'
+    | 'TASK_ORIGIN_PORTAL'
 
 export interface TaskType {
   id?: string

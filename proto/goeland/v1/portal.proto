@@ -15,7 +15,9 @@
 // shared with it) with a text and attachments, which become a locked RESPONSE
 // entry and incoming documents of the case, shared back with it. Its reads and
 // downloads are recorded in the access log, its answers in the audit, under the
-// operator id "portal:<actor id>".
+// operator id "portal:<actor id>". It also files a new request of a case
+// type open to the portal, and withdraws it while no employee has taken it in
+// charge (GLD-101).
 
 syntax = "proto3";
 
@@ -67,6 +69,19 @@ message PortalRequest {
   google.protobuf.Timestamp last_shared_at = 10;
   // awaiting_answer counts the requests for more information the citizen has not answered yet.
   int32 awaiting_answer = 11;
+  // withdrawable tells a request the citizen filed on the portal and may still
+  // withdraw: no employee has taken it in charge yet (GLD-101).
+  bool withdrawable = 12;
+}
+
+// PortalCaseType is a kind of request a citizen may file on the portal.
+message PortalCaseType {
+  // code is the case type code.
+  string code = 1;
+  // label is the label citizens see.
+  string label = 2;
+  // help is the help text citizens see; may be empty.
+  string help = 3;
 }
 
 // PortalStep is a change of status of a request, without its internal reason.
@@ -201,6 +216,60 @@ message AnswerMyRequestRequest {
 // AnswerMyRequestResponse returns the request as it now stands.
 message AnswerMyRequestResponse {
   // detail is the request, with the answer and its documents.
+  PortalRequestDetail detail = 1;
+}
+
+// ListPortalCaseTypesRequest has no field.
+message ListPortalCaseTypesRequest {}
+
+// ListPortalCaseTypesResponse returns the kinds of request a citizen may file,
+// by label, the catch-all « other request » last.
+message ListPortalCaseTypesResponse {
+  // case_types are the active types open to the portal with a live responsible unit.
+  repeated PortalCaseType case_types = 1;
+}
+
+// FileRequestRequest files a new request on the portal.
+message FileRequestRequest {
+  // case_type_code is a type listed by ListPortalCaseTypes.
+  string case_type_code = 1 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 100
+  ];
+  // title is the subject of the request (it becomes the case title).
+  string title = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 200
+  ];
+  // text is the request itself.
+  string text = 3 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 8000
+  ];
+  // attachments are the files sent with the request, at most 10.
+  repeated PortalAttachment attachments = 4 [(buf.validate.field).repeated.max_items = 10];
+}
+
+// FileRequestResponse returns the new request.
+message FileRequestResponse {
+  // detail is the request with its filing and acknowledgement.
+  PortalRequestDetail detail = 1;
+}
+
+// WithdrawMyRequestRequest withdraws a request no employee has taken in charge yet.
+message WithdrawMyRequestRequest {
+  // case_id is the case UUID.
+  string case_id = 1 [(buf.validate.field).string.uuid = true];
+  // reason says why (shown to the employees).
+  string reason = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 2000
+  ];
+}
+
+// WithdrawMyRequestResponse returns the request, now closed.
+message WithdrawMyRequestResponse {
+  // detail is the closed request.
   PortalRequestDetail detail = 1;
 }
 
@@ -359,6 +428,31 @@ service PortalService {
   rpc AnswerMyRequest(AnswerMyRequestRequest) returns (AnswerMyRequestResponse) {
     option (google.api.http) = {
       post: "/api/portal/requests/{case_id}/answers"
+      body: "*"
+    };
+  }
+
+  // The kinds of request a citizen may file (GLD-101).
+  rpc ListPortalCaseTypes(ListPortalCaseTypesRequest) returns (ListPortalCaseTypesResponse) {
+    option (google.api.http) = {get: "/api/portal/case-types"};
+  }
+
+  // File a new request: an open case owned by the type's responsible unit, the
+  // citizen as its requester, its attachments, the filing and an acknowledgement
+  // shared with the citizen, and a triage task for the unit. RESOURCE_EXHAUSTED
+  // beyond the filings allowed per day.
+  rpc FileRequest(FileRequestRequest) returns (FileRequestResponse) {
+    option (google.api.http) = {
+      post: "/api/portal/requests"
+      body: "*"
+    };
+  }
+
+  // Withdraw a request filed on the portal while no employee has taken it in
+  // charge (its triage task still open): the task is cancelled and the case closed.
+  rpc WithdrawMyRequest(WithdrawMyRequestRequest) returns (WithdrawMyRequestResponse) {
+    option (google.api.http) = {
+      post: "/api/portal/requests/{case_id}/withdraw"
       body: "*"
     };
   }

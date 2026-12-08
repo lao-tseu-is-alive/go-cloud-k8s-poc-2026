@@ -25,6 +25,9 @@ const defaultRequestTimeout = 10 * time.Second
 type Config struct {
 	// RequestTimeout is the per-RPC deadline enforced by the timeout interceptor. Defaults to 10s.
 	RequestTimeout time.Duration
+	// FilingsPerDay is how many requests a citizen may file per day; zero uses
+	// portal.DefaultFilingsPerDay.
+	FilingsPerDay int
 }
 
 func (c Config) requestTimeout() time.Duration {
@@ -70,7 +73,7 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("portal module: storage init: %w", err)
 	}
-	svc, err := portal.NewService(repo, deps.Logger)
+	svc, err := portal.NewService(repo, deps.Logger, portal.Options{FilingsPerDay: cfg.FilingsPerDay})
 	if err != nil {
 		return nil, fmt.Errorf("portal module: service init: %w", err)
 	}

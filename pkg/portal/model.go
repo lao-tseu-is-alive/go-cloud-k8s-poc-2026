@@ -68,6 +68,38 @@ type Request struct {
 	LastSharedAt *time.Time `db:"last_shared_at"`
 	// AwaitingAnswer counts the shared requests for more information not answered yet.
 	AwaitingAnswer int32 `db:"awaiting_answer"`
+	// Withdrawable tells a request the citizen filed whose triage task is still open (GLD-101).
+	Withdrawable bool `db:"withdrawable"`
+}
+
+// CaseType is a kind of request a citizen may file on the portal (GLD-101).
+type CaseType struct {
+	// Code is the case type code.
+	Code string `db:"code"`
+	// Label is the label citizens see.
+	Label string `db:"label"`
+	// Help is the help text citizens see.
+	Help string `db:"help"`
+}
+
+// FilingInput is a new request filed by a citizen (GLD-101).
+type FilingInput struct {
+	// CaseTypeCode is a type open to the portal.
+	CaseTypeCode string
+	// Title is the subject of the request, the case title.
+	Title string
+	// Text is the request itself.
+	Text string
+	// Attachments are the files sent with it.
+	Attachments []Attachment
+}
+
+// WithdrawInput withdraws a request no employee has taken in charge (GLD-101).
+type WithdrawInput struct {
+	// CaseID is the request.
+	CaseID uuid.UUID
+	// Reason says why, shown to the employees.
+	Reason string
 }
 
 // Step is a change of status of a request.

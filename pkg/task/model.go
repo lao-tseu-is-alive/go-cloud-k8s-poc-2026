@@ -45,12 +45,19 @@ const (
 	OriginWorkflow Origin = 3
 	// OriginAI is a task proposed by the AI component and validated (GLD-030).
 	OriginAI Origin = 4
+	// OriginPortal is the triage task of a request filed on the portal (GLD-101).
+	OriginPortal Origin = 5
 )
 
 // PeopleOwned reports whether people manage the task directly: a manual task,
-// or one an agent proposed and a person accepted (GLD-030), which is then an
-// ordinary task. A circulation's or a workflow's task belongs to its component.
-func (o Origin) PeopleOwned() bool { return o == OriginManual || o == OriginAI }
+// one an agent proposed and a person accepted (GLD-030), or the triage task of
+// a portal filing (GLD-101), which are then ordinary tasks. A circulation's or
+// a workflow's task belongs to its component.
+func (o Origin) PeopleOwned() bool { return o == OriginManual || o == OriginAI || o == OriginPortal }
+
+// createdByPerson reports whether the task is created by a person, who then
+// needs MANAGE on the case; another origin is authorized by its component.
+func (o Origin) createdByPerson() bool { return o == OriginManual || o == OriginAI }
 
 // TaskType is a controlled classification of tasks (administrable).
 type TaskType struct {

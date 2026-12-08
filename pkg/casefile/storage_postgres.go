@@ -43,6 +43,30 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Case,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	c, ev, err := createTx(ctx, tx, in)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, fmt.Errorf("commit create case: %w", err)
+	}
+	return c, ev, r.hydrate(ctx, c)
+}
+
+// CreateTx opens a case in the caller's transaction, validated and completed
+// like Service.Create; the case is returned without its type hydrated. It
+// checks no grant: the caller authorizes (the portal files as a citizen,
+// GLD-101).
+func CreateTx(ctx context.Context, tx pgx.Tx, in CreateInput) (*Case, *core.AuditEvent, error) {
+	if err := prepareCreate(&in); err != nil {
+		return nil, nil, err
+	}
+	return createTx(ctx, tx, in)
+}
+
+// createTx writes a prepared case: subject_ref, record_metadata, business
+// reference, case row and CASE_CREATED audit event.
+func createTx(ctx context.Context, tx pgx.Tx, in CreateInput) (*Case, *core.AuditEvent, error) {
 	caseType, err := getCaseType(ctx, tx, getCaseTypeByCodeSQL, pgx.NamedArgs{"code": in.CaseTypeCode})
 	if err != nil {
 		return nil, nil, err
@@ -90,10 +114,8 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Case,
 	if err != nil {
 		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, fmt.Errorf("commit create case: %w", err)
-	}
-	return c, ev, r.hydrate(ctx, c)
+	c.Subject = ref
+	return c, ev, nil
 }
 
 // applyTypeDefaultsTx writes the case's governance with the type's minimum
@@ -184,6 +206,20 @@ func (r *PostgresRepository) Transition(ctx context.Context, id uuid.UUID, in Tr
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	c, ev, err := TransitionTx(ctx, tx, id, in)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, fmt.Errorf("commit transition case: %w", err)
+	}
+	return c, ev, r.hydrate(ctx, c)
+}
+
+// TransitionTx moves the case in the caller's transaction, with the rules of
+// Transition; the case is returned without its type hydrated. It checks no
+// grant: the caller authorizes (the portal withdraws a citizen's request, GLD-101).
+func TransitionTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, in TransitionInput) (*Case, *core.AuditEvent, error) {
 	current, err := lockMutableCase(ctx, tx, id)
 	if err != nil {
 		return nil, nil, err
@@ -225,10 +261,7 @@ func (r *PostgresRepository) Transition(ctx context.Context, id uuid.UUID, in Tr
 	if err := followRetentionTx(ctx, tx, id, current.Status, c.Status, in); err != nil {
 		return nil, nil, err
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, fmt.Errorf("commit transition case: %w", err)
-	}
-	return c, ev, r.hydrate(ctx, c)
+	return c, ev, nil
 }
 
 // followRetentionTx starts the retention of a case being closed, after

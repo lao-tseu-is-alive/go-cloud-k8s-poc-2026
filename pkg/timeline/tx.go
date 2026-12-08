@@ -264,16 +264,32 @@ type RequesterAnswer struct {
 // checks no grant: the caller has checked that the citizen is the requester
 // and that the request was shared with it.
 func RecordRequesterAnswerTx(ctx context.Context, q core.Querier, in RequesterAnswer) (*Entry, error) {
-	if in.CaseID == uuid.Nil || in.RequestEntryID == uuid.Nil || in.Body == "" || in.OperatorID == "" {
-		return nil, fmt.Errorf("%w: an answer needs a case, a request, a text and an operator", core.ErrInvalidInput)
+	if in.RequestEntryID == uuid.Nil {
+		return nil, fmt.Errorf("%w: an answer needs the request it replies to", core.ErrInvalidInput)
+	}
+	return recordRequesterEntryTx(ctx, q, in, TypeResponse, map[string]any{metadataOrigin: OriginRequester, "answers": in.RequestEntryID.String()})
+}
+
+// RecordRequesterFilingTx records the text of a request a citizen filed on the
+// portal (GLD-101) as a COMMENT entry marked as coming from the requester,
+// citing its documents, born locked, in the caller's transaction (RequestEntryID
+// is ignored). Like RecordRequesterAnswerTx it checks no grant.
+func RecordRequesterFilingTx(ctx context.Context, q core.Querier, in RequesterAnswer) (*Entry, error) {
+	return recordRequesterEntryTx(ctx, q, in, TypeComment, map[string]any{metadataOrigin: OriginRequester, "filing": true})
+}
+
+// recordRequesterEntryTx writes a citizen's entry of the given type and metadata.
+func recordRequesterEntryTx(ctx context.Context, q core.Querier, in RequesterAnswer, entryType EntryType, metadata map[string]any) (*Entry, error) {
+	if in.CaseID == uuid.Nil || in.Body == "" || in.OperatorID == "" {
+		return nil, fmt.Errorf("%w: a citizen's entry needs a case, a text and an operator", core.ErrInvalidInput)
 	}
 	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err
 	}
 	e, err := collectEntry(q.Query(ctx, insertEntrySQL, pgx.NamedArgs{
-		"case_id": in.CaseID, "entry_type": int16(TypeResponse), "title": in.Title, "body": in.Body,
+		"case_id": in.CaseID, "entry_type": int16(entryType), "title": in.Title, "body": in.Body,
 		"visibility": int16(VisibilityCaseParticipants), "occurred_at": nil, "corrects_entry_id": nil,
-		"metadata":   map[string]any{metadataOrigin: OriginRequester, "answers": in.RequestEntryID.String()},
+		"metadata":   metadata,
 		"created_by": in.OperatorID,
 	}))
 	if err != nil {

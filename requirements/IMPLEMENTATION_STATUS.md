@@ -6,7 +6,7 @@ of each slice (a few lines), and keep it honest.
 - **Active spec (immutable):** [`goeland_poc_domain_model_agent_v2.md`](goeland_poc_domain_model_agent_v2.md) — spec v2, adopted 2026-09-23; cite it as "v2 §N". Do not rewrite it to match reality; record reconciliations in §3g.
 - **Historical spec (immutable):** [`goeland_poc_domain_model_agent.md`](goeland_poc_domain_model_agent.md) — v1; §1–§2 below and older "spec §N" citations still refer to it.
 - **This document (living):** maps the spec to the current state + records intentional deviations. Task order lives in [`docs/ROADMAP.md`](../docs/ROADMAP.md).
-- **Snapshot:** as of **2026-12-04**, app version **0.30.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0045` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
+- **Snapshot:** as of **2026-12-04**, app version **0.30.0** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0046` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -271,6 +271,17 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   attachments are INCOMING_LETTER documents deposited on the server's authority
   (`document.DepositTx`, no creator grant) and shared back. Reads and downloads are logged with the
   source REQUESTER; the upload answer reveals no digest, storage reference or reuse.
+- **Filing from the portal (v2 §31, GLD-101 step 1, 2026-12-08)** — a case type is offered to
+  citizens when an administrator opens it (`portal_open`, migration `0046`) and names a live
+  responsible unit; the seeded `GENERIC_REQUEST` is the catch-all, listed last. A filing creates an
+  OPEN case (no « received » state) owned by that unit with no grant for the citizen (no
+  `app_user`), the requester edge, the attachments, a locked COMMENT entry of origin REQUESTER, a
+  SYSTEM acknowledgement (reference and date) shared with the citizen and a PORTAL_TRIAGE task
+  (origin PORTAL, handled by people like a manual task) assigned to the unit. A citizen files at
+  most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` (default 5) requests per Zurich day, counted under a
+  lock of its account. It withdraws a request it filed while the triage task is still OPEN: the
+  task is cancelled and the case closed with its reason, which stays internal (the citizen sees
+  the CLOSED step). The case description is the start of the text (500 characters).
 
 - **AI proposals (v2 §40, GLD-030, 2026-12-03)** — the reserved AI_PROPOSAL timeline entry type is
   retired: a proposal is an `ai_action` row (migration `0044`) of kind TASK, RELATIONSHIP,

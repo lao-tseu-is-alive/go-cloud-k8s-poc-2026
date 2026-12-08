@@ -129,8 +129,17 @@ type CaseType struct {
 	// default_retention_policy_code is the retention policy given to its cases
 	// when they are closed (GLD-032); empty when none.
 	DefaultRetentionPolicyCode string `protobuf:"bytes,9,opt,name=default_retention_policy_code,json=defaultRetentionPolicyCode,proto3" json:"default_retention_policy_code,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// responsible_org_unit_id is the unit responsible for the requests of this
+	// type filed on the portal (it owns them and gets their triage task, GLD-101); empty when none.
+	ResponsibleOrgUnitId string `protobuf:"bytes,10,opt,name=responsible_org_unit_id,json=responsibleOrgUnitId,proto3" json:"responsible_org_unit_id,omitempty"`
+	// portal_open offers the type to citizens on the portal (needs a live responsible unit).
+	PortalOpen bool `protobuf:"varint,11,opt,name=portal_open,json=portalOpen,proto3" json:"portal_open,omitempty"`
+	// portal_label is the label citizens see; empty uses label.
+	PortalLabel string `protobuf:"bytes,12,opt,name=portal_label,json=portalLabel,proto3" json:"portal_label,omitempty"`
+	// portal_help is the help text citizens see when they choose the type.
+	PortalHelp    string `protobuf:"bytes,13,opt,name=portal_help,json=portalHelp,proto3" json:"portal_help,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CaseType) Reset() {
@@ -222,6 +231,34 @@ func (x *CaseType) GetDefaultGrants() []*CaseTypeDefaultGrant {
 func (x *CaseType) GetDefaultRetentionPolicyCode() string {
 	if x != nil {
 		return x.DefaultRetentionPolicyCode
+	}
+	return ""
+}
+
+func (x *CaseType) GetResponsibleOrgUnitId() string {
+	if x != nil {
+		return x.ResponsibleOrgUnitId
+	}
+	return ""
+}
+
+func (x *CaseType) GetPortalOpen() bool {
+	if x != nil {
+		return x.PortalOpen
+	}
+	return false
+}
+
+func (x *CaseType) GetPortalLabel() string {
+	if x != nil {
+		return x.PortalLabel
+	}
+	return ""
+}
+
+func (x *CaseType) GetPortalHelp() string {
+	if x != nil {
+		return x.PortalHelp
 	}
 	return ""
 }
@@ -1476,8 +1513,16 @@ type CreateCaseTypeRequest struct {
 	// default_retention_policy_code is an active retention policy given to its
 	// cases when they are closed; empty for none.
 	DefaultRetentionPolicyCode string `protobuf:"bytes,7,opt,name=default_retention_policy_code,json=defaultRetentionPolicyCode,proto3" json:"default_retention_policy_code,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// responsible_org_unit_id is a live org unit responsible for the portal requests of the type; empty for none.
+	ResponsibleOrgUnitId string `protobuf:"bytes,8,opt,name=responsible_org_unit_id,json=responsibleOrgUnitId,proto3" json:"responsible_org_unit_id,omitempty"`
+	// portal_open offers the type on the portal (needs responsible_org_unit_id).
+	PortalOpen bool `protobuf:"varint,9,opt,name=portal_open,json=portalOpen,proto3" json:"portal_open,omitempty"`
+	// portal_label is the label citizens see (at most 200 characters); empty uses label.
+	PortalLabel string `protobuf:"bytes,10,opt,name=portal_label,json=portalLabel,proto3" json:"portal_label,omitempty"`
+	// portal_help is the help text citizens see (at most 2000 characters).
+	PortalHelp    string `protobuf:"bytes,11,opt,name=portal_help,json=portalHelp,proto3" json:"portal_help,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateCaseTypeRequest) Reset() {
@@ -1555,6 +1600,34 @@ func (x *CreateCaseTypeRequest) GetDefaultConfidentialityLevel() int32 {
 func (x *CreateCaseTypeRequest) GetDefaultRetentionPolicyCode() string {
 	if x != nil {
 		return x.DefaultRetentionPolicyCode
+	}
+	return ""
+}
+
+func (x *CreateCaseTypeRequest) GetResponsibleOrgUnitId() string {
+	if x != nil {
+		return x.ResponsibleOrgUnitId
+	}
+	return ""
+}
+
+func (x *CreateCaseTypeRequest) GetPortalOpen() bool {
+	if x != nil {
+		return x.PortalOpen
+	}
+	return false
+}
+
+func (x *CreateCaseTypeRequest) GetPortalLabel() string {
+	if x != nil {
+		return x.PortalLabel
+	}
+	return ""
+}
+
+func (x *CreateCaseTypeRequest) GetPortalHelp() string {
+	if x != nil {
+		return x.PortalHelp
 	}
 	return ""
 }
@@ -1638,8 +1711,17 @@ type UpdateCaseTypeRequest struct {
 	// default_retention_policy_code replaces the retention policy given to
 	// cases closed afterwards when present (an active policy; empty for none).
 	DefaultRetentionPolicyCode *string `protobuf:"bytes,8,opt,name=default_retention_policy_code,json=defaultRetentionPolicyCode,proto3,oneof" json:"default_retention_policy_code,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// responsible_org_unit_id replaces the responsible unit when present (a live
+	// org unit; empty removes it, refused while the type is open to the portal).
+	ResponsibleOrgUnitId *string `protobuf:"bytes,9,opt,name=responsible_org_unit_id,json=responsibleOrgUnitId,proto3,oneof" json:"responsible_org_unit_id,omitempty"`
+	// portal_open opens or closes the type on the portal when present.
+	PortalOpen *bool `protobuf:"varint,10,opt,name=portal_open,json=portalOpen,proto3,oneof" json:"portal_open,omitempty"`
+	// portal_label replaces the label citizens see when present (at most 200 characters).
+	PortalLabel *string `protobuf:"bytes,11,opt,name=portal_label,json=portalLabel,proto3,oneof" json:"portal_label,omitempty"`
+	// portal_help replaces the help text citizens see when present (at most 2000 characters).
+	PortalHelp    *string `protobuf:"bytes,12,opt,name=portal_help,json=portalHelp,proto3,oneof" json:"portal_help,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateCaseTypeRequest) Reset() {
@@ -1724,6 +1806,34 @@ func (x *UpdateCaseTypeRequest) GetDefaultConfidentialityLevel() int32 {
 func (x *UpdateCaseTypeRequest) GetDefaultRetentionPolicyCode() string {
 	if x != nil && x.DefaultRetentionPolicyCode != nil {
 		return *x.DefaultRetentionPolicyCode
+	}
+	return ""
+}
+
+func (x *UpdateCaseTypeRequest) GetResponsibleOrgUnitId() string {
+	if x != nil && x.ResponsibleOrgUnitId != nil {
+		return *x.ResponsibleOrgUnitId
+	}
+	return ""
+}
+
+func (x *UpdateCaseTypeRequest) GetPortalOpen() bool {
+	if x != nil && x.PortalOpen != nil {
+		return *x.PortalOpen
+	}
+	return false
+}
+
+func (x *UpdateCaseTypeRequest) GetPortalLabel() string {
+	if x != nil && x.PortalLabel != nil {
+		return *x.PortalLabel
+	}
+	return ""
+}
+
+func (x *UpdateCaseTypeRequest) GetPortalHelp() string {
+	if x != nil && x.PortalHelp != nil {
+		return *x.PortalHelp
 	}
 	return ""
 }
@@ -1907,7 +2017,7 @@ var File_goeland_v1_case_proto protoreflect.FileDescriptor
 const file_goeland_v1_case_proto_rawDesc = "" +
 	"\n" +
 	"\x15goeland/v1/case.proto\x12\n" +
-	"goeland.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17goeland/v1/access.proto\x1a\x15goeland/v1/core.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb6\x03\n" +
+	"goeland.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17goeland/v1/access.proto\x1a\x15goeland/v1/core.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\x04\n" +
 	"\bCaseType\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12!\n" +
 	"\x04code\x18\x02 \x01(\tB\r\xe2A\x01\x02\xbaH\x06r\x04\x10\x01\x18dR\x04code\x12\x1e\n" +
@@ -1917,7 +2027,14 @@ const file_goeland_v1_case_proto_rawDesc = "" +
 	"\tis_active\x18\x06 \x01(\bR\bisActive\x12B\n" +
 	"\x1ddefault_confidentiality_level\x18\a \x01(\x05R\x1bdefaultConfidentialityLevel\x12G\n" +
 	"\x0edefault_grants\x18\b \x03(\v2 .goeland.v1.CaseTypeDefaultGrantR\rdefaultGrants\x12A\n" +
-	"\x1ddefault_retention_policy_code\x18\t \x01(\tR\x1adefaultRetentionPolicyCode\"\xf2\x01\n" +
+	"\x1ddefault_retention_policy_code\x18\t \x01(\tR\x1adefaultRetentionPolicyCode\x125\n" +
+	"\x17responsible_org_unit_id\x18\n" +
+	" \x01(\tR\x14responsibleOrgUnitId\x12\x1f\n" +
+	"\vportal_open\x18\v \x01(\bR\n" +
+	"portalOpen\x12!\n" +
+	"\fportal_label\x18\f \x01(\tR\vportalLabel\x12\x1f\n" +
+	"\vportal_help\x18\r \x01(\tR\n" +
+	"portalHelp\"\xf2\x01\n" +
 	"\x14CaseTypeDefaultGrant\x12F\n" +
 	"\fgrantee_kind\x18\x01 \x01(\x0e2\x17.goeland.v1.GranteeKindB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\vgranteeKind\x12'\n" +
@@ -2022,7 +2139,7 @@ const file_goeland_v1_case_proto_rawDesc = "" +
 	"onlyActive\"L\n" +
 	"\x15ListCaseTypesResponse\x123\n" +
 	"\n" +
-	"case_types\x18\x01 \x03(\v2\x14.goeland.v1.CaseTypeR\tcaseTypes\"\xb5\x03\n" +
+	"case_types\x18\x01 \x03(\v2\x14.goeland.v1.CaseTypeR\tcaseTypes\"\xf2\x04\n" +
 	"\x15CreateCaseTypeRequest\x125\n" +
 	"\x04code\x18\x01 \x01(\tB!\xe2A\x01\x02\xbaH\x1ar\x182\x16^[A-Z][A-Z0-9_]{1,99}$R\x04code\x12$\n" +
 	"\x05label\x18\x02 \x01(\tB\x0e\xe2A\x01\x02\xbaH\ar\x05\x10\x01\x18\xc8\x01R\x05label\x12*\n" +
@@ -2030,10 +2147,17 @@ const file_goeland_v1_case_proto_rawDesc = "" +
 	"\x16business_ref_namespace\x18\x04 \x01(\tB \xbaH\x1dr\x1b2\x19^$|^[A-Z][A-Z0-9_]{0,31}$R\x14businessRefNamespace\x12 \n" +
 	"\x06reason\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x12M\n" +
 	"\x1ddefault_confidentiality_level\x18\x06 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\x05(\x00R\x1bdefaultConfidentialityLevel\x12J\n" +
-	"\x1ddefault_retention_policy_code\x18\a \x01(\tB\a\xbaH\x04r\x02\x18dR\x1adefaultRetentionPolicyCode\"\x80\x01\n" +
+	"\x1ddefault_retention_policy_code\x18\a \x01(\tB\a\xbaH\x04r\x02\x18dR\x1adefaultRetentionPolicyCode\x12B\n" +
+	"\x17responsible_org_unit_id\x18\b \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\x14responsibleOrgUnitId\x12\x1f\n" +
+	"\vportal_open\x18\t \x01(\bR\n" +
+	"portalOpen\x12+\n" +
+	"\fportal_label\x18\n" +
+	" \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\vportalLabel\x12)\n" +
+	"\vportal_help\x18\v \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\n" +
+	"portalHelp\"\x80\x01\n" +
 	"\x16CreateCaseTypeResponse\x121\n" +
 	"\tcase_type\x18\x01 \x01(\v2\x14.goeland.v1.CaseTypeR\bcaseType\x123\n" +
-	"\x06change\x18\x02 \x01(\v2\x1b.goeland.v1.ReferenceChangeR\x06change\"\xdf\x04\n" +
+	"\x06change\x18\x02 \x01(\v2\x1b.goeland.v1.ReferenceChangeR\x06change\"\xca\a\n" +
 	"\x15UpdateCaseTypeRequest\x12!\n" +
 	"\x04code\x18\x01 \x01(\tB\r\xe2A\x01\x02\xbaH\x06r\x04\x10\x01\x18dR\x04code\x12%\n" +
 	"\x05label\x18\x02 \x01(\tB\n" +
@@ -2043,14 +2167,25 @@ const file_goeland_v1_case_proto_rawDesc = "" +
 	"\tis_active\x18\x05 \x01(\bH\x03R\bisActive\x88\x01\x01\x12 \n" +
 	"\x06reason\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x12R\n" +
 	"\x1ddefault_confidentiality_level\x18\a \x01(\x05B\t\xbaH\x06\x1a\x04\x18\x05(\x00H\x04R\x1bdefaultConfidentialityLevel\x88\x01\x01\x12O\n" +
-	"\x1ddefault_retention_policy_code\x18\b \x01(\tB\a\xbaH\x04r\x02\x18dH\x05R\x1adefaultRetentionPolicyCode\x88\x01\x01B\b\n" +
+	"\x1ddefault_retention_policy_code\x18\b \x01(\tB\a\xbaH\x04r\x02\x18dH\x05R\x1adefaultRetentionPolicyCode\x88\x01\x01\x12\x93\x01\n" +
+	"\x17responsible_org_unit_id\x18\t \x01(\tBW\xbaHTrR2P^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$H\x06R\x14responsibleOrgUnitId\x88\x01\x01\x12$\n" +
+	"\vportal_open\x18\n" +
+	" \x01(\bH\aR\n" +
+	"portalOpen\x88\x01\x01\x120\n" +
+	"\fportal_label\x18\v \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01H\bR\vportalLabel\x88\x01\x01\x12.\n" +
+	"\vportal_help\x18\f \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fH\tR\n" +
+	"portalHelp\x88\x01\x01B\b\n" +
 	"\x06_labelB\x0e\n" +
 	"\f_descriptionB\x19\n" +
 	"\x17_business_ref_namespaceB\f\n" +
 	"\n" +
 	"_is_activeB \n" +
 	"\x1e_default_confidentiality_levelB \n" +
-	"\x1e_default_retention_policy_code\"\xaa\x01\n" +
+	"\x1e_default_retention_policy_codeB\x1a\n" +
+	"\x18_responsible_org_unit_idB\x0e\n" +
+	"\f_portal_openB\x0f\n" +
+	"\r_portal_labelB\x0e\n" +
+	"\f_portal_help\"\xaa\x01\n" +
 	"\x1fSetCaseTypeDefaultGrantsRequest\x12!\n" +
 	"\x04code\x18\x01 \x01(\tB\r\xe2A\x01\x02\xbaH\x06r\x04\x10\x01\x18dR\x04code\x12B\n" +
 	"\x06grants\x18\x02 \x03(\v2 .goeland.v1.CaseTypeDefaultGrantB\b\xbaH\x05\x92\x01\x02\x102R\x06grants\x12 \n" +

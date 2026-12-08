@@ -112,6 +112,9 @@ const (
 	TaskOrigin_TASK_ORIGIN_WORKFLOW TaskOrigin = 3
 	// TASK_ORIGIN_AI is a task proposed by the AI component and validated (GLD-030).
 	TaskOrigin_TASK_ORIGIN_AI TaskOrigin = 4
+	// TASK_ORIGIN_PORTAL is the triage task of a request filed on the portal
+	// (GLD-101); people then handle it like a manual task.
+	TaskOrigin_TASK_ORIGIN_PORTAL TaskOrigin = 5
 )
 
 // Enum value maps for TaskOrigin.
@@ -122,6 +125,7 @@ var (
 		2: "TASK_ORIGIN_CIRCULATION",
 		3: "TASK_ORIGIN_WORKFLOW",
 		4: "TASK_ORIGIN_AI",
+		5: "TASK_ORIGIN_PORTAL",
 	}
 	TaskOrigin_value = map[string]int32{
 		"TASK_ORIGIN_UNSPECIFIED": 0,
@@ -129,6 +133,7 @@ var (
 		"TASK_ORIGIN_CIRCULATION": 2,
 		"TASK_ORIGIN_WORKFLOW":    3,
 		"TASK_ORIGIN_AI":          4,
+		"TASK_ORIGIN_PORTAL":      5,
 	}
 )
 
@@ -2428,14 +2433,15 @@ const file_goeland_v1_task_proto_rawDesc = "" +
 	"\x10TASK_STATUS_OPEN\x10\x01\x12\x1b\n" +
 	"\x17TASK_STATUS_IN_PROGRESS\x10\x02\x12\x14\n" +
 	"\x10TASK_STATUS_DONE\x10\x03\x12\x19\n" +
-	"\x15TASK_STATUS_CANCELLED\x10\x04*\x8c\x01\n" +
+	"\x15TASK_STATUS_CANCELLED\x10\x04*\xa4\x01\n" +
 	"\n" +
 	"TaskOrigin\x12\x1b\n" +
 	"\x17TASK_ORIGIN_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12TASK_ORIGIN_MANUAL\x10\x01\x12\x1b\n" +
 	"\x17TASK_ORIGIN_CIRCULATION\x10\x02\x12\x18\n" +
 	"\x14TASK_ORIGIN_WORKFLOW\x10\x03\x12\x12\n" +
-	"\x0eTASK_ORIGIN_AI\x10\x042\xbe\v\n" +
+	"\x0eTASK_ORIGIN_AI\x10\x04\x12\x16\n" +
+	"\x12TASK_ORIGIN_PORTAL\x10\x052\xbe\v\n" +
 	"\vTaskService\x12x\n" +
 	"\rListCaseTasks\x12 .goeland.v1.ListCaseTasksRequest\x1a!.goeland.v1.ListCaseTasksResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/api/cases/{case_id}/tasks\x12g\n" +
 	"\vListMyTasks\x12\x1e.goeland.v1.ListMyTasksRequest\x1a\x1f.goeland.v1.ListMyTasksResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/api/tasks/mine\x12[\n" +

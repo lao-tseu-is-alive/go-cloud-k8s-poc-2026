@@ -2,11 +2,13 @@ package casefile
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention"
 )
@@ -26,10 +28,36 @@ type CaseTypeInput struct {
 	// DefaultRetentionPolicyCode is an active retention policy given to its
 	// cases when closed; empty for none (GLD-032).
 	DefaultRetentionPolicyCode string
+	// Portal holds the portal settings of the type (GLD-101).
+	Portal PortalSettings
 	// OperatorID is the administrator, set server-side.
 	OperatorID string
 	// Reason is the justification recorded in the reference change log.
 	Reason string
+}
+
+// PortalSettings are the portal fields of a new case type (GLD-101).
+type PortalSettings struct {
+	// ResponsibleOrgUnitID is a live unit responsible for the type's portal requests; nil for none.
+	ResponsibleOrgUnitID *uuid.UUID
+	// Open offers the type on the portal; it needs ResponsibleOrgUnitID.
+	Open bool
+	// Label is the label citizens see; empty uses the type's label.
+	Label string
+	// Help is the help text citizens see.
+	Help string
+}
+
+// PortalUpdate changes the portal fields of a case type; nil fields are kept.
+type PortalUpdate struct {
+	// ResponsibleOrgUnitID replaces the responsible unit when non-nil; uuid.Nil removes it.
+	ResponsibleOrgUnitID *uuid.UUID
+	// Open opens or closes the type on the portal when non-nil.
+	Open *bool
+	// Label replaces the label citizens see when non-nil.
+	Label *string
+	// Help replaces the help text citizens see when non-nil.
+	Help *string
 }
 
 // CaseTypeUpdate changes a case type; nil fields are kept and the code is immutable.
@@ -47,6 +75,8 @@ type CaseTypeUpdate struct {
 	// DefaultRetentionPolicyCode replaces the retention policy of cases closed
 	// afterwards when non-nil (empty removes it).
 	DefaultRetentionPolicyCode *string
+	// Portal changes the portal fields (GLD-101).
+	Portal PortalUpdate
 	// OperatorID is the administrator, set server-side.
 	OperatorID string
 	// Reason is the justification recorded in the reference change log.
@@ -60,6 +90,8 @@ func caseTypeState(e *CaseType) map[string]any {
 		"label": e.Label, "description": e.Description, "business_ref_namespace": e.BusinessRefNamespace,
 		"is_active": e.IsActive, "default_confidentiality_level": e.DefaultConfidentialityLevel,
 		"default_retention_policy_code": e.DefaultRetentionPolicyCode,
+		"responsible_org_unit_id":       core.UUIDPtrString(e.ResponsibleOrgUnitID), "portal_open": e.PortalOpen,
+		"portal_label": e.PortalLabel, "portal_help": e.PortalHelp,
 	}
 	if e.DefaultGrants != nil {
 		grants := make([]map[string]any, len(e.DefaultGrants))
@@ -101,6 +133,12 @@ func (s *Service) CreateCaseType(ctx context.Context, in CaseTypeInput) (*CaseTy
 	if err = validConfidentiality(in.DefaultConfidentialityLevel); err != nil {
 		return nil, nil, err
 	}
+	if in.Portal.Label, err = core.NormalizeReferenceText("portal_label", in.Portal.Label, core.MaxReferenceLabelLength, false); err != nil {
+		return nil, nil, err
+	}
+	if in.Portal.Help, err = core.NormalizeReferenceText("portal_help", in.Portal.Help, core.MaxReferenceDescriptionLength, false); err != nil {
+		return nil, nil, err
+	}
 	return s.repo.CreateCaseType(ctx, in)
 }
 
@@ -123,6 +161,12 @@ func (s *Service) UpdateCaseType(ctx context.Context, code string, in CaseTypeUp
 			return nil, nil, err
 		}
 	}
+	if err := core.NormalizeOptionalReferenceText("portal_label", &in.Portal.Label, core.MaxReferenceLabelLength, false); err != nil {
+		return nil, nil, err
+	}
+	if err := core.NormalizeOptionalReferenceText("portal_help", &in.Portal.Help, core.MaxReferenceDescriptionLength, false); err != nil {
+		return nil, nil, err
+	}
 	return s.repo.UpdateCaseType(ctx, strings.TrimSpace(code), in)
 }
 
@@ -136,15 +180,25 @@ func (r *PostgresRepository) CreateCaseType(ctx context.Context, in CaseTypeInpu
 			if err := retention.EnsureActivePolicyTx(ctx, tx, in.DefaultRetentionPolicyCode); err != nil {
 				return nil, nil, err
 			}
+			if in.Portal.ResponsibleOrgUnitID != nil {
+				if err := core.EnsureLiveOrgUnitTx(ctx, tx, *in.Portal.ResponsibleOrgUnitID); err != nil {
+					return nil, nil, err
+				}
+			}
 			rows, err := tx.Query(ctx, insertCaseTypeSQL, pgx.NamedArgs{
 				"code": in.Code, "label": in.Label, "description": in.Description, "business_ref_namespace": in.BusinessRefNamespace,
 				"default_confidentiality_level": in.DefaultConfidentialityLevel, "default_retention_policy_code": in.DefaultRetentionPolicyCode,
+				"responsible_org_unit_id": in.Portal.ResponsibleOrgUnitID, "portal_open": in.Portal.Open,
+				"portal_label": in.Portal.Label, "portal_help": in.Portal.Help,
 			})
 			if err != nil {
-				return nil, nil, core.MapReferenceConflict(err, core.CatalogueCaseType, in.Code)
+				return nil, nil, core.MapReferenceConflict(mapPortalCheck(err), core.CatalogueCaseType, in.Code)
 			}
 			created, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[CaseType])
-			return nil, created, core.MapReferenceConflict(err, core.CatalogueCaseType, in.Code)
+			if err != nil {
+				return nil, nil, core.MapReferenceConflict(mapPortalCheck(err), core.CatalogueCaseType, in.Code)
+			}
+			return nil, created, ensurePortalReadyTx(ctx, tx, created)
 		},
 	})
 	if err != nil {
@@ -170,16 +224,67 @@ func (r *PostgresRepository) UpdateCaseType(ctx context.Context, code string, in
 					return nil, nil, err
 				}
 			}
+			unit, err := responsibleUnitArgTx(ctx, tx, before, in.Portal.ResponsibleOrgUnitID)
+			if err != nil {
+				return nil, nil, err
+			}
 			after, err := core.CollectReferenceRow[CaseType](tx.Query(ctx, updateCaseTypeSQL, pgx.NamedArgs{"code": code, "label": in.Label, "description": in.Description, "business_ref_namespace": in.BusinessRefNamespace, "is_active": in.IsActive,
 				"default_confidentiality_level": in.DefaultConfidentialityLevel, "default_retention_policy_code": in.DefaultRetentionPolicyCode,
+				"responsible_org_unit_id": unit, "portal_open": in.Portal.Open, "portal_label": in.Portal.Label, "portal_help": in.Portal.Help,
 			}))
-			return before, after, err
+			if err != nil {
+				return nil, nil, mapPortalCheck(err)
+			}
+			return before, after, ensurePortalReadyTx(ctx, tx, after)
 		},
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 	return entry, change, hydrateDefaultGrantsTx(ctx, r.pool, []*CaseType{entry})
+}
+
+// responsibleUnitArgTx is the SQL argument of a responsible unit change: nil
+// keeps it, "" removes it, an id must name a live unit (keeping the current
+// one is always allowed).
+func responsibleUnitArgTx(ctx context.Context, tx pgx.Tx, before *CaseType, change *uuid.UUID) (*string, error) {
+	if change == nil {
+		return nil, nil
+	}
+	arg := ""
+	if *change != uuid.Nil {
+		if before.ResponsibleOrgUnitID == nil || *before.ResponsibleOrgUnitID != *change {
+			if err := core.EnsureLiveOrgUnitTx(ctx, tx, *change); err != nil {
+				return nil, err
+			}
+		}
+		arg = change.String()
+	}
+	return &arg, nil
+}
+
+// errPortalNeedsUnit explains the case_type_portal_needs_unit check.
+var errPortalNeedsUnit = fmt.Errorf("%w: a case type open to the portal needs a responsible org unit", core.ErrInvalidInput)
+
+// mapPortalCheck turns the violation of case_type_portal_needs_unit into errPortalNeedsUnit.
+func mapPortalCheck(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == "case_type_portal_needs_unit" {
+		return errPortalNeedsUnit
+	}
+	return err
+}
+
+// ensurePortalReadyTx refuses a type open to the portal without a live
+// responsible unit: the unit owns its requests and receives their triage task.
+func ensurePortalReadyTx(ctx context.Context, tx pgx.Tx, t *CaseType) error {
+	if !t.PortalOpen {
+		return nil
+	}
+	if t.ResponsibleOrgUnitID == nil {
+		return errPortalNeedsUnit
+	}
+	return core.EnsureLiveOrgUnitTx(ctx, tx, *t.ResponsibleOrgUnitID)
 }
 
 // DefaultGrantsInput replaces the default grants of a case type (GLD-050).

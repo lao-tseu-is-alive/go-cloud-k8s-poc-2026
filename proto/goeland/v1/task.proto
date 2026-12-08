@@ -53,6 +53,9 @@ enum TaskOrigin {
   TASK_ORIGIN_WORKFLOW = 3;
   // TASK_ORIGIN_AI is a task proposed by the AI component and validated (GLD-030).
   TASK_ORIGIN_AI = 4;
+  // TASK_ORIGIN_PORTAL is the triage task of a request filed on the portal
+  // (GLD-101); people then handle it like a manual task.
+  TASK_ORIGIN_PORTAL = 5;
 }
 
 // TaskType is a controlled classification of tasks (e.g. SITE_VISIT).

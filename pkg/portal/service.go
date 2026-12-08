@@ -15,14 +15,26 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 )
 
-// Limits of a citizen's answer (the proto validates them too).
+// Limits of a citizen's answer or filing (the proto validates them too).
 const (
 	maxAnswerText   = 8000
 	maxAttachments  = 10
 	maxTitle        = 300
+	maxFilingTitle  = 200
 	maxExternalID   = 200
 	maxDisableNotes = 2000
 )
+
+// DefaultFilingsPerDay is how many requests a citizen may file per day
+// (GOELAND_PORTAL_MAX_FILINGS_PER_DAY).
+const DefaultFilingsPerDay = 5
+
+// Options configures the portal service.
+type Options struct {
+	// FilingsPerDay is how many requests a citizen may file per day (Europe/Zurich);
+	// zero or less uses DefaultFilingsPerDay.
+	FilingsPerDay int
+}
 
 // Repository is the portal storage.
 type Repository interface {
@@ -36,23 +48,30 @@ type Repository interface {
 	CreateAccount(ctx context.Context, actorID uuid.UUID, externalID, operatorID string) (*Account, *core.AuditEvent, error)
 	DisableAccount(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Account, *core.AuditEvent, error)
 	ListAccounts(ctx context.Context, actorID uuid.UUID) ([]*Account, error)
+	CaseTypes(ctx context.Context) ([]*CaseType, error)
+	File(ctx context.Context, c *Citizen, in FilingInput, perDay int) (*RequestDetail, error)
+	Withdraw(ctx context.Context, c *Citizen, in WithdrawInput) (*RequestDetail, error)
 }
 
 // Service holds the portal rules that need no database.
 type Service struct {
-	repo Repository
-	log  *slog.Logger
+	repo          Repository
+	log           *slog.Logger
+	filingsPerDay int
 }
 
 // NewService builds the portal service. A nil logger falls back to slog.Default.
-func NewService(repo Repository, log *slog.Logger) (*Service, error) {
+func NewService(repo Repository, log *slog.Logger, opts Options) (*Service, error) {
 	if repo == nil {
 		return nil, errors.New("portal repository is required")
 	}
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{repo: repo, log: log}, nil
+	if opts.FilingsPerDay <= 0 {
+		opts.FilingsPerDay = DefaultFilingsPerDay
+	}
+	return &Service{repo: repo, log: log, filingsPerDay: opts.FilingsPerDay}, nil
 }
 
 // Citizen resolves an authenticated caller as a citizen: its token must carry
@@ -81,22 +100,70 @@ func (s *Service) Answer(ctx context.Context, c *Citizen, in AnswerInput) (*Requ
 	if in.Text == "" || utf8.RuneCountInString(in.Text) > maxAnswerText {
 		return nil, fmt.Errorf("%w: the answer needs a text of at most %d characters", core.ErrInvalidInput, maxAnswerText)
 	}
-	if len(in.Attachments) > maxAttachments {
-		return nil, fmt.Errorf("%w: at most %d attachments", core.ErrInvalidInput, maxAttachments)
+	if err := normalizeAttachments(in.Attachments); err != nil {
+		return nil, err
+	}
+	return s.repo.Answer(ctx, c, in)
+}
+
+// normalizeAttachments trims the titles and checks the attachments of an
+// answer or a filing: at most maxAttachments, each with its upload and a
+// title, never the same file twice.
+func normalizeAttachments(list []Attachment) error {
+	if len(list) > maxAttachments {
+		return fmt.Errorf("%w: at most %d attachments", core.ErrInvalidInput, maxAttachments)
 	}
 	seen := map[uuid.UUID]bool{}
-	for i := range in.Attachments {
-		a := &in.Attachments[i]
+	for i := range list {
+		a := &list[i]
 		a.Title = strings.TrimSpace(a.Title)
 		if a.Title == "" || utf8.RuneCountInString(a.Title) > maxTitle || a.ContentBlobID == uuid.Nil {
-			return nil, fmt.Errorf("%w: each attachment needs its upload and a title of at most %d characters", core.ErrInvalidInput, maxTitle)
+			return fmt.Errorf("%w: each attachment needs its upload and a title of at most %d characters", core.ErrInvalidInput, maxTitle)
 		}
 		if seen[a.ContentBlobID] {
-			return nil, fmt.Errorf("%w: the same file is attached twice", core.ErrInvalidInput)
+			return fmt.Errorf("%w: the same file is attached twice", core.ErrInvalidInput)
 		}
 		seen[a.ContentBlobID] = true
 	}
-	return s.repo.Answer(ctx, c, in)
+	return nil
+}
+
+// CaseTypes returns the kinds of request a citizen may file.
+func (s *Service) CaseTypes(ctx context.Context) ([]*CaseType, error) {
+	return s.repo.CaseTypes(ctx)
+}
+
+// File records a new request of the citizen (GLD-101), within its daily quota.
+func (s *Service) File(ctx context.Context, c *Citizen, in FilingInput) (*RequestDetail, error) {
+	in.CaseTypeCode = strings.TrimSpace(in.CaseTypeCode)
+	in.Title = strings.TrimSpace(in.Title)
+	in.Text = strings.TrimSpace(in.Text)
+	switch {
+	case in.CaseTypeCode == "":
+		return nil, fmt.Errorf("%w: choose the kind of request", core.ErrInvalidInput)
+	case in.Title == "" || utf8.RuneCountInString(in.Title) > maxFilingTitle:
+		return nil, fmt.Errorf("%w: the request needs a subject of at most %d characters", core.ErrInvalidInput, maxFilingTitle)
+	case in.Text == "" || utf8.RuneCountInString(in.Text) > maxAnswerText:
+		return nil, fmt.Errorf("%w: the request needs a text of at most %d characters", core.ErrInvalidInput, maxAnswerText)
+	}
+	if err := normalizeAttachments(in.Attachments); err != nil {
+		return nil, err
+	}
+	detail, err := s.repo.File(ctx, c, in, s.filingsPerDay)
+	if err != nil {
+		return nil, err
+	}
+	s.log.Info("citizen filed a request", "case_id", detail.Request.CaseID, "type", in.CaseTypeCode)
+	return detail, nil
+}
+
+// Withdraw closes a request the citizen filed while no employee has taken it in charge.
+func (s *Service) Withdraw(ctx context.Context, c *Citizen, in WithdrawInput) (*RequestDetail, error) {
+	in.Reason = strings.TrimSpace(in.Reason)
+	if in.Reason == "" || utf8.RuneCountInString(in.Reason) > maxDisableNotes {
+		return nil, fmt.Errorf("%w: a reason is required (at most %d characters)", core.ErrInvalidInput, maxDisableNotes)
+	}
+	return s.repo.Withdraw(ctx, c, in)
 }
 
 // SharedContent finds a version shared with the citizen, to download.

@@ -39,7 +39,7 @@ func newPortalFixture(t *testing.T, env *testEnv) *portalFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := portal.NewService(repo, log)
+	svc, err := portal.NewService(repo, log, portal.Options{FilingsPerDay: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -361,7 +361,7 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return domainModules{}, fmt.Errorf("proposal module: %w", err)
 	}
-	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout}, portalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
+	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout, FilingsPerDay: config.PortalFilingsPerDay}, portalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
 	if err != nil {
 		return domainModules{}, fmt.Errorf("portal module: %w", err)
 	}

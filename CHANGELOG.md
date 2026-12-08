@@ -8,6 +8,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Filing a request from the portal, backend (GLD-101, step 1): a case type can be opened to the
+  portal with a responsible org unit, a citizen-facing label and help (`CaseType.portal_open`,
+  `responsible_org_unit_id`, `portal_label`, `portal_help`, migration `0046`). `PortalService` lists
+  the offered types (`GET /api/portal/case-types`), files a request (`POST /api/portal/requests`:
+  an open case owned by the responsible unit, the citizen as requester, its attachments, the filing
+  and an acknowledgement shared with it, and a « Prise en charge d'une demande » task of the new
+  origin PORTAL for the unit) and withdraws it while that task is still open
+  (`POST /api/portal/requests/{case_id}/withdraw`); `PortalRequest.withdrawable` tells which. A
+  citizen files at most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` requests a day (default 5; beyond,
+  RESOURCE_EXHAUSTED).
+
 ## [0.30.0] - 2026-12-04
 
 ### Added

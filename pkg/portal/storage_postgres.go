@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline"
 )
 
@@ -132,19 +131,9 @@ func (r *PostgresRepository) Answer(ctx context.Context, c *Citizen, in AnswerIn
 			return err
 		}
 		operator := c.OperatorID()
-		documentIDs := make([]uuid.UUID, 0, len(in.Attachments))
-		for _, a := range in.Attachments {
-			doc, version, err := document.DepositTx(ctx, tx, document.DepositInput{
-				CaseID: in.CaseID, DocumentTypeCode: incomingDocumentType, Title: a.Title, ContentBlobID: a.ContentBlobID,
-				AuthorActorID: &c.ActorID, OperatorID: operator, Metadata: map[string]any{"origin": "PORTAL"},
-			})
-			if err != nil {
-				return err
-			}
-			if _, err := insertShareTx(ctx, tx, in.CaseID, nil, &doc.ID, &version.ID, operator); err != nil {
-				return err
-			}
-			documentIDs = append(documentIDs, doc.ID)
+		documentIDs, err := depositAttachmentsTx(ctx, tx, c, in.CaseID, in.Attachments)
+		if err != nil {
+			return err
 		}
 		entry, err := timeline.RecordRequesterAnswerTx(ctx, tx, timeline.RequesterAnswer{
 			CaseID: in.CaseID, RequestEntryID: in.RequestEntryID, Title: title, Body: in.Text,

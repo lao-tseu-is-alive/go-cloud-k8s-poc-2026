@@ -231,6 +231,7 @@ so a pod started before its database does not crash-loop.
 | `LOG_LEVEL`                         | `info`           | `debug` / `info` / `warn` / `error`. |
 | `GOELAND_ALLOW_INSECURE_AUTH_URL`   | `false`          | Accept a plain-http `AUTH_SERVER_URL` outside loopback (§4). |
 | `GOELAND_BOOTSTRAP_ADMINS`          | —                | User ids granted the ADMIN role on their next request (§4); at most 20. |
+| `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` | `5`             | How many requests a citizen may file per day on the portal (1–1000, Europe/Zurich days, GLD-101); more answer RESOURCE_EXHAUSTED. |
 | `GOELAND_EXPORT_TTL_HOURS`          | `24`             | How long a case export archive stays downloadable (1–720, §3). |
 | `GOELAND_EXPORT_POLL_SECONDS`       | `5`              | How often the export worker looks for queued exports and expired archives (1–3600). |
 | `GOELAND_ORPHAN_UPLOAD_TTL_HOURS`   | `24`             | How long uploaded bytes may wait to be attached to a document before they are destroyed (1–720, §3, GLD-045). |

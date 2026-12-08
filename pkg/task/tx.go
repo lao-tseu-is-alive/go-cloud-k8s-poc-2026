@@ -55,6 +55,9 @@ type MoveOptions struct {
 	// SkipTimeline leaves out the SYSTEM timeline entry, when the caller writes
 	// its own (a circulation response, a circulation cancellation).
 	SkipTimeline bool
+	// AsServer skips the operator's access check, when the component has
+	// authorized the move itself (a citizen withdrawing its request, GLD-101).
+	AsServer bool
 }
 
 // CreateTx inserts a task in the caller's transaction: the case must be open,
@@ -66,9 +69,9 @@ func CreateTx(ctx context.Context, q core.Querier, in CreateInput, origin Origin
 		return nil, nil, err
 	}
 	// A manual task, or an AI proposal a person accepts, needs MANAGE on the
-	// case; a task created by another component (circulation, ...) is
+	// case; a task created by another component (circulation, portal, ...) is
 	// authorized by that component.
-	if origin.PeopleOwned() {
+	if origin.createdByPerson() {
 		if err := core.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, core.LevelManage); err != nil {
 			return nil, nil, err
 		}
@@ -119,8 +122,10 @@ func MoveTx(ctx context.Context, q core.Querier, id uuid.UUID, move Move, operat
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := ensureMoveAccessTx(ctx, q, operatorID, current, move); err != nil {
-		return nil, nil, err
+	if !opts.AsServer {
+		if err := ensureMoveAccessTx(ctx, q, operatorID, current, move); err != nil {
+			return nil, nil, err
+		}
 	}
 	if move != MoveStart && !opts.ByOrigin {
 		if err := ensureManualTx(current); err != nil {

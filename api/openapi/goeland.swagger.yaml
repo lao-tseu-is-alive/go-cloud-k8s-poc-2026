@@ -2781,6 +2781,21 @@ paths:
             $ref: '#/definitions/PortalStaffServiceDisablePortalAccountBody'
       tags:
         - PortalStaffService
+  /api/portal/case-types:
+    get:
+      summary: The kinds of request a citizen may file (GLD-101).
+      operationId: ListPortalCaseTypes
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListPortalCaseTypesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
   /api/portal/me:
     get:
       summary: The signed-in citizen.
@@ -2809,6 +2824,31 @@ paths:
           description: An unexpected error response.
           schema:
             $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
+    post:
+      summary: |-
+        File a new request: an open case owned by the type's responsible unit, the
+        citizen as its requester, its attachments, the filing and an acknowledgement
+        shared with the citizen, and a triage task for the unit. RESOURCE_EXHAUSTED
+        beyond the filings allowed per day.
+      operationId: FileRequest
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1FileRequestResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: FileRequestRequest files a new request on the portal.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1FileRequestRequest'
       tags:
         - PortalService
   /api/portal/requests/{caseId}:
@@ -2856,6 +2896,34 @@ paths:
           required: true
           schema:
             $ref: '#/definitions/PortalServiceAnswerMyRequestBody'
+      tags:
+        - PortalService
+  /api/portal/requests/{caseId}/withdraw:
+    post:
+      summary: |-
+        Withdraw a request filed on the portal while no employee has taken it in
+        charge (its triage task still open): the task is cancelled and the case closed.
+      operationId: WithdrawMyRequest
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1WithdrawMyRequestResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is the case UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/PortalServiceWithdrawMyRequestBody'
       tags:
         - PortalService
   /api/proposals/mine:
@@ -4958,6 +5026,20 @@ definitions:
         description: |-
           default_retention_policy_code replaces the retention policy given to
           cases closed afterwards when present (an active policy; empty for none).
+      responsibleOrgUnitId:
+        type: string
+        description: |-
+          responsible_org_unit_id replaces the responsible unit when present (a live
+          org unit; empty removes it, refused while the type is open to the portal).
+      portalOpen:
+        type: boolean
+        description: portal_open opens or closes the type on the portal when present.
+      portalLabel:
+        type: string
+        description: portal_label replaces the label citizens see when present (at most 200 characters).
+      portalHelp:
+        type: string
+        description: portal_help replaces the help text citizens see when present (at most 2000 characters).
     description: |-
       UpdateCaseTypeRequest changes a case type (administrators only); absent fields
       are kept. Entries are never deleted: deactivate them with is_active = false.
@@ -5268,6 +5350,13 @@ definitions:
           $ref: '#/definitions/v1PortalAttachment'
         description: attachments are the files sent with the answer, at most 10.
     description: AnswerMyRequestRequest answers a request for more information.
+  PortalServiceWithdrawMyRequestBody:
+    type: object
+    properties:
+      reason:
+        type: string
+        description: reason says why (shown to the employees).
+    description: WithdrawMyRequestRequest withdraws a request no employee has taken in charge yet.
   PortalStaffServiceDisablePortalAccountBody:
     type: object
     properties:
@@ -6531,6 +6620,20 @@ definitions:
         description: |-
           default_retention_policy_code is the retention policy given to its cases
           when they are closed (GLD-032); empty when none.
+      responsibleOrgUnitId:
+        type: string
+        description: |-
+          responsible_org_unit_id is the unit responsible for the requests of this
+          type filed on the portal (it owns them and gets their triage task, GLD-101); empty when none.
+      portalOpen:
+        type: boolean
+        description: portal_open offers the type to citizens on the portal (needs a live responsible unit).
+      portalLabel:
+        type: string
+        description: portal_label is the label citizens see; empty uses label.
+      portalHelp:
+        type: string
+        description: portal_help is the help text citizens see when they choose the type.
     description: |-
       CaseType is a controlled classification of cases (e.g. OPC_DEMANDE_PC).
       Types are seeded reference data; a case's type is fixed at creation.
@@ -6969,6 +7072,18 @@ definitions:
         description: |-
           default_retention_policy_code is an active retention policy given to its
           cases when they are closed; empty for none.
+      responsibleOrgUnitId:
+        type: string
+        description: responsible_org_unit_id is a live org unit responsible for the portal requests of the type; empty for none.
+      portalOpen:
+        type: boolean
+        description: portal_open offers the type on the portal (needs responsible_org_unit_id).
+      portalLabel:
+        type: string
+        description: portal_label is the label citizens see (at most 200 characters); empty uses label.
+      portalHelp:
+        type: string
+        description: portal_help is the help text citizens see (at most 2000 characters).
     description: CreateCaseTypeRequest adds a case type (administrators only).
     required:
       - code
@@ -7993,6 +8108,32 @@ definitions:
         $ref: '#/definitions/v1DispositionBordereau'
         description: bordereau is the bordereau.
     description: ExecuteDispositionBordereauResponse returns the executed bordereau with its items and proof.
+  v1FileRequestRequest:
+    type: object
+    properties:
+      caseTypeCode:
+        type: string
+        description: case_type_code is a type listed by ListPortalCaseTypes.
+      title:
+        type: string
+        description: title is the subject of the request (it becomes the case title).
+      text:
+        type: string
+        description: text is the request itself.
+      attachments:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalAttachment'
+        description: attachments are the files sent with the request, at most 10.
+    description: FileRequestRequest files a new request on the portal.
+  v1FileRequestResponse:
+    type: object
+    properties:
+      detail:
+        $ref: '#/definitions/v1PortalRequestDetail'
+        description: detail is the request with its filing and acknowledgement.
+    description: FileRequestResponse returns the new request.
   v1FinalDisposition:
     type: string
     enum:
@@ -8678,6 +8819,18 @@ definitions:
           $ref: '#/definitions/v1PortalAccount'
         description: accounts are the accounts.
     description: ListPortalAccountsResponse returns the actor's accounts, active first.
+  v1ListPortalCaseTypesResponse:
+    type: object
+    properties:
+      caseTypes:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1PortalCaseType'
+        description: case_types are the active types open to the portal with a live responsible unit.
+    description: |-
+      ListPortalCaseTypesResponse returns the kinds of request a citizen may file,
+      by label, the catch-all « other request » last.
   v1ListReferenceChangesResponse:
     type: object
     properties:
@@ -9155,6 +9308,19 @@ definitions:
         type: string
         description: title is the document title (the portal page proposes the upload's filename).
     description: PortalAttachment is a file the citizen uploaded, attached to an answer.
+  v1PortalCaseType:
+    type: object
+    properties:
+      code:
+        type: string
+        description: code is the case type code.
+      label:
+        type: string
+        description: label is the label citizens see.
+      help:
+        type: string
+        description: help is the help text citizens see; may be empty.
+    description: PortalCaseType is a kind of request a citizen may file on the portal.
   v1PortalDocument:
     type: object
     properties:
@@ -9282,6 +9448,11 @@ definitions:
         type: integer
         format: int32
         description: awaiting_answer counts the requests for more information the citizen has not answered yet.
+      withdrawable:
+        type: boolean
+        description: |-
+          withdrawable tells a request the citizen filed on the portal and may still
+          withdraw: no employee has taken it in charge yet (GLD-101).
     description: PortalRequest is one of the citizen's requests, as the citizen sees it.
   v1PortalRequestDetail:
     type: object
@@ -10611,6 +10782,7 @@ definitions:
       - TASK_ORIGIN_CIRCULATION
       - TASK_ORIGIN_WORKFLOW
       - TASK_ORIGIN_AI
+      - TASK_ORIGIN_PORTAL
     default: TASK_ORIGIN_UNSPECIFIED
     description: |-
       TaskOrigin is what created a task.
@@ -10620,6 +10792,8 @@ definitions:
        - TASK_ORIGIN_CIRCULATION: TASK_ORIGIN_CIRCULATION is a task created by a circulation (GLD-013).
        - TASK_ORIGIN_WORKFLOW: TASK_ORIGIN_WORKFLOW is a task created by a workflow (GLD-031).
        - TASK_ORIGIN_AI: TASK_ORIGIN_AI is a task proposed by the AI component and validated (GLD-030).
+       - TASK_ORIGIN_PORTAL: TASK_ORIGIN_PORTAL is the triage task of a request filed on the portal
+      (GLD-101); people then handle it like a manual task.
   v1TaskProposal:
     type: object
     properties:
@@ -11339,6 +11513,13 @@ definitions:
           storage_ref_checked is always empty: this comparison reads no storage bytes
           (VerifyDocumentContent does).
     description: VerifyDocumentIntegrityResponse reports the non-probative hash comparison.
+  v1WithdrawMyRequestResponse:
+    type: object
+    properties:
+      detail:
+        $ref: '#/definitions/v1PortalRequestDetail'
+        description: detail is the closed request.
+    description: WithdrawMyRequestResponse returns the request, now closed.
   v1WithdrawTimelineEntryResponse:
     type: object
     properties:

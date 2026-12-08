@@ -76,6 +76,15 @@ type CaseType struct {
 	// DefaultRetentionPolicyCode is the retention policy given to its cases
 	// when they are closed (GLD-032); empty when none.
 	DefaultRetentionPolicyCode string `db:"default_retention_policy_code"`
+	// ResponsibleOrgUnitID is the unit responsible for the type's requests filed
+	// on the portal (GLD-101); nil when none.
+	ResponsibleOrgUnitID *uuid.UUID `db:"responsible_org_unit_id"`
+	// PortalOpen offers the type to citizens on the portal.
+	PortalOpen bool `db:"portal_open"`
+	// PortalLabel is the label citizens see; empty uses Label.
+	PortalLabel string `db:"portal_label"`
+	// PortalHelp is the help text citizens see.
+	PortalHelp string `db:"portal_help"`
 	// DefaultGrants are copied once onto every new case of this type; hydrated
 	// on the catalogue paths only.
 	DefaultGrants []core.DefaultGrant `db:"-"`
