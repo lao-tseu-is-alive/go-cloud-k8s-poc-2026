@@ -917,6 +917,10 @@ placed on Swiss territory.
     (`pkg/integration/portal_filing_test.go`, API surface). Next: step 2, the staff screens (the
     case type's portal fields in Administration, the portal origin on the case page); step 3, the
     filing form and the withdrawal in `/portail`, and the demo.
+  - Done (unreleased), step 2 — staff screens: the case type's responsible unit and portal fields
+    in Administration (`referenceCatalogues.ts`), « Déposée en ligne » on the case page, the
+    acknowledgement (`PORTAL_REQUEST_FILED`) rendered in the timeline, the PORTAL triage task
+    people-owned in the SPA (`taskForm.ts`); the portal shows a type's portal label. Next: step 3.
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to

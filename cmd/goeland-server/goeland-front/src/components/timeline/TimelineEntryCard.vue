@@ -38,6 +38,7 @@
     CIRCULATION_CREATED: 'timeline.system.circulationCreated',
     CIRCULATION_COMPLETED: 'timeline.system.circulationCompleted',
     CIRCULATION_CANCELLED: 'timeline.system.circulationCancelled',
+    PORTAL_REQUEST_FILED: 'timeline.system.portalFiled',
   }
   // A circulation answer (RESPONSE entry written by the circulation).
   const responseMeta = computed(() => metadataText(props.entry.metadata, 'event') === 'CIRCULATION_RESPONSE' ? props.entry.metadata : undefined)
@@ -77,6 +78,9 @@
       return `${metadataText(props.entry.metadata, 'circulation_title')}\n${t('timeline.system.reason', { reason: metadataText(props.entry.metadata, 'reason') })}`
     }
     if (event.value === 'CIRCULATION_CREATED') return metadataText(props.entry.metadata, 'circulation_title')
+    if (event.value === 'PORTAL_REQUEST_FILED') {
+      return t('timeline.system.portalFiledText', { reference: metadataText(props.entry.metadata, 'business_ref') || '—' })
+    }
     return props.entry.body
   })
   const heading = computed(() => {

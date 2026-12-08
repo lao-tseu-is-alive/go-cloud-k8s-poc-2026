@@ -156,11 +156,21 @@
     return (field.choices ?? []).map(value => ({ value, title: field.choiceEnum ? enumLabel(field.choiceEnum, value) : value }))
   }
 
+  // The cell of a field shown the same way whatever the catalogue; undefined for the others.
+  function kindCell (field: CatalogueField, value: unknown): string | undefined {
+    switch (field.kind) {
+      case 'subjectKind': { return enumLabel('SubjectKind', typeof value === 'string' ? value : undefined) }
+      case 'confidentiality': { return confidentialityLabel(typeof value === 'number' ? value : 0) }
+      case 'number': { return String(typeof value === 'number' ? value : 0) } // proto3 JSON omits 0
+      case 'boolean': { return value === true ? '✓' : '—' } // proto3 JSON omits false
+      default: { return undefined }
+    }
+  }
+
   function cell (entry: CatalogueEntry, field: CatalogueField): string {
     const value = entry[field.key]
-    if (field.kind === 'subjectKind') return enumLabel('SubjectKind', typeof value === 'string' ? value : undefined)
-    if (field.kind === 'confidentiality') return confidentialityLabel(typeof value === 'number' ? value : 0)
-    if (field.kind === 'number') return String(typeof value === 'number' ? value : 0) // proto3 JSON omits 0
+    const byKind = kindCell(field, value)
+    if (byKind !== undefined) return byKind
     if (field.kind === 'choice' && typeof value === 'string' && value !== '') {
       return choiceItems(field).find(c => c.value === value)?.title ?? value
     }

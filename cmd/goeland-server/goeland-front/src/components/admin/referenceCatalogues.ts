@@ -8,7 +8,7 @@ import { listOrganizationCategories } from '@/api/actorClient'
 import { listCaseTypes } from '@/api/caseClient'
 import { listRelationshipTypes } from '@/api/coreClient'
 import { listDocumentTypes } from '@/api/documentClient'
-import { listOrgUnitTypes } from '@/api/orgUnitClient'
+import { listOrgUnits, listOrgUnitTypes } from '@/api/orgUnitClient'
 import { FINAL_DISPOSITIONS, listRetentionPolicies } from '@/api/retentionClient'
 import { listTaskTypes } from '@/api/taskClient'
 import { listThingTypes } from '@/api/thingClient'
@@ -72,6 +72,11 @@ export const CATALOGUES: CatalogueConfig[] = [
       // The retention policy given to its cases when closed (GLD-032).
       { key: 'defaultRetentionPolicyCode', kind: 'choice', column: true, clearable: true, loadChoices: retentionPolicyChoices },
       DESCRIPTION,
+      // Filing from the portal (GLD-101): the unit receiving the requests, and what citizens see.
+      { key: 'responsibleOrgUnitId', kind: 'choice', clearable: true, loadChoices: liveOrgUnitChoices },
+      { key: 'portalOpen', kind: 'boolean', column: true },
+      { key: 'portalLabel', kind: 'text', max: 200 },
+      { key: 'portalHelp', kind: 'textarea', max: 2000 },
     ],
     list: async () => (await listCaseTypes(false)) as unknown as CatalogueEntry[],
   },
@@ -136,6 +141,13 @@ export const CATALOGUES: CatalogueConfig[] = [
 /** The active retention policies, as choices. */
 async function retentionPolicyChoices (): Promise<ChoiceItem[]> {
   return (await listRetentionPolicies(true)).map(p => ({ value: p.code, title: p.label }))
+}
+
+/** The live org units, as choices titled « abbreviation — label » (a unit's abbreviation is often its parent's). */
+async function liveOrgUnitChoices (): Promise<ChoiceItem[]> {
+  return (await listOrgUnits(false))
+    .map(u => ({ value: u.id, title: u.abbreviation ? `${u.abbreviation} — ${u.label}` : u.label }))
+    .toSorted((a, b) => a.title.localeCompare(b.title))
 }
 
 /** Confidentiality levels; from CONFIDENTIAL_LEVEL a subject is read only with a grant. */

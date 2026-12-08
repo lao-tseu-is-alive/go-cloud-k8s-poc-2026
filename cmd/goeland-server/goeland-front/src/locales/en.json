@@ -404,6 +404,8 @@
     },
     "system": {
       "circulationCancelled": "Circulation cancelled",
+      "portalFiled": "Acknowledgement of receipt",
+      "portalFiledText": "Acknowledgement of receipt sent to the requester, reference {reference}.",
       "circulationCompleted": "Circulation completed",
       "circulationCreated": "Circulation sent",
       "note": "Note: {note}",
@@ -481,6 +483,8 @@
     }
   },
   "portalStaff": {
+    "filedOnline": "Filed online",
+    "filedOnlineHint": "The requester filed this request on the online counter: it went to the unit responsible for its type with an intake task.",
     "title": "Shared with the requester",
     "hint": "On the portal, the requester sees the steps of the request and only what is listed here, their own answers included. A share is a sending: it cannot be withdrawn.",
     "empty": "Nothing has been shared with the requester yet.",
@@ -874,6 +878,10 @@
       "confidentialLevel": "{level} — confidential",
       "defaultConfidentialityLevel": "Default confidentiality",
       "defaultRetentionPolicyCode": "Retention policy",
+      "responsibleOrgUnitId": "Unit responsible for online requests",
+      "portalOpen": "Online counter",
+      "portalLabel": "Label for citizens",
+      "portalHelp": "Help for citizens",
       "durationYears": "Duration (years)",
       "finalDisposition": "Final disposition",
       "legalBasis": "Legal basis",

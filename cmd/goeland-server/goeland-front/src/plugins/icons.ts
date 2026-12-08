@@ -130,6 +130,7 @@ import {
   mdiTuneVariant,
   mdiVectorSquare,
   mdiViewDashboardOutline,
+  mdiWeb,
 } from '@mdi/js'
 
 export const ICON_PATHS: Readonly<Record<string, string>> = {
@@ -255,6 +256,7 @@ export const ICON_PATHS: Readonly<Record<string, string>> = {
   'mdi-tune-variant': mdiTuneVariant,
   'mdi-vector-square': mdiVectorSquare,
   'mdi-view-dashboard-outline': mdiViewDashboardOutline,
+  'mdi-web': mdiWeb,
 }
 
 /** Returns the SVG path of an `mdi-<name>` icon, or undefined when it is not registered. */

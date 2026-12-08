@@ -404,6 +404,8 @@
     },
     "system": {
       "circulationCancelled": "Zirkulation abgebrochen",
+      "portalFiled": "Eingangsbestätigung",
+      "portalFiledText": "Eingangsbestätigung an den Gesuchsteller gesandt, Geschäftsnummer {reference}.",
       "circulationCompleted": "Zirkulation abgeschlossen",
       "circulationCreated": "Zirkulation gesendet",
       "note": "Notiz: {note}",
@@ -481,6 +483,8 @@
     }
   },
   "portalStaff": {
+    "filedOnline": "Online eingereicht",
+    "filedOnlineHint": "Der Gesuchsteller hat dieses Gesuch am Online-Schalter eingereicht: Es wurde der für seine Art zuständigen Einheit mit einer Übernahmeaufgabe zugewiesen.",
     "title": "Mit dem Gesuchsteller geteilt",
     "hint": "Im Portal sieht der Gesuchsteller die Schritte seines Anliegens und nur, was hier aufgeführt ist, einschliesslich seiner eigenen Antworten. Eine Freigabe ist ein Versand: Sie kann nicht zurückgenommen werden.",
     "empty": "Mit dem Gesuchsteller wurde noch nichts geteilt.",
@@ -874,6 +878,10 @@
       "confidentialLevel": "{level} — vertraulich",
       "defaultConfidentialityLevel": "Standard-Vertraulichkeit",
       "defaultRetentionPolicyCode": "Aufbewahrungsregel",
+      "responsibleOrgUnitId": "Zuständige Einheit für Online-Gesuche",
+      "portalOpen": "Online-Schalter",
+      "portalLabel": "Bezeichnung für Bürgerinnen und Bürger",
+      "portalHelp": "Hilfe für Bürgerinnen und Bürger",
       "durationYears": "Dauer (Jahre)",
       "finalDisposition": "Endgültiger Verbleib",
       "legalBasis": "Rechtsgrundlage",

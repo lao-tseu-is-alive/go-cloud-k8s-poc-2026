@@ -20,6 +20,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   (`POST /api/portal/requests/{case_id}/withdraw`); `PortalRequest.withdrawable` tells which. A
   citizen files at most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` requests a day (default 5; beyond,
   RESOURCE_EXHAUSTED).
+- Filing from the portal, staff side (GLD-101, step 2): Administration › Types d'affaire edits the
+  responsible unit, « Guichet en ligne », and the label and help citizens see; a case filed online
+  shows « Déposée en ligne », its timeline renders the acknowledgement in the interface language,
+  and the triage task (origin PORTAL) is handled like a manual one. The portal names a request's
+  type by its portal label.
 
 ## [0.30.0] - 2026-12-04
 

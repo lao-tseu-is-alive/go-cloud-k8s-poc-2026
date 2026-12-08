@@ -404,6 +404,8 @@
     },
     "system": {
       "circulationCancelled": "Circulation annulée",
+      "portalFiled": "Accusé de réception",
+      "portalFiledText": "Accusé de réception envoyé au requérant, référence {reference}.",
       "circulationCompleted": "Circulation terminée",
       "circulationCreated": "Circulation envoyée",
       "note": "Note : {note}",
@@ -481,6 +483,8 @@
     }
   },
   "portalStaff": {
+    "filedOnline": "Déposée en ligne",
+    "filedOnlineHint": "Le requérant a déposé cette demande sur le guichet en ligne : elle a été confiée à l'unité responsable de son type avec une tâche de prise en charge.",
     "title": "Partagé avec le requérant",
     "hint": "Sur le portail, le requérant voit les étapes de sa demande et seulement ce qui est listé ici, ses propres réponses comprises. Un partage est un envoi : il ne se retire pas.",
     "empty": "Rien n'a encore été partagé avec le requérant.",
@@ -874,6 +878,10 @@
       "confidentialLevel": "{level} — confidentiel",
       "defaultConfidentialityLevel": "Confidentialité par défaut",
       "defaultRetentionPolicyCode": "Politique de conservation",
+      "responsibleOrgUnitId": "Unité responsable des demandes en ligne",
+      "portalOpen": "Guichet en ligne",
+      "portalLabel": "Libellé pour le citoyen",
+      "portalHelp": "Aide pour le citoyen",
       "durationYears": "Durée (années)",
       "finalDisposition": "Sort final",
       "legalBasis": "Base légale",

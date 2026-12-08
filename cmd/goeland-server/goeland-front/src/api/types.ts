@@ -562,6 +562,14 @@ export interface CaseType {
   defaultGrants?: CaseTypeDefaultGrant[]
   /** Retention policy given to its cases when closed (GLD-032); absent when none. */
   defaultRetentionPolicyCode?: string
+  /** Unit responsible for the requests of this type filed on the portal (GLD-101); absent when none. */
+  responsibleOrgUnitId?: string
+  /** Offered to citizens on the portal (needs a live responsible unit). */
+  portalOpen?: boolean
+  /** Label citizens see; absent uses label. */
+  portalLabel?: string
+  /** Help text citizens see. */
+  portalHelp?: string
 }
 
 /** One line of a case type's default grants; granteeId is empty for the creator's units. */

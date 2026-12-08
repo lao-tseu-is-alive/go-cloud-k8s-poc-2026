@@ -33,7 +33,7 @@ const requestColumns = `
     c.id AS case_id,
     coalesce(sr.business_ref_namespace, '') AS business_ref_namespace,
     coalesce(sr.business_ref, '') AS business_ref,
-    c.title, ct.label AS case_type_label, c.status, c.opened_at, c.closed_at,
+    c.title, coalesce(nullif(ct.portal_label, ''), ct.label) AS case_type_label, c.status, c.opened_at, c.closed_at,
     coalesce(ou.label, '') AS service_label, rm.confidentiality_level,
     (SELECT max(s.shared_at) FROM requester_share s WHERE s.case_id = c.id) AS last_shared_at,
     (SELECT count(*)::int

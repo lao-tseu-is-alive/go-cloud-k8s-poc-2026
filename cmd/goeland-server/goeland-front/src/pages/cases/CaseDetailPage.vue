@@ -22,6 +22,7 @@
   import CaseRetentionPanel from '@/components/retention/CaseRetentionPanel.vue'
   import CaseTasksPanel from '@/components/task/CaseTasksPanel.vue'
   import CaseTimelinePanel from '@/components/timeline/CaseTimelinePanel.vue'
+  import { metadataText } from '@/components/timeline/timelineForm'
   import { useApiErrors } from '@/composables/useApiErrors'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
@@ -84,6 +85,8 @@
 
   // ---- derived state rules -------------------------------------------------
   const isLocked = computed(() => !!current.value?.recordMetadata?.isLocked)
+  // A request a citizen filed on the portal (GLD-101).
+  const filedOnline = computed(() => metadataText(current.value?.metadata, 'origin') === 'PORTAL')
   const isDeleted = computed(() => !!current.value?.recordMetadata?.deletedAt)
   const isClosed = computed(() => current.value?.status === 'CASE_STATUS_CLOSED')
   const mutable = computed(() => !isLocked.value && !isDeleted.value)
@@ -237,6 +240,15 @@
               >{{ t('states.confidential') }}</v-chip>
 
               <v-chip v-if="isLocked" label prepend-icon="mdi-lock" size="small">{{ t('states.locked') }}</v-chip>
+
+              <v-chip
+                v-if="filedOnline"
+                color="teal"
+                label
+                prepend-icon="mdi-web"
+                size="small"
+                :title="t('portalStaff.filedOnlineHint')"
+              >{{ t('portalStaff.filedOnline') }}</v-chip>
 
               <v-chip
                 v-if="isDeleted"
