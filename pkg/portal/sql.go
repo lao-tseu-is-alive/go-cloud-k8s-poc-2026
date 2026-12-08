@@ -75,7 +75,8 @@ WHERE e.case_id = @case_id AND e.entry_type = 7 AND e.metadata->>'event' = 'CASE
 ORDER BY e.created_at, e.id;`
 
 // sharedEntriesSQL lists the validated or locked entries shared with the
-// requester, with the shared versions each cites.
+// requester, with the shared versions each cites; a filing comes before its
+// acknowledgement, written in the same transaction.
 const sharedEntriesSQL = `
 SELECT e.id, e.entry_type, e.title, e.body, e.occurred_at, s.shared_at,
        coalesce(e.metadata->>'origin', '') = 'REQUESTER' AS from_requester,
@@ -87,11 +88,13 @@ SELECT e.id, e.entry_type, e.title, e.body, e.occurred_at, s.shared_at,
            JOIN requester_share ds ON ds.case_id = e.case_id AND ds.document_version_id = l.document_version_id
            WHERE l.timeline_entry_id = e.id AND l.removed_at IS NULL
            ORDER BY l.created_at
-       ), '{}') AS version_ids
+       ), '{}') AS version_ids,
+       coalesce((e.metadata->>'filing')::boolean, false) AS filing,
+       coalesce(e.metadata->>'event', '') = '` + ackEvent + `' AS acknowledgement
 FROM requester_share s
 JOIN case_timeline_entry e ON e.id = s.entry_id
 WHERE s.case_id = @case_id AND e.status IN (2, 3)
-ORDER BY e.occurred_at, e.created_at, e.id;`
+ORDER BY e.occurred_at, e.created_at, filing DESC, e.id;`
 
 // sharedDocumentsSQL lists the document versions shared with the requester,
 // leaving out a document deleted since.

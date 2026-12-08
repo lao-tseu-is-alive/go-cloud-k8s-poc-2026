@@ -449,6 +449,7 @@
       "title": "Was Ihnen die Gemeinde übermittelt hat",
       "empty": "Zu diesem Anliegen wurde Ihnen noch nichts übermittelt.",
       "from": "Ihre Antwort",
+      "filing": "Ihr Anliegen",
       "answered": "Beantwortet",
       "answer": "Antworten",
       "documents": "Beigefügte Dokumente"
@@ -480,6 +481,38 @@
       "sent": "Ihre Antwort wurde der Dienststelle übermittelt.",
       "failed": "Ihre Antwort konnte nicht gesendet werden.",
       "notice": "Eine gesendete Antwort kann nicht mehr geändert werden. Sie wird zu Ihrem Dossier genommen."
+    },
+    "file": {
+      "title": "Neues Anliegen",
+      "intro": "Wählen Sie die Art des Anliegens und beschreiben Sie es. Die zuständige Dienststelle erhält es sofort.",
+      "loadFailed": "Die Arten von Anliegen konnten nicht geladen werden.",
+      "none": "Derzeit kann kein Anliegen online eingereicht werden.",
+      "kind": "Art des Anliegens",
+      "subject": "Betreff",
+      "subjectHint": "In wenigen Worten, z. B. «Loch in der Fahrbahn, Seestrasse».",
+      "text": "Ihr Anliegen",
+      "filesHint": "Fotos, Pläne oder Briefe: bis zu {max} Dateien.",
+      "notice": "Sie erhalten sofort eine Eingangsbestätigung mit der Referenz Ihres Anliegens. Solange es niemand übernommen hat, können Sie es zurückziehen.",
+      "send": "Anliegen senden",
+      "sent": "Ihr Anliegen wurde erfasst.",
+      "failed": "Ihr Anliegen konnte nicht gesendet werden.",
+      "tooMany": "Sie haben heute die maximale Anzahl Anliegen eingereicht. Versuchen Sie es morgen wieder oder wenden Sie sich an die Gemeinde."
+    },
+    "ack": {
+      "label": "Eingangsbestätigung",
+      "title": "Ihr Anliegen ist erfasst",
+      "body": "Ihr Anliegen wurde am {date} unter der Referenz {reference} erfasst. Die zuständige Dienststelle wird es übernehmen."
+    },
+    "withdraw": {
+      "action": "Anliegen zurückziehen",
+      "hint": "Ihr Anliegen wurde noch nicht übernommen: Sie können es noch zurückziehen.",
+      "title": "Anliegen zurückziehen",
+      "intro": "Ihr Anliegen wird abgeschlossen. Teilen Sie der Dienststelle mit, warum Sie es zurückziehen.",
+      "reason": "Grund",
+      "confirm": "Zurückziehen",
+      "done": "Ihr Anliegen wurde zurückgezogen.",
+      "failed": "Ihr Anliegen konnte nicht zurückgezogen werden.",
+      "tooLate": "Ihr Anliegen wurde bereits übernommen und kann nicht mehr zurückgezogen werden."
     }
   },
   "portalStaff": {

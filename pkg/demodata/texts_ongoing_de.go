@@ -82,6 +82,14 @@ var ongoingDE = ongoingText{
 		CheckTask:   "Unterlagen des Gesuchs prüfen",
 		GrantReason: "Der Einbau braucht eine Bewilligung: die Bauverwaltung verfolgt das Dossier mit der Energie",
 	},
+	Online: onlineText{
+		Types: map[string]label{
+			caseCitizenReport: {"Ein Problem auf der Strasse melden", "Schlagloch, defekte Strassenlampe, kaputte Bank, Sprayereien... Geben Sie den Ort so genau wie möglich an (Strasse, Nummer, Anhaltspunkt) und fügen Sie wenn möglich ein Foto bei."},
+			caseGeneric:       {"Anderes Anliegen", "Passt Ihr Anliegen zu keiner anderen Auswahl? Beschreiben Sie es: die Gemeindekanzlei leitet es an die zuständige Dienststelle weiter."},
+		},
+		Title: "Lockerer Schachtdeckel — chemin des Écoliers",
+		Text:  "Guten Abend\nDer Schachtdeckel vor dem Schulhaus am chemin des Écoliers bewegt sich, wenn man darauf tritt, und steht einige Zentimeter vor. Jeden Morgen gehen dort Kinder vorbei.\nVielen Dank im Voraus\nJean Tutu",
+	},
 }
 
 // groupsDE names the German demo security groups.

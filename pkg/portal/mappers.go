@@ -59,7 +59,7 @@ func DetailToProto(d *RequestDetail) *goelandv1.PortalRequestDetail {
 			Id: e.ID.String(), EntryType: goelandv1.TimelineEntryType(e.Type), Title: e.Title, Body: e.Body,
 			OccurredAt: timestamppb.New(e.OccurredAt), SharedAt: timestamppb.New(e.SharedAt), FromRequester: e.FromRequester,
 			AnswersEntryId: e.AnswersEntryID, Answerable: request && open, Answered: request && e.Answered,
-			DocumentVersionIds: uuidStrings(e.VersionIDs),
+			DocumentVersionIds: uuidStrings(e.VersionIDs), Filing: e.Filing, Acknowledgement: e.Acknowledgement,
 		})
 	}
 	for _, doc := range d.Documents {

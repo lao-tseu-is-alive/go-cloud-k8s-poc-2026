@@ -140,8 +140,9 @@ func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 
 // checkDemoCitizens checks the citizens of the portal (GLD-086): /config lists
 // them apart from the employees, their token opens the portal only, Mme Keller
-// sees her closed report with what Chloé shared, and M. Tutu his three
-// requests, the bench awaiting his answer, which he gives.
+// sees her closed report with what Chloé shared, and M. Tutu his four
+// requests, the bench awaiting his answer, which he gives, and the report he
+// filed online (GLD-101), which he withdraws.
 func checkDemoCitizens(t *testing.T, e *e2e, srv *httptest.Server, citizens []any) {
 	t.Helper()
 	tokens := map[string]string{}
@@ -171,8 +172,8 @@ func checkDemoCitizens(t *testing.T, e *e2e, srv *httptest.Server, citizens []an
 			bench, _ = r.(map[string]any)
 		}
 	}
-	if len(tutu) != 3 || bench == nil {
-		t.Fatalf("M. Tutu's requests (3, the bench awaiting his answer): %v", tutu)
+	if len(tutu) != 4 || bench == nil {
+		t.Fatalf("M. Tutu's requests (4, the bench awaiting his answer): %v", tutu)
 	}
 	path := "/api/portal/requests/" + str(bench, "caseId")
 	var asked string
@@ -185,6 +186,50 @@ func checkDemoCitizens(t *testing.T, e *e2e, srv *httptest.Server, citizens []an
 	if asked == "" || answer.status != 200 {
 		t.Errorf("M. Tutu answers the request %q: HTTP %d %v", asked, answer.status, answer.body)
 	}
+	checkOnlineReport(t, e, srv, tokens["tutu"], tutu)
+}
+
+// checkOnlineReport checks the online counter of the demo (§4.13, GLD-101):
+// two kinds of request, the generic one last; M. Tutu's report filed online
+// with its acknowledgement, waiting in the « my tasks » of Chloé (Voirie);
+// he withdraws it.
+func checkOnlineReport(t *testing.T, e *e2e, srv *httptest.Server, token string, requests []any) {
+	t.Helper()
+	types := list(e.call(srv, token, "GET", "/api/portal/case-types", nil).body, "caseTypes")
+	if len(types) != 2 || str(types[0], "code") != "CITIZEN_REPORT" || str(types[1], "code") != "GENERIC_REQUEST" || str(types[0], "help") == "" {
+		t.Errorf("the kinds of request offered online: %v", types)
+	}
+	var online map[string]any
+	for _, r := range requests {
+		if w, _ := r.(map[string]any)["withdrawable"].(bool); w {
+			online, _ = r.(map[string]any)
+		}
+	}
+	if online == nil || str(online, "businessRefNamespace") != "SIG" || str(online, "status") != "CASE_STATUS_OPEN" {
+		t.Fatalf("M. Tutu's report filed online, still withdrawable: %v", requests)
+	}
+	path := "/api/portal/requests/" + str(online, "caseId")
+	entries := list(e.call(srv, token, "GET", path, nil).body, "detail", "entries")
+	if len(entries) != 2 || !isTrue(entries[0], "filing") || !isTrue(entries[1], "acknowledgement") {
+		t.Errorf("the filing and its acknowledgement: %v", entries)
+	}
+	triage := false
+	for _, task := range list(e.call(srv, demodata.PublicToken("chloe"), "GET", "/api/tasks/mine?includeUnits=true", nil).body, "tasks") {
+		triage = triage || (str(task, "caseId") == str(online, "caseId") && str(task, "origin") == "TASK_ORIGIN_PORTAL")
+	}
+	if !triage {
+		t.Error("the triage task of the report waits in Chloé's tasks (her unit)")
+	}
+	withdrawn := e.call(srv, token, "POST", path+"/withdraw", map[string]any{"reason": "Already fixed this morning."})
+	if withdrawn.status != 200 || str(withdrawn.body, "detail", "request", "status") != "CASE_STATUS_CLOSED" {
+		t.Errorf("M. Tutu withdraws his report: HTTP %d %v", withdrawn.status, withdrawn.body)
+	}
+}
+
+// isTrue tells whether the JSON object v has field set to true.
+func isTrue(v any, field string) bool {
+	b, _ := v.(map[string]any)[field].(bool)
+	return b
 }
 
 // checkStoryRights checks the rights the demo script shows (§4.3, §4.4):
@@ -381,8 +426,8 @@ func checkDemoDatabase(t *testing.T, dsn, lang string, documents int) {
 }
 
 // checkOngoingWork checks the work in progress on the generation day
-// (DEMO_SCRIPT §4.8 to §4.12, GLD-092): five open cases opened within the last
-// three weeks, and tasks in every state the dashboard shows, the circulation
+// (DEMO_SCRIPT §4.8 to §4.13, GLD-092, GLD-101): six open cases opened within
+// the last three weeks (one filed online), and tasks in every state the dashboard shows, the circulation
 // of the chalet overdue for the parks unit; two security groups, each granted
 // on one case (the documents filed there inherit the grant).
 func checkOngoingWork(t *testing.T, pool *pgxpool.Pool) {
@@ -402,7 +447,7 @@ func checkOngoingWork(t *testing.T, pool *pgxpool.Pool) {
 	if err != nil {
 		t.Fatalf("read the ongoing work: %v", err)
 	}
-	if open != 5 || recent != 5 || overdue < 1 || inProgress < 2 || unitTasks < 2 || cancelled != 1 || reopened != 1 || groups != 2 || groupGrants != 2 {
+	if open != 6 || recent != 6 || overdue < 1 || inProgress < 2 || unitTasks < 2 || cancelled != 1 || reopened != 1 || groups != 2 || groupGrants != 2 {
 		t.Errorf("ongoing work: open=%d recent=%d overdue=%d in progress=%d unit tasks=%d cancelled=%d reopened=%d groups=%d group grants=%d",
 			open, recent, overdue, inProgress, unitTasks, cancelled, reopened, groups, groupGrants)
 	}

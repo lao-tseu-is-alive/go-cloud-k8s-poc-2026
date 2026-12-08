@@ -449,6 +449,7 @@
       "title": "What the municipality sent you",
       "empty": "Nothing has been sent to you for this request yet.",
       "from": "Your answer",
+      "filing": "Your request",
       "answered": "Answered",
       "answer": "Answer",
       "documents": "Attached documents"
@@ -480,6 +481,38 @@
       "sent": "Your answer was sent to the service.",
       "failed": "Your answer could not be sent.",
       "notice": "An answer once sent cannot be changed. It is added to your file."
+    },
+    "file": {
+      "title": "New request",
+      "intro": "Choose the kind of request, then describe it. The service in charge receives it at once.",
+      "loadFailed": "The kinds of request could not be loaded.",
+      "none": "No request can be filed online at the moment.",
+      "kind": "Kind of request",
+      "subject": "Subject",
+      "subjectHint": "In a few words, e.g. “Pothole, Lake Street”.",
+      "text": "Your request",
+      "filesHint": "Photos, plans or letters: up to {max} files.",
+      "notice": "You will receive an acknowledgement with the reference of your request at once. As long as nobody has taken it in charge, you may withdraw it.",
+      "send": "Send the request",
+      "sent": "Your request has been registered.",
+      "failed": "Your request could not be sent.",
+      "tooMany": "You have filed the maximum number of requests for today. Try again tomorrow or contact the municipality."
+    },
+    "ack": {
+      "label": "Acknowledgement",
+      "title": "Your request is registered",
+      "body": "Your request was registered under the reference {reference} on {date}. The service in charge will take it up."
+    },
+    "withdraw": {
+      "action": "Withdraw my request",
+      "hint": "Nobody has taken your request in charge yet: you may still withdraw it.",
+      "title": "Withdraw my request",
+      "intro": "Your request will be closed. Tell the service why you withdraw it.",
+      "reason": "Reason",
+      "confirm": "Withdraw",
+      "done": "Your request has been withdrawn.",
+      "failed": "Your request could not be withdrawn.",
+      "tooLate": "An employee has already taken your request in charge: it can no longer be withdrawn."
     }
   },
   "portalStaff": {

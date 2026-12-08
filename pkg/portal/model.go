@@ -132,6 +132,10 @@ type SharedEntry struct {
 	Answered bool `db:"answered"`
 	// VersionIDs are the shared versions the entry cites.
 	VersionIDs []uuid.UUID `db:"version_ids"`
+	// Filing tells the citizen's filing text (GLD-101).
+	Filing bool `db:"filing"`
+	// Acknowledgement tells the acknowledgement of a filing.
+	Acknowledgement bool `db:"acknowledgement"`
 }
 
 // SharedDocument is a document version shared with the citizen.

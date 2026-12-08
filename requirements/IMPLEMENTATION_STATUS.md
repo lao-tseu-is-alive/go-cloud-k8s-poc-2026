@@ -271,7 +271,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   attachments are INCOMING_LETTER documents deposited on the server's authority
   (`document.DepositTx`, no creator grant) and shared back. Reads and downloads are logged with the
   source REQUESTER; the upload answer reveals no digest, storage reference or reuse.
-- **Filing from the portal (v2 §31, GLD-101 step 1, 2026-12-08)** — a case type is offered to
+- **Filing from the portal (v2 §31, GLD-101 steps 1-3, 2026-12-08)** — a case type is offered to
   citizens when an administrator opens it (`portal_open`, migration `0046`) and names a live
   responsible unit; the seeded `GENERIC_REQUEST` is the catch-all, listed last. A filing creates an
   OPEN case (no « received » state) owned by that unit with no grant for the citizen (no
@@ -281,7 +281,9 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` (default 5) requests per Zurich day, counted under a
   lock of its account. It withdraws a request it filed while the triage task is still OPEN: the
   task is cancelled and the case closed with its reason, which stays internal (the citizen sees
-  the CLOSED step). The case description is the start of the text (500 characters).
+  the CLOSED step). The case description is the start of the text (500 characters). The portal
+  offers « Nouvelle demande » and « Retirer ma demande » and renders the acknowledgement in the
+  citizen's language from `PortalEntry.acknowledgement`.
 
 - **AI proposals (v2 §40, GLD-030, 2026-12-03)** — the reserved AI_PROPOSAL timeline entry type is
   retired: a proposal is an `ai_action` row (migration `0044`) of kind TASK, RELATIONSHIP,

@@ -135,6 +135,11 @@ const router = createRouter({
       component: () => import('@/pages/portal/PortalRequestsPage.vue'),
     },
     {
+      path: '/portail/nouvelle-demande',
+      name: 'portal-new-request',
+      component: () => import('@/pages/portal/PortalNewRequestPage.vue'),
+    },
+    {
       path: '/portail/demandes/:caseId',
       name: 'portal-request',
       component: () => import('@/pages/portal/PortalRequestPage.vue'),

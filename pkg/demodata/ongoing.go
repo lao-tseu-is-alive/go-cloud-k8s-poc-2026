@@ -98,6 +98,19 @@ func (r *run) ongoing(cafe, tutu string) {
 	r.terrace(cafe)
 	r.bench(tutu)
 	r.newSubsidy()
+	r.onlineReport()
+}
+
+// onlineReport is M. Tutu's report filed on the online counter yesterday
+// evening (§4.13, GLD-101): its triage task waits for Voirie, so the visitor
+// signing in as him may still withdraw it.
+func (r *run) onlineReport() {
+	t := r.t.Ongoing.Online
+	r.daysAgo(1, "19:20")
+	call(r, citizenTutu, "file a report on the portal", r.c.portal.FileRequest, &v1.FileRequestRequest{
+		CaseTypeCode: caseCitizenReport, Title: t.Title, Text: t.Text,
+	})
+	r.count["portal filings"]++
 }
 
 // chalet is the permit « Chalet des Pins » (§4.8): checked, its circulation

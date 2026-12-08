@@ -259,4 +259,10 @@ export type TypesContract = [
   Ok<Conforms<T.PortalRequestDetailResponse, portalPb.AnswerMyRequestResponseJson>>,
   Ok<Conforms<T.PortalAttachment, portalPb.PortalAttachmentJson>>,
   Ok<Conforms<T.AnswerMyRequestRequest, portalPb.AnswerMyRequestRequestJson>>,
+  Ok<Conforms<T.PortalCaseType, portalPb.PortalCaseTypeJson>>,
+  Ok<Conforms<T.ListPortalCaseTypesResponse, portalPb.ListPortalCaseTypesResponseJson>>,
+  Ok<Conforms<T.FileRequestRequest, portalPb.FileRequestRequestJson>>,
+  Ok<Conforms<T.PortalRequestDetailResponse, portalPb.FileRequestResponseJson>>,
+  Ok<Conforms<T.WithdrawMyRequestRequest, portalPb.WithdrawMyRequestRequestJson>>,
+  Ok<Conforms<T.PortalRequestDetailResponse, portalPb.WithdrawMyRequestResponseJson>>,
 ]

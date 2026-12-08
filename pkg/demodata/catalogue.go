@@ -51,6 +51,19 @@ const (
 	caseGeneric        = "GENERIC_REQUEST"
 )
 
+// portalType opens a case type to the online counter of the portal (GLD-101),
+// handled by unit.
+type portalType struct {
+	code, unit string
+}
+
+// portalTypes are the kinds of request a citizen may file online, the
+// catch-all generic request last (the server lists it last anyway).
+var portalTypes = []portalType{
+	{caseCitizenReport, unitRoads},
+	{caseGeneric, unitClerk},
+}
+
 // Retention policy codes.
 const (
 	policyPermanent = "PERMIT_ARCHIVE_50"
@@ -195,6 +208,20 @@ func (r *run) setupCaseType(ct caseType) {
 		Code: ct.code, Label: text.Label, Description: text.Description, BusinessRefNamespace: ct.namespace,
 		DefaultConfidentialityLevel: ct.confidentiality, DefaultRetentionPolicyCode: ct.policy, Reason: r.t.Reason,
 	})
+}
+
+// openPortal opens the portal types to the online counter, each with its
+// responsible unit, label and help (§4.13); it needs the org chart.
+func (r *run) openPortal() {
+	open := true
+	for _, p := range portalTypes {
+		text := r.t.Ongoing.Online.Types[p.code]
+		unit := r.units[p.unit]
+		call(r, userAlice, "open case type "+p.code+" to the portal", r.c.cases.UpdateCaseType, &v1.UpdateCaseTypeRequest{
+			Code: p.code, ResponsibleOrgUnitId: &unit, PortalOpen: &open, PortalLabel: &text.Label, PortalHelp: &text.Description,
+			Reason: r.t.Reason,
+		})
+	}
 }
 
 func (r *run) setupDocumentType(dt documentType) {

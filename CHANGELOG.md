@@ -25,6 +25,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   shows « Déposée en ligne », its timeline renders the acknowledgement in the interface language,
   and the triage task (origin PORTAL) is handled like a manual one. The portal names a request's
   type by its portal label.
+- Filing from the portal, citizen side (GLD-101, step 3): « Nouvelle demande » in `/portail`
+  (`/portail/nouvelle-demande`: the kinds of request offered with their help, subject, text, up to
+  10 files), the acknowledgement rendered in the citizen's language (`PortalEntry.acknowledgement`,
+  and `filing` for the citizen's own text, labelled « Votre demande »), and « Retirer ma demande »
+  with a reason while nobody took the request in charge. The demo opens « Signaler un problème sur
+  la voie publique » (Voirie) and « Autre demande » (Greffe) and M. Tutu files a report online the
+  evening before the generation day (DEMO_SCRIPT §4.13), checked by `TestDemoSeed`.
 
 ## [0.30.0] - 2026-12-04
 

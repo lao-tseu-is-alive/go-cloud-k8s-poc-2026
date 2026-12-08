@@ -82,6 +82,14 @@ var ongoingFR = ongoingText{
 		CheckTask:   "Contrôler les pièces de la demande",
 		GrantReason: "La pose demande un permis : l'Urbanisme suit le dossier avec l'Énergie",
 	},
+	Online: onlineText{
+		Types: map[string]label{
+			caseCitizenReport: {"Signaler un problème sur la voie publique", "Nid-de-poule, lampadaire éteint, banc cassé, tag... Indiquez le lieu le plus précisément possible (rue, numéro, repère) et, si vous le pouvez, joignez une photo."},
+			caseGeneric:       {"Autre demande", "Votre demande ne correspond à aucun autre choix ? Décrivez-la : le greffe la transmettra au service compétent."},
+		},
+		Title: "Grille d'égout descellée — chemin des Écoliers",
+		Text:  "Bonsoir,\nLa grille d'égout devant l'école du chemin des Écoliers bouge quand on marche dessus et dépasse de quelques centimètres. Des enfants passent là tous les matins.\nMerci d'avance,\nJean Tutu",
+	},
 }
 
 // groupsFR names the French demo security groups.

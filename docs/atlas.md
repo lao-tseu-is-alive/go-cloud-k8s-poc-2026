@@ -712,6 +712,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/proposal/ProposalAcceptDialog.vue` — Accept a proposal after reviewing and editing its content (task, link, circulation answer), with an optional note.
 - `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAnswerDialog.vue` — The citizen's answer to a request for more information: a text and up to 10 files, uploaded then sent in one answer.
+- `cmd/goeland-server/goeland-front/src/components/portal/PortalWithdrawDialog.vue` — The citizen withdraws a request it filed, with a reason, while nobody took it in charge (GLD-101).
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalDocumentList.vue` — Documents shared with the citizen, each downloaded with one click.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalStatusChip.vue` — The status of a citizen's request in the citizen's words.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
@@ -804,6 +805,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitDetailPage.vue` — Unit detail: breadcrumbs, summary, sub-units, relationships, governance, audit; admin edit, add sub-unit, dissolve.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitTreePage.vue` — Organization tree with filter and dissolved toggle; admin creation.
+- `cmd/goeland-server/goeland-front/src/pages/portal/PortalNewRequestPage.vue` — « Nouvelle demande » (GLD-101): the kinds of request offered online with their help, subject, text and files, filed in one call.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestsPage.vue` — « Mes demandes », the citizen portal's home (GLD-086): the citizen's requests, those awaiting an answer first.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestPage.vue` — One of the citizen's requests: status steps, what the services shared, documents, and the answer to a request for more information.
 - `cmd/goeland-server/goeland-front/src/pages/retention/RetentionDuePage.vue` — Retention page for records managers: deadlines (day, disposition, held cases) with selection into a bordereau, the bordereaux tab and, for administrators, a type's policy applied to its closed cases.

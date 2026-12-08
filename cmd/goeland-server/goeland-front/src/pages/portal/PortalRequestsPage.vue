@@ -31,7 +31,11 @@
 
 <template>
   <v-container class="portal-page">
-    <h1 class="text-h5 mb-1">{{ t('portal.myRequests') }}</h1>
+    <div class="d-flex flex-wrap align-center ga-2 mb-1">
+      <h1 class="text-h5 flex-grow-1">{{ t('portal.myRequests') }}</h1>
+      <v-btn color="primary" prepend-icon="mdi-plus" to="/portail/nouvelle-demande" variant="flat">{{ t('portal.file.title') }}</v-btn>
+    </div>
+
     <p class="text-body-2 text-medium-emphasis mb-4">{{ t('portal.intro') }}</p>
 
     <v-progress-linear v-if="loading" color="primary" indeterminate />

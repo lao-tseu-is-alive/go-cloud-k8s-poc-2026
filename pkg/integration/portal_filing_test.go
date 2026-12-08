@@ -118,7 +118,8 @@ func assertFiled(t *testing.T, env *testEnv, c *portal.Citizen, unit uuid.UUID, 
 	if r.Status != int16(casefile.StatusOpen) || r.Namespace != "ITP" || r.BusinessRef == "" || !r.Withdrawable {
 		t.Fatalf("the new request: %+v", r)
 	}
-	if len(detail.Entries) != 2 || len(detail.Documents) != 1 || !detail.Documents[0].FromRequester {
+	if len(detail.Entries) != 2 || len(detail.Documents) != 1 || !detail.Documents[0].FromRequester ||
+		!detail.Entries[0].Filing || !detail.Entries[0].FromRequester || !detail.Entries[1].Acknowledgement {
 		t.Fatalf("the filing, the acknowledgement and the photo are shared: %+v %+v", detail.Entries, detail.Documents)
 	}
 	if !strings.Contains(citizenText(detail), r.BusinessRef) || !strings.Contains(citizenText(detail), "Un trou profond") {

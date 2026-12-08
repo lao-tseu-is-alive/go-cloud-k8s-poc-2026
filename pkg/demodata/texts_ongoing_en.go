@@ -82,6 +82,14 @@ var ongoingEN = ongoingText{
 		CheckTask:   "Check the documents of the application",
 		GrantReason: "The installation needs a permit: Planning follows the case with Energy",
 	},
+	Online: onlineText{
+		Types: map[string]label{
+			caseCitizenReport: {"Report a problem on the public road", "Pothole, street light out, broken bench, graffiti... Give the place as precisely as you can (street, number, landmark) and, if you can, attach a photo."},
+			caseGeneric:       {"Other request", "Your request fits none of the other choices? Describe it: the clerk's office will pass it on to the service in charge."},
+		},
+		Title: "Loose drain grate — chemin des Écoliers",
+		Text:  "Good evening,\nThe drain grate in front of the school on chemin des Écoliers moves when you step on it and sticks out a few centimetres. Children walk past every morning.\nThank you in advance,\nJean Tutu",
+	},
 }
 
 // groupsEN names the English demo security groups.

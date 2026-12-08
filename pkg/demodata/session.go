@@ -205,6 +205,7 @@ type Clients struct {
 	access       goelandv1connect.AccessServiceClient
 	retention    goelandv1connect.RetentionServiceClient
 	portalStaff  goelandv1connect.PortalStaffServiceClient
+	portal       goelandv1connect.PortalServiceClient
 
 	session *Session
 	http    *http.Client
@@ -238,6 +239,7 @@ func (s *Session) NewClients(httpClient *http.Client, baseURL string) *Clients {
 		access:       goelandv1connect.NewAccessServiceClient(httpClient, baseURL, opt),
 		retention:    goelandv1connect.NewRetentionServiceClient(httpClient, baseURL, opt),
 		portalStaff:  goelandv1connect.NewPortalStaffServiceClient(httpClient, baseURL, opt),
+		portal:       goelandv1connect.NewPortalServiceClient(httpClient, baseURL, opt),
 		session:      s,
 		http:         httpClient,
 		baseURL:      baseURL,

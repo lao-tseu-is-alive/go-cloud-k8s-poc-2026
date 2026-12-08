@@ -15,6 +15,20 @@ type ongoingText struct {
 	Bench benchText
 	// NewSubsidy is the confidential subsidy shared with a group (§4.12).
 	NewSubsidy newSubsidyText
+	// Online is the online counter and M. Tutu's report filed on it (§4.13).
+	Online onlineText
+}
+
+// onlineText holds the online counter of the portal (GLD-101): the label
+// and help of each case type it offers, and M. Tutu's filing.
+type onlineText struct {
+	// Types are the portal label (Label) and help (Description), by case type
+	// code of portalTypes.
+	Types map[string]label
+	// Title is the subject of M. Tutu's report.
+	Title string
+	// Text is its text.
+	Text string
 }
 
 // chaletText holds the texts of the permit « Chalet des Pins » (§4.8).

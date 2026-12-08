@@ -8,6 +8,7 @@
   import PortalAnswerDialog from '@/components/portal/PortalAnswerDialog.vue'
   import PortalDocumentList from '@/components/portal/PortalDocumentList.vue'
   import PortalStatusChip from '@/components/portal/PortalStatusChip.vue'
+  import PortalWithdrawDialog from '@/components/portal/PortalWithdrawDialog.vue'
   import { useUiStore } from '@/stores/ui'
   import { formatDate, formatDateTime } from '@/utils/formatters'
   import { portalStepKeys } from '@/utils/portalRoutes'
@@ -23,6 +24,7 @@
   const notFound = ref(false)
   const failed = ref(false)
   const answering = ref<PortalEntry | null>(null)
+  const withdrawing = ref(false)
 
   const caseId = computed(() => String(route.params.caseId ?? ''))
   const request = computed(() => detail.value?.request)
@@ -32,17 +34,39 @@
     const keys = portalStepKeys(list.map(s => s.status))
     return list.map((s, i) => ({ key: keys[i], at: s.at }))
   })
+  // Most recent first; the server lists them oldest first, so reversing before
+  // the (stable) sort keeps an acknowledgement above the filing it answers.
   const entries = computed(() => (detail.value?.entries ?? [])
+    .toReversed()
     .toSorted((a, b) => (b.occurredAt ?? '').localeCompare(a.occurredAt ?? '')))
   const documents = computed(() => detail.value?.documents ?? [])
   const byVersion = computed(() => new Map(documents.value.map(d => [d.versionId, d])))
 
   function entryLabel (e: PortalEntry): string {
+    if (e.filing) {
+      return t('portal.news.filing')
+    }
     if (e.fromRequester) {
       return t('portal.news.from')
     }
+    if (e.acknowledgement) {
+      return t('portal.ack.label')
+    }
     const key = `portal.entryType.${e.entryType}`
     return te(key) ? t(key) : ''
+  }
+
+  // The acknowledgement is written in the employees' language: the portal
+  // rewrites it in the citizen's from the reference and the filing time.
+  function entryTitle (e: PortalEntry): string | undefined {
+    return e.acknowledgement ? t('portal.ack.title') : e.title
+  }
+
+  function entryBody (e: PortalEntry): string | undefined {
+    if (!e.acknowledgement) {
+      return e.body
+    }
+    return t('portal.ack.body', { reference: reference.value, date: formatDateTime(e.occurredAt) })
   }
 
   function cited (e: PortalEntry): PortalDocument[] {
@@ -80,6 +104,11 @@
     answering.value = null
   }
 
+  function onWithdrawn (updated: PortalRequestDetail) {
+    detail.value = updated
+    withdrawing.value = false
+  }
+
   watch(caseId, load, { immediate: true })
 </script>
 
@@ -103,6 +132,29 @@
         {{ reference }}<template v-if="request.caseTypeLabel"> · {{ request.caseTypeLabel }}</template>
         <template v-if="request.serviceLabel"> · {{ t('portal.service', { service: request.serviceLabel }) }}</template>
       </p>
+
+      <v-alert
+        v-if="request.withdrawable"
+        class="mb-4"
+        density="compact"
+        icon="mdi-information-outline"
+        type="info"
+        variant="tonal"
+      >
+        <div class="d-flex flex-wrap align-center ga-2">
+          <span class="flex-grow-1">{{ t('portal.withdraw.hint') }}</span>
+
+          <v-btn
+            color="error"
+            prepend-icon="mdi-close-circle-outline"
+            size="small"
+            variant="outlined"
+            @click="withdrawing = true"
+          >
+            {{ t('portal.withdraw.action') }}
+          </v-btn>
+        </div>
+      </v-alert>
 
       <v-row>
         <v-col cols="12" md="8">
@@ -131,11 +183,11 @@
                 <span>{{ formatDateTime(e.occurredAt) }}</span>
               </v-card-subtitle>
 
-              <v-card-title class="text-wrap">{{ e.title }}</v-card-title>
+              <v-card-title class="text-wrap">{{ entryTitle(e) }}</v-card-title>
             </v-card-item>
 
             <v-card-text>
-              <p v-if="e.body" class="entry-body">{{ e.body }}</p>
+              <p v-if="entryBody(e)" class="entry-body">{{ entryBody(e) }}</p>
 
               <div v-if="cited(e).length > 0" class="mt-3">
                 <div class="text-caption text-medium-emphasis mb-1">{{ t('portal.news.documents') }}</div>
@@ -206,6 +258,13 @@
       :entry="answering"
       @answered="onAnswered"
       @close="answering = null"
+    />
+
+    <PortalWithdrawDialog
+      v-if="withdrawing"
+      :case-id="caseId"
+      @close="withdrawing = false"
+      @withdrawn="onWithdrawn"
     />
   </v-container>
 </template>

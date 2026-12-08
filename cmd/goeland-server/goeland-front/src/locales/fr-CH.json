@@ -449,6 +449,7 @@
       "title": "Ce que la commune vous a transmis",
       "empty": "Rien ne vous a encore été transmis pour cette demande.",
       "from": "Votre réponse",
+      "filing": "Votre demande",
       "answered": "Répondu",
       "answer": "Répondre",
       "documents": "Documents joints"
@@ -480,6 +481,38 @@
       "sent": "Votre réponse a été transmise au service.",
       "failed": "Votre réponse n'a pas pu être envoyée.",
       "notice": "Une réponse envoyée ne peut plus être modifiée. Elle sera versée à votre dossier."
+    },
+    "file": {
+      "title": "Nouvelle demande",
+      "intro": "Choisissez le type de demande, puis décrivez-la. Le service concerné la reçoit aussitôt.",
+      "loadFailed": "Les types de demande n'ont pas pu être chargés.",
+      "none": "Aucune demande ne peut être déposée en ligne pour le moment.",
+      "kind": "Type de demande",
+      "subject": "Objet",
+      "subjectHint": "En quelques mots, par exemple « Trou dans la chaussée, rue du Lac ».",
+      "text": "Votre demande",
+      "filesHint": "Photos, plans ou lettres : jusqu'à {max} fichiers.",
+      "notice": "Vous recevrez aussitôt un accusé de réception avec la référence de votre demande. Tant qu'aucun collaborateur ne l'a prise en charge, vous pouvez la retirer.",
+      "send": "Envoyer la demande",
+      "sent": "Votre demande a été enregistrée.",
+      "failed": "Votre demande n'a pas pu être envoyée.",
+      "tooMany": "Vous avez déposé le nombre maximal de demandes pour aujourd'hui. Réessayez demain ou contactez la commune."
+    },
+    "ack": {
+      "label": "Accusé de réception",
+      "title": "Votre demande est enregistrée",
+      "body": "Votre demande a été enregistrée sous la référence {reference} le {date}. Le service concerné va la prendre en charge."
+    },
+    "withdraw": {
+      "action": "Retirer ma demande",
+      "hint": "Personne n'a encore pris en charge votre demande : vous pouvez encore la retirer.",
+      "title": "Retirer ma demande",
+      "intro": "Votre demande sera close. Indiquez au service pourquoi vous la retirez.",
+      "reason": "Motif",
+      "confirm": "Retirer la demande",
+      "done": "Votre demande a été retirée.",
+      "failed": "Votre demande n'a pas pu être retirée.",
+      "tooLate": "Un collaborateur a déjà pris en charge votre demande : elle ne peut plus être retirée."
     }
   },
   "portalStaff": {

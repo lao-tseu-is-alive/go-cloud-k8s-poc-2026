@@ -61,7 +61,7 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
-demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101, designed), then notifications (GLD-102); the demo's
+demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101, built, unreleased), then notifications (GLD-102); the demo's
 background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
@@ -921,6 +921,12 @@ placed on Swiss territory.
     in Administration (`referenceCatalogues.ts`), « Déposée en ligne » on the case page, the
     acknowledgement (`PORTAL_REQUEST_FILED`) rendered in the timeline, the PORTAL triage task
     people-owned in the SPA (`taskForm.ts`); the portal shows a type's portal label. Next: step 3.
+  - Done (unreleased), step 3 — citizen side and demo: « Nouvelle demande »
+    (`PortalNewRequestPage.vue`), « Retirer ma demande » (`PortalWithdrawDialog.vue`), the
+    acknowledgement and the filing flagged on `PortalEntry` and rendered in the citizen's language;
+    the demo opens two types and M. Tutu files a report online (DEMO_SCRIPT §4.13); `TestDemoSeed`
+    checks the offered types, his filing, Chloé's triage task and his withdrawal. Server-written
+    texts (triage task title, the closing reason prefix) stay in French, like the other SYSTEM texts.
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to

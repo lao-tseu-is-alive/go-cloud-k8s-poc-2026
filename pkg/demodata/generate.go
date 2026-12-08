@@ -80,6 +80,7 @@ func Generate(ctx context.Context, clients *Clients, opts Options) (Report, erro
 	r.setupCatalogue()
 	r.relabelSeeded()
 	r.setupOrgChart()
+	r.openPortal()
 	cafe := r.signs()
 	r.permitAndOpposition()
 	tutu := r.complaint()

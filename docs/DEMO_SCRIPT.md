@@ -216,7 +216,7 @@ to open the confidential subsidy** (6 October 2025, refused read).
   reads, Bruno's refusal); « Mon tableau de bord » of each user, with « Consulté » and « Modifié »
   rows.
 
-### 4.8 to 4.12 Work in progress on the generation day (GLD-092)
+### 4.8 to 4.13 Work in progress on the generation day (GLD-092, GLD-101)
 
 The stories above are closed; these cases are still open, dated from the day the demo is generated
 (D), so every user opens « Mon tableau de bord » on today's work. Regenerate the demo
@@ -229,6 +229,11 @@ The stories above are closed; these cases are still open, dated from the day the
 | 4.10 | Summer terrace of the Café du Lac (Chloé, ODP), D-3 | file check **open** (D+4); lighting check **reassigned** to the street lighting unit (D-1, Chloé away), history kept |
 | 4.11 | M. Tutu's request for a bench (Félix, PLA), D-8 | « call M. Tutu back » **due today**; a duplicate order **cancelled** (D-5); the site visit **done** (D-4) then **reopened** (D-2); a « Demande de compléments » on the bench's place **shared with M. Tutu** (D-2), unanswered |
 | 4.12 | New confidential subsidy, rue du Midi 7 (Emma, SUB, level 2), D-2 | file check **open** (D+5); the group « Cellule énergie et urbanisme » (Bruno, Emma) may **read** it, so Bruno, refused the subsidy of §4.4, opens this one (D-1) |
+| 4.13 | « Grille d'égout descellée — chemin des Écoliers », filed online by M. Tutu (SIG, reference allocated), D-1 at 19:20 | « Prendre en charge la demande » **open** for the **Voirie unit** (origin PORTAL), so M. Tutu may still withdraw it; the case shows « Déposée en ligne » and the acknowledgement |
+
+**Online counter (§4.13):** « Signaler un problème sur la voie publique » (the citizen report type,
+Voirie) and « Autre demande » (the generic request, Greffe) are open to the portal, each with its
+help text (Administration › Types d'affaire, « Guichet en ligne »).
 
 **Security groups:** « Commission de salubrité » (Chloé, Félix, Hugo) may contribute to M. Tutu's
 complaint (§4.3, granted 16 September 2025); « Cellule énergie et urbanisme » (Bruno, Emma) reads
@@ -265,6 +270,9 @@ and year, above the stories'. The profile `small` keeps the heroes only, for the
 5. As David: the due list, the bordereau and the simulation (§4.5).
 6. As M. Tutu (« Citoyens »): « Mes demandes », the bench awaiting his answer; answer it with a
    photo; then as Félix, the answer locked in the bench's timeline, marked « Requérant (portail) ».
+7. As M. Tutu: his report filed online yesterday evening (§4.13) and its acknowledgement; « Nouvelle
+   demande », then « Retirer ma demande » on it; as Chloé, the triage task of §4.13 in « Mes tâches »
+   (unit Voirie), the case « Déposée en ligne ».
 
 ## 7. Generating the demo
 

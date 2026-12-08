@@ -1807,6 +1807,8 @@ export interface PortalRequest {
   lastSharedAt?: string
   /** Requests for more information awaiting the citizen's answer. */
   awaitingAnswer?: number
+  /** A request filed on the portal that no employee took in charge yet (GLD-101). */
+  withdrawable?: boolean
 }
 
 /** A status step of a request, without its internal reason. */
@@ -1846,6 +1848,10 @@ export interface PortalEntry {
   answered?: boolean
   /** The shared versions the entry cites. */
   documentVersionIds?: string[]
+  /** The text the citizen wrote when filing the request (GLD-101). */
+  filing?: boolean
+  /** The acknowledgement of a filing, rendered from the request's reference and occurredAt. */
+  acknowledgement?: boolean
 }
 
 export interface PortalRequestDetail {
@@ -1875,6 +1881,31 @@ export interface AnswerMyRequestRequest {
   requestEntryId: string
   text: string
   attachments?: PortalAttachment[]
+}
+
+/** A kind of request a citizen may file on the portal (GLD-101). */
+export interface PortalCaseType {
+  code: string
+  label?: string
+  /** What to describe, shown when the citizen picks it. */
+  help?: string
+}
+
+export interface ListPortalCaseTypesResponse {
+  caseTypes?: PortalCaseType[]
+}
+
+/** Body of POST /api/portal/requests. */
+export interface FileRequestRequest {
+  caseTypeCode: string
+  title: string
+  text: string
+  attachments?: PortalAttachment[]
+}
+
+/** Body of POST /api/portal/requests/{caseId}/withdraw (the case id is in the path). */
+export interface WithdrawMyRequestRequest {
+  reason: string
 }
 
 /** Answer of the citizen's upload: never the digest nor whether the content was known. */

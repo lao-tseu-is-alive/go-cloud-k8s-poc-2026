@@ -9397,6 +9397,14 @@ definitions:
         items:
           type: string
         description: document_version_ids are the shared versions cited by the entry (see PortalRequestDetail.documents).
+      filing:
+        type: boolean
+        description: filing tells the text the citizen wrote when filing the request on the portal (GLD-101).
+      acknowledgement:
+        type: boolean
+        description: |-
+          acknowledgement tells the acknowledgement of a filing: the portal renders
+          it in the citizen's language from the request reference and occurred_at.
     description: PortalEntry is a timeline entry shared with the citizen.
   v1PortalProfile:
     type: object

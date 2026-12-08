@@ -509,8 +509,13 @@ type PortalEntry struct {
 	Answered bool `protobuf:"varint,10,opt,name=answered,proto3" json:"answered,omitempty"`
 	// document_version_ids are the shared versions cited by the entry (see PortalRequestDetail.documents).
 	DocumentVersionIds []string `protobuf:"bytes,11,rep,name=document_version_ids,json=documentVersionIds,proto3" json:"document_version_ids,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// filing tells the text the citizen wrote when filing the request on the portal (GLD-101).
+	Filing bool `protobuf:"varint,12,opt,name=filing,proto3" json:"filing,omitempty"`
+	// acknowledgement tells the acknowledgement of a filing: the portal renders
+	// it in the citizen's language from the request reference and occurred_at.
+	Acknowledgement bool `protobuf:"varint,13,opt,name=acknowledgement,proto3" json:"acknowledgement,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *PortalEntry) Reset() {
@@ -618,6 +623,20 @@ func (x *PortalEntry) GetDocumentVersionIds() []string {
 		return x.DocumentVersionIds
 	}
 	return nil
+}
+
+func (x *PortalEntry) GetFiling() bool {
+	if x != nil {
+		return x.Filing
+	}
+	return false
+}
+
+func (x *PortalEntry) GetAcknowledgement() bool {
+	if x != nil {
+		return x.Acknowledgement
+	}
+	return false
 }
 
 // PortalRequestDetail is a request with its steps and what was shared.
@@ -2246,7 +2265,7 @@ const file_goeland_v1_portal_proto_rawDesc = "" +
 	"\n" +
 	"size_bytes\x18\a \x01(\x03R\tsizeBytes\x127\n" +
 	"\tshared_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\bsharedAt\x12%\n" +
-	"\x0efrom_requester\x18\t \x01(\bR\rfromRequester\"\xba\x03\n" +
+	"\x0efrom_requester\x18\t \x01(\bR\rfromRequester\"\xfc\x03\n" +
 	"\vPortalEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12<\n" +
 	"\n" +
@@ -2263,7 +2282,9 @@ const file_goeland_v1_portal_proto_rawDesc = "" +
 	"answerable\x12\x1a\n" +
 	"\banswered\x18\n" +
 	" \x01(\bR\banswered\x120\n" +
-	"\x14document_version_ids\x18\v \x03(\tR\x12documentVersionIds\"\xe5\x01\n" +
+	"\x14document_version_ids\x18\v \x03(\tR\x12documentVersionIds\x12\x16\n" +
+	"\x06filing\x18\f \x01(\bR\x06filing\x12(\n" +
+	"\x0facknowledgement\x18\r \x01(\bR\x0facknowledgement\"\xe5\x01\n" +
 	"\x13PortalRequestDetail\x123\n" +
 	"\arequest\x18\x01 \x01(\v2\x19.goeland.v1.PortalRequestR\arequest\x12,\n" +
 	"\x05steps\x18\x02 \x03(\v2\x16.goeland.v1.PortalStepR\x05steps\x121\n" +

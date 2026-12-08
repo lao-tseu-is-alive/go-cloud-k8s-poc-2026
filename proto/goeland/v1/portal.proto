@@ -139,6 +139,11 @@ message PortalEntry {
   bool answered = 10;
   // document_version_ids are the shared versions cited by the entry (see PortalRequestDetail.documents).
   repeated string document_version_ids = 11;
+  // filing tells the text the citizen wrote when filing the request on the portal (GLD-101).
+  bool filing = 12;
+  // acknowledgement tells the acknowledgement of a filing: the portal renders
+  // it in the citizen's language from the request reference and occurred_at.
+  bool acknowledgement = 13;
 }
 
 // PortalRequestDetail is a request with its steps and what was shared.
