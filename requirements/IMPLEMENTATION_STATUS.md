@@ -570,6 +570,32 @@ Decisions for the POC (v2 §32):
   The type pickers list their catalogue by label and the long ones filter as you type, accents
   aside (GLD-057): the imported catalogues hold hundreds of `LEG_<id>` codes.
 
+### 3k. Five assessments of v0.25.0 (checked 2026-12-09 against v0.31.1, GLD-103 to GLD-108)
+
+`reports/Goeland_POC_2026_v0.25_Independent_Technical_Assessment_*.pdf` (ChatGPT, Claude, Gemini,
+Grok, Kimi). Findings that held became GLD-103 to GLD-108; the outbox claim fencing goes with its
+first consumer (GLD-102). Not retained, with the reason:
+
+- **No tests for `pkg/access` or `pkg/caseexport`** — they live in `pkg/integration`
+  (`access_test`, `access_enforcement_test`, `read_filter_test`, the export tests), run in CI
+  against PostGIS.
+- **Kubernetes without non-root, limits or SKIP LOCKED workers** — all present (`securityContext`,
+  `resources`, `readOnlyRootFilesystem`; workers claim with `FOR UPDATE SKIP LOCKED`).
+- **`.trivyignore` without expiry** — every entry carries `exp:`.
+- **Demo code in the production binary as a blocker** — demo mode refuses to start without the
+  `demo_dataset` row and the MCP endpoint without demo mode; a build tag would add nothing decisive.
+- **Generated code out of Git, Connect-ES in the SPA** — the committed generation is a checked
+  reproducibility gate (GLD-008) and the SPA deliberately uses plain REST with checked types (GLD-072).
+- **No shared blob store, no AI proposals** — outdated: S3 since v0.23.0 (GLD-020), proposals since
+  v0.29.0 (GLD-030).
+- **Reuse of a document by content leaks it** — the reuse only picks a document the caller may read
+  (GLD-049); the upload existence oracle stays the accepted risk recorded in §3g.
+- **GitHub's own actions on their major tag** — decided 2026-09-30 (§3i).
+- **Documentation too heavy** — kept; its restructuring into a short first read with detailed
+  documents per subject, without losing information, is to be discussed separately.
+- Deferred: splitting `pkg/core`, idempotency keys for creations, moving the adapters' access
+  checks into the transactions (a window of milliseconds), a demo build tag.
+
 ---
 
 ## 4. Tests

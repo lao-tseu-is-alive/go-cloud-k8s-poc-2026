@@ -62,8 +62,9 @@ v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrit
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
 demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0; Go 1.27.5,
-x/net 0.64.0 and the SPA updates (security patch) in v0.31.1. Next:
-notifications (GLD-102); the demo's background zones and streets (GLD-096) stay set aside.
+x/net 0.64.0 and the SPA updates (security patch) in v0.31.1. Next: the
+hardening after the v0.25 assessments (GLD-103 to GLD-108), then notifications (GLD-102); the
+demo's background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -929,6 +930,33 @@ placed on Swiss territory.
     checks the offered types, his filing, Chloé's triage task and his withdrawal. Server-written
     texts (triage task title, the closing reason prefix) stay in French, like the other SYSTEM texts.
   Done 2026-12-09 (v0.31.0).
+## Hardening after the v0.25 assessments (decided 2026-12-09)
+
+Five independent assessments of v0.25.0 (`reports/`) were checked against v0.31.1; the findings
+that held are grouped below and ship together, before GLD-102. Rejected or outdated findings are
+recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
+
+- [ ] **GLD-103 — Release and contract gates**: the release and image workflows publish only when
+  CI passed on the same commit (they do not run the PostGIS and Garage tests themselves);
+  `buf breaking` against the last release tag in `release-check`; staticcheck in `make lint`.
+- [ ] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
+  a temporary directory (the image is `FROM scratch`, without `/tmp`): stream the multipart body;
+  creating a document or a version from a content blob requires the caller to have uploaded it or
+  to read a document holding it; the upload answer drops `storageRef`.
+- [ ] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
+  `0037`, `goeland.disposal`) is accepted only from functions owned by the schema owner, so the
+  runtime role can no longer rewrite the audit; every `*_UPDATED` audit records each changed field
+  (before and after) through one shared helper, with a test failing when a field is left out.
+- [ ] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
+  `expected_version` read by the client (`record_metadata.version`); a stale write answers
+  ABORTED (409) and the SPA offers to merge the other person's changes when they touch other
+  fields, otherwise to reload.
+- [ ] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
+  admin, own); a test runs each mutating RPC as a user holding only READ and expects a refusal, and
+  fails when a new RPC is not classified.
+- [ ] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
+  (`JWT_AUDIENCE`); outside the dev and demo modes the database connection requires
+  `sslmode=verify-full` (or an explicit opt-out); asymmetric token keys stay with the auth service.
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to
