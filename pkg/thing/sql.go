@@ -116,9 +116,6 @@ RETURNING ` + thingTypeColumns + `;`
 
 // --- search -----------------------------------------------------------------------
 
-// searchThingsSQL matches the accent-folded search_vector or an exact parcel
-// number, EGRID or EGID, plus type, LV95 extent (index-backed &&, then exact
-// ST_Intersects) and deletion filters.
 // thingSortFields are the sortable columns of the thing list (GLD-055).
 var thingSortFields = map[string]core.SortField{
 	"my_activity": core.MyActivitySortField("t.id"),
@@ -130,6 +127,9 @@ var thingSortFields = map[string]core.SortField{
 // defaultThingSort is the order of the thing list without order_by: newest first.
 var defaultThingSort = core.Sort{Field: "created_at", Desc: true}
 
+// searchThingsSQL matches the accent-folded search_vector or an exact parcel
+// number, EGRID or EGID, plus type, LV95 extent (index-backed &&, then exact
+// ST_Intersects) and deletion filters.
 var searchThingsSQL = core.SortedQueries(thingSortFields, func(f core.SortField, desc bool) string {
 	return core.CappedPageSQL(`
 SELECT t.id AS id, `+f.Expr+` AS sort_key

@@ -138,6 +138,7 @@ Numbered, commented dbmate files in `pkg/core/module/db/migrations/`:
 0046_portal_filing.sql          case type responsible unit + portal settings, task origin PORTAL, PORTAL_TRIAGE (GLD-101)
 0047_content_upload.sql         who uploaded each content blob, checked before attaching it (GLD-104)
 0048_disposal_definer.sql       elimination blanking only through the schema owner's eliminate_case_records (GLD-105)
+0049_elimination_reasons.sql    an elimination gives a withdrawn timeline entry the fixed text as its required reason (GLD-110)
 ```
 
 The **core module owns the full schema bootstrap** for this POC because the document
@@ -191,8 +192,8 @@ have Vitest unit tests (`bun run test` in `cmd/goeland-server/goeland-front`, pa
 CI lives in [`.github/workflows`](../.github/workflows): `ci` (runs `make release-check` on
 every push/PR to `main`, the same gate as locally, with a PostGIS service so the database
 integration and end-to-end tests run too), `cve-trivy-scan` (image CVE scan on
-push/PR to `main` **and a weekly schedule**), `docker-publish` (unit tests + build/scan/publish
-the image on version tags), and `release` (cross-compiled binaries, SBOM and license inventory on version tags).
+push/PR to `main` **and a weekly schedule**), `docker-publish` (`make release-check`, Trivy-gated image build,
+published once CI passed on the commit, on version tags), and `release` (cross-compiled binaries, SBOM and license inventory on version tags).
 Build inputs are pinned (images by digest, third-party actions by SHA) and Dependabot proposes
 the updates. Both Trivy
 jobs upload SARIF to the Security tab **and fail on fixable HIGH/CRITICAL findings** — in

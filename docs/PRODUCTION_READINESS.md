@@ -122,7 +122,8 @@ is stored once) and written to the backend chosen by `GOELAND_BLOB_STORE`:
   `GOELAND_S3_BUCKET` (must exist: startup checks it), `GOELAND_S3_PREFIX` (optional key
   prefix, for a bucket shared by several deployments), `GOELAND_S3_ACCESS_KEY_ID` and
   `GOELAND_S3_SECRET_ACCESS_KEY` (secrets: keep them in a Secret, never in the ConfigMap; they
-  are never logged). The key needs read, write and delete on the bucket, nothing more. Content
+  are never logged). The key needs read, write and delete on the bucket, nothing more (in Garage, `--read --write`:
+  its write includes delete). Content
   up to 16 MiB is sent in one request, larger content in 16 MiB parts (so one upload holds at
   most 16 MiB in memory); a failed multipart upload is aborted. The bytes stored before the move
   in `GOELAND_DOCUMENT_PATH` stay readable and disposable (the server reads an `internal://`
@@ -364,7 +365,7 @@ These are the gaps that make this a POC rather than a production service:
   day), but the table grows without limit: its legal retention period (and partitioning to purge
   it) must be decided with the data protection officer and the archivist before production. List
   results are not logged.
-  Every authenticated caller still holds `goeland:read` and `goeland:write` as scopes.
+  Every employee still holds `goeland:read` and `goeland:write` as scopes.
 - **The immutability guards stop at the schema owner** (§2): the runtime role cannot touch them,
   but the schema owner (and any superuser) still can; keep its credentials to the migrate job.
 - **Integrity is verified on demand only.** `VerifyDocumentContent` rereads the stored bytes of a

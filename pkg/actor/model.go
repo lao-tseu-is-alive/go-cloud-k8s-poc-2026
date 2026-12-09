@@ -15,8 +15,9 @@ const (
 	// KindUnspecified is the proto zero value; never persisted, and "any kind"
 	// in SearchFilter.
 	KindUnspecified Kind = 0
-	// KindPerson is a physical person; it carries no personal data, only an
-	// optional opaque population-register link.
+	// KindPerson is a physical person; it carries only a minimal identity
+	// (salutation, last and first name, GLD-039) and an optional opaque
+	// population-register link, no civil-registry data.
 	KindPerson Kind = 1
 	// KindOrganization is a legal entity (company, association, authority...).
 	KindOrganization Kind = 2
@@ -230,7 +231,8 @@ type ContactInput struct {
 type CreateInput struct {
 	// ActorKind must be KindPerson or KindOrganization.
 	ActorKind Kind
-	// DisplayName is required; surrounding whitespace is trimmed.
+	// DisplayName is required, except for a person, whose blank name is
+	// derived as "<first> <last>"; surrounding whitespace is trimmed.
 	DisplayName string
 	// PublicationCode is the opaque legacy publication code.
 	PublicationCode int32
@@ -270,7 +272,9 @@ type CreateInput struct {
 // applied when non-nil so partial updates leave untouched columns intact.
 //
 // The update fails with core.ErrLocked or core.ErrDeleted when the record is
-// not mutable; setting a field of the other kind is rejected by the database.
+// not mutable, core.ErrStaleVersion when ExpectedVersion is stale, and
+// core.ErrInvalidInput for a field of the other kind (checkUpdateKind; the
+// database CHECK constraints back it).
 type UpdateInput struct {
 	// DisplayName renames the actor and resyncs the subject label when non-nil.
 	DisplayName *string

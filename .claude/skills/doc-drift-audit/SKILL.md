@@ -81,6 +81,11 @@ One list, most misleading first (a wrong security or data claim before a stale f
 Then a short summary: files audited, findings by kind (atlas, Go comment, proto, docs), and what
 was left out of scope. Say plainly when nothing drifted.
 
+A pass is a sample, not a proof: on its first use (GLD-110) a second pass by fresh agents, on the
+same scope after the fixes, found 25 more drifts, two of them bugs. Never present one pass as
+"everything verified"; before a release, run a second pass with fresh agents that do not see the
+first findings, and say how many passes ran.
+
 ## 5. After the report
 
 Apply nothing until the user chooses which findings to fix. Then edit the sources (never generated

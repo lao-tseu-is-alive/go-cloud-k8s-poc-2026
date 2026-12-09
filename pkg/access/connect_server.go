@@ -15,19 +15,24 @@ import (
 // ConnectServer exposes Service through the generated AccessService contract.
 type ConnectServer struct {
 	service *Service
+	authz   *core.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedAccessServiceHandler
 }
 
-// NewConnectServer builds an AccessService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, log *slog.Logger) (*ConnectServer, error) {
+// NewConnectServer builds an AccessService ConnectServer; authz logs the detail
+// read of a group (GLD-089). A nil logger falls back to slog.Default.
+func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("access service is required")
+	}
+	if authz == nil {
+		return nil, errors.New("access connect server: an authorizer is required")
 	}
 	if log == nil {
 		log = slog.Default()
 	}
-	return &ConnectServer{service: service, log: log}, nil
+	return &ConnectServer{service: service, authz: authz, log: log}, nil
 }
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
@@ -137,17 +142,18 @@ func (s *ConnectServer) ListGroups(ctx context.Context, req *connect.Request[goe
 	return connect.NewResponse(&goelandv1.ListGroupsResponse{Groups: out}), nil
 }
 
-// GetGroup reads a group and its members.
+// GetGroup reads a group and its members; the read is in the group's access
+// log, allowed or refused (AuditedRead, GLD-089).
 func (s *ConnectServer) GetGroup(ctx context.Context, req *connect.Request[goelandv1.GetGroupRequest]) (*connect.Response[goelandv1.GetGroupResponse], error) {
-	operator, err := caller(ctx, core.ScopeRead)
-	if err != nil {
-		return nil, err
-	}
 	id, err := core.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
-	group, members, err := s.service.GetGroup(ctx, operator, id)
+	user, _, err := s.authz.AuditedRead(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	group, members, err := s.service.GetGroup(ctx, core.OperatorID(user), id)
 	if err != nil {
 		return nil, s.mapError(err)
 	}

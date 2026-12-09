@@ -607,6 +607,16 @@ func (s *surface) groups(writer string) {
 	if len(list(group, "members")) != 1 {
 		s.t.Fatalf("the writer is a member: %v", group)
 	}
+	// The detail read of a group is in its access log, like any subject's (GLD-089).
+	reads := 0
+	for _, ev := range list(s.ok("GET", "/api/access-audit-events?subjectId="+id, nil), "events") {
+		if m, ok := ev.(map[string]any); ok && m["action"] == "READ" {
+			reads++
+		}
+	}
+	if reads == 0 {
+		s.t.Fatal("reading a group is logged in its access log")
+	}
 	if len(list(s.ok("GET", "/api/groups?query=renommée+"+s.token, nil), "groups")) != 1 {
 		s.t.Fatal("the group is found by name")
 	}

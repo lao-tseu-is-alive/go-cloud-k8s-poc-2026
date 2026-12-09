@@ -2116,14 +2116,15 @@ export type SearchDocumentsRequest = Message<"goeland.v1.SearchDocumentsRequest"
   documentTypeCode: string;
 
   /**
-   * case_id restricts results to documents linked from that case by CASE_HAS_DOCUMENT.
+   * case_id restricts results to documents linked from that case by an open
+   * CASE_HAS_DOCUMENT link (an ended or unlinked one no longer counts).
    *
    * @generated from field: string case_id = 3;
    */
   caseId: string;
 
   /**
-   * thing_id restricts results to documents with an outgoing link to that thing.
+   * thing_id restricts results to documents with an open outgoing link to that thing.
    *
    * @generated from field: string thing_id = 4;
    */
@@ -2254,14 +2255,15 @@ export type SearchDocumentsRequestJson = {
   documentTypeCode?: string;
 
   /**
-   * case_id restricts results to documents linked from that case by CASE_HAS_DOCUMENT.
+   * case_id restricts results to documents linked from that case by an open
+   * CASE_HAS_DOCUMENT link (an ended or unlinked one no longer counts).
    *
    * @generated from field: string case_id = 3;
    */
   caseId?: string;
 
   /**
-   * thing_id restricts results to documents with an outgoing link to that thing.
+   * thing_id restricts results to documents with an open outgoing link to that thing.
    *
    * @generated from field: string thing_id = 4;
    */

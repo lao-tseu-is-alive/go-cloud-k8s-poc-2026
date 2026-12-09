@@ -240,8 +240,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 - `pkg/access/connect_server.go` — `AccessService` ConnectRPC adapter: effective access, grants, groups and members.
 - `pkg/access/doc.go` — Package documentation for the grants and security groups domain.
-- `pkg/access/mappers.go` — Access domain ↔ proto mappers: grantee kinds, levels ↔ `Permission`, sources, grants, groups, members.
-- `pkg/access/model.go` — Grants, groups, members and their inputs, grantee kinds and audit event types.
+- `pkg/access/mappers.go` — Access domain → proto mappers: effective access, grants, groups, members (grantee kind, level and source conversions are core's, `pkg/core/access_mappers.go`).
+- `pkg/access/model.go` — Grants, groups, members and their inputs, and the access audit event types (grantee kinds are `core.GranteeKind`).
 - `pkg/access/service.go` — Access repository interface and validation of grant, group and member operations.
 - `pkg/access/sql.go` — Raw SQL of grants (with grantee labels, current grant, FULL_CONTROL count) and of groups and members.
 - `pkg/access/storage_postgres.go` — pgx storage: audited grant set / change / revoke keeping history and the last FULL_CONTROL, groups as GROUP subjects, membership as relationships.
@@ -382,6 +382,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
 - `pkg/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
 - `pkg/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
+- `pkg/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -625,7 +626,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
 - `pkg/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
 - `pkg/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
-- `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers or record a migration.
+- `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
 - `pkg/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
 - `pkg/integration/search_batch_test.go` — Counts the queries of the case, actor, document, thing and org unit searches: a page is hydrated in a fixed number of queries.
 - `pkg/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.
@@ -633,7 +634,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/orphan_uploads_test.go` — DB test of the orphan upload collection: old orphan destroyed and refused, fresh, attached, imported and being-attached blobs kept, identical upload restoring the bytes and restarting the delay (GLD-045).
 - `pkg/integration/task_test.go` — Tasks: creation, reassignment history, assignee checks, state machine, SYSTEM timeline entries, "my tasks" with unit membership, closure rules.
 - `pkg/integration/retention_test.go` — Retention: snapshot at closing, end at reopening, policy change kept out of running retentions, holds, due list, application to closed cases, inactive policy refused.
-- `pkg/integration/elimination_test.go` — Elimination: notice, blanked timeline and audit, own document eliminated and file destroyed, shared document kept, guards outside an elimination, revived file; rebuilding a failed transfer package.
+- `pkg/integration/elimination_test.go` — Elimination: notice, blanked timeline and audit, reasons of cancelled or withdrawn work replaced by the fixed text (GLD-110), own document eliminated and file destroyed, shared document kept, guards outside an elimination, revived file; rebuilding a failed transfer package.
 - `pkg/integration/disposition_test.go` — Bordereaux: approver unit or case, preparer refused, pending execution refused, approval and rejection, ARCHIVED and frozen case, transfer package built and downloaded by records managers only, eligibility rules, cancellation.
 - `pkg/integration/timeline_test.go` — Timeline lifecycle: cited documents and case link, validation with pinned version, DB-enforced immutability, corrections, drafts blocking closure, SYSTEM entries and case audit.
 - `pkg/integration/thing_lifecycle_test.go` — DB test: parcel and building with geometry, containment, case and owner links, search by number and extent, refused geometries, unique identifiers, update.
@@ -641,7 +642,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/case_lifecycle_test.go` — DB test: seeded case types, lifecycle with reference allocation and typed roles, closed-case freeze, explicit reference and deletion.
 - `pkg/integration/case_type_defaults_test.go` — DB test: a case type's minimum confidentiality and default grants applied once (creator units, highest level kept), template checks and changes.
 - `pkg/integration/doc.go` — Package documentation for the env-gated PostgreSQL integration tests.
-- `pkg/integration/document_versions_test.go` — DB test: deduplication (incl. concurrent), automatic reuse across cases, versions sharing a blob, immutability trigger, lock guard.
+- `pkg/integration/document_versions_test.go` — DB test: deduplication (incl. concurrent), automatic reuse across cases, versions sharing a blob, immutability trigger, lock guard, blob attachment rule (GLD-104), case and thing search scopes following open links only.
 - `pkg/integration/circulation_test.go` — Circulations: two steps with user and unit recipients, managed tasks, answers and next step, completion summary, closure rules, cancellation.
 - `pkg/integration/document_lifecycle_test.go` — DB test: idempotent seeded migrations and the full document lifecycle.
 - `pkg/integration/harness_test.go` — Test harness gated on `GOELAND_TEST_DATABASE_URL`: migrate and connect.

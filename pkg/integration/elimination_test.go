@@ -10,9 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/casefile"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline"
 )
 
@@ -41,6 +43,7 @@ func TestEliminationErasesTheCase(t *testing.T) {
 	if _, _, err := env.timelineSvc.Validate(ctx, entry.ID, testOperator, ""); err != nil {
 		t.Fatal(err)
 	}
+	addCancelledWork(t, env, doomed.ID)
 	transition(t, env, doomed.ID, casefile.StatusClosed, "jugement rendu")
 	ownBlob := blobOf(t, env, own.ID)
 	var ownRef string
@@ -77,6 +80,7 @@ func TestEliminationErasesTheCase(t *testing.T) {
 	if err := env.pool.QueryRow(ctx, `SELECT body FROM case_timeline_entry WHERE id = $1`, entry.ID).Scan(&body); err != nil || body != "[éliminé]" {
 		t.Fatalf("a validated timeline entry is blanked: %q (%v)", body, err)
 	}
+	assertReasonsReplaced(t, env, doomed.ID)
 	assertAuditBlanked(t, env, doomed.ID)
 	assertDocumentsAfterElimination(t, env, own.ID, shared.ID, ownBlob)
 	if obj, err := env.store.Get(ctx, ownRef); err == nil {
@@ -95,6 +99,53 @@ func TestEliminationErasesTheCase(t *testing.T) {
 	}
 	if _, _, err := env.caseSvc.Transition(ctx, doomed.ID, casefile.TransitionInput{Target: casefile.StatusOpen, Reason: "x", OperatorID: testOperator}); !errors.Is(err, core.ErrLocked) {
 		t.Fatalf("an eliminated case is frozen: %v", err)
+	}
+}
+
+// addCancelledWork gives a case what most closed cases hold: a cancelled task, a
+// cancelled circulation and a withdrawn timeline draft, whose reasons the
+// database requires non-blank (migrations 0017, 0019, 0020), so the elimination
+// must replace them, not empty them (found by the GLD-110 audit).
+func addCancelledWork(t *testing.T, env *testEnv, caseID uuid.UUID) {
+	t.Helper()
+	ctx := env.ctx
+	k, _, err := env.taskSvc.Create(ctx, task.CreateInput{CaseID: caseID, Content: task.Content{TypeCode: "OTHER", Title: "Relancer M. Dupont"}, OperatorID: testOperator})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := env.taskSvc.ChangeStatus(ctx, k.ID, task.MoveCancel, testOperator, "M. Dupont a rappelé"); err != nil {
+		t.Fatal(err)
+	}
+	reader := newUser(t, env, "Carla Circulation")
+	c, _, err := env.circulationSvc.Create(ctx, circulation.CreateInput{
+		CaseID: caseID, Title: "Avis du juriste", OperatorID: testOperator,
+		Recipients: []circulation.RecipientInput{{Assignee: task.Assignee{UserID: &reader.UserID}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := env.circulationSvc.Cancel(ctx, c.ID, testOperator, "M. Dupont retire sa plainte"); err != nil {
+		t.Fatal(err)
+	}
+	draft := addEntry(t, env, timeline.CreateInput{CaseID: caseID, Type: timeline.TypeComment, Body: "Brouillon sur M. Dupont", OperatorID: testOperator})
+	if _, _, err := env.timelineSvc.Withdraw(ctx, draft.ID, testOperator, "doublon de l'appel de M. Dupont"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// assertReasonsReplaced checks that every reason of addCancelledWork, which name
+// the person (the circulation's recipient task is cancelled with it), became the
+// fixed eliminated text.
+func assertReasonsReplaced(t *testing.T, env *testEnv, caseID uuid.UUID) {
+	t.Helper()
+	var left, replaced int
+	err := env.pool.QueryRow(env.ctx, `
+SELECT count(*) FILTER (WHERE r NOT IN ('', '[éliminé]')), count(*) FILTER (WHERE r = '[éliminé]') FROM (
+    SELECT cancellation_reason AS r FROM case_task WHERE case_id = $1
+    UNION ALL SELECT cancellation_reason FROM case_circulation WHERE case_id = $1
+    UNION ALL SELECT withdrawal_reason FROM case_timeline_entry WHERE case_id = $1) x`, caseID).Scan(&left, &replaced)
+	if err != nil || left != 0 || replaced < 3 {
+		t.Fatalf("the reasons are replaced by the fixed text: %d left, %d replaced (%v)", left, replaced, err)
 	}
 }
 

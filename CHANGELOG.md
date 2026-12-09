@@ -18,6 +18,20 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   for a citizen's deposit or filing, every download is logged, a pre-registered user can receive
   grants, the access log of a subject is open to its readers, `confidentiality_level` is enforced,
   the server listens on port 8080 by default, `GET /config` also announces the demo mode.
+- An elimination failed, and its whole bordereau with it, as soon as an approved case held a
+  cancelled task, a cancelled circulation or a withdrawn timeline entry: it emptied their reasons,
+  which the database requires; they now get the fixed eliminated text (migration 0049 redefines
+  `eliminate_case_records`). Found by the second GLD-110 pass; the integration test now builds
+  such a case.
+- Reading a security group was not written to the access log, so its « Consultations » card stayed
+  empty: `GetGroup` now goes through `AuditedRead` like every other detail read (GLD-089).
+- The case and thing scopes of the document search counted ended links (kept as history): a
+  document detached from a case still appeared under it; only open links count now.
+- 22 more statements of the docs, the atlas and the comments that no longer matched the code
+  (second GLD-110 pass), among them: a reader may still create a new record, a citizen holds
+  neither `goeland:read` nor `goeland:write`, ending or unlinking a relationship needs MANAGE on
+  the source only, finalizing a document freezes its version (locking freezes the document), CI
+  runs on pushes to `main` and on PRs; `config_test.go` isolates the six variables it missed.
 
 ### Changed
 

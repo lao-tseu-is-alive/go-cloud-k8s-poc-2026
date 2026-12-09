@@ -287,11 +287,11 @@ type SearchFilter struct {
 	Query string
 	// DocumentTypeCode restricts results to one type; empty means any.
 	DocumentTypeCode string
-	// CaseID restricts results to documents of that case through an active
-	// CASE_HAS_DOCUMENT link; nil means any.
+	// CaseID restricts results to documents of that case through an open
+	// CASE_HAS_DOCUMENT link (neither ended nor unlinked); nil means any.
 	CaseID *uuid.UUID
-	// ThingID restricts results to documents with an active outgoing link to
-	// that thing; nil means any.
+	// ThingID restricts results to documents with an open outgoing link to that
+	// thing (neither ended nor unlinked); nil means any.
 	ThingID *uuid.UUID
 	// ConfidentialityMax is the inclusive upper bound on the confidentiality
 	// level; 0 or less means no cap (5). It only narrows: Viewer's read

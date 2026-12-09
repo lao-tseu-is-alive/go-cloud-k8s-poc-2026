@@ -2,6 +2,8 @@ package integration
 
 import (
 	"errors"
+	"fmt"
+	"math/rand/v2"
 	"os"
 	"strings"
 	"sync"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/thing"
 )
 
 // ingest uploads bytes through the service as the test operator, as the
@@ -278,5 +281,45 @@ func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
 	ingestAs(t, env, content, y.UserID)
 	if err := attach(y.UserID); err != nil {
 		t.Fatalf("whoever uploaded the same bytes may attach them: %v", err)
+	}
+}
+
+// TestDocumentSearchIgnoresEndedLinks checks that the case and thing scopes of a
+// document search follow the open links only: a document whose link was ended
+// (kept as history) no longer belongs to that case or thing (GLD-110).
+func TestDocumentSearchIgnoresEndedLinks(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := env.ctx
+	c := openCase(t, env, "Dossier détaché "+uniqueToken())
+	doc := caseDocument(t, env, c.ID, "pièce détachée "+uniqueToken(), 0)
+	building, _, err := env.thingSvc.Create(ctx, thing.CreateInput{
+		TypeCode: "BUILDING", GeometryGeoJSON: fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d]}`, 2_538_000+rand.IntN(1000), 1_152_000+rand.IntN(1000)),
+		Name: "Hangar " + uniqueToken(), Building: &thing.Building{Status: 4}, OperatorID: testOperator,
+	})
+	if err != nil {
+		t.Fatalf("create building: %v", err)
+	}
+	represents := link(t, env, doc.ID, core.LinkInput{TargetSubjectID: building.ID, RelationshipTypeCode: "DOCUMENT_REPRESENTS_THING"})
+	byCase := document.SearchFilter{CaseID: &c.ID}
+	byThing := document.SearchFilter{ThingID: &building.ID}
+	for name, f := range map[string]document.SearchFilter{"case": byCase, "thing": byThing} {
+		if res, err := env.docSvc.Search(ctx, f); err != nil || !containsDocID(res.Documents, doc.ID) {
+			t.Fatalf("%s scope lists the linked document: %+v (%v)", name, res, err)
+		}
+	}
+	var caseLink uuid.UUID
+	if err := env.pool.QueryRow(ctx, `SELECT id FROM subject_relationship WHERE source_subject_id = $1 AND target_subject_id = $2`, c.ID, doc.ID).Scan(&caseLink); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := env.coreSvc.EndRelationship(ctx, core.EndInput{RelationshipID: caseLink, OperatorID: testOperator, Reason: "pièce retirée"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := env.coreSvc.EndRelationship(ctx, core.EndInput{RelationshipID: represents.ID, OperatorID: testOperator, Reason: "bâtiment démoli"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, f := range map[string]document.SearchFilter{"case": byCase, "thing": byThing} {
+		if res, err := env.docSvc.Search(ctx, f); err != nil || containsDocID(res.Documents, doc.ID) {
+			t.Fatalf("%s scope leaves out a document whose link ended: %+v (%v)", name, res, err)
+		}
 	}
 }

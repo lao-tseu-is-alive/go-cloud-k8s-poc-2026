@@ -100,8 +100,8 @@
   const canDownload = computed(() => downloadable(content.value?.storageRef))
   const icon = computed(() => documentIcon(content.value?.mimeType))
   // The version previewed (GLD-087): the current one unless another was chosen
-  // in the versions list; every content read of a confidential document (level
-  // 2 or more) is audited, so its preview waits for the viewer.
+  // in the versions list; every content read is logged (GLD-089), so the
+  // preview of a confidential document (level 2 or more) waits for the viewer.
   const chosenVersion = ref<DocumentVersion | null>(null)
   const previewVersion = computed(() => chosenVersion.value ?? doc.value?.currentVersion ?? null)
   const previewAudited = computed(() => (doc.value?.recordMetadata?.confidentialityLevel ?? 0) >= 2)

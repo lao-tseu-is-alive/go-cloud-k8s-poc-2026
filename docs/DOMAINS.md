@@ -102,7 +102,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   unit (covering its sub-units); changes keep history, are audited on the subject, and the last
   FULL_CONTROL is kept. Membership is `USER_MEMBER_OF_GROUP`. Groups and their members are managed
   by administrators only (GLD-090: every group RPC that changes something requires `goeland:admin`).
-  The effective level lives in `core` (see "Authorization" below).
+  The effective level lives in `core` (see [SECURITY_MODEL.md](SECURITY_MODEL.md#authorization-access-log-and-read-filtering)).
 - **caseexport** (`pkg/caseexport`) — the case export (GLD-029, v2 §51) → `CaseExportService`:
   `RequestCaseExport` (MANAGE on the case, recorded as EXPORT in `access_audit_event` whether
   granted or refused, any confidentiality) queues a `case_export` row; `Service.Run`, started by

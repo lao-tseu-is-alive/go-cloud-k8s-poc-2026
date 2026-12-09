@@ -114,7 +114,8 @@ type Input struct {
 	Label string
 	// Description is optional.
 	Description string
-	// Email is an optional plain address, stored lower-cased.
+	// Email is an optional plain address; its domain is stored lower-cased
+	// (core.NormalizeEmail).
 	Email string
 	// ParentID is a live unit; nil makes a root.
 	ParentID *uuid.UUID

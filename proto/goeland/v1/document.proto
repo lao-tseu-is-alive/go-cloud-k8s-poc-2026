@@ -454,9 +454,10 @@ message SearchDocumentsRequest {
   string query = 1 [(buf.validate.field).string.max_len = 500];
   // document_type_code restricts results to one type; empty means any.
   string document_type_code = 2 [(buf.validate.field).string.max_len = 100];
-  // case_id restricts results to documents linked from that case by CASE_HAS_DOCUMENT.
+  // case_id restricts results to documents linked from that case by an open
+  // CASE_HAS_DOCUMENT link (an ended or unlinked one no longer counts).
   string case_id = 3;
-  // thing_id restricts results to documents with an outgoing link to that thing.
+  // thing_id restricts results to documents with an open outgoing link to that thing.
   string thing_id = 4;
   // confidentiality_max is the inclusive upper bound on the confidentiality
   // level; 0 means no cap.

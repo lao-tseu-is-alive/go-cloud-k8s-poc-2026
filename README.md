@@ -51,8 +51,9 @@ what is built against it: [implementation status](requirements/IMPLEMENTATION_ST
   an entry, visible on the record's page ([security model](docs/SECURITY_MODEL.md)).
 - **Rights per record, checked for every call.** Grants per person, group or unit, confidential
   records and application roles; lists never show what the caller may not read. Each of the 154
-  API operations is classified, and a test checks that a reader is refused every change
-  (`cmd/goeland-server/authz_matrix_test.go`).
+  API operations is classified, and a test checks that a reader is refused every change that
+  needs more than reading, creating a new record aside (`cmd/goeland-server/authz_matrix_test.go`;
+  three cases are tested in `pkg/integration`).
 - **Nothing silently lost.** Records are never deleted, only marked; in the interface, two people
   editing the same record never overwrite each other; destruction happens only through an approved retention
   decision and is off unless a deployment enables it ([retention](docs/RETENTION.md)).

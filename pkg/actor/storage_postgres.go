@@ -236,7 +236,7 @@ func updateActorRow(ctx context.Context, tx pgx.Tx, id uuid.UUID, in UpdateInput
 // actorListRow adds the window total to the actor columns for search scanning.
 type actorListRow struct {
 	Actor
-	// TotalSize is the COUNT(*) OVER () window total, repeated on every row.
+	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 

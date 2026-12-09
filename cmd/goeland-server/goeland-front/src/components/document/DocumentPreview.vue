@@ -19,7 +19,7 @@
     documentId: string
     version: DocumentVersion
     title?: string
-    /** Every content read is audited (confidentiality level 2 or more). */
+    /** Set for a confidential document (level 2 or more): its preview waits for the viewer, every content read being logged. */
     audited?: boolean
   }>()
 

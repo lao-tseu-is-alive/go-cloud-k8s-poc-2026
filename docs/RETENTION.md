@@ -132,7 +132,7 @@ Executing an approved DESTROY bordereau, for each approved case, in one transact
 | Kept | Erased |
 |---|---|
 | The case as a **notice**: id, kind, type, business reference, dates (opening, closing, retention), owning unit, relationships (which subjects it was linked to) | Its title (replaced by « Affaire éliminée <référence> »), description, closure reason, metadata |
-| The timeline entries, tasks, circulations, answers and AI proposals as rows (type, status, dates, people) | Their titles, bodies, descriptions, notes, reasons, answers, metadata and the proposals' rationales and payloads (GLD-030) |
+| The timeline entries, tasks, circulations, answers and AI proposals as rows (type, status, dates, people) | Their titles, bodies, descriptions, notes, reasons, answers, metadata and the proposals' rationales and payloads (GLD-030); a cancelled task or circulation and a withdrawn entry get the fixed eliminated text as reason, which the database requires (GLD-110) |
 | Its audit events: type, author, date | Their before/after states and reasons (replaced by `{"eliminated": true}`) |
 | The bordereau, its manifest and SHA-256 (§4), the `RETENTION_DISPOSED` event | The ordinary exports of the case (archives removed) |
 
@@ -151,8 +151,8 @@ timeline entries, validated or record document versions) accept this erasure onl
 elimination transaction (`SET LOCAL goeland.disposal = 'on'`, migration `0037`), and only from
 the schema owner: the runtime role reaches them through `eliminate_case_records`, a
 `SECURITY DEFINER` function owned by the schema owner that writes the fixed blank values for a
-case of an approved item of an open DESTROY bordereau and its linked documents (migration `0048`,
-GLD-105). Outside it they stay append-only or immutable, and deletions are always refused.
+case of an approved item of an open DESTROY bordereau and its linked documents (migrations `0048`,
+`0049`; GLD-105, GLD-110). Outside it they stay append-only or immutable, and deletions are always refused.
 
 What an elimination does **not** reach: the bordereau's own manifest (it names the case's
 reference, type and the approvers' reasons, as proof), the transfer packages already handed over,

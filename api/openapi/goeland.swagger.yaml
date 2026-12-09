@@ -1805,12 +1805,14 @@ paths:
           required: false
           type: string
         - name: caseId
-          description: case_id restricts results to documents linked from that case by CASE_HAS_DOCUMENT.
+          description: |-
+            case_id restricts results to documents linked from that case by an open
+            CASE_HAS_DOCUMENT link (an ended or unlinked one no longer counts).
           in: query
           required: false
           type: string
         - name: thingId
-          description: thing_id restricts results to documents with an outgoing link to that thing.
+          description: thing_id restricts results to documents with an open outgoing link to that thing.
           in: query
           required: false
           type: string

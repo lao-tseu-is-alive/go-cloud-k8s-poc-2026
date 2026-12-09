@@ -9,7 +9,9 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrUnauthenticated is returned when a request carries no recognised identity.
 	ErrUnauthenticated = errors.New("authenticated user is required")
-	// ErrConflict is returned when an active relationship already exists (uniqueness violation).
+	// ErrConflict is returned when the change collides with existing state: a
+	// uniqueness violation (an open relationship, a business reference, a code, a
+	// grant...) or a concurrent change.
 	ErrConflict = errors.New("conflict")
 	// ErrKindMismatch is returned when the source/target subject kinds do not match the relationship type.
 	ErrKindMismatch = errors.New("subject kind does not match relationship type")

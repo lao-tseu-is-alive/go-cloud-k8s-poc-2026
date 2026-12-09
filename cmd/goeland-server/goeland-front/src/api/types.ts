@@ -1288,7 +1288,7 @@ export type AccessAuditAction = 'READ' | 'READ_SENSITIVE' | 'DOWNLOAD' | 'EXPORT
 /** Whether a logged access was allowed. */
 export type AccessAuditOutcome = 'GRANTED' | 'DENIED'
 
-/** One row of the sensitive read audit: a read or download of a confidential subject. */
+/** One row of the access log (GLD-033, GLD-089): a detail read, a download or an export of a subject, allowed or refused, or a refused change, whatever its confidentiality. */
 export interface AccessAuditEvent {
   id: string
   occurredAt?: string

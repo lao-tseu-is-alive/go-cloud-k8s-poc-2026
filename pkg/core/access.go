@@ -9,8 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Authorization primitives (GLD-048, model GLD-017). Every mutation and single
-// read checks the caller's effective level on the subject inside its
+// Authorization primitives (GLD-048, model GLD-017). An RPC that addresses a
+// subject is checked in its Connect adapter (Authorizer); the entities a case
+// owns, links and relationship changes check the caller's level inside their
 // transaction (EnsureAccessTx), like the lifecycle guards.
 
 // Level is an access level on a subject; levels are ordered.

@@ -34,8 +34,8 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   CONTRIBUTE, lock/withdraw MANAGE; tasks: MANAGE, start/complete by the assignee or CONTRIBUTE,
   content also by its creator with CONTRIBUTE (GLD-099);
   circulations: MANAGE, an answer by the recipient or MANAGE) — `core.EnsureAssigneeOrAccessTx`;
-- relationships: `core.LinkSubjectsTx` / `EndRelationshipTx` / unlink require MANAGE on the source
-  (CONTRIBUTE to attach a document to a case) and READ on the target; a membership needs MANAGE on
+- relationships: `core.LinkSubjectsTx` requires MANAGE on the source (CONTRIBUTE to attach a
+  document to a case) and READ on the target, `EndRelationshipTx` and unlink MANAGE on the source; a membership needs MANAGE on
   the group or unit, never one's own subject, and its RPCs (`LinkSubjects`, `EndRelationship`,
   `UnlinkSubjects`) also require `goeland:admin` (GLD-090: org units and groups are administered
   by administrators only, `core.requireMembershipAdmin`).

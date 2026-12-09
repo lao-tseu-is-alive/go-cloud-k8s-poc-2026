@@ -50,14 +50,17 @@ SELECT CASE WHEN business_ref <> '' THEN @prefix || ' ' || business_ref ELSE @pr
 
 // blankCaseContentSQL blanks the tasks, assignments, circulations and AI
 // proposals (GLD-030: rationale, payloads, reasons) of a case; its timeline is
-// blanked by eliminateCaseRecordsSQL.
+// blanked by eliminateCaseRecordsSQL. A cancelled task or circulation keeps a
+// reason, the fixed text, since the database requires one (GLD-110).
 const blankCaseContentSQL = `
 WITH k AS (
-    UPDATE case_task SET title = @text, description = '', completion_note = '', cancellation_reason = '' WHERE case_id = @id RETURNING id
+    UPDATE case_task SET title = @text, description = '', completion_note = '',
+           cancellation_reason = CASE WHEN cancellation_reason <> '' THEN @text ELSE '' END WHERE case_id = @id RETURNING id
 ), a AS (
     UPDATE case_task_assignment SET reason = '' WHERE task_id IN (SELECT id FROM case_task WHERE case_id = @id) RETURNING 1
 ), c AS (
-    UPDATE case_circulation SET title = @text, message = '', cancellation_reason = '' WHERE case_id = @id RETURNING id
+    UPDATE case_circulation SET title = @text, message = '',
+           cancellation_reason = CASE WHEN cancellation_reason <> '' THEN @text ELSE '' END WHERE case_id = @id RETURNING id
 ), p AS (
     UPDATE ai_action SET rationale = '', proposed = '{}'::jsonb, applied = CASE WHEN applied IS NULL THEN NULL ELSE '{}'::jsonb END,
            decision_reason = '' WHERE case_id = @id RETURNING 1
@@ -71,7 +74,7 @@ UPDATE subject_relationship SET role_detail = ''
 WHERE source_subject_id = ANY(@ids::uuid[]) OR target_subject_id = ANY(@ids::uuid[]);`
 
 // eliminateCaseRecordsSQL blanks what the append-only guards protect, through
-// the schema owner's eliminate_case_records (migration 0048, GLD-105): the
+// the schema owner's eliminate_case_records (migrations 0048, 0049; GLD-105): the
 // case's timeline texts, its doomed documents' version metadata, and the
 // states and reasons of the audit events of both (who did what and when
 // stays). The runtime role cannot update those tables itself.

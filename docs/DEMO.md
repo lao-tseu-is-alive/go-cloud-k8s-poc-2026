@@ -15,7 +15,7 @@ The interface is available in French (`fr-CH`, default), German (`de-CH`) and En
 chosen from the language menu of the top bar; every message exists in the three languages
 (`src/utils/__tests__/locales.test.ts` fails otherwise). The synthetic demo is generated in one of
 the same languages: `scripts/demo_seed.sh … fr|en|de`, or `GOELAND_DEMO_LANG` in the demo settings
-(`.env_demo.sample`, `deployments/systemd/seed.env`). The cases and their links are the same in
+(`.env_demo.sample`, `deployments/systemd/seed.env.sample`). The cases and their links are the same in
 every language; names and texts follow it (a German demo is « Gemeinde Goéland-sur-Lac »), and the
 interface opens in the demo's language ([docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) §1).
 

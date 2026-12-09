@@ -116,7 +116,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0048 (dbmate format)
+  │   └── db/migrations/     0001..0049 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -148,7 +148,7 @@ pkg/task/                    case tasks (assignment history, lifecycle, "my task
 pkg/timeline/                case timeline (suivis): entries, corrections, cited documents
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/demodata/                synthetic demo generator (GLD-079): catalogue, org chart, demo users, hero cases, through the API
-pkg/integration/             env-gated DB integration tests (migrations + document/actor lifecycles)
+pkg/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
 cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
   ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check) + GET /config
@@ -172,14 +172,14 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
 - `make docs-check` — `godoc-check` + `atlas-check` + `links-check` (all `cmd/doccheck`) + `docs-assert`
   (`scripts/check_documentation_claims.sh`). See `docs/DOCUMENTATION.md`.
 - `make check` — the full local gate: `front-check` (frozen bun install, type-check,
-  ESLint, build) + `fmt-check` + `lint` + `cognitive-check` + `build-inputs-check` + `test` +
+  ESLint, Vitest, build) + `fmt-check` + `lint` + `cognitive-check` + `build-inputs-check` + `test` +
   `docs-check` + `git diff --check`.
 - `make release-check` — `check` + `vuln-check` (govulncheck: reachable vulnerabilities fail) +
   `generated-check` (`gen/` and `api/openapi/` must equal a fresh `buf generate`; needs network) +
   `api-breaking-check` (`buf breaking` against the previous release tag; needs the tags) +
   version/changelog/scripts consistency + roadmap and
   bidirectional roadmap↔changelog traceability + binary build whose `--version` must report
-  `Version`. This is exactly what CI (`ci.yml`) runs on every push and PR, and what the
+  `Version`. This is exactly what CI (`ci.yml`) runs on every push to `main` and every PR, and what the
   `release` / `docker-publish` workflows run (after checking tag = `v` + `Version`); they
   publish only once CI passed on the same commit (`scripts/wait_for_ci.sh`, GLD-103), since only
   CI runs the PostGIS and Garage tests.
@@ -421,7 +421,7 @@ enforced locally so they fail `make check` instead of reappearing on the dashboa
   their major tag, since they come from the platform that runs the workflow (decided
   2026-09-30). Downloaded tools are verified by checksum (e.g. `bufbuild/buf-action` with
   `checksum`), never `go install tool@version` in a workflow. Container images (Dockerfile, CI
-  services, k8s manifests) are pinned by digest (GLD-059); `make build-inputs-check` enforces both
+  services, k8s manifests) are pinned by digest (GLD-059), the project's own image aside; `make build-inputs-check` enforces both
   pins and a Go builder image at least at the `go.mod` version.
 - **Contexts:** never replace an available `ctx` by `context.Background()`; to outlive a
   cancelled context keep its values with `context.WithoutCancel(ctx)`.

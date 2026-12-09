@@ -1962,9 +1962,10 @@ type SearchDocumentsRequest struct {
 	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	// document_type_code restricts results to one type; empty means any.
 	DocumentTypeCode string `protobuf:"bytes,2,opt,name=document_type_code,json=documentTypeCode,proto3" json:"document_type_code,omitempty"`
-	// case_id restricts results to documents linked from that case by CASE_HAS_DOCUMENT.
+	// case_id restricts results to documents linked from that case by an open
+	// CASE_HAS_DOCUMENT link (an ended or unlinked one no longer counts).
 	CaseId string `protobuf:"bytes,3,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
-	// thing_id restricts results to documents with an outgoing link to that thing.
+	// thing_id restricts results to documents with an open outgoing link to that thing.
 	ThingId string `protobuf:"bytes,4,opt,name=thing_id,json=thingId,proto3" json:"thing_id,omitempty"`
 	// confidentiality_max is the inclusive upper bound on the confidentiality
 	// level; 0 means no cap.

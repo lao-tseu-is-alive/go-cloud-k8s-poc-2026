@@ -97,7 +97,8 @@ through typed `relationship_type` edges (`CASE_HAS_ACTOR_*`, `DOCUMENT_*_ACTOR`)
 production role vocabulary grows with the Case/Thing slices.
 
 Every mutation is **non-destructive** (logical delete via `record_metadata.deleted_at`)
-and writes an `audit_event`. Finalizing/locking a document makes it immutable.
+and writes an `audit_event`. Finalizing makes the current version immutable; locking the governance
+record makes the whole document immutable.
 
 ## Change events (transactional outbox)
 
@@ -158,7 +159,7 @@ pkg/version/             build/version metadata
 pkg/authadapter/         JWT + PAT + dev token verification (shared)
 pkg/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
-      └── db/migrations/  0001..0048 (dbmate format)
+      └── db/migrations/  0001..0049 (dbmate format)
 pkg/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 pkg/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,

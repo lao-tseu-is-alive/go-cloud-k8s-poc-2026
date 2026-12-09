@@ -343,7 +343,7 @@ func (r *PostgresRepository) SoftDelete(ctx context.Context, id uuid.UUID, opera
 // caseListRow adds the window total to the case columns for search scanning.
 type caseListRow struct {
 	Case
-	// TotalSize is the COUNT(*) OVER () window total, repeated on every row.
+	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 

@@ -260,10 +260,10 @@ const (
 	caseScopeSQL = `  AND d.id IN (
         SELECT sr.target_subject_id FROM subject_relationship sr
         JOIN relationship_type rt ON rt.id = sr.relationship_type_id AND rt.code = 'CASE_HAS_DOCUMENT'
-        WHERE sr.deleted_at IS NULL AND sr.source_subject_id = @case_id)`
+        WHERE sr.deleted_at IS NULL AND sr.valid_to IS NULL AND sr.source_subject_id = @case_id)`
 	thingScopeSQL = `  AND d.id IN (
         SELECT sr.source_subject_id FROM subject_relationship sr
-        WHERE sr.deleted_at IS NULL AND sr.target_subject_id = @thing_id)`
+        WHERE sr.deleted_at IS NULL AND sr.valid_to IS NULL AND sr.target_subject_id = @thing_id)`
 )
 
 // searchDocumentsSQL holds the search of each scope and sort. The unscoped one

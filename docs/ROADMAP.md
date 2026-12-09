@@ -76,7 +76,11 @@ and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a s
   the 127 files changed since v0.31.1: 24 confirmed drifts and one more seen out of scope, among
   them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2 done
   2026-12-09: the bug fixed (`keptDetails`) with its test failing before the fix, the 24 texts
-  and the same stale message of `pkg/core/storage_roles.go` corrected.
+  and the same stale message of `pkg/core/storage_roles.go` corrected. A second pass by fresh
+  agents on the same scope found 25 more, among them two bugs (an elimination failing on a
+  cancelled task, circulation or withdrawn entry, migration 0049; the group read missing from the
+  access log) and the document search counting ended links; all fixed with a test failing before
+  the fix. The skill now says a pass is a sample and asks for a second one before a release.
 
 ## Phase 9 — Workflow (v2 §30)
 
@@ -118,8 +122,8 @@ may shape it. The demo takes place in a fictional municipality, « Commune de Go
 placed on Swiss territory.
 
 - [ ] **GLD-096 — Demo: background zones and streets** (proposed 2026-12-01): the 200 background
-  things of profile `demo` are drawn uniformly in a rectangle (`backgroundArea`,
-  `planSpots` in `pkg/demodata/background.go`), so buildings land in fields or woods, trees in
+  things of profile `demo` are drawn uniformly in a rectangle (`backgroundArea` in
+  `pkg/demodata/background_names.go`, `planSpots` in `background.go`), so buildings land in fields or woods, trees in
   crossroads, and streets are random 150 m segments. The product owner draws in QGIS about twenty
   street lines along real streets and a few zones per thing type (built area for buildings and
   their parcels, parks for trees, shopping streets for signs); the generator names the streets
@@ -128,11 +132,11 @@ placed on Swiss territory.
   (swisstopo, cadastral survey) were set aside: licence attribution, volume, and a demo too close
   to a real town.
 
-## Hardening after the v0.25 assessments (decided 2026-12-09)
+## Next: notifications, then the demo languages
 
-Five independent assessments of v0.25.0 (`reports/`) were checked against v0.31.1; the findings
-that held are grouped below and ship together, before GLD-102. Rejected or outdated findings are
-recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
+The hardening decided after the v0.25 assessments (GLD-103..108) shipped in v0.32.0 (see the
+archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTATION_STATUS.md`
+§3k). Notifications come next.
 
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
