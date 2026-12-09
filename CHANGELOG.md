@@ -8,6 +8,25 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-09
+
+Security patch for the Trivy findings on the v0.31.0 image. No migration, no API change.
+
+### Security
+
+- Go 1.27.5 (`go.mod`, builder image), fixing CVE-2026-97044 (IDNA CPU consumption), -97047
+  (`ReverseProxy` trailers), -97048 (media type parsing allocations), -97049 (multipart
+  `Content-Disposition` memory), -97050 (unused JSON decoding errors) and -97053 (HTTPS proxy
+  HTTP/2 pooling), reported by Trivy on the 0.31.0 image; govulncheck finds none reachable.
+- golang.org/x/net 0.64.0 (CVE-2026-97044, -97047), with x/crypto 0.60.0, x/sys 0.50.0,
+  x/text 0.44.0 and x/sync 0.25.0.
+
+### Changed
+
+- SPA dependencies (Dependabot #24): vue-i18n 11.4.24, vue-router 5.5.3, vuetify 4.3.5,
+  vite 8.4.0, vitest 5.1.2, eslint 10.16.0, eslint-plugin-sonarjs 4.2.3, @types/node 24.19.4.
+- `aquasecurity/trivy-action` pinned to the commit shipping Trivy 0.77.0 (Dependabot #23).
+
 ## [0.31.0] - 2026-12-09
 
 ### Added

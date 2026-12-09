@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.31.0**.
+Tracked version: **v0.31.1**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -61,7 +61,8 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
-demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0. Next:
+demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0; Go 1.27.5,
+x/net 0.64.0 and the SPA updates (security patch) in v0.31.1. Next:
 notifications (GLD-102); the demo's background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality

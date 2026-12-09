@@ -18,7 +18,7 @@ RUN bun run build-only
 # Mirrors the go build step from `make build`, without the test step (which needs a live DB).
 # The builder's Go version must be at least go.mod's (GOTOOLCHAIN=local in the
 # image refuses an older one); `make build-inputs-check` verifies it.
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 LABEL maintainer="cgil"
 # git: for module VCS metadata; ca-certificates: copied into the scratch runtime.
 RUN apk add --no-cache git ca-certificates
