@@ -8,6 +8,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation in three levels (GLD-109): `README.md` is a short product overview for colleagues
+  and decision makers, every claim linked to its evidence, with a French twin `README.fr.md`;
+  `docs/README.md` indexes the documentation by subject; the detail of the former README and of
+  `AGENTS.md` moved, unchanged, to subject pages (`docs/FEATURES.md`, `DOMAINS.md`,
+  `SECURITY_MODEL.md`, `ARCHITECTURE.md`, `API.md`, `FRONTEND.md`, `DEVELOPMENT.md`, `DEMO.md`);
+  `AGENTS.md` keeps the rules and names the page to read before each change.
+- `make docs-check` runs `links-check` (`cmd/doccheck --scope links`): every relative Markdown link
+  and anchor must resolve, and the index must link every page of `docs/`.
+- The languages of the interface and of the demo (fr, de, en) are stated in the README and the
+  demo pages; the scripts table no longer omits `de`.
+
 ## [0.32.0] - 2026-12-09
 
 Hardening after the five assessments of v0.25.0 (GLD-103 to GLD-108). Migrations `0047` and `0048`;

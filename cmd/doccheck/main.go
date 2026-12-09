@@ -1,14 +1,17 @@
 // Command doccheck verifies the repository documentation contract described in
 // docs/DOCUMENTATION.md without modifying the working tree.
 //
-// It checks two scopes over the Git inventory of tracked and untracked,
+// It checks three scopes over the Git inventory of tracked and untracked,
 // non-ignored files:
 //
 //   - go: every non-generated package has a package or command comment, and
 //     every exported identifier, method on an exported type and exported struct
 //     field has a comment starting with its name;
 //   - atlas: docs/atlas.md lists every inventory file exactly once, lists no
-//     stale path, and its version banner matches the Version constant.
+//     stale path, and its version banner matches the Version constant;
+//   - links: every relative link of a Markdown file leads to a repository file
+//     or directory (and heading, when it names an anchor), and the documentation
+//     index (docs/README.md) links every other page of its directory.
 //
 // The flags make the checker portable across repositories: the version source,
 // the constant name and the banner wording are local conventions, not rules.
@@ -114,6 +117,7 @@ type config struct {
 	root  string
 	scope string
 	atlas atlasOptions
+	index string
 }
 
 // parseFlags parses and validates the command line.
@@ -121,24 +125,26 @@ func parseFlags(args []string) (config, error) {
 	flags := flag.NewFlagSet("doccheck", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
-	scope := flags.String("scope", "all", "checks to run: all, atlas, or go")
+	scope := flags.String("scope", "all", "checks to run: all, atlas, go, or links")
 	atlasPath := flags.String("atlas", defaultAtlasPath, "atlas path relative to the repository root")
 	versionFile := flags.String("version-file", defaultVersionFile, "Go file declaring the release version constant")
 	versionName := flags.String("version-name", defaultVersionName, "name of the release version constant")
 	bannerPrefix := flags.String("banner-prefix", defaultBannerPrefix, "atlas banner text preceding **vX.Y.Z**.")
+	index := flags.String("index", defaultIndexPath, "documentation index that must link every page of its directory")
 	if err := flags.Parse(args); err != nil {
 		return config{}, err
 	}
 	if flags.NArg() != 0 {
 		return config{}, fmt.Errorf("unexpected positional arguments: %v", flags.Args())
 	}
-	if *scope != "all" && *scope != "atlas" && *scope != "go" {
-		return config{}, fmt.Errorf("invalid scope %q (want all, atlas, or go)", *scope)
+	if *scope != "all" && *scope != "atlas" && *scope != "go" && *scope != "links" {
+		return config{}, fmt.Errorf("invalid scope %q (want all, atlas, go, or links)", *scope)
 	}
 	return config{
 		root:  *root,
 		scope: *scope,
 		atlas: atlasOptions{path: *atlasPath, versionFile: *versionFile, versionName: *versionName, bannerPrefix: *bannerPrefix},
+		index: *index,
 	}, nil
 }
 
@@ -158,6 +164,13 @@ func collectFindings(source fs.FS, files []string, cfg config) ([]finding, error
 			return nil, err
 		}
 		findings = append(findings, goFindings...)
+	}
+	if cfg.scope == "all" || cfg.scope == "links" {
+		linkFindings, err := checkLinks(source, files, cfg.index)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, linkFindings...)
 	}
 	return findings, nil
 }

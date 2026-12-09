@@ -63,7 +63,8 @@ v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrit
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
 demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0; Go 1.27.5,
 x/net 0.64.0 and the SPA updates (security patch) in v0.31.1; the hardening after the v0.25
-assessments (GLD-103 to GLD-108) in v0.32.0. Next: notifications (GLD-102); the demo's background
+assessments (GLD-103 to GLD-108) in v0.32.0. Next: the documentation hierarchy (GLD-109), then
+notifications (GLD-102); the demo's background
 zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
@@ -197,6 +198,19 @@ zones and streets (GLD-096) stay set aside.
   2026-10-28: a registry (`plugins/icons.ts`) maps the 102 `mdi-*` names to `@mdi/js` paths for
   an SVG default set, a Vitest check keeps it equal to the names the sources use; the build loses
   the font files (~3.9 MB) and half the stylesheet.
+- [~] **GLD-109 — Documentation hierarchy** (decided 2026-12-09, before GLD-102): three levels so
+  that the first read is short and no detail is lost: a level-0 README for colleagues and decision
+  makers (product tone, every claim linked to its evidence) with a French twin, a level-1 index by
+  subject (`docs/README.md`), and one level-2 page per subject; `AGENTS.md` keeps the rules and
+  points to the page to read before a change; a check that every relative link and anchor resolves
+  and that the index links every page.
+  Done (unreleased) 2026-12-09, step 1: `README.md` / `README.fr.md` rewritten, `docs/README.md`,
+  `FEATURES`, `DOMAINS`, `SECURITY_MODEL`, `ARCHITECTURE`, `API`, `FRONTEND`, `DEVELOPMENT` and
+  `DEMO` pages made of the moved sections (every line of the former README and `AGENTS.md` checked
+  present, reworded or superseded), `AGENTS.md` from 883 to about 450 lines,
+  `cmd/doccheck --scope links` (`make links-check`) in `make docs-check`, the hierarchy in
+  `docs/DOCUMENTATION.md`. Step 2, to decide: move the shipped tasks of this roadmap to an archive
+  page so that it opens on the current state.
 
 ## Phase 0 — V2 alignment without regression (v2 §8, §15-23, §57)
 

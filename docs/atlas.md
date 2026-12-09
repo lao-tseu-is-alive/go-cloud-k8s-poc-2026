@@ -17,17 +17,27 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `.gitignore` — Keeps secrets, binaries, coverage, blobs, `dist/` and `node_modules/` out of Git.
 - `.sonarcloud.properties` — SonarCloud automatic-analysis settings: tests declared as tests; generated code and PostgreSQL migrations excluded.
 - `.trivyignore` — Documented, expiring (`exp:`) Trivy suppressions for advisories proven not to apply to the binary.
-- `AGENTS.md` — Durable instructions for coding agents: conventions, layers to keep in sync, gotchas.
+- `AGENTS.md` — Durable instructions for coding agents: rules, commands, conventions, layers to keep in sync, gotchas, and the subject page to read before each change.
 - `CHANGELOG.md` — Versioned history of delivered changes (Keep a Changelog); authoritative for what a release shipped.
 - `Dockerfile` — Self-contained multi-stage image: bun frontend stage, Go build with provenance ldflags, `scratch` runtime; base images pinned by digest.
 - `LICENSE` — MIT license of the project.
 - `Makefile` — Reproducible entry point for generation, run, build, quality gates (`check`, `release-check`) and dbmate.
-- `README.md` — Project overview, operator walkthrough and current-version banner.
+- `README.md` — Level 0 of the documentation: product overview for colleagues and decision makers, claims linked to their pages, current-version banner.
+- `README.fr.md` — French twin of the level-0 README, same claims, version checked by `docs-assert`.
+- `docs/API.md` — The two API surfaces (REST/JSON and Connect/gRPC), the routes and curl examples.
+- `docs/ARCHITECTURE.md` — Building blocks, core data model, transactional outbox, project structure, agent endpoint, metrics and traces.
+- `docs/DEMO.md` — Generating and serving the synthetic demo, its languages, and working in it with an AI agent (MCP).
 - `docs/DEMO_SCRIPT.md` — Public demo on synthetic data: principles, reduced catalogue, cast and hero cases; the specification of the generator (GLD-079) and the presenter's thread.
+- `docs/DEVELOPMENT.md` — Local setup and runs (dev, SSO, Kubernetes), migrations list, make targets, tests and CI, helper scripts.
+- `docs/DOMAINS.md` — What each domain owns and the rules it keeps; lists, searches and relationship panels; the legacy import.
 - `docs/DOCUMENTATION.md` — Normative documentation contract for human and agent contributors.
+- `docs/FEATURES.md` — What the web interface offers, domain by domain (cases, documents, portal, AI assistant, retention, ...).
+- `docs/FRONTEND.md` — The embedded Vue 3 + Vuetify 4 SPA: build, API layer, metadata-first upload, blob stores.
 - `docs/IMPORT_MAPPING.md` — Legacy data import: principles, runbook (rebuild and rerun), wave 1 mapping and decisions; rules and orders of magnitude only, never real values.
+- `docs/README.md` — Level 1 of the documentation: the index by subject, every `docs/` page linked (`make links-check`).
 - `docs/RETENTION.md` — Retention and final disposition of cases: vocabulary, lifecycle, rules, proof, transfer package, elimination, roles, operations and limits (GLD-076, GLD-077); for archivists, data protection and operators.
 - `docs/ROADMAP.md` — Authoritative implementation order and `GLD-NNN` task state; version-bannered, traced against the changelog.
+- `docs/SECURITY_MODEL.md` — Authentication modes, authorization model, access log, read filtering, roles, internal users, scopes.
 - `docs/PRODUCTION_READINESS.md` — Deployment contract: extensions, migrations, storage, auth, probes, secrets, limits.
 - `docs/atlas.md` — This file: exact file-by-file responsibility index, version-bannered.
 - `requirements/IMPLEMENTATION_STATUS.md` — Living state against the spec: built areas, decided enhancements, deviations, gaps.
@@ -139,7 +149,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 - `go.mod` — Go module declaration, toolchain version and direct dependencies.
 - `go.sum` — Cryptographic checksums of the resolved Go dependencies.
-- `cmd/doccheck/main.go` — Documentation checker: GoDoc coverage and exact atlas inventory, parameterized by flags.
+- `cmd/doccheck/links.go` — Link check of the documentation checker: relative Markdown links and anchors resolve, the index links every `docs/` page.
+- `cmd/doccheck/links_test.go` — Accepted and rejected cases for the link and index checks, and the GitHub heading anchors.
+- `cmd/doccheck/main.go` — Documentation checker: GoDoc coverage, exact atlas inventory and links, parameterized by flags.
 - `cmd/doccheck/main_test.go` — Accepted and rejected cases for the atlas, version-source and GoDoc checks.
 - `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED.
 - `cmd/goeland-server/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.

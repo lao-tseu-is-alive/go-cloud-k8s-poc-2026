@@ -150,14 +150,19 @@ godoc-check:
 atlas-check:
 	go run ./cmd/doccheck --scope atlas
 
+.PHONY: links-check
+## links-check:	relative Markdown links resolve and docs/README.md links every page of docs/
+links-check:
+	go run ./cmd/doccheck --scope links
+
 .PHONY: docs-assert
 ## docs-assert:	verify load-bearing prose claims against their sources
 docs-assert:
 	bash scripts/check_documentation_claims.sh
 
 .PHONY: docs-check
-## docs-check:	godoc-check + atlas-check + docs-assert
-docs-check: godoc-check atlas-check docs-assert
+## docs-check:	godoc-check + atlas-check + links-check + docs-assert
+docs-check: godoc-check atlas-check links-check docs-assert
 
 # --- Quality and release gates ---------------------------------------------------
 

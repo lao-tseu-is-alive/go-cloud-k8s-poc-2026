@@ -1,0 +1,46 @@
+# Demo
+
+Level 2 of the [documentation index](README.md). Generating the synthetic demo, its languages, serving it on a server and working in it with an AI agent. What the demo contains, user by user, is [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## Generating the demo
+
+A brand-new database can be filled with the synthetic public demo (GLD-079, fictional data only):
+`scripts/demo_seed.sh -e .env_demo_small_fr` (settings copied from `.env_demo.sample`), then serve
+it with `scripts/demo_seed.sh -s -e .env_demo_small_fr` — see
+[docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) §7.
+
+## Languages
+
+The interface is available in French (`fr-CH`, default), German (`de-CH`) and English (`en`),
+chosen from the language menu of the top bar; every message exists in the three languages
+(`src/utils/__tests__/locales.test.ts` fails otherwise). The synthetic demo is generated in one of
+the same languages: `scripts/demo_seed.sh … fr|en|de`, or `GOELAND_DEMO_LANG` in the demo settings
+(`.env_demo.sample`, `deployments/systemd/seed.env`). The cases and their links are the same in
+every language; names and texts follow it (a German demo is « Gemeinde Goéland-sur-Lac »), and the
+interface opens in the demo's language ([docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) §1).
+
+## Running the demo on a Linux server (systemd)
+
+`deployments/systemd/` serves the synthetic demo on one server from the release binary only: the
+server as a systemd service (runtime role, demo mode) and a one-shot reset service, by hand or every
+night, that recreates the demo database and runs `demo-seed` as the schema owner. Install and daily
+use: [deployments/systemd/README.md](../deployments/systemd/README.md).
+
+## Working in the demo with an AI agent (MCP)
+
+A demo served with `GOELAND_MCP_ENABLED=true` lets an AI agent work in it as one demo user, through
+the Model Context Protocol, at `https://<demo-host>/mcp/<user>`: `<user>` is a key of the sign-in
+list (`alice`, `bruno`, `chloe`, `david`, `emma`, `felix`, `hugo`, ...; their stories are in
+[docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) §3-4). No authentication: the data is fictional.
+
+- **claude.ai** (or Claude Desktop): Settings › Connectors › *Add custom connector*, with that URL.
+- **Claude Code:** `claude mcp add --transport http goeland-bruno https://<demo-host>/mcp/bruno`.
+
+The agent reads what that user may read (search, cases with their timeline, tasks, circulations and
+links, documents, actors, things, "my tasks") and changes nothing by itself: it writes draft timeline
+entries, marked « Rédigé par l'assistant », and proposes tasks, links and circulation answers. Sign in
+as the same user in the application to validate the drafts and accept (possibly edited) or reject the
+proposals: on the case page, or in the « Propositions de l'assistant » tab of the dashboard. Every
+answer of the agent carries the link of the record in the application. For example, as `bruno`:
+*"Summarize the case Villa Les Tilleuls and propose the tasks it still needs."* A demo regenerated
+every night (`GOELAND_DEMO_RESET_AT`) erases what was written, and the agent is told so.

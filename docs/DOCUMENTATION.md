@@ -40,7 +40,9 @@ change as the behavior, file inventory or release state it describes.
 | `CHANGELOG.md` | Records what a released version actually delivered. | Version, changelog and bidirectional task traceability guards. |
 | `Makefile` | Composes local documentation, quality and release gates. | `make docs-check`, `make check`, `make release-check`. |
 | `.github/workflows/*.yml` | Runs the same repository-owned gates in CI and during publication. | `ci.yml` runs `make release-check`; no separate reduced CI policy. |
-| `AGENTS.md` | Makes this contract mandatory for any coding agent entering the repository. | Repository instruction loading plus an executable reference assertion. |
+| `AGENTS.md` | Makes this contract mandatory for any coding agent entering the repository; keeps the rules, commands and conventions, and points to the subject page to read before a change. | Repository instruction loading plus executable reference assertions. |
+| `README.md`, `README.fr.md` | Level 0: the short first read for colleagues and decision makers, in English and in French, each linking the other and the index. | Executable assertions (version, links between them and to the index). |
+| `docs/README.md` | Level 1: the index of the documentation by subject, a short summary and a link per page. | `cmd/doccheck --scope links`, exposed as `make links-check`. |
 
 No summary in another file supersedes this document. Short references SHOULD
 point here instead of copying rules that could later diverge.
@@ -49,6 +51,31 @@ The roadmap owns *order and task state*; `IMPLEMENTATION_STATUS.md` owns *how
 the built system relates to the spec*. A fact belongs to exactly one of them.
 Untracked scratch notes MUST NOT be the only record of planned work: anything
 worth doing later is a roadmap task.
+
+## Documentation hierarchy
+
+The documentation reads in three levels, so that a first read stays short without losing any
+detail (GLD-109):
+
+1. **Level 0, `README.md` and its French twin `README.fr.md`:** what the product does and why it
+   can be trusted, for colleagues and decision makers, in a product tone; every claim links the
+   page that substantiates it. They MUST stay short (about a page) and agree with each other.
+2. **Level 1, [`docs/README.md`](README.md):** one entry per subject, a summary of a few lines and
+   a link. Every Markdown page of `docs/` MUST be linked from it.
+3. **Level 2, one page per subject** (`docs/FEATURES.md`, `DOMAINS.md`, `SECURITY_MODEL.md`,
+   `ARCHITECTURE.md`, `API.md`, `FRONTEND.md`, `DEVELOPMENT.md`, `DEMO.md`, and the older
+   `RETENTION.md`, `PRODUCTION_READINESS.md`, `DEMO_SCRIPT.md`, `IMPORT_MAPPING.md`): the detail,
+   each fact in one place.
+
+`AGENTS.md` sits beside them: it keeps the rules a change must respect, the commands and the
+conventions, and its table « Where the detail lives » names the page to read before touching each
+area. A detail moves from level 0 or from `AGENTS.md` to the level-2 page of its subject; it is
+never dropped. Detailed pages and level-1 summaries are written in English; only level 0 is also
+in French.
+
+Every relative link of a Markdown file MUST lead to a repository file or directory, and to an
+existing heading when it names an anchor; `cmd/doccheck --scope links` checks it, together with
+the index rule above.
 
 ## Go source contract
 
@@ -234,6 +261,7 @@ different local, CI and release standards:
 make docs-check
   ├─ make godoc-check  -> cmd/doccheck --scope go
   ├─ make atlas-check  -> cmd/doccheck --scope atlas
+  ├─ make links-check  -> cmd/doccheck --scope links
   └─ make docs-assert  -> scripts/check_documentation_claims.sh
 
 make check
@@ -280,6 +308,7 @@ Before considering a change complete, apply every relevant row:
 | Add or change a Go package/API | Update package and API contract comments; run `make godoc-check`. |
 | Change a Protobuf API | Update `.proto` comments and the HTTP annotation, regenerate, update `src/api/types.ts` if the SPA uses it, run `make lint`. |
 | Add, remove or rename any non-ignored file | Synchronize `docs/atlas.md`; run `make atlas-check`. |
+| Add a documentation page or move a section | Put the detail on the level-2 page of its subject, link a new `docs/` page from `docs/README.md`, keep both READMEs in step; run `make links-check`. |
 | Change a stable default or security/operational promise | Update all owning surfaces and the executable claim when appropriate. |
 | Finish a slice | Update `requirements/IMPLEMENTATION_STATUS.md` (a few lines). |
 | Start, complete, reorder or rescope a roadmap task | Update `docs/ROADMAP.md` in the same change. |
@@ -319,8 +348,9 @@ repository uses its defaults:
 | Version constant | `Version` (a `const`) | `--version-name` |
 | Atlas path | `docs/atlas.md` | `--atlas` |
 | Atlas banner | `Tracked version: **vX.Y.Z**.` | `--banner-prefix` |
+| Documentation index | `docs/README.md` | `--index` |
 | Roadmap task IDs | `GLD-NNN` | (roadmap scripts) |
-| Document language | English | — |
+| Document language | English (level 0 also in French) | — |
 
 Changing a convention MUST change the checker, its tests and this document
 together. If a third repository adopts the checker, extract it into a shared
