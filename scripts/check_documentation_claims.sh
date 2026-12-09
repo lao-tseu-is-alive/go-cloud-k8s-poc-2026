@@ -83,9 +83,9 @@ require_literal cmd/goeland-server/server.go "mux.Handle(\"${content_route}\"," 
 require_literal docs/FRONTEND.md "${content_route}" 'governed download frontend page'
 require_literal docs/API.md "${content_route}" 'governed download api page'
 require_literal docs/PRODUCTION_READINESS.md "${content_route}" 'governed download operator contract'
-# docs/ROADMAP.md is history: it may name the endpoint it removed.
+# The roadmap and its archive are history: they may name the endpoint a task removed.
 for doc in README.md README.fr.md AGENTS.md docs/*.md requirements/IMPLEMENTATION_STATUS.md; do
-    [[ "${doc}" == docs/ROADMAP.md ]] && continue
+    [[ "${doc}" == docs/ROADMAP.md || "${doc}" == docs/ROADMAP_ARCHIVE.md ]] && continue
     forbid_literal "${doc}" '`GET /download`' 'removed raw download endpoint'
 done
 forbid_literal docs/PRODUCTION_READINESS.md 'not filtered yet' 'searches and lists are filtered (GLD-049)'

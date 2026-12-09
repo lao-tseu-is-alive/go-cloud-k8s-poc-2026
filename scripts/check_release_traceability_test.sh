@@ -43,4 +43,21 @@ write_case '- [~] **GLD-001 — Doing**: in progress.' '## [0.1.0] - 2026-01-01
 - **GLD-001** — claimed as released.'
 expect fail "released task not marked done"
 
+# The archive of the roadmap counts as the roadmap.
+printf '%s\n' '- [ ] **GLD-002 — Todo**: later.' >"${work}/ROADMAP.md"
+printf '%s\n' '- [x] **GLD-001 — Done**: shipped.' >"${work}/ROADMAP_ARCHIVE.md"
+printf '%s\n' '## [0.1.0] - 2026-01-01' '' '- **GLD-001** — shipped.' >"${work}/CHANGELOG.md"
+expect_archive() {
+    local want="$1" name="$2" got
+    if bash "${script}" "${work}/ROADMAP.md" "${work}/CHANGELOG.md" "${work}/ROADMAP_ARCHIVE.md" >/dev/null 2>&1; then got=pass; else got=fail; fi
+    if [[ "${got}" != "${want}" ]]; then
+        echo "traceability-test: ${name}: got ${got}, want ${want}" >&2
+        exit 1
+    fi
+}
+expect_archive pass "released task done in the archive"
+expect fail "released task found only when the archive is read"
+printf '%s\n' '- [x] **GLD-003 — Done**: not released.' >>"${work}/ROADMAP_ARCHIVE.md"
+expect_archive fail "done task of the archive missing from the changelog"
+
 echo "traceability-test: OK"

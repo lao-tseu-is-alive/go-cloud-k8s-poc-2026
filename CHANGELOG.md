@@ -16,6 +16,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   `AGENTS.md` moved, unchanged, to subject pages (`docs/FEATURES.md`, `DOMAINS.md`,
   `SECURITY_MODEL.md`, `ARCHITECTURE.md`, `API.md`, `FRONTEND.md`, `DEVELOPMENT.md`, `DEMO.md`);
   `AGENTS.md` keeps the rules and names the page to read before each change.
+- The roadmap keeps the work ahead (GLD-109): closed tasks and the release history moved, with
+  their sections, to `docs/ROADMAP_ARCHIVE.md`; `make roadmap-check` (`scripts/check_roadmap.sh`,
+  with its tests) keeps open tasks in the roadmap and closed ones in the archive, IDs unique
+  across both, and the release traceability reads both. `AGENTS.md` names the atlas as the map to
+  search first.
 - `make docs-check` runs `links-check` (`cmd/doccheck --scope links`): every relative Markdown link
   and anchor must resolve, and the index must link every page of `docs/`.
 - The languages of the interface and of the demo (fr, de, en) are stated in the README and the

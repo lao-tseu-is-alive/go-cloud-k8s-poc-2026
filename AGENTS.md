@@ -52,8 +52,15 @@ them to match reality; record reconciliations in `IMPLEMENTATION_STATUS.md` §3g
 The living state against the spec (built areas / decided enhancements / deviations) is
 `requirements/IMPLEMENTATION_STATUS.md` — **update it (a few lines) at the end of
 each slice**, and add automated tests as you land each new domain. Implementation
-**order and task state** live only in `docs/ROADMAP.md` (`GLD-NNN` task IDs): update it
-whenever a task starts, completes, changes scope or order.
+**order and task state** live only in `docs/ROADMAP.md` (`GLD-NNN` task IDs; closed tasks in
+`docs/ROADMAP_ARCHIVE.md`): update it whenever a task starts, completes, changes scope or order.
+
+**Find your way with the atlas:** [`docs/atlas.md`](docs/atlas.md) gives every file of the
+repository one line saying what it is responsible for. Search it first (`grep -i <topic>
+docs/atlas.md`) to find which file owns a behavior, its test and its migration, instead of
+walking the tree; it is exact, `make atlas-check` failing on a missing, stale or duplicated
+entry. Add, remove or rename a file → change its atlas line in the same change, and keep the
+description true when the file's role changes (the check sees paths, not meaning).
 
 
 ## Where the detail lives (read before changing)
@@ -162,7 +169,7 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
 - `make test` — all Go tests with the race detector + `coverage.out`. Package discovery
   excludes the frontend `node_modules` tree, so it is stable after `bun install`.
 - `make lint` — `go vet` and `staticcheck` (same filtered package set) + `buf lint`.
-- `make docs-check` — `godoc-check` + `atlas-check` (both `cmd/doccheck`) + `docs-assert`
+- `make docs-check` — `godoc-check` + `atlas-check` + `links-check` (all `cmd/doccheck`) + `docs-assert`
   (`scripts/check_documentation_claims.sh`). See `docs/DOCUMENTATION.md`.
 - `make check` — the full local gate: `front-check` (frozen bun install, type-check,
   ESLint, build) + `fmt-check` + `lint` + `cognitive-check` + `build-inputs-check` + `test` +
@@ -177,7 +184,8 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   publish only once CI passed on the same commit (`scripts/wait_for_ci.sh`, GLD-103), since only
   CI runs the PostGIS and Garage tests.
 - **Release:** bump `Version` in `pkg/version/version.go`, the README / roadmap / atlas
-  banners and a dated `CHANGELOG.md` section, mark released `GLD-*` tasks `[x]`, run
+  banners and a dated `CHANGELOG.md` section, mark released `GLD-*` tasks `[x]` and move them to
+  `docs/ROADMAP_ARCHIVE.md` (`make roadmap-check`), run
   `make release-check`, commit on `main`, then `CONFIRM_RELEASE=vX.Y.Z make release`
   (guarded annotated tag + atomic push of `main` and the tag). Never push a tag by hand.
 - **DB integration tests** (`pkg/integration`) are gated on `GOELAND_TEST_DATABASE_URL`

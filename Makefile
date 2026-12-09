@@ -191,17 +191,12 @@ changelog-check:
 scripts-check:
 	for script in scripts/*.sh; do bash -n "$$script" || exit 1; done
 	bash scripts/check_release_traceability_test.sh
+	bash scripts/check_roadmap_test.sh
 
 .PHONY: roadmap-check
-## roadmap-check:	docs/ROADMAP.md tracks the current version, has unique GLD-NNN IDs and a next action
+## roadmap-check:	docs/ROADMAP.md tracks the current version, has a next action and only open tasks; closed ones in docs/ROADMAP_ARCHIVE.md, IDs unique across both
 roadmap-check:
-	@grep -qF 'Tracked version: **v$(APP_VERSION)**.' docs/ROADMAP.md || { echo "roadmap-check: tracked version does not match v$(APP_VERSION)"; exit 1; }
-	@ids="$$(grep -oE '^- \[[ x~-]\] \*\*GLD-[0-9]{3}' docs/ROADMAP.md | grep -oE 'GLD-[0-9]{3}')"; \
-		test -n "$$ids" || { echo "roadmap-check: no task IDs found"; exit 1; }; \
-		duplicates="$$(printf '%s\n' "$$ids" | sort | uniq -d)"; \
-		test -z "$$duplicates" || { echo "roadmap-check: duplicate task IDs: $$duplicates"; exit 1; }
-	@grep -q '^## Next action$$' docs/ROADMAP.md || { echo "roadmap-check: missing next-action section"; exit 1; }
-	@echo "roadmap-check: OK"
+	bash scripts/check_roadmap.sh $(APP_VERSION)
 
 .PHONY: release-traceability-check
 ## release-traceability-check:	done roadmap tasks <-> dated changelog sections, both ways

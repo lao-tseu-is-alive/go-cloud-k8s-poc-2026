@@ -222,6 +222,8 @@ Helper scripts for the dev loop and ops (all run from the repo root):
 | `wait_for_ci.sh <sha> [minutes]` | Wait for the CI run of a commit and fail unless it passed (release and docker-publish publish only then) |
 | `check_release_traceability.sh`  | Done `GLD-*` roadmap tasks ↔ dated changelog sections, both ways (`make release-traceability-check`)    |
 | `check_release_traceability_test.sh` | Accepted/rejected cases for the traceability checker (`make scripts-check`)                       |
+| `check_roadmap.sh <version>`     | Roadmap banner, next action, unique IDs, open tasks in the roadmap and closed ones in the archive (`make roadmap-check`) |
+| `check_roadmap_test.sh`          | Accepted/rejected cases for the roadmap checker (`make scripts-check`)                                 |
 | `changelog_section.sh <version>` | Print one CHANGELOG section (GitHub release notes)                                                     |
 | `create_k8s_configmap_from_env.sh` | Render a k8s ConfigMap from `.env` (dry-run)                                                          |
 | `k8s_smoke_test.sh [--delete]`   | Deploy the published image + disposable PostGIS on a local cluster (`deployments/k8s`) and check it runs |

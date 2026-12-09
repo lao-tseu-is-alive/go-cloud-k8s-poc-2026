@@ -36,7 +36,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `docs/IMPORT_MAPPING.md` — Legacy data import: principles, runbook (rebuild and rerun), wave 1 mapping and decisions; rules and orders of magnitude only, never real values.
 - `docs/README.md` — Level 1 of the documentation: the index by subject, every `docs/` page linked (`make links-check`).
 - `docs/RETENTION.md` — Retention and final disposition of cases: vocabulary, lifecycle, rules, proof, transfer package, elimination, roles, operations and limits (GLD-076, GLD-077); for archivists, data protection and operators.
-- `docs/ROADMAP.md` — Authoritative implementation order and `GLD-NNN` task state; version-bannered, traced against the changelog.
+- `docs/ROADMAP.md` — Authoritative implementation order and state of the open `GLD-NNN` tasks; version-bannered, traced against the changelog.
+- `docs/ROADMAP_ARCHIVE.md` — Closed roadmap tasks (done or dropped) and the release history, under their sections; traced against the changelog with the roadmap.
 - `docs/SECURITY_MODEL.md` — Authentication modes, authorization model, access log, read filtering, roles, internal users, scopes.
 - `docs/PRODUCTION_READINESS.md` — Deployment contract: extensions, migrations, storage, auth, probes, secrets, limits.
 - `docs/atlas.md` — This file: exact file-by-file responsibility index, version-bannered.
@@ -62,7 +63,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `scripts/buf_generate.sh` — `buf lint`, `buf dep update` and `buf generate`; the body of `make generate`.
 - `scripts/changelog_section.sh` — Prints one version's CHANGELOG section, used as GitHub release notes.
 - `scripts/check_release_tag.sh` — Fails unless a release tag equals `v` + the `Version` constant; used by the publication workflows.
-- `scripts/check_release_traceability.sh` — Bidirectional check between done roadmap tasks and dated changelog sections.
+- `scripts/check_release_traceability.sh` — Bidirectional check between done roadmap and archive tasks and dated changelog sections.
+- `scripts/check_roadmap.sh` — Roadmap structure (`make roadmap-check`): version banner, next action, unique IDs, open tasks in the roadmap and closed ones in the archive.
+- `scripts/check_roadmap_test.sh` — Accepted and rejected cases for the roadmap checker, run by `make scripts-check`.
 - `scripts/check_release_traceability_test.sh` — Accepted and rejected cases for the traceability checker, run by `make scripts-check`.
 - `scripts/check_generated.sh` — Regenerates into a temporary directory and fails when `gen/`, `api/openapi/` or the SPA contract types differ (`make generated-check`, GLD-008, GLD-072).
 - `scripts/demo_seed.sh` — Creates a local database when missing (owner from `.env`, extensions as superuser) and runs `goeland-server demo-seed` into it, with `-r` after dropping the previous demo (only a database carrying the demo marker, its documents only under `./demo_documents`), or with `-s` serves the existing demo database; settings from the environment, then the `-e` demo file, then `.env`; never prints credentials.

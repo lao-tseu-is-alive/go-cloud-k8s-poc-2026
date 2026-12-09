@@ -36,7 +36,8 @@ change as the behavior, file inventory or release state it describes.
 | `scripts/check_documentation_claims.sh` | Connects selected stable prose claims to source and automation. | `make docs-assert`. |
 | `requirements/goeland_poc_domain_model_agent_v2.md` | Active, immutable statement of intent (spec v2); cited, never rewritten to match reality. The v1 file stays as history. | Review; reconciliations recorded in `IMPLEMENTATION_STATUS.md` §3g. |
 | `requirements/IMPLEMENTATION_STATUS.md` | Living state against the spec: what is built, decided enhancements (🚀), deviations and known gaps. | Review; updated at the end of each slice. |
-| `docs/ROADMAP.md` | Owns implementation order, scope and `GLD-NNN` task completion state. | Roadmap and release-traceability guards. |
+| `docs/ROADMAP.md` | Owns implementation order, scope and the state of the open `GLD-NNN` tasks. | `scripts/check_roadmap.sh` and the release-traceability guard. |
+| `docs/ROADMAP_ARCHIVE.md` | Keeps the closed tasks (done or dropped) and the release history, under their roadmap sections. | `scripts/check_roadmap.sh` (closed tasks only, IDs unique with the roadmap) and the release-traceability guard. |
 | `CHANGELOG.md` | Records what a released version actually delivered. | Version, changelog and bidirectional task traceability guards. |
 | `Makefile` | Composes local documentation, quality and release gates. | `make docs-check`, `make check`, `make release-check`. |
 | `.github/workflows/*.yml` | Runs the same repository-owned gates in CI and during publication. | `ci.yml` runs `make release-check`; no separate reduced CI policy. |
@@ -239,7 +240,10 @@ the underlying contract still holds.
 Documentation quality also covers the claim that work has shipped:
 
 - `docs/ROADMAP.md` is authoritative for `GLD-NNN` task IDs, scope, order and
-  status;
+  status; it keeps the open tasks, and a closed one moves with its text to
+  `docs/ROADMAP_ARCHIVE.md`, at the latest in the release commit that marks it
+  `[x]`; IDs are unique across the two pages, which the traceability rules
+  below read together;
 - a completed `GLD-*` task MUST appear in a dated, versioned changelog section;
 - a task named by a released changelog section MUST be marked complete in the
   roadmap;
@@ -280,7 +284,7 @@ make release-check
   ├─ make version-check               (README banner = Version)
   ├─ make changelog-check             (one dated section for Version)
   ├─ make scripts-check               (bash -n + checker self-tests)
-  ├─ make roadmap-check               (banner, unique GLD-NNN, next action)
+  ├─ make roadmap-check               (banner, next action, unique GLD-NNN, open/closed placement)
   ├─ make release-traceability-check  (done tasks <-> dated changelog, both ways)
   └─ binary build + `goeland-server --version` reports Version
 
@@ -312,7 +316,7 @@ Before considering a change complete, apply every relevant row:
 | Change a stable default or security/operational promise | Update all owning surfaces and the executable claim when appropriate. |
 | Finish a slice | Update `requirements/IMPLEMENTATION_STATUS.md` (a few lines). |
 | Start, complete, reorder or rescope a roadmap task | Update `docs/ROADMAP.md` in the same change. |
-| Prepare a release | Bump `Version`, the README/roadmap/atlas banners and the dated changelog section, mark released tasks `[x]`, run `make release-check`, commit, then `CONFIRM_RELEASE=vX.Y.Z make release`. |
+| Prepare a release | Bump `Version`, the README/roadmap/atlas banners and the dated changelog section, mark released tasks `[x]` and move them to `docs/ROADMAP_ARCHIVE.md`, run `make release-check`, commit, then `CONFIRM_RELEASE=vX.Y.Z make release`. |
 
 For any documentation-sensitive change, the minimum local command is:
 

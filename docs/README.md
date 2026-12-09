@@ -41,14 +41,16 @@ rules for contributors and coding agents are in [`AGENTS.md`](../AGENTS.md), and
 
 ## Plans, state and history
 
-- **[Roadmap](ROADMAP.md)**: the order of the work and the state of every `GLD-NNN` task.
+- **[Roadmap](ROADMAP.md)**: the work ahead, in order, with the state of every open `GLD-NNN`
+  task; the closed tasks and the release history are in its [archive](ROADMAP_ARCHIVE.md).
 - **[Implementation status](../requirements/IMPLEMENTATION_STATUS.md)**: what is built against the
   specification, the decided enhancements and the deviations; the active specification is
   [v2](../requirements/goeland_poc_domain_model_agent_v2.md), the
   [first version](../requirements/goeland_poc_domain_model_agent.md) is kept as history (both are
   intent, not updated as work proceeds).
 - **[Changelog](../CHANGELOG.md)**: what each release delivered.
-- **[Atlas](atlas.md)**: every file of the repository with its responsibility.
+- **[Atlas](atlas.md)**: every file of the repository with its responsibility, one line each; the
+  quickest way to find which file owns a behavior (`make atlas-check` keeps it exact).
 - **[Documentation contract](DOCUMENTATION.md)**: the rules and automated checks that keep this
   documentation true. It applies to human and agent contributors alike: GoDoc and Protobuf
   contract comments, a file-by-file repository atlas and executable claims, all enforced by
