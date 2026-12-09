@@ -35,9 +35,17 @@ extensions allow-listed. Once created, the schema owner needs no superuser privi
 
 Provide **either** a full DSN or the individual parts (the DSN wins):
 
-- `DATABASE_URL` — e.g. `postgres://user:pass@host:5432/goeland_poc_db?sslmode=require`
+- `DATABASE_URL` — e.g. `postgres://user:<db-password>@host:5432/goeland_poc_db?sslmode=verify-full`
 - or `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_SSL_MODE`
   (`DB_PASSWORD` is required when `DATABASE_URL` is unset).
+
+Outside the `dev` and `demo` modes, the server and `goeland-server migrate` refuse to start when a
+remote database is reached without verifying its certificate and name (GLD-108): use
+`sslmode=verify-full` (`DB_SSL_MODE=verify-full`, with `sslrootcert` when the server's CA is not
+in the system store). A database on the same machine (loopback, Unix socket) needs no TLS. The
+settings are read as pgx uses them, so `PGSSLMODE` and the fallback hosts count too. A deployment
+whose database link is protected otherwise (a private network, a proxy) opts out explicitly with
+`GOELAND_DB_INSECURE_TRANSPORT=true`.
 
 Pool size is capped by `GOELAND_DB_MAX_CONNECTIONS` (default 10, range 1–1000). Size it
 against `max_connections` × replica count.
@@ -160,7 +168,8 @@ its own backups of the metadata and data directories).
   accepts PATs introspected against `AUTH_SERVER_URL`. Requires `JWT_SECRET` and `JWT_ISSUER_ID`
   (at least 16 characters, the same values as the auth service; startup fails otherwise): a token
   is accepted only if signed in HS512 with that secret, issued by that issuer, unexpired and naming
-  a user.
+  a user. With `JWT_AUDIENCE` set (GLD-108), its `aud` claim must also name that audience, so a
+  token the auth service issued for another application is refused.
 - `dev` (local only): accepts one static token. Requires `GOELAND_DEV_TOKEN` (startup
   fails without it) and the `GOELAND_DEV_USER_*` identity fields (`GOELAND_DEV_USER_ADMIN=true`
   bootstraps the dev user as administrator). **Never enable in production.**

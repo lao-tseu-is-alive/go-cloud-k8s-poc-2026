@@ -207,9 +207,9 @@ func loadConfig() (serverConfig, error) {
 		return serverConfig{}, err
 	}
 
-	authMode := strings.ToLower(strings.TrimSpace(envOrDefault("GOELAND_AUTH_MODE", defaultAuthMode)))
-	if authMode != "jwt" && authMode != "dev" && authMode != authModeDemo {
-		return serverConfig{}, fmt.Errorf("GOELAND_AUTH_MODE must be jwt, dev or demo")
+	authMode, err := serverAuthMode(databaseURL)
+	if err != nil {
+		return serverConfig{}, err
 	}
 
 	authServerURL, err := authServerURLFromEnv()
@@ -356,9 +356,13 @@ func (c *serverConfig) readAuthSecrets() error {
 const minJWTValueLength = 16
 
 // jwtConfigFromEnv reads the secret and issuer shared with go-cloud-k8s-auth;
-// both are required and at least minJWTValueLength characters long.
+// both are required and at least minJWTValueLength characters long. The
+// audience (JWT_AUDIENCE, GLD-108) is optional: set, a token must name it.
 func jwtConfigFromEnv() (authadapter.JWTConfig, error) {
-	cfg := authadapter.JWTConfig{Secret: os.Getenv("JWT_SECRET"), Issuer: os.Getenv("JWT_ISSUER_ID")}
+	cfg := authadapter.JWTConfig{
+		Secret: os.Getenv("JWT_SECRET"), Issuer: os.Getenv("JWT_ISSUER_ID"),
+		Audience: strings.TrimSpace(os.Getenv("JWT_AUDIENCE")),
+	}
 	for name, value := range map[string]string{"JWT_SECRET": cfg.Secret, "JWT_ISSUER_ID": cfg.Issuer} {
 		if utf8.RuneCountInString(value) < minJWTValueLength {
 			return authadapter.JWTConfig{}, fmt.Errorf("%s is required in jwt mode (at least %d characters)", name, minJWTValueLength)

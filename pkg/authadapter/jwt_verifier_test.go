@@ -114,6 +114,28 @@ func TestJWTVerifierRefusals(t *testing.T) {
 	}
 }
 
+// TestJWTVerifierChecksTheConfiguredAudience covers GLD-108: with an
+// audience configured, only a token naming it is accepted.
+func TestJWTVerifierChecksTheConfiguredAudience(t *testing.T) {
+	v, err := NewJWTVerifier(JWTConfig{Secret: testJWTSecret, Issuer: testJWTIssuer, Audience: "goeland"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := &jwtUser{UserID: 5}
+	for name, audience := range map[string]jwt.Audience{"ours": {"goeland"}, "among others": {"portal", "goeland"}, "none": nil, "another": {"portal"}} {
+		claims := authClaims(user)
+		claims.Audience = audience
+		_, err := v.VerifyBearerToken(context.Background(), signToken(t, jwt.HS512, testJWTSecret, claims))
+		if accepted := err == nil; accepted != (name == "ours" || name == "among others") {
+			t.Errorf("audience %s: accepted=%v (%v)", name, accepted, err)
+		}
+	}
+	// Without a configured audience, the claim is not checked (the former behaviour).
+	if _, err := newTestJWTVerifier(t).VerifyBearerToken(context.Background(), signToken(t, jwt.HS512, testJWTSecret, authClaims(user))); err != nil {
+		t.Fatalf("no audience configured: %v", err)
+	}
+}
+
 func TestNewJWTVerifierRequiresSecretAndIssuer(t *testing.T) {
 	for _, cfg := range []JWTConfig{{Issuer: testJWTIssuer}, {Secret: testJWTSecret}} {
 		if _, err := NewJWTVerifier(cfg, nil); err == nil {

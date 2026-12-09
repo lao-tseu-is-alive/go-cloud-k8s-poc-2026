@@ -21,6 +21,9 @@ type JWTConfig struct {
 	Secret string
 	// Issuer is the iss claim every accepted token must carry.
 	Issuer string
+	// Audience, when set, must be among the token's aud claim (GLD-108), so a
+	// token the auth service issued for another application is refused.
+	Audience string
 }
 
 // jwtClaims are the claims go-cloud-k8s-auth writes: the registered claims
@@ -48,6 +51,7 @@ type jwtUser struct {
 type JWTVerifier struct {
 	alg           *jwt.HSAlg
 	issuer        string
+	audience      string
 	defaultScopes []string
 	now           func() time.Time
 }
@@ -62,11 +66,12 @@ func NewJWTVerifier(cfg JWTConfig, defaultScopes []string) (*JWTVerifier, error)
 	if err != nil {
 		return nil, err
 	}
-	return &JWTVerifier{alg: alg, issuer: cfg.Issuer, defaultScopes: slices.Clone(defaultScopes), now: time.Now}, nil
+	return &JWTVerifier{alg: alg, issuer: cfg.Issuer, audience: cfg.Audience, defaultScopes: slices.Clone(defaultScopes), now: time.Now}, nil
 }
 
 // VerifyBearerToken accepts an HS512 token with a valid signature, of the
-// configured issuer, with an expiry, valid now and naming a user; an admin
+// configured issuer (and audience, when configured), with an expiry, valid
+// now and naming a user; an admin
 // user also gets the "goeland:admin" scope (filtered again by the recording
 // verifier). Every refusal is ErrInvalidToken, without detail.
 func (v *JWTVerifier) VerifyBearerToken(_ context.Context, token string) (*AuthenticatedUser, error) {
@@ -79,7 +84,7 @@ func (v *JWTVerifier) VerifyBearerToken(_ context.Context, token string) (*Authe
 		return nil, ErrInvalidToken
 	}
 	if claims.ExpiresAt == nil || !claims.IsValidAt(v.now()) || !claims.IsIssuer(v.issuer) ||
-		claims.User == nil || claims.User.UserID <= 0 {
+		(v.audience != "" && !claims.IsForAudience(v.audience)) || claims.User == nil || claims.User.UserID <= 0 {
 		return nil, ErrInvalidToken
 	}
 	scopes := slices.Clone(v.defaultScopes)

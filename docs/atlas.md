@@ -144,6 +144,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
 - `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback).
+- `cmd/goeland-server/dbtransport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
+- `cmd/goeland-server/dbtransport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
 - `cmd/goeland-server/config_test.go` — Tests the configuration defaults, valid settings, every rejection and the auth server HTTP rules.
 - `cmd/goeland-import-orgunits/main.go` — Optional import of the legacy org unit tree (structure only) from a read-only replica through the org unit service; idempotent, dry run by default, counts only.
 - `cmd/goeland-import/main.go` — Legacy data import command: migrates a brand-new target and runs `pkg/legacyimport` in one transaction; dry run unless `-apply`, counts only.

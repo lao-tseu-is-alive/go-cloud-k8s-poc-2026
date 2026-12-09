@@ -101,6 +101,9 @@ func loadMigrateConfig() (migrateConfig, error) {
 	if err != nil {
 		return migrateConfig{}, err
 	}
+	if err := checkDatabaseTransport(databaseURL, authModeFromEnv()); err != nil {
+		return migrateConfig{}, err
+	}
 	logLevel, err := parseLogLevel(envOrDefault("LOG_LEVEL", "info"))
 	if err != nil {
 		return migrateConfig{}, err

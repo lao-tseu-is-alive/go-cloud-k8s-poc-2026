@@ -963,9 +963,11 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
 - [ ] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
   admin, own); a test runs each mutating RPC as a user holding only READ and expects a refusal, and
   fails when a new RPC is not classified.
-- [ ] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
+- [~] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
   (`JWT_AUDIENCE`); outside the dev and demo modes the database connection requires
   `sslmode=verify-full` (or an explicit opt-out); asymmetric token keys stay with the auth service.
+  Done (unreleased) 2026-12-09: `JWTConfig.Audience`, `checkDatabaseTransport`
+  (`cmd/goeland-server/dbtransport.go`, loopback and sockets exempt, `GOELAND_DB_INSECURE_TRANSPORT`).
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to

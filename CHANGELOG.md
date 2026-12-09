@@ -32,6 +32,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   that checks the case is in an approved item of an open DESTROY bordereau (migration `0048`), and
   it no longer holds UPDATE on `audit_event`, `access_audit_event` and `reference_change`. Before,
   declaring `goeland.disposal` let the runtime role rewrite the audit.
+- Identity and transport (GLD-108): with `JWT_AUDIENCE` set, a token must name that audience.
+  Outside the dev and demo modes, the server and `goeland-server migrate` refuse a remote
+  database reached without `sslmode=verify-full` (loopback and Unix sockets excepted; the
+  effective pgx settings are checked, `PGSSLMODE` and fallback hosts included), unless
+  `GOELAND_DB_INSECURE_TRANSPORT=true`. Token signing stays HS512 with the auth service's secret.
 - Optimistic concurrency (GLD-106): the edits of a case, document, thing, actor, org unit and
   group take the `expected_version` the client read (`record_metadata.version`, now increased by
   every edit; `version` added to `SecurityGroup`); an edit based on a replaced version answers
