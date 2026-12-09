@@ -17,11 +17,15 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read # wait_for_ci.sh reads the CI run of the commit
       security-events: write # Mandatory for uploading SARIF results
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          # Every tag: api-breaking-check compares the protos with the previous release.
+          fetch-depth: 0
 
       # The tag must equal "v" + pkg/version/version.go Version, otherwise the
       # image would report a version different from its tag.
@@ -145,6 +149,14 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=sha
+
+      # CI (ci.yml) is the only workflow running the PostGIS and Garage tests:
+      # publish only from a commit where it passed (GLD-103).
+      - name: Wait for CI on this commit
+        run: bash scripts/wait_for_ci.sh "${GITHUB_SHA}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
 
       - name: Build and push Docker image
         # v7.4.0 - pinned to commit SHA to prevent supply chain attacks,

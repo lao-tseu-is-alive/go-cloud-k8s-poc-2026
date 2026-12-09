@@ -21,7 +21,8 @@ func newTestImporter() *Importer {
 }
 
 func TestIDIsDeterministic(t *testing.T) {
-	if ID("CASE", 42) != ID("CASE", 42) {
+	first, second := ID("CASE", 42), ID("CASE", 42)
+	if first != second {
 		t.Fatal("the same legacy row must give the same id")
 	}
 	if ID("CASE", 42) == ID("ACTOR", 42) || ID("CASE", 42) == ID("CASE", 43) {

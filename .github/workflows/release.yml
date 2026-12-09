@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7 # Action to checkout your repository code
+        with:
+          # Every tag: api-breaking-check compares the protos with the previous release.
+          fetch-depth: 0
       - name: Set env
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
 
@@ -90,6 +93,14 @@ jobs:
       # Release notes are the CHANGELOG.md section of this version.
       - name: Extract release notes
         run: bash scripts/changelog_section.sh "${RELEASE_VERSION#v}" > release-notes.md
+
+      # CI (ci.yml) is the only workflow running the PostGIS and Garage tests:
+      # publish only from a commit where it passed (GLD-103).
+      - name: Wait for CI on this commit
+        run: bash scripts/wait_for_ci.sh "${GITHUB_SHA}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
 
       - name: Upload Release Asset for Linux
         # v3.0.3 - pinned to commit SHA to prevent supply chain attacks,

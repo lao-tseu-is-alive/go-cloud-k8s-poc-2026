@@ -82,9 +82,10 @@ test: mod-download front-dist
 	go test -race -coverprofile coverage.out -coverpkg=$(COVER_PACKAGES) $(PACKAGES)
 
 .PHONY: lint
-## lint:	run go vet + buf lint
+## lint:	run go vet + staticcheck + buf lint
 lint: front-dist
 	go vet $(PACKAGES)
+	go tool staticcheck $(PACKAGES)
 	buf lint
 
 .PHONY: fmt
@@ -113,6 +114,13 @@ build-inputs-check:
 ## generated-check:	gen/ and api/openapi/ equal a fresh buf generate with the pinned generators (needs network; GLD-008)
 generated-check:
 	bash scripts/check_generated.sh
+
+.PHONY: api-breaking-check
+## api-breaking-check:	the protos stay compatible with the previous release tag (buf breaking, FILE rules; GLD-103)
+api-breaking-check:
+	@baseline="$$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)" || { echo "api-breaking-check: no previous release tag (fetch the tags)"; exit 1; }; \
+		echo "api-breaking-check: against $$baseline"; \
+		buf breaking --against ".git#tag=$$baseline"
 
 .PHONY: sbom
 ## sbom:	CycloneDX SBOM + license inventory of the release in bin/sbom (needs trivy; GLD-059)
@@ -197,7 +205,7 @@ release-traceability-check:
 
 .PHONY: release-check
 ## release-check:	check + generated code + version/changelog/roadmap/traceability + binary reporting the version (CI runs this)
-release-check: check vuln-check generated-check version-check changelog-check scripts-check roadmap-check release-traceability-check binary
+release-check: check vuln-check generated-check api-breaking-check version-check changelog-check scripts-check roadmap-check release-traceability-check binary
 	@./bin/$(APP_EXECUTABLE) --version | grep -qF '$(version_prefix)' || { echo "release-check: binary does not report $(version_prefix)"; exit 1; }
 	@echo "release-check: v$(APP_VERSION) OK"
 

@@ -936,9 +936,11 @@ Five independent assessments of v0.25.0 (`reports/`) were checked against v0.31.
 that held are grouped below and ship together, before GLD-102. Rejected or outdated findings are
 recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
 
-- [ ] **GLD-103 — Release and contract gates**: the release and image workflows publish only when
+- [~] **GLD-103 — Release and contract gates**: the release and image workflows publish only when
   CI passed on the same commit (they do not run the PostGIS and Garage tests themselves);
   `buf breaking` against the last release tag in `release-check`; staticcheck in `make lint`.
+  Done (unreleased) 2026-12-09: `scripts/wait_for_ci.sh` before publishing, `api-breaking-check`
+  (no break since v0.25.0), staticcheck (one finding, in a test); the CI checkouts fetch the tags.
 - [ ] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
   a temporary directory (the image is `FROM scratch`, without `/tmp`): stream the multipart body;
   creating a document or a version from a content blob requires the caller to have uploaded it or

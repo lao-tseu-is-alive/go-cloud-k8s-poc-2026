@@ -239,7 +239,7 @@ make docs-check
 make check
   ├─ make front-check  (frozen bun install, type-check, lint, build dist/)
   ├─ make fmt-check    (gofmt, buf format)
-  ├─ make lint         (go vet, buf lint incl. COMMENTS)
+  ├─ make lint         (go vet, staticcheck, buf lint incl. COMMENTS)
   ├─ make test         (race detector, coverage)
   ├─ make docs-check
   └─ git diff --check
@@ -247,6 +247,8 @@ make check
 make release-check
   ├─ make check
   ├─ make vuln-check                  (govulncheck, reachable vulnerabilities)
+  ├─ make generated-check             (gen/, api/openapi/ = a fresh buf generate)
+  ├─ make api-breaking-check          (buf breaking against the previous release tag)
   ├─ make version-check               (README banner = Version)
   ├─ make changelog-check             (one dated section for Version)
   ├─ make scripts-check               (bash -n + checker self-tests)
@@ -260,7 +262,8 @@ make release  -> scripts/02_tag_new_release_github.sh: CONFIRM_RELEASE=vX.Y.Z,
 
 GitHub CI (ci.yml)                 -> make release-check on every push to main and every PR
 GitHub release / docker-publish    -> check_release_tag.sh (tag = v + Version), then
-                                      make release-check, then build and publish
+                                      make release-check, then build, wait_for_ci.sh (CI
+                                      passed on the same commit), then publish
 ```
 
 A contributor or agent MUST NOT bypass a failing documentation gate. Fix the

@@ -528,13 +528,13 @@ make generate     buf lint + generate (Go, ConnectRPC, OpenAPI)
 make front-build  bun install + build the embedded Vue/Vuetify frontend (dist/)
 make build        build the frontend + test + compile bin/goeland-server
 make test         go test -race with coverage
-make lint         go vet + buf lint
+make lint         go vet + staticcheck + buf lint
 make fmt          gofmt -w .
 make docs-check   GoDoc coverage + atlas inventory + executable doc claims
 make check        front-check + fmt-check + lint + build-inputs-check + test + docs-check (run before handoff)
 make sbom         CycloneDX SBOM + license inventory in bin/sbom (needs trivy)
 make vuln-check   govulncheck: fail on vulnerabilities the code can reach
-make release-check  check + vuln-check + generated-check + version/changelog/roadmap traceability + binary --version (what CI runs)
+make release-check  check + vuln-check + generated-check + api-breaking-check + version/changelog/roadmap traceability + binary --version (what CI runs)
 make release      CONFIRM_RELEASE=vX.Y.Z: guarded annotated tag + atomic push of main and tag
 make db-up        apply migrations (dbmate)
 ```
@@ -588,6 +588,7 @@ Helper scripts for the dev loop and ops (all run from the repo root):
 | `01_build_image_locally.sh`      | Build the container image, tagged from `version.go` (optional trivy scan)                             |
 | `02_tag_new_release_github.sh`   | Guarded release (`make release`): `CONFIRM_RELEASE`, clean `main`, `make release-check`, annotated tag, atomic push |
 | `check_release_tag.sh <tag>`     | Fail unless the tag equals `v` + `Version` (used by the release and docker-publish workflows)          |
+| `wait_for_ci.sh <sha> [minutes]` | Wait for the CI run of a commit and fail unless it passed (release and docker-publish publish only then) |
 | `check_release_traceability.sh`  | Done `GLD-*` roadmap tasks ↔ dated changelog sections, both ways (`make release-traceability-check`)    |
 | `check_release_traceability_test.sh` | Accepted/rejected cases for the traceability checker (`make scripts-check`)                       |
 | `changelog_section.sh <version>` | Print one CHANGELOG section (GitHub release notes)                                                     |

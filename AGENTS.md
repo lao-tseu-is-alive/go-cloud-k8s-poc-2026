@@ -294,7 +294,7 @@ docs/                        DOCUMENTATION.md (normative doc contract), ROADMAP.
 - `make build` — test + build `bin/goeland-server`.
 - `make test` — all Go tests with the race detector + `coverage.out`. Package discovery
   excludes the frontend `node_modules` tree, so it is stable after `bun install`.
-- `make lint` — `go vet` (same filtered package set) + `buf lint`.
+- `make lint` — `go vet` and `staticcheck` (same filtered package set) + `buf lint`.
 - `make docs-check` — `godoc-check` + `atlas-check` (both `cmd/doccheck`) + `docs-assert`
   (`scripts/check_documentation_claims.sh`). See `docs/DOCUMENTATION.md`.
 - `make check` — the full local gate: `front-check` (frozen bun install, type-check,
@@ -302,11 +302,13 @@ docs/                        DOCUMENTATION.md (normative doc contract), ROADMAP.
   `docs-check` + `git diff --check`.
 - `make release-check` — `check` + `vuln-check` (govulncheck: reachable vulnerabilities fail) +
   `generated-check` (`gen/` and `api/openapi/` must equal a fresh `buf generate`; needs network) +
+  `api-breaking-check` (`buf breaking` against the previous release tag; needs the tags) +
   version/changelog/scripts consistency + roadmap and
   bidirectional roadmap↔changelog traceability + binary build whose `--version` must report
   `Version`. This is exactly what CI (`ci.yml`) runs on every push and PR, and what the
-  `release` / `docker-publish` workflows run (after checking tag = `v` + `Version`) before
-  publishing.
+  `release` / `docker-publish` workflows run (after checking tag = `v` + `Version`); they
+  publish only once CI passed on the same commit (`scripts/wait_for_ci.sh`, GLD-103), since only
+  CI runs the PostGIS and Garage tests.
 - **Release:** bump `Version` in `pkg/version/version.go`, the README / roadmap / atlas
   banners and a dated `CHANGELOG.md` section, mark released `GLD-*` tasks `[x]`, run
   `make release-check`, commit on `main`, then `CONFIRM_RELEASE=vX.Y.Z make release`

@@ -67,6 +67,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `scripts/getAppInfo.sh` — Exports `APP_NAME`, `APP_VERSION` and related values parsed from `pkg/version/version.go`.
 - `scripts/get_jwt_token.sh` — Fetches a JWT from the auth server for `jwt`-mode testing and prints it on stdout.
 - `scripts/sbom.sh` — CycloneDX SBOM and license inventory of the release with Trivy (`make sbom`, release workflow).
+- `scripts/wait_for_ci.sh` — Waits for the CI run of a commit and fails unless it passed; the release and docker-publish workflows publish only then (GLD-103).
 - `scripts/install_go_protobuf_tools.sh` — Installs `buf` at the CI version; the Go protoc plugins are `go.mod` tools.
 
 ## API contracts and generated bindings

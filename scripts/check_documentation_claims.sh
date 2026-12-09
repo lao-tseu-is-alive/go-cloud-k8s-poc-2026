@@ -91,10 +91,12 @@ require_literal AGENTS.md '`docs/DOCUMENTATION.md` is the normative documentatio
 require_literal README.md '[documentation quality contract](docs/DOCUMENTATION.md)' 'contributor documentation contract'
 require_literal Makefile 'docs-check: godoc-check atlas-check docs-assert' 'documentation gate composition'
 require_literal Makefile 'check: front-check fmt-check lint cognitive-check build-inputs-check test docs-check' 'quality gate includes documentation'
-require_literal Makefile 'release-check: check vuln-check generated-check version-check changelog-check scripts-check roadmap-check release-traceability-check binary' 'release gate includes normal checks'
+require_literal Makefile 'release-check: check vuln-check generated-check api-breaking-check version-check changelog-check scripts-check roadmap-check release-traceability-check binary' 'release gate includes normal checks'
 require_literal Makefile './scripts/02_tag_new_release_github.sh' 'make release uses the guarded script'
 require_literal scripts/02_tag_new_release_github.sh 'git push --atomic origin main' 'release pushes main and tag atomically'
 require_literal .github/workflows/ci.yml 'run: make release-check' 'CI release-equivalent gate'
+require_literal .github/workflows/release.yml 'run: bash scripts/wait_for_ci.sh "${GITHUB_SHA}"' 'release publishes after CI passed'
+require_literal .github/workflows/docker-publish.yml 'run: bash scripts/wait_for_ci.sh "${GITHUB_SHA}"' 'image published after CI passed'
 for workflow in release docker-publish; do
     require_literal ".github/workflows/${workflow}.yml" 'scripts/check_release_tag.sh' "${workflow} verifies tag = version"
     require_literal ".github/workflows/${workflow}.yml" 'run: make release-check' "${workflow} runs the release gate"

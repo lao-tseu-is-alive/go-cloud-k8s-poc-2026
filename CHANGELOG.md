@@ -8,6 +8,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- Release and contract gates (GLD-103): the release and docker-publish workflows publish only once
+  CI passed on the same commit (`scripts/wait_for_ci.sh`), since only CI runs the PostGIS and Garage
+  tests; `make release-check` runs `buf breaking` against the previous release tag
+  (`api-breaking-check`); `make lint` runs staticcheck (a `go.mod` tool).
+
 ## [0.31.1] - 2026-12-09
 
 Security patch for the Trivy findings on the v0.31.0 image. No migration, no API change.
