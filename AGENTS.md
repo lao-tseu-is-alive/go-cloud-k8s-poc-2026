@@ -242,7 +242,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0046 (dbmate format)
+  │   └── db/migrations/     0001..0047 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -659,7 +659,11 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   server-registered blob. Bytes never attached are destroyed after
   `GOELAND_ORPHAN_UPLOAD_TTL_HOURS` (default 24) by `document.OrphanCollector` (GLD-045, run by
   `serve`); a new version locks its blob `FOR SHARE` (`lockBlobForVersion`) so the collector skips
-  it, and a destroyed blob is refused: keep that lock in any new code attaching a blob.
+  it, and a destroyed blob is refused: keep that lock in any new code attaching a blob. It also
+  refuses (as not found) a blob its operator neither uploaded (`content_upload`, one row per
+  uploader, written with the blob, migration `0047`) nor may read in a live document (GLD-104):
+  a blob id alone never gives content. The upload body is read as a stream
+  (`uploadPart`, never `r.FormFile`): the image has no temporary directory.
   `VerifyDocumentContent` (GLD-021, `pkg/document/verification.go`) rereads a version's bytes
   through the `blobstore.Store`, sets or clears `content_blob.verified_at` and audits the outcome on
   the document; a new store implementation must stream `Get` so this never loads a file in memory.

@@ -170,7 +170,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/tracing_test.go` — Unit tests of the request span names, the trace ids in the logs and the enabling variables.
 - `cmd/goeland-server/outbox.go` — Builds the outbox worker with the consumers the configuration enables, and the `log` consumer (`GOELAND_OUTBOX_LOG`).
 - `cmd/goeland-server/export.go` — Out-of-proto case export download: streams a built archive to its requester (MANAGE on the case), with a longer write deadline.
-- `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion) and governed content download (READ on the document) endpoints with their own bearer and scope check, and the frontend config handler.
+- `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion, the file part read as a stream) and governed content download (READ on the document) endpoints with their own bearer and scope check, and the frontend config handler.
+- `cmd/goeland-server/upload_test.go` — Unit tests of the streamed upload (above 32 MiB without a temporary directory) and of its error answers (GLD-104).
 
 ## Shared Go packages
 
@@ -356,6 +357,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
 - `pkg/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
 - `pkg/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
+- `pkg/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).

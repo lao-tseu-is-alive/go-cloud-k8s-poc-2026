@@ -13,10 +13,17 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 )
 
-// ingest uploads bytes through the service, as the upload endpoint does.
+// ingest uploads bytes through the service as the test operator, as the
+// upload endpoint does.
 func ingest(t *testing.T, env *testEnv, content string) document.IngestResult {
 	t.Helper()
-	res, err := env.docSvc.IngestContent(env.ctx, strings.NewReader(content), "plan.pdf", "application/pdf", testOperator)
+	return ingestAs(t, env, content, testOperator)
+}
+
+// ingestAs uploads bytes as operator, who may then attach them (GLD-104).
+func ingestAs(t *testing.T, env *testEnv, content, operator string) document.IngestResult {
+	t.Helper()
+	res, err := env.docSvc.IngestContent(env.ctx, strings.NewReader(content), "plan.pdf", "application/pdf", operator)
 	if err != nil {
 		t.Fatalf("ingest content: %v", err)
 	}
@@ -224,5 +231,52 @@ func TestDocumentVersions(t *testing.T) {
 	}
 	if _, _, _, err := env.docSvc.AddVersion(ctx, docID, document.VersionInput{OperatorID: testOperator}); !errors.Is(err, core.ErrLocked) {
 		t.Fatalf("adding a version to a locked document must fail with ErrLocked, got %v", err)
+	}
+}
+
+// TestBlobAttachmentNeedsUploadOrRead covers GLD-104: a document or a version
+// takes a content blob only from someone who uploaded those bytes or may read a
+// live document holding them; the blob id alone gives nothing.
+func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
+	env := newTestEnv(t)
+	content := "confidential plan " + uniqueToken()
+	blob := ingest(t, env, content).Blob
+	created, err := env.docSvc.Create(env.ctx, document.CreateInput{
+		DocumentTypeCode: "PLAN", Title: "Plan confidentiel " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: testOperator,
+		Governance: core.CreateSubjectInput{ConfidentialityLevel: core.ConfidentialLevel},
+	})
+	if err != nil {
+		t.Fatalf("the uploader creates the document: %v", err)
+	}
+
+	x := newUser(t, env, "Xavier Contenu")
+	attach := func(user string) error {
+		_, err := env.docSvc.Create(env.ctx, document.CreateInput{
+			DocumentTypeCode: "PLAN", Title: "Copie " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: user,
+		})
+		return err
+	}
+	if err := attach(x.UserID); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("a blob id alone must not attach the content, got %v", err)
+	}
+	own, err := env.docSvc.Create(env.ctx, document.CreateInput{
+		DocumentTypeCode: "PLAN", Title: "Le mien " + uniqueToken(), OperatorID: x.UserID,
+	})
+	if err != nil {
+		t.Fatalf("create an empty document: %v", err)
+	}
+	if _, _, _, err := env.docSvc.AddVersion(env.ctx, own.Document.ID, document.VersionInput{ContentBlobID: &blob.ID, OperatorID: x.UserID}); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("nor add it as a version, got %v", err)
+	}
+
+	grant(t, env, created.Document.ID, core.GranteeUser, x.UserID, core.LevelRead)
+	if err := attach(x.UserID); err != nil {
+		t.Fatalf("a reader of a document holding the content may attach it: %v", err)
+	}
+
+	y := newUser(t, env, "Yvonne Contenu")
+	ingestAs(t, env, content, y.UserID)
+	if err := attach(y.UserID); err != nil {
+		t.Fatalf("whoever uploaded the same bytes may attach them: %v", err)
 	}
 }

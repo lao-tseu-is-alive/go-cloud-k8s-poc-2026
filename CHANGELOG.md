@@ -15,6 +15,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   tests; `make release-check` runs `buf breaking` against the previous release tag
   (`api-breaking-check`); `make lint` runs staticcheck (a `go.mod` tool).
 
+### Fixed
+
+- Uploads above 32 MiB failed in the container image (GLD-104): the multipart body was buffered
+  in a temporary file and the image has no `/tmp`; the file part is now read as a stream.
+
+### Security
+
+- Attaching uploaded content (GLD-104): `CreateDocument`, `AddDocumentVersion` and the portal
+  deposits take a content blob only from someone who uploaded those bytes (`content_upload`,
+  migration `0047`) or may read a live document holding them; a blob id alone answers NOT_FOUND.
+  The upload answer no longer carries the internal `storageRef`.
+
 ## [0.31.1] - 2026-12-09
 
 Security patch for the Trivy findings on the v0.31.0 image. No migration, no API change.

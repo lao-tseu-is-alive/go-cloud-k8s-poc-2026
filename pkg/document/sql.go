@@ -133,16 +133,25 @@ b.id, b.sha256, b.storage_ref, b.mime_type, b.file_size_bytes, b.created_at, b.c
 // whose bytes Goéland does not hold (destroyed by an elimination or the orphan
 // collection, or imported without its bytes) takes the new bytes. The caller
 // keeps its bytes only when the returned storage_ref is theirs. Zero rows
-// means the digest is registered with another size (see RegisterBlob).
+// means the digest is registered with another size (see RegisterBlob). The
+// uploader is recorded in content_upload, which entitles them to attach the
+// blob (GLD-104).
 const insertBlobSQL = `
-INSERT INTO content_blob AS b (sha256, storage_ref, mime_type, file_size_bytes, created_by, uploaded_at)
-VALUES (@sha256, @storage_ref, @mime_type, @file_size_bytes, @created_by, now())
-ON CONFLICT (sha256) DO UPDATE
-    SET storage_ref = CASE WHEN b.storage_ref = '' THEN EXCLUDED.storage_ref ELSE b.storage_ref END,
-        disposed_at = NULL,
-        uploaded_at = now()
-    WHERE b.file_size_bytes = EXCLUDED.file_size_bytes
-RETURNING ` + blobColumns + `;`
+WITH b AS (
+    INSERT INTO content_blob AS b (sha256, storage_ref, mime_type, file_size_bytes, created_by, uploaded_at)
+    VALUES (@sha256, @storage_ref, @mime_type, @file_size_bytes, @created_by, now())
+    ON CONFLICT (sha256) DO UPDATE
+        SET storage_ref = CASE WHEN b.storage_ref = '' THEN EXCLUDED.storage_ref ELSE b.storage_ref END,
+            disposed_at = NULL,
+            uploaded_at = now()
+        WHERE b.file_size_bytes = EXCLUDED.file_size_bytes
+    RETURNING ` + blobColumns + `
+), upload AS (
+    INSERT INTO content_upload (content_blob_id, uploaded_by)
+    SELECT b.id, @created_by FROM b
+    ON CONFLICT (content_blob_id, uploaded_by) DO UPDATE SET uploaded_at = now()
+)
+SELECT ` + blobColumns + ` FROM b;`
 
 const getBlobBySHA256SQL = `
 SELECT ` + blobColumns + `
@@ -151,12 +160,23 @@ WHERE b.sha256 = @sha256;`
 
 // lockBlobForVersionSQL loads the blob a new version will reference and holds
 // it FOR SHARE until the commit, so the orphan collection, which locks FOR
-// UPDATE, cannot destroy its bytes in between (GLD-045).
-const lockBlobForVersionSQL = `
-SELECT ` + blobColumns + `
+// UPDATE, cannot destroy its bytes in between (GLD-045). entitled tells whether
+// the viewer may attach it: they uploaded these bytes, or they may read a live
+// document holding them (GLD-104).
+var lockBlobForVersionSQL = `
+SELECT ` + blobColumns + `,
+    EXISTS (SELECT 1 FROM content_upload u WHERE u.content_blob_id = b.id AND u.uploaded_by = @viewer_id)
+    OR EXISTS (
+        SELECT 1
+        FROM document_version v
+        JOIN record_metadata rm ON rm.subject_id = v.document_id
+        WHERE v.content_blob_id = b.id
+          AND rm.deleted_at IS NULL
+          AND ` + core.ReadableSQL("v.document_id", "rm") + `
+    ) AS entitled
 FROM content_blob b
 WHERE b.id = @id
-FOR SHARE;`
+FOR SHARE OF b;`
 
 const getBlobsByIDsSQL = `
 SELECT ` + blobColumns + `

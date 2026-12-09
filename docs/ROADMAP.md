@@ -941,10 +941,12 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
   `buf breaking` against the last release tag in `release-check`; staticcheck in `make lint`.
   Done (unreleased) 2026-12-09: `scripts/wait_for_ci.sh` before publishing, `api-breaking-check`
   (no break since v0.25.0), staticcheck (one finding, in a test); the CI checkouts fetch the tags.
-- [ ] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
+- [~] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
   a temporary directory (the image is `FROM scratch`, without `/tmp`): stream the multipart body;
   creating a document or a version from a content blob requires the caller to have uploaded it or
   to read a document holding it; the upload answer drops `storageRef`.
+  Done (unreleased) 2026-12-09: `uploadPart` streams the file part (a 40 MiB test without
+  `TMPDIR`), `content_upload` (migration `0047`) checked by `lockBlobForVersion`, `storageRef` dropped.
 - [ ] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
   `0037`, `goeland.disposal`) is accepted only from functions owned by the schema owner, so the
   runtime role can no longer rewrite the audit; every `*_UPDATED` audit records each changed field

@@ -484,7 +484,6 @@ export interface UploadResult {
   contentBlobId: string
   /** True when identical content was already known (deduplicated). */
   reused: boolean
-  storageRef: string
   sha256: string
   fileSizeBytes: string
   mimeType: string

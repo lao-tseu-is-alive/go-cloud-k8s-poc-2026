@@ -163,7 +163,7 @@ pkg/version/             build/version metadata
 pkg/authadapter/         JWT + PAT + dev token verification (shared)
 pkg/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
-      └── db/migrations/  0001..0046 (dbmate format)
+      └── db/migrations/  0001..0047 (dbmate format)
 pkg/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 pkg/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,
@@ -507,6 +507,7 @@ Numbered, commented dbmate files in `pkg/core/module/db/migrations/`:
 0044_ai_action.sql              ai_action: an agent's proposals and draft traces, decided by a person (GLD-030)
 0045_portal.sql                 portal_account + append-only requester_share, access log source REQUESTER (GLD-086)
 0046_portal_filing.sql          case type responsible unit + portal settings, task origin PORTAL, PORTAL_TRIAGE (GLD-101)
+0047_content_upload.sql         who uploaded each content blob, checked before attaching it (GLD-104)
 ```
 
 The **core module owns the full schema bootstrap** for this POC because the document

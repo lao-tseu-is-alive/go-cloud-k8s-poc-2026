@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -61,8 +62,6 @@ type uploadResponse struct {
 	// deduplicated and the existing blob returned (accepted existence-oracle
 	// risk, IMPLEMENTATION_STATUS §3g).
 	Reused bool `json:"reused"`
-	// StorageRef is the reference of the stored blob (internal://<name> or s3://<bucket>/<key>).
-	StorageRef string `json:"storageRef"`
 	// SHA256 is the server-computed lower-case hex digest of the bytes.
 	SHA256 string `json:"sha256"`
 	// FileSizeBytes is the server-measured size of the bytes.
@@ -102,7 +101,6 @@ func uploadHandler(docs *document.Service, log *slog.Logger) http.HandlerFunc {
 		writeJSON(w, status, uploadResponse{
 			ContentBlobID: res.Blob.ID.String(),
 			Reused:        res.Reused,
-			StorageRef:    res.Blob.StorageRef,
 			SHA256:        res.Blob.SHA256,
 			FileSizeBytes: res.Blob.FileSizeBytes,
 			MimeType:      res.Blob.MimeType,
@@ -237,34 +235,70 @@ func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 // document service as operatorID; on failure it writes the error answer and
 // reports false.
 func ingestUpload(w http.ResponseWriter, r *http.Request, docs *document.Service, operatorID string, log *slog.Logger) (document.IngestResult, bool) {
-	file, header, err := r.FormFile(uploadFormField)
+	part, err := uploadPart(r)
 	if err != nil {
-		if errors.Is(err, http.ErrMissingFile) {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
-			return document.IngestResult{}, false
-		}
-		// http.MaxBytesReader surfaces oversize bodies here.
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
-			return document.IngestResult{}, false
-		}
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart upload"})
+		writeUploadError(w, err, http.StatusBadRequest)
 		return document.IngestResult{}, false
 	}
-	defer file.Close()
+	defer part.Close()
 
 	// Peek the first bytes for content sniffing without consuming the stream,
 	// then hand the buffered reader to the service.
-	buffered := bufio.NewReader(file)
+	buffered := bufio.NewReader(part)
 	peek, _ := buffered.Peek(512)
-	mimeType := detectMimeType(header.Filename, header.Header.Get("Content-Type"), peek)
-	res, err := docs.IngestContent(r.Context(), buffered, header.Filename, mimeType, operatorID)
+	mimeType := detectMimeType(part.FileName(), part.Header.Get("Content-Type"), peek)
+	res, err := docs.IngestContent(r.Context(), buffered, part.FileName(), mimeType, operatorID)
 	if err != nil {
-		log.Error("upload: ingest content failed", "error", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to store uploaded file"})
+		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); !tooLarge {
+			log.Error("upload: ingest content failed", "error", err)
+		}
+		writeUploadError(w, err, http.StatusInternalServerError)
 		return document.IngestResult{}, false
 	}
 	return res, true
+}
+
+// uploadPart returns the part of the file field, read as a stream: r.FormFile
+// would copy a file above 32 MiB into a temporary file, and the container image
+// (FROM scratch, read-only) has no temporary directory (GLD-104). Parts before
+// it are skipped.
+func uploadPart(r *http.Request) (*multipart.Part, error) {
+	reader, err := r.MultipartReader()
+	if err != nil {
+		return nil, err
+	}
+	for {
+		part, err := reader.NextPart()
+		if errors.Is(err, io.EOF) {
+			return nil, http.ErrMissingFile
+		}
+		if err != nil {
+			return nil, err
+		}
+		if part.FormName() == uploadFormField && part.FileName() != "" {
+			return part, nil
+		}
+	}
+}
+
+// writeUploadError answers a failed upload: a missing file field is told as
+// such, a body above the limit is 413 (http.MaxBytesReader surfaces it whenever
+// the body is read), any other failure answers status: 400 while the request
+// is parsed, 500 once the bytes are being stored.
+func writeUploadError(w http.ResponseWriter, err error, status int) {
+	if errors.Is(err, http.ErrMissingFile) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
+		return
+	}
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
+		return
+	}
+	if status == http.StatusBadRequest {
+		writeJSON(w, status, map[string]string{"error": "invalid multipart upload"})
+		return
+	}
+	writeJSON(w, status, map[string]string{"error": "failed to store uploaded file"})
 }
 
 // detectMimeType prefers a meaningful client-provided Content-Type, then the

@@ -106,6 +106,11 @@ INSERT INTO content_blob (sha256, storage_ref, file_size_bytes, created_at) VALU
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The import attaches its blobs itself; here the test operator may attach
+	// it as if it had handed the digest over (GLD-104).
+	if _, err := env.pool.Exec(env.ctx, `INSERT INTO content_upload (content_blob_id, uploaded_by) VALUES ($1, $2)`, id, testOperator); err != nil {
+		t.Fatal(err)
+	}
 	return id
 }
 

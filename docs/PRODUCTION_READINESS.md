@@ -118,7 +118,9 @@ is stored once) and written to the backend chosen by `GOELAND_BLOB_STORE`:
   most 16 MiB in memory); a failed multipart upload is aborted. The bytes stored before the move
   in `GOELAND_DOCUMENT_PATH` stay readable and disposable (the server reads an `internal://`
   reference there), so switching to `s3` needs no immediate copy; new bytes all go to the bucket.
-- `GOELAND_MAX_UPLOAD_BYTES` — per-upload cap (default 100 MiB), whatever the backend.
+- `GOELAND_MAX_UPLOAD_BYTES` — per-upload cap (default 100 MiB), whatever the backend. The upload
+  is read as a stream, never through a temporary file, so it needs no writable `/tmp` (the image
+  has none, GLD-104).
 
 The case export archives (GLD-029) are written to the same store and removed when they expire
 (`GOELAND_EXPORT_TTL_HOURS`, default 24, 1–720); the worker that builds them runs in every

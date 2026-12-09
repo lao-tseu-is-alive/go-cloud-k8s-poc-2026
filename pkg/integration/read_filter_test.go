@@ -76,7 +76,8 @@ func TestListsHideUnreadable(t *testing.T) {
 func TestDocumentContentNeedsRead(t *testing.T) {
 	env := newTestEnv(t)
 	x := newUser(t, env, "Xavier Contenu")
-	blob := ingest(t, env, "secret "+uniqueToken()).Blob
+	content := "secret " + uniqueToken()
+	blob := ingest(t, env, content).Blob
 	secret, err := env.docSvc.Create(env.ctx, document.CreateInput{
 		DocumentTypeCode: "PLAN", Title: "Plan secret " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: testOperator,
 		Governance: core.CreateSubjectInput{ConfidentialityLevel: core.ConfidentialLevel},
@@ -96,6 +97,7 @@ func TestDocumentContentNeedsRead(t *testing.T) {
 		t.Fatal("a version of another document must not be served")
 	}
 
+	ingestAs(t, env, content, x.UserID) // the same bytes, uploaded by x (GLD-104)
 	again, err := env.docSvc.Create(env.ctx, document.CreateInput{
 		DocumentTypeCode: "PLAN", Title: "Même plan " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: x.UserID,
 	})

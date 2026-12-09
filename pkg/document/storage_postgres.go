@@ -49,7 +49,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (Create
 	var blob *ContentBlob
 	var existing *Document
 	if in.ContentBlobID != nil {
-		if blob, err = lockBlobForVersion(ctx, tx, *in.ContentBlobID); err != nil {
+		if blob, err = lockBlobForVersion(ctx, tx, *in.ContentBlobID, in.OperatorID); err != nil {
 			return CreateResult{}, fmt.Errorf("content blob: %w", err)
 		}
 		if existing, err = findReusableDocument(ctx, tx, blob.ID, in.OperatorID); err != nil {
@@ -294,7 +294,7 @@ func (r *PostgresRepository) AddVersion(ctx context.Context, documentID uuid.UUI
 	}
 	after := map[string]any{}
 	if in.ContentBlobID != nil {
-		blob, err := lockBlobForVersion(ctx, tx, *in.ContentBlobID)
+		blob, err := lockBlobForVersion(ctx, tx, *in.ContentBlobID, in.OperatorID)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("content blob: %w", err)
 		}
@@ -793,19 +793,37 @@ func hydrateVersions(ctx context.Context, q core.Querier, versions []*Version) e
 // until the commit (see lockBlobForVersionSQL); core.ErrNotFound when unknown,
 // core.ErrInvalidState when its bytes were destroyed (an upload never attached
 // within the orphan delay, GLD-045, or an elimination): upload the file again.
-func lockBlobForVersion(ctx context.Context, q core.Querier, id uuid.UUID) (*ContentBlob, error) {
-	rows, err := q.Query(ctx, lockBlobForVersionSQL, pgx.NamedArgs{"id": id})
+func lockBlobForVersion(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*ContentBlob, error) {
+	viewer, err := core.ViewerTx(ctx, q, operatorID)
 	if err != nil {
 		return nil, err
 	}
-	blob, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[ContentBlob])
+	rows, err := q.Query(ctx, lockBlobForVersionSQL, viewer.AddTo(pgx.NamedArgs{"id": id}))
+	if err != nil {
+		return nil, err
+	}
+	locked, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[entitledBlob])
 	if err != nil {
 		return nil, mapDBError(err)
 	}
+	if !locked.Entitled {
+		// Told apart from an unknown id by nothing: the id alone reveals no content.
+		return nil, fmt.Errorf("%w: content blob %s", core.ErrNotFound, id)
+	}
+	blob := &locked.ContentBlob
 	if blob.DisposedAt != nil {
 		return nil, fmt.Errorf("%w: content %s is no longer stored, upload the file again", core.ErrInvalidState, blob.ID)
 	}
 	return blob, nil
+}
+
+// entitledBlob is a blob locked for a new version, with whether the operator
+// may attach it (lockBlobForVersionSQL).
+type entitledBlob struct {
+	ContentBlob
+	// Entitled is true when the operator uploaded these bytes or may read a
+	// live document holding them.
+	Entitled bool `db:"entitled"`
 }
 
 // findReusableDocument returns the live document already holding the blob that

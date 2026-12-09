@@ -147,7 +147,7 @@ func TestDepositFromCaseCopiesAccess(t *testing.T) {
 	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelContribute)
 	grant(t, env, c.ID, core.GranteeUser, reader.UserID, core.LevelRead)
 
-	blob := ingest(t, env, "dépôt "+uniqueToken()).Blob
+	blob := ingestAs(t, env, "dépôt "+uniqueToken(), x.UserID).Blob
 	deposited, err := env.docSvc.Create(ctx, document.CreateInput{
 		DocumentTypeCode: "PLAN", Title: "Plan déposé " + uniqueToken(), ContentBlobID: &blob.ID, LinkToCaseID: &c.ID, OperatorID: x.UserID,
 	})

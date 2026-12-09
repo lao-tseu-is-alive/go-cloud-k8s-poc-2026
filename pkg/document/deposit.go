@@ -44,7 +44,7 @@ func DepositTx(ctx context.Context, tx pgx.Tx, in DepositInput) (*Document, *Ver
 	if in.CaseID == uuid.Nil || in.Title == "" || in.OperatorID == "" {
 		return nil, nil, fmt.Errorf("%w: a deposit needs a case, a title and an operator", core.ErrInvalidInput)
 	}
-	if _, err := lockBlobForVersion(ctx, tx, in.ContentBlobID); err != nil {
+	if _, err := lockBlobForVersion(ctx, tx, in.ContentBlobID, in.OperatorID); err != nil {
 		return nil, nil, fmt.Errorf("content blob: %w", err)
 	}
 	caseGov, err := core.GetRecordMetadataTx(ctx, tx, in.CaseID)
