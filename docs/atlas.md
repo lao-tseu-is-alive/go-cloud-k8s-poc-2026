@@ -226,6 +226,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/access/service.go` — Access repository interface and validation of grant, group and member operations.
 - `pkg/access/sql.go` — Raw SQL of grants (with grantee labels, current grant, FULL_CONTROL count) and of groups and members.
 - `pkg/access/storage_postgres.go` — pgx storage: audited grant set / change / revoke keeping history and the last FULL_CONTROL, groups as GROUP subjects, membership as relationships.
+- `pkg/access/audit_state_test.go` — Checks that GROUP_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/access/module/module.go` — Bundleable access module: dependency validation and lifecycle.
 - `pkg/access/module/routes.go` — Access module routes: Vanguard services for bundling and standalone registration.
 
@@ -289,6 +290,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
 - `pkg/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046).
 - `pkg/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
+- `pkg/core/coretest/audit_state.go` — `AssertStateCovers`: a domain's audit state holds every field of its update input (GLD-105).
 - `pkg/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
 - `pkg/core/database.go` — Shared database helpers: `InTx` (begin, commit, rollback), SQLSTATE constants, `PgErrorWithCode` and the `MapDBError` base each domain's error translation builds on.
 - `pkg/core/database_test.go` — Tests `MapDBError`, `PgErrorWithCode` and `InTx` (commit, rollback, begin and commit errors).
@@ -317,11 +319,13 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/user_test.go` — Tests token profiles, labels and the recording verifier (change-only writes, best effort, invalid tokens, admin scope from roles, role cache, bootstrap, fail closed).
 - `pkg/core/users_service_test.go` — Tests `BatchGetUsers` validation (blank, too many, repeated ids).
 - `pkg/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
+- `pkg/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for every `*_UPDATED` audit event (GLD-105).
+- `pkg/core/audit_diff_test.go` — Unit test of `ChangedStates`.
 - `pkg/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock.
 - `pkg/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.
 - `pkg/core/module/module.go` — Bundleable core module: dependency validation, service construction, lifecycle.
 - `pkg/core/module/routes.go` — Core interceptor chain, Vanguard services and standalone route registration.
-- `pkg/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`), the pending-migration check and the schema-owner detection.
+- `pkg/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`, `RuntimeAppendOnlyTables`), the pending-migration check and the schema-owner detection.
 - `pkg/core/module/runtime_role_test.go` — Tests pending versions, role names, and that every `DELETE FROM` of the server's sources is granted.
 - `pkg/core/module/db/migrations/0001_subject_core.sql` — Schema migration: extensions, `subject_kind`, `subject_ref`, `record_metadata`, `audit_event`.
 - `pkg/core/module/db/migrations/0002_relationships.sql` — Schema migration: `relationship_type` and `subject_relationship` with active-edge uniqueness.
@@ -358,6 +362,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
 - `pkg/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
 - `pkg/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
+- `pkg/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -408,6 +413,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/actor/service.go` — Actor business rules: validation, per-type contact normalization, search, soft delete.
 - `pkg/actor/sql.go` — Raw SQL and alias-prefixed column projections for actor tables.
 - `pkg/actor/storage_postgres.go` — pgx implementation composing core transaction helpers for atomic actor mutations.
+- `pkg/actor/audit_state_test.go` — Checks that ACTOR_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/actor/module/module.go` — Bundleable actor module: dependency validation and lifecycle.
 - `pkg/actor/module/routes.go` — Actor interceptor chain, Vanguard services and standalone routes.
 
@@ -454,6 +460,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/orgunit/service_test.go` — Tests token and input normalization and the display label.
 - `pkg/orgunit/sql.go` — Raw SQL: unit and node projections, ancestors, children, descendants check, search, type catalogue.
 - `pkg/orgunit/storage_postgres.go` — pgx implementation: tree-locked create, update and dissolve with audit, parent checks, hydration.
+- `pkg/orgunit/audit_state_test.go` — Checks that ORG_UNIT_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/orgunit/module/module.go` — Bundleable org unit module: dependency validation and lifecycle.
 - `pkg/orgunit/module/routes.go` — Org unit interceptor chain, Vanguard services and standalone routes.
 
@@ -516,6 +523,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/task/sql.go` — Raw SQL: task projections with case and assignee labels, lifecycle updates, "my tasks" with unit membership, assignments, types.
 - `pkg/task/storage_postgres.go` — pgx implementation: create, update, assign with history, lifecycle moves with SYSTEM timeline entries, lists.
 - `pkg/task/tx.go` — Task state machine and transaction helpers: case and task locks, assignee checks, audit on the case; exported `EnsureNoOpenTasksTx` for the case lifecycle.
+- `pkg/task/audit_state_test.go` — Checks that TASK_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/task/module/module.go` — Bundleable task module: dependency validation and lifecycle.
 - `pkg/task/module/routes.go` — Task interceptor chain, Vanguard services and standalone routes.
 
@@ -531,6 +539,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/timeline/sql.go` — Raw SQL: entry projections with the live correction, lifecycle updates, document links and version pinning.
 - `pkg/timeline/storage_postgres.go` — pgx implementation: create with corrections and cited documents, draft edits, freeze with pinned versions, links, hydration.
 - `pkg/timeline/tx.go` — Transaction helpers: open-case and draft locks, document citation with case link, audit on the case; exported `EnsureNoDraftsTx` and `RecordSystemEntryTx` for the case lifecycle.
+- `pkg/timeline/audit_state_test.go` — Checks that TIMELINE_ENTRY_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/timeline/module/module.go` — Bundleable timeline module: dependency validation and lifecycle.
 - `pkg/timeline/module/routes.go` — Timeline interceptor chain, Vanguard services and standalone routes.
 

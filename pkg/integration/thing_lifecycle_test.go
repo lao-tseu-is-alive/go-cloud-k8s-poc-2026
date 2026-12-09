@@ -69,7 +69,7 @@ func TestThingLifecycle(t *testing.T) {
 	}
 
 	updated, uev, err := env.thingSvc.Update(ctx, parcel.ID, thing.UpdateInput{Name: "Parcelle agrandie", GeometryGeoJSON: square(e0, n0, 120), OperatorID: testOperator})
-	if err != nil || math.Abs(*updated.AreaM2-14_400) > 0.01 || uev.AfterState["geometry_changed"] != true || updated.Parcel == nil {
+	if err != nil || math.Abs(*updated.AreaM2-14_400) > 0.01 || uev.AfterState["geometry"] == nil || updated.Parcel == nil {
 		t.Fatalf("update geometry: %+v %+v (%v)", updated, uev, err)
 	}
 	if _, err := env.thingSvc.SoftDelete(ctx, building.ID, testOperator, "démoli"); err != nil {

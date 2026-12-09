@@ -23,6 +23,12 @@ import (
 // application code must be listed here (a unit test checks the sources).
 var RuntimeDeletableTables = []string{"case_type_default_grant", "outbox_event"}
 
+// RuntimeAppendOnlyTables are the logs the runtime role may only read and
+// append to: no UPDATE, so neither a bug nor a stolen runtime credential can
+// rewrite them. The elimination blanks audit_event through the schema owner's
+// eliminate_case_records (migration 0048, GLD-105).
+var RuntimeAppendOnlyTables = []string{"audit_event", "access_audit_event", "reference_change"}
+
 // roleNamePattern accepts a plain PostgreSQL role name.
 var roleNamePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
 
@@ -30,8 +36,9 @@ var roleNamePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
 func ValidRoleName(role string) bool { return roleNamePattern.MatchString(role) }
 
 // GrantRuntimeRole gives role exactly what the server needs on the current
-// schema: read, insert and update every table, delete only from
-// RuntimeDeletableTables, use the sequences; schema_migrations stays read-only.
+// schema: read, insert and update every table but RuntimeAppendOnlyTables
+// (read and insert only), delete only from RuntimeDeletableTables, use the
+// sequences; schema_migrations stays read-only.
 // It runs as the schema owner after the migrations (tables created by a later
 // migration need it again), in one transaction, and is idempotent. role must
 // already exist (created by the database administrator, LOGIN, nothing else).
@@ -56,6 +63,9 @@ func GrantRuntimeRole(ctx context.Context, pool *pgxpool.Pool, role string) erro
 		"GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO " + r,
 		"REVOKE INSERT, UPDATE ON schema_migrations FROM " + r,
 		"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + r,
+	}
+	for _, table := range RuntimeAppendOnlyTables {
+		statements = append(statements, "REVOKE UPDATE ON "+pgx.Identifier{table}.Sanitize()+" FROM "+r)
 	}
 	for _, table := range RuntimeDeletableTables {
 		statements = append(statements, "GRANT DELETE ON "+pgx.Identifier{table}.Sanitize()+" TO "+r)

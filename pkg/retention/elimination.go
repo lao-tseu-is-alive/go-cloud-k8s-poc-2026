@@ -37,8 +37,11 @@ func eliminateItemTx(ctx context.Context, tx pgx.Tx, b *Bordereau, item *Item, e
 	if _, err := tx.Exec(ctx, blankEdgesSQL, pgx.NamedArgs{"ids": subjects}); err != nil {
 		return e, nil, fmt.Errorf("blank relationships: %w", err)
 	}
-	if _, err := tx.Exec(ctx, blankAuditSQL, pgx.NamedArgs{"ids": subjects}); err != nil {
-		return e, nil, fmt.Errorf("blank audit: %w", err)
+	if docs == nil {
+		docs = []uuid.UUID{}
+	}
+	if _, err := tx.Exec(ctx, eliminateCaseRecordsSQL, pgx.NamedArgs{"case_id": item.CaseID, "document_ids": docs, "text": eliminatedText}); err != nil {
+		return e, nil, fmt.Errorf("blank timeline, versions and audit: %w", err)
 	}
 	exports, err := collectRefs(tx.Query(ctx, purgeExportsSQL, pgx.NamedArgs{"id": item.CaseID}))
 	if err != nil {

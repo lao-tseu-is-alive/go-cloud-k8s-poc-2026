@@ -285,3 +285,9 @@ func TestAddVersionValidation(t *testing.T) {
 		t.Fatalf("negative page count should be ErrInvalidInput, got %v", err)
 	}
 }
+
+// TestDocumentStateCoversUpdate checks that DOCUMENT_METADATA_UPDATED can
+// record every field an update changes (GLD-105).
+func TestDocumentStateCoversUpdate(t *testing.T) {
+	coretest.AssertStateCovers(t, UpdateInput{}, documentState(&Document{}), nil, "OperatorID", "Reason")
+}

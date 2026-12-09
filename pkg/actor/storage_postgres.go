@@ -144,6 +144,14 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	if err := checkUpdateKind(kind, in); err != nil {
 		return nil, nil, err
 	}
+	currentRows, err := tx.Query(ctx, getActorSQL, pgx.NamedArgs{"id": id})
+	if err != nil {
+		return nil, nil, fmt.Errorf("get actor: %w", err)
+	}
+	current, err := pgx.CollectExactlyOneRow(currentRows, pgx.RowToAddrOfStructByNameLax[Actor])
+	if err != nil {
+		return nil, nil, mapDBError(err)
+	}
 
 	act, err := updateActorRow(ctx, tx, id, in)
 	if err != nil {
@@ -155,8 +163,8 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 			return nil, nil, fmt.Errorf("sync subject label: %w", err)
 		}
 	}
-	state := actorAuditState(act)
-	if err := replaceCollections(ctx, tx, id, in, state); err != nil {
+	before, after := core.ChangedStates(actorState(current), actorState(act))
+	if err := replaceCollections(ctx, tx, id, in, after); err != nil {
 		return nil, nil, err
 	}
 	ev, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
@@ -164,7 +172,8 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 		EventType:   "ACTOR_UPDATED",
 		ActorUserID: in.OperatorID,
 		Reason:      in.Reason,
-		AfterState:  state,
+		BeforeState: before,
+		AfterState:  after,
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
@@ -442,6 +451,23 @@ func actorAuditState(act *Actor) map[string]any {
 		state["first_name"] = act.FirstName
 	}
 	return state
+}
+
+// actorState is the editable state of an actor, every field UpdateInput
+// changes but its contacts and addresses, whose replacement is recorded as
+// counts (replaceCollections, GLD-007); ACTOR_UPDATED keeps the fields that
+// changed (core.ChangedStates, GLD-105).
+func actorState(act *Actor) map[string]any {
+	category := ""
+	if act.CategoryID != nil {
+		category = act.CategoryID.String()
+	}
+	return map[string]any{
+		"display_name": act.DisplayName, "is_active": act.IsActive, "publication_code": act.PublicationCode,
+		"legal_name": act.LegalName, "organization_category_id": category, "org_complement": act.OrgComplement,
+		"is_ch_register": act.IsCHRegister, "ch_register_ref": act.CHRegisterRef,
+		"salutation": int16(act.Salutation), "last_name": act.LastName, "first_name": act.FirstName,
+	}
 }
 
 // insertAddresses creates one address row per input and links it to the actor.

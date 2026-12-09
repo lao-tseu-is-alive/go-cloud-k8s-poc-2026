@@ -129,3 +129,9 @@ func TestBusinessRefFor(t *testing.T) {
 		t.Fatalf("a type without namespace assigns no reference, got %+v", got)
 	}
 }
+
+// TestCaseStateCoversUpdate checks that CASE_UPDATED can record every field
+// an update changes (GLD-105).
+func TestCaseStateCoversUpdate(t *testing.T) {
+	coretest.AssertStateCovers(t, UpdateInput{}, caseState(&Case{}), nil, "OperatorID", "Reason")
+}

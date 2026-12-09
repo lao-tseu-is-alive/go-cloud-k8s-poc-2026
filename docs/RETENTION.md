@@ -148,8 +148,11 @@ stores it anew.
 
 The case is frozen and its retention marked DISPOSED. The protected tables (audit log, validated
 timeline entries, validated or record document versions) accept this erasure only inside the
-elimination transaction (`SET LOCAL goeland.disposal = 'on'`, migration `0037`); outside it they
-stay append-only or immutable, and deletions are always refused.
+elimination transaction (`SET LOCAL goeland.disposal = 'on'`, migration `0037`), and only from
+the schema owner: the runtime role reaches them through `eliminate_case_records`, a
+`SECURITY DEFINER` function owned by the schema owner that writes the fixed blank values for a
+case of an approved item of an open DESTROY bordereau and its linked documents (migration `0048`,
+GLD-105). Outside it they stay append-only or immutable, and deletions are always refused.
 
 What an elimination does **not** reach: the bordereau's own manifest (it names the case's
 reference, type and the approvers' reasons, as proof), the transfer packages already handed over,

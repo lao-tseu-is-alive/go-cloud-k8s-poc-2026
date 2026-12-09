@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
+
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 )
 
@@ -86,4 +88,11 @@ func TestDetailsAndDerivedNames(t *testing.T) {
 	if err := checkDetails(SpecializationBuilding, nil, nil, true); err != nil {
 		t.Fatalf("a building block is optional: %v", err)
 	}
+}
+
+// TestThingStateCoversUpdate checks that THING_UPDATED can record every field
+// an update changes (GLD-105).
+func TestThingStateCoversUpdate(t *testing.T) {
+	coretest.AssertStateCovers(t, UpdateInput{}, thingState(&Thing{}, nil, nil),
+		map[string]string{"GeometryGeoJSON": "geometry"}, "OperatorID", "Reason")
 }

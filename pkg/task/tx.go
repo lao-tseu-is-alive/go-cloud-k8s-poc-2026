@@ -329,6 +329,15 @@ func taskState(t *Task, typeCode string) map[string]any {
 	return state
 }
 
+// taskEditState is taskState with the description and the due date, unset
+// included: every field UpdateInput changes; TASK_UPDATED keeps the fields
+// that changed (core.ChangedStates, GLD-105).
+func taskEditState(t *Task, typeCode string) map[string]any {
+	state := taskState(t, typeCode)
+	state["description"], state["due_at"] = t.Description, t.DueAt
+	return state
+}
+
 // auditTx writes a task audit event on the task's CASE subject, naming the
 // task in metadata so the case trail shows the whole task history.
 func auditTx(ctx context.Context, q core.Querier, t *Task, eventType, operatorID, reason string, before, after map[string]any) (*core.AuditEvent, error) {

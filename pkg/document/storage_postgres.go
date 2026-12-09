@@ -491,6 +491,14 @@ func (r *PostgresRepository) UpdateMetadata(ctx context.Context, id uuid.UUID, i
 	if _, err := core.EnsureMutableTx(ctx, tx, id, false); err != nil {
 		return nil, nil, err
 	}
+	currentRows, err := tx.Query(ctx, getDocumentSQL, pgx.NamedArgs{"id": id})
+	if err != nil {
+		return nil, nil, fmt.Errorf("get document: %w", err)
+	}
+	current, err := pgx.CollectExactlyOneRow(currentRows, pgx.RowToAddrOfStructByNameLax[Document])
+	if err != nil {
+		return nil, nil, mapDBError(err)
+	}
 	rows, err := tx.Query(ctx, updateDocumentMetadataSQL, pgx.NamedArgs{
 		"id":            id,
 		"title":         in.Title,
@@ -510,12 +518,14 @@ func (r *PostgresRepository) UpdateMetadata(ctx context.Context, id uuid.UUID, i
 	if err := core.UpdateSubjectLabelTx(ctx, tx, id, doc.Title); err != nil {
 		return nil, nil, fmt.Errorf("sync subject label: %w", err)
 	}
+	before, after := core.ChangedStates(documentState(current), documentState(doc))
 	ev, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 		SubjectID:   id,
 		EventType:   "DOCUMENT_METADATA_UPDATED",
 		ActorUserID: in.OperatorID,
 		Reason:      in.Reason,
-		AfterState:  map[string]any{"title": doc.Title},
+		BeforeState: before,
+		AfterState:  after,
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
@@ -890,4 +900,14 @@ func toLowerHex(s string) string {
 // mapDBError translates pgx.ErrNoRows to core.ErrNotFound and preserves conflict/FK mapping.
 func mapDBError(err error) error {
 	return core.MapDBError(err, nil)
+}
+
+// documentState is the editable state of a document, every field UpdateInput
+// changes; DOCUMENT_METADATA_UPDATED keeps the fields that changed
+// (core.ChangedStates, GLD-105).
+func documentState(d *Document) map[string]any {
+	return map[string]any{
+		"title": d.Title, "description": d.Description, "official_date": d.OfficialDate,
+		"language": d.Language, "metadata": jsonMap(d.Metadata),
+	}
 }

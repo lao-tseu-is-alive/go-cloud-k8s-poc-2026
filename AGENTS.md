@@ -183,8 +183,11 @@ whenever a task starts, completes, changes scope or order.
   kept 90 days), records EXPORT, locks the case and marks its retention ARCHIVED, and keeps the
   proof manifest (stored as exact text, so its SHA-256 can be recomputed); every download of a
   transfer package is logged as DOWNLOAD. Executing a DESTROY bordereau (GLD-077,
-  `pkg/retention/elimination.go`) runs `SET LOCAL goeland.disposal = 'on'`, the only way the audit,
-  timeline and document version guards accept a change (blanking content; migration `0037`): the
+  `pkg/retention/elimination.go`) runs `SET LOCAL goeland.disposal = 'on'` and blanks what the audit,
+  timeline and document version guards protect only through `eliminate_case_records`, a
+  `SECURITY DEFINER` function of the schema owner (migrations `0037`, `0048`, GLD-105): the guards
+  accept the blanking from the schema owner alone, and the function only for a case of an approved
+  item of an open DESTROY bordereau and its linked documents. The
   case becomes a notice, its texts and audit states are erased, the documents only it held are
   blanked and logically deleted, and files no other version references are destroyed after the
   commit (`content_blob.disposed_at`; an identical upload stores them again). Never set that
@@ -242,7 +245,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0047 (dbmate format)
+  │   └── db/migrations/     0001..0048 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -738,7 +741,10 @@ only the struct + SQL projection.
   otherwise `RETURNING d.col` fails with `missing FROM-clause entry for table "d"`.
 - Non-destructive by rule: never physically delete domain records — use
   `record_metadata.deleted_at` / soft-delete relationships. Every mutation must
-  write an `audit_event` (in the same transaction as the mutation).
+  write an `audit_event` (in the same transaction as the mutation). An `*_UPDATED` event records
+  the fields that changed, before and after (`core.ChangedStates` over the domain's full state,
+  GLD-105); a new editable field gets a key in that state (`coretest.AssertStateCovers` fails
+  otherwise).
 - Relationships are typed and validated: source/target kinds must match the
   `relationship_type` (checked by `core.LinkSubjectsTx` and, for writers that bypass it such as
   the legacy import, by the `trg_subject_relationship_kinds` trigger, GLD-060); a partial unique index allows one *open* edge (not unlinked,
@@ -772,7 +778,8 @@ only the struct + SQL projection.
 - Requires PostGIS, pgcrypto, pg_trgm, unaccent available on the server.
 - **Two roles (GLD-046):** in production the schema owner runs `goeland-server migrate`
   (migrations, then `coremodule.GrantRuntimeRole` for `GOELAND_DB_APP_ROLE`) and the server runs
-  with `GOELAND_DB_MIGRATE=verify` as a role limited to rows: `SELECT, INSERT, UPDATE` everywhere,
+  with `GOELAND_DB_MIGRATE=verify` as a role limited to rows: `SELECT, INSERT, UPDATE` everywhere
+  but the logs of `coremodule.RuntimeAppendOnlyTables` (read and insert only, GLD-105),
   `DELETE` only on `coremodule.RuntimeDeletableTables`. A new `DELETE FROM` in the application
   code must be added to that list (`TestRuntimeDeletesAreGranted` scans the sources); the
   end-to-end tests run their servers as such a role (`coretest.RuntimeRoleURL`), so a statement

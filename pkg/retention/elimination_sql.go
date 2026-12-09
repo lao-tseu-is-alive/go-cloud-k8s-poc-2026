@@ -1,8 +1,9 @@
 package retention
 
 // Raw SQL of the elimination of cases (GLD-077). Every statement runs in the
-// transaction of an approved DESTROY bordereau, after enableDisposalSQL: the
-// immutability triggers then accept the blanking of content (migration 0037).
+// transaction of an approved DESTROY bordereau, after enableDisposalSQL; the
+// tables the immutability triggers guard are blanked only through the schema
+// owner's eliminate_case_records (migrations 0037 and 0048).
 
 // enableDisposalSQL declares the elimination for the rest of the transaction only.
 const enableDisposalSQL = `SELECT set_config('goeland.disposal', 'on', true);`
@@ -47,12 +48,11 @@ UPDATE record_metadata SET metadata = '{}'::jsonb WHERE subject_id IN (SELECT id
 const caseLabelSQL = `
 SELECT CASE WHEN business_ref <> '' THEN @prefix || ' ' || business_ref ELSE @prefix END FROM subject_ref WHERE id = @id;`
 
-// blankCaseContentSQL blanks the timeline, tasks, assignments, circulations
-// and AI proposals (GLD-030: rationale, payloads, reasons) of a case.
+// blankCaseContentSQL blanks the tasks, assignments, circulations and AI
+// proposals (GLD-030: rationale, payloads, reasons) of a case; its timeline is
+// blanked by eliminateCaseRecordsSQL.
 const blankCaseContentSQL = `
-WITH t AS (
-    UPDATE case_timeline_entry SET title = '', body = @text, metadata = '{}'::jsonb, withdrawal_reason = '' WHERE case_id = @id RETURNING 1
-), k AS (
+WITH k AS (
     UPDATE case_task SET title = @text, description = '', completion_note = '', cancellation_reason = '' WHERE case_id = @id RETURNING id
 ), a AS (
     UPDATE case_task_assignment SET reason = '' WHERE task_id IN (SELECT id FROM case_task WHERE case_id = @id) RETURNING 1
@@ -70,21 +70,21 @@ const blankEdgesSQL = `
 UPDATE subject_relationship SET role_detail = ''
 WHERE source_subject_id = ANY(@ids::uuid[]) OR target_subject_id = ANY(@ids::uuid[]);`
 
-// blankAuditSQL replaces the states and reasons of the audit events of the
-// given subjects by a marker; who did what and when stays.
-const blankAuditSQL = `
-UPDATE audit_event SET before_state = NULL, after_state = '{"eliminated": true}'::jsonb, reason = ''
-WHERE subject_id = ANY(@ids::uuid[]);`
+// eliminateCaseRecordsSQL blanks what the append-only guards protect, through
+// the schema owner's eliminate_case_records (migration 0048, GLD-105): the
+// case's timeline texts, its doomed documents' version metadata, and the
+// states and reasons of the audit events of both (who did what and when
+// stays). The runtime role cannot update those tables itself.
+const eliminateCaseRecordsSQL = `SELECT eliminate_case_records(@case_id, @document_ids::uuid[], @text);`
 
 // blankDocumentsSQL blanks the documents only the case held and logically
-// deletes them (they leave every list); their versions' metadata too.
+// deletes them (they leave every list); their versions' metadata is blanked by
+// eliminateCaseRecordsSQL.
 const blankDocumentsSQL = `
 WITH d AS (
     UPDATE document SET title = @label, description = '', metadata = '{}'::jsonb,
         external_system = '', external_id = '', external_url = ''
     WHERE id = ANY(@ids::uuid[]) RETURNING id
-), v AS (
-    UPDATE document_version SET metadata = '{}'::jsonb WHERE document_id IN (SELECT id FROM d) RETURNING 1
 )
 UPDATE record_metadata SET deleted_at = coalesce(deleted_at, now()), deleted_by = CASE WHEN deleted_at IS NULL THEN @operator_id ELSE deleted_by END
 WHERE subject_id IN (SELECT id FROM d);`

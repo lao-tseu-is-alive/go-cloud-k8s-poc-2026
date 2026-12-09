@@ -271,9 +271,10 @@ func (r *PostgresRepository) UpdateGroup(ctx context.Context, id uuid.UUID, in G
 		if err := core.UpdateSubjectLabelTx(ctx, tx, id, in.Name); err != nil {
 			return fmt.Errorf("rename group subject: %w", err)
 		}
+		changedBefore, changedAfter := core.ChangedStates(groupState(before), groupState(group))
 		ev, err = core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 			SubjectID: id, EventType: EventGroupUpdated, ActorUserID: in.OperatorID, Reason: in.Reason,
-			BeforeState: groupState(before), AfterState: groupState(group),
+			BeforeState: changedBefore, AfterState: changedAfter,
 		})
 		return err
 	})

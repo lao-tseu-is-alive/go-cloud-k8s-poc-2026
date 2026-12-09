@@ -178,13 +178,14 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	if err := core.UpdateSubjectLabelTx(ctx, tx, id, c.Title); err != nil {
 		return nil, nil, fmt.Errorf("sync subject label: %w", err)
 	}
+	before, after := core.ChangedStates(caseState(current), caseState(c))
 	ev, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 		SubjectID:   id,
 		EventType:   "CASE_UPDATED",
 		ActorUserID: in.OperatorID,
 		Reason:      in.Reason,
-		BeforeState: map[string]any{"title": current.Title},
-		AfterState:  map[string]any{"title": c.Title},
+		BeforeState: before,
+		AfterState:  after,
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
@@ -469,4 +470,10 @@ func statusChangeEntry(caseID uuid.UUID, from, to Status, in TransitionInput) ti
 		},
 		OperatorID: in.OperatorID,
 	}
+}
+
+// caseState is the editable state of a case, every field UpdateInput changes;
+// CASE_UPDATED keeps the fields that changed (core.ChangedStates, GLD-105).
+func caseState(c *Case) map[string]any {
+	return map[string]any{"title": c.Title, "description": c.Description, "metadata": jsonMap(c.Metadata)}
 }

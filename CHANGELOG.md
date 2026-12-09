@@ -26,6 +26,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   deposits take a content blob only from someone who uploaded those bytes (`content_upload`,
   migration `0047`) or may read a live document holding them; a blob id alone answers NOT_FOUND.
   The upload answer no longer carries the internal `storageRef`.
+- Audit integrity (GLD-105): the guards of the audit log, of validated timeline entries and of
+  validated document versions accept the elimination's blanking only from the schema owner; the
+  runtime role reaches it only through `eliminate_case_records`, a `SECURITY DEFINER` function
+  that checks the case is in an approved item of an open DESTROY bordereau (migration `0048`), and
+  it no longer holds UPDATE on `audit_event`, `access_audit_event` and `reference_change`. Before,
+  declaring `goeland.disposal` let the runtime role rewrite the audit.
+- Complete audit of updates (GLD-105): `CASE_UPDATED`, `DOCUMENT_METADATA_UPDATED`,
+  `THING_UPDATED`, `ACTOR_UPDATED`, `ORG_UNIT_UPDATED`, `GROUP_UPDATED`, `TASK_UPDATED` and
+  `TIMELINE_ENTRY_UPDATED` record every field that changed, before and after
+  (`core.ChangedStates`), where some recorded only the title or the name; a test per domain fails
+  when an editable field is missing from its audit state. `THING_UPDATED` records the changed
+  geometry instead of `geometry_changed`.
 
 ## [0.31.1] - 2026-12-09
 

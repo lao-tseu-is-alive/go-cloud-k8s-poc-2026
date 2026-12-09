@@ -133,11 +133,10 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	if err := core.UpdateSubjectLabelTx(ctx, tx, id, t.Name); err != nil {
 		return nil, nil, fmt.Errorf("sync subject label: %w", err)
 	}
-	after := thingAuditState(t, current.Type.Code, in.Parcel, in.Building)
-	after["geometry_changed"] = deref(before.GeometryGeoJSON) != deref(t.GeometryGeoJSON)
+	changedBefore, changedAfter := core.ChangedStates(thingState(before, current.Parcel, current.Building), thingState(t, in.Parcel, in.Building))
 	ev, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 		SubjectID: id, EventType: "THING_UPDATED", ActorUserID: in.OperatorID, Reason: in.Reason,
-		BeforeState: map[string]any{"name": before.Name}, AfterState: after,
+		BeforeState: changedBefore, AfterState: changedAfter,
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("insert audit_event: %w", err)
@@ -341,6 +340,27 @@ func thingAuditState(t *Thing, typeCode string, parcel *Parcel, building *Buildi
 	}
 	if building != nil && building.EGID != nil {
 		state["egid"] = *building.EGID
+	}
+	return state
+}
+
+// thingState is the editable state of a thing with its parcel or building
+// details, every field UpdateInput changes; THING_UPDATED keeps the fields
+// that changed (core.ChangedStates, GLD-105), the geometry included.
+func thingState(t *Thing, parcel *Parcel, building *Building) map[string]any {
+	state := map[string]any{
+		"name": t.Name, "description": t.Description, "external_ref": t.ExternalRef,
+		"geometry": deref(t.GeometryGeoJSON), "metadata": jsonMap(t.Metadata), "parcel": nil, "building": nil,
+	}
+	if parcel != nil {
+		state["parcel"] = map[string]any{
+			"commune_ofs": parcel.CommuneOFS, "parcel_number": parcel.ParcelNumber, "egrid": parcel.EGRID, "surface_m2": parcel.SurfaceM2,
+		}
+	}
+	if building != nil {
+		state["building"] = map[string]any{
+			"egid": building.EGID, "eca_number": building.ECANumber, "construction_year": building.ConstructionYear, "building_status": int16(building.Status),
+		}
 	}
 	return state
 }

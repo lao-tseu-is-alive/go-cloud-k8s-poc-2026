@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline"
 )
 
 // TestRuntimeRoleIsLimitedToRows covers GLD-046: the role granted by
@@ -45,6 +46,9 @@ func TestRuntimeRoleIsLimitedToRows(t *testing.T) {
 		`DROP TRIGGER trg_audit_event_append_only ON audit_event`,
 		`CREATE TABLE goeland_rt_probe (i int)`,
 		`INSERT INTO schema_migrations (version) VALUES ('9999')`,
+		`UPDATE audit_event SET reason = reason WHERE false`,
+		`UPDATE access_audit_event SET outcome = outcome WHERE false`,
+		`UPDATE reference_change SET reason = reason WHERE false`,
 	}
 	for _, sql := range refused {
 		_, err := runtime.Exec(ctx, sql)
@@ -53,6 +57,8 @@ func TestRuntimeRoleIsLimitedToRows(t *testing.T) {
 			t.Errorf("runtime role must be refused %q (insufficient_privilege), got %v", sql, err)
 		}
 	}
+
+	assertRuntimeCannotDispose(t, env, runtime)
 
 	if pending, err := coremodule.PendingMigrations(ctx, runtime); err != nil || len(pending) != 0 {
 		t.Fatalf("the runtime role sees an up-to-date schema: %v (%v)", pending, err)
@@ -65,5 +71,39 @@ func TestRuntimeRoleIsLimitedToRows(t *testing.T) {
 	}
 	if err := coremodule.GrantRuntimeRole(ctx, env.pool, "goeland_rt_missing_role"); err == nil {
 		t.Fatal("granting a role that does not exist fails")
+	}
+}
+
+// assertRuntimeCannotDispose covers GLD-105: declaring goeland.disposal does
+// not let the runtime role change a validated timeline entry, and the schema
+// owner's eliminate_case_records refuses a case outside an approved elimination.
+func assertRuntimeCannotDispose(t *testing.T, env *testEnv, runtime *pgxpool.Pool) {
+	t.Helper()
+	ctx := env.ctx
+	c := openCase(t, env, "Élimination interdite "+uniqueToken())
+	entry := addEntry(t, env, timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeComment, Title: "Note", Body: "Texte probant"})
+	if _, _, err := env.timelineSvc.Validate(ctx, entry.ID, testOperator, ""); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	inDisposal := func(sql string, args ...any) error {
+		tx, err := runtime.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, `SELECT set_config('goeland.disposal', 'on', true)`); err != nil {
+			t.Fatal(err)
+		}
+		_, err = tx.Exec(ctx, sql, args...)
+		return err
+	}
+	var pgErr *pgconn.PgError
+	err := inDisposal(`UPDATE case_timeline_entry SET body = '' WHERE id = $1`, entry.ID)
+	if !errors.As(err, &pgErr) || pgErr.Code != "23000" {
+		t.Errorf("the runtime role must not blank a validated entry, even declaring a disposal: %v", err)
+	}
+	err = inDisposal(`SELECT eliminate_case_records($1, '{}'::uuid[], 'x')`, c.ID)
+	if !errors.As(err, &pgErr) || pgErr.Code != "42501" {
+		t.Errorf("eliminate_case_records must refuse a case outside an approved elimination: %v", err)
 	}
 }

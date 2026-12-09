@@ -2,12 +2,16 @@ package integration
 
 import (
 	"errors"
+	"io"
+	"log/slog"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline"
 )
@@ -55,7 +59,9 @@ func TestEliminationErasesTheCase(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertDisabledEliminationSimulates(t, env, b.ID, archivist.UserID, doomed)
-	done, err := env.retentionSvc.Execute(ctx, b.ID, archivist.UserID)
+	// Executed as the runtime role (GLD-046): the guarded tables are blanked
+	// through the schema owner's eliminate_case_records only (GLD-105).
+	done, err := runtimeRetention(t, env).Execute(ctx, b.ID, archivist.UserID)
 	if err != nil || done.Status != retention.BordereauExecuted || len(done.ProofSHA256) != 64 {
 		t.Fatalf("execute elimination: %+v (%v)", done, err)
 	}
@@ -200,4 +206,26 @@ func TestRebuildTransferPackage(t *testing.T) {
 	if err != nil || rebuilt.ExportID == nil || *rebuilt.ExportID == first || rebuilt.ExportStatus == nil || *rebuilt.ExportStatus != "QUEUED" {
 		t.Fatalf("a failed package is queued again: %+v (%v)", rebuilt, err)
 	}
+}
+
+// runtimeRetention is a retention service connected as a runtime role
+// (coremodule.GrantRuntimeRole), eliminations enabled, on the test blob store.
+func runtimeRetention(t *testing.T, env *testEnv) *retention.Service {
+	t.Helper()
+	dsn := coretest.TestDatabaseURL(t, "DB integration tests")
+	pool, err := pgxpool.New(env.ctx, coretest.RuntimeRoleURL(t, env.pool, dsn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, err := retention.NewPostgresRepository(pool, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := retention.NewService(repo.WithBlobStore(env.store).EnableDisposal(true), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
 }

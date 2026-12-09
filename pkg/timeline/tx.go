@@ -199,6 +199,15 @@ func entryState(e *Entry) map[string]any {
 	return state
 }
 
+// entryEditState is entryState with the body and the visibility: every field
+// UpdateInput changes; TIMELINE_ENTRY_UPDATED keeps the fields that changed
+// (core.ChangedStates, GLD-105).
+func entryEditState(e *Entry) map[string]any {
+	state := entryState(e)
+	state["body"], state["visibility"] = e.Body, int16(e.Visibility)
+	return state
+}
+
 // collectEntry reads exactly one entry row from a query result.
 func collectEntry(rows pgx.Rows, err error) (*Entry, error) {
 	if err != nil {

@@ -947,10 +947,13 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
   to read a document holding it; the upload answer drops `storageRef`.
   Done (unreleased) 2026-12-09: `uploadPart` streams the file part (a 40 MiB test without
   `TMPDIR`), `content_upload` (migration `0047`) checked by `lockBlobForVersion`, `storageRef` dropped.
-- [ ] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
+- [~] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
   `0037`, `goeland.disposal`) is accepted only from functions owned by the schema owner, so the
   runtime role can no longer rewrite the audit; every `*_UPDATED` audit records each changed field
   (before and after) through one shared helper, with a test failing when a field is left out.
+  Done (unreleased) 2026-12-09: migration `0048` (`disposal_in_progress` checks the owner,
+  `eliminate_case_records`), `RuntimeAppendOnlyTables`, the elimination tested as the runtime role;
+  `core.ChangedStates` in eight `*_UPDATED` events, `coretest.AssertStateCovers` per domain.
 - [ ] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
   `expected_version` read by the client (`record_metadata.version`); a stale write answers
   ABORTED (409) and the SPA offers to merge the other person's changes when they touch other

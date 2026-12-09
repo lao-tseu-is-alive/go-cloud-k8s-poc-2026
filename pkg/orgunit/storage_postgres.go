@@ -152,9 +152,10 @@ func updateTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, in Input) (*core.Aud
 	if err := core.UpdateSubjectLabelTx(ctx, tx, id, DisplayLabel(updated.Label, updated.Abbreviation)); err != nil {
 		return nil, fmt.Errorf("sync subject label: %w", err)
 	}
+	before, after := core.ChangedStates(unitState(current, currentType.Code), unitState(updated, unitType.Code))
 	return core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 		SubjectID: id, EventType: "ORG_UNIT_UPDATED", ActorUserID: in.OperatorID, Reason: in.Reason,
-		BeforeState: unitState(current, currentType.Code), AfterState: unitState(updated, unitType.Code),
+		BeforeState: before, AfterState: after,
 	})
 }
 
@@ -370,7 +371,7 @@ func unitState(u *OrgUnit, typeCode string) map[string]any {
 	if u.ParentID != nil {
 		parent = u.ParentID.String()
 	}
-	return map[string]any{"abbreviation": u.Abbreviation, "label": u.Label, "type": typeCode, "email": u.Email, "parent_id": parent, "external_ref": u.ExternalRef}
+	return map[string]any{"abbreviation": u.Abbreviation, "label": u.Label, "description": u.Description, "type": typeCode, "email": u.Email, "parent_id": parent, "external_ref": u.ExternalRef}
 }
 
 // getType loads one unit type with the given query and arguments.

@@ -86,9 +86,16 @@ func TestCaseLifecycle(t *testing.T) {
 	if err != nil || reopened.Status != casefile.StatusOpen || reopened.ClosedAt != nil || reopened.ClosureReason != "" {
 		t.Fatalf("reopen must clear the closure stamps: %+v (%v)", reopened, err)
 	}
-	updated, _, err := env.caseSvc.Update(ctx, c.ID, casefile.UpdateInput{Title: "Permis modifié " + token, OperatorID: testOperator})
+	updated, uev, err := env.caseSvc.Update(ctx, c.ID, casefile.UpdateInput{Title: "Permis modifié " + token, Description: reopened.Description, OperatorID: testOperator})
 	if err != nil || updated.Subject.DisplayLabel != updated.Title {
 		t.Fatalf("update after reopen must succeed and sync the label: %+v (%v)", updated, err)
+	}
+	if uev.BeforeState["title"] != reopened.Title || uev.AfterState["title"] != updated.Title || len(uev.AfterState) != 1 {
+		t.Fatalf("CASE_UPDATED records the changed title only: %+v / %+v", uev.BeforeState, uev.AfterState)
+	}
+	described, dev, err := env.caseSvc.Update(ctx, c.ID, casefile.UpdateInput{Title: updated.Title, Description: "Nouvelle description", OperatorID: testOperator})
+	if err != nil || dev.BeforeState["description"] != updated.Description || dev.AfterState["description"] != described.Description || dev.AfterState["title"] != nil {
+		t.Fatalf("CASE_UPDATED records a changed description, before and after (GLD-105): %+v / %+v (%v)", dev.BeforeState, dev.AfterState, err)
 	}
 	assertCaseSearch(t, env, c, token)
 	assertAuditTrail(t, env, c)
@@ -164,7 +171,7 @@ func assertAuditTrail(t *testing.T, env *testEnv, c *casefile.Case) {
 	for _, ev := range events {
 		seen[ev.EventType]++
 	}
-	if seen["CASE_CREATED"] != 1 || seen["CASE_STATUS_CHANGED"] != 3 || seen["CASE_UPDATED"] != 1 || seen["RELATIONSHIP_LINKED"] < 2 {
+	if seen["CASE_CREATED"] != 1 || seen["CASE_STATUS_CHANGED"] != 3 || seen["CASE_UPDATED"] != 2 || seen["RELATIONSHIP_LINKED"] < 2 {
 		t.Fatalf("unexpected audit trail %v", seen)
 	}
 }

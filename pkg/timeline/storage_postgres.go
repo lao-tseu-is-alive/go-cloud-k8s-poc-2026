@@ -198,7 +198,8 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 		if err != nil {
 			return err
 		}
-		ev, err = auditTx(ctx, tx, e, "TIMELINE_ENTRY_UPDATED", in.OperatorID, in.Reason, entryState(current), entryState(e))
+		before, after := core.ChangedStates(entryEditState(current), entryEditState(e))
+		ev, err = auditTx(ctx, tx, e, "TIMELINE_ENTRY_UPDATED", in.OperatorID, in.Reason, before, after)
 		return err
 	})
 	if err != nil {

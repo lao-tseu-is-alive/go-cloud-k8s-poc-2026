@@ -63,7 +63,7 @@ In production the schema owner and the server's role are separate:
 | Role | Does | Configured by |
 |---|---|---|
 | Schema owner (e.g. `goeland`) | Owns the tables; runs `goeland-server migrate` (a Kubernetes init container or job), which applies the pending migrations and grants the runtime role, then exits. | `DATABASE_URL` / `DB_*` of the migrate job, `GOELAND_DB_APP_ROLE` |
-| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows; deletes only from `case_type_default_grant` and `outbox_event` (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
+| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant` and `outbox_event` (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
 
 Not owning the tables, the runtime role cannot alter the schema, nor drop or disable the
 triggers that keep the audit, the validated timeline entries and the document versions
@@ -75,7 +75,8 @@ CREATE ROLE goeland_app LOGIN PASSWORD '<db-app-password>';
 ```
 
 `goeland-server migrate` then grants it on every run (tables added by a new migration need the
-grant again): `GRANT SELECT, INSERT, UPDATE` on every table, `DELETE` on the two tables above,
+grant again): `GRANT SELECT, INSERT, UPDATE` on every table but no `UPDATE` on the three logs,
+`DELETE` on the two tables above,
 `USAGE, SELECT` on the sequences. It refuses a role that does not exist or that is the owner
 itself. With `GOELAND_DB_MIGRATE=verify` the server never migrates: it refuses to start while a
 migration is pending (« database schema is behind this binary … run `goeland-server migrate` »),
