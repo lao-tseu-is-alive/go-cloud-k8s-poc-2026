@@ -487,8 +487,9 @@ func (r *PostgresRepository) UpdateMetadata(ctx context.Context, id uuid.UUID, i
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Reject the mutation atomically if the record is locked or soft-deleted.
-	if _, err := core.EnsureMutableTx(ctx, tx, id, false); err != nil {
+	// Reject the mutation atomically if the record is locked, soft-deleted or
+	// changed since the client read it (GLD-106).
+	if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
 		return nil, nil, err
 	}
 	currentRows, err := tx.Query(ctx, getDocumentSQL, pgx.NamedArgs{"id": id})

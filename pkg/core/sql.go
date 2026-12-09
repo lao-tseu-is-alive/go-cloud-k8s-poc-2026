@@ -143,6 +143,13 @@ FROM record_metadata
 WHERE subject_id = @subject_id
 FOR UPDATE;`
 
+// bumpRecordVersionSQL records an edit of a subject's fields (GLD-106).
+const bumpRecordVersionSQL = `
+UPDATE record_metadata
+SET updated_at = now(), updated_by = @operator_id, version = version + 1
+WHERE subject_id = @subject_id
+RETURNING ` + recordMetadataColumns + `;`
+
 // lockRecordMetadataSQL sets the immutable flag and bumps the version.
 const lockRecordMetadataSQL = `
 UPDATE record_metadata

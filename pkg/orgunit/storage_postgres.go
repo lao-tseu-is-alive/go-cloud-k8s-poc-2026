@@ -128,6 +128,9 @@ func updateTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, in Input) (*core.Aud
 	if err != nil {
 		return nil, err
 	}
+	if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
+		return nil, err
+	}
 	currentType, unitType, err := resolveUpdateType(ctx, tx, current, in.TypeCode)
 	if err != nil {
 		return nil, err

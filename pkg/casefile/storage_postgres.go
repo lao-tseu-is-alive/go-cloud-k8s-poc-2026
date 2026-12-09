@@ -166,6 +166,9 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	if current.Status == StatusClosed {
 		return nil, nil, fmt.Errorf("%w: a closed case must be reopened before it is edited", core.ErrInvalidState)
 	}
+	if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
+		return nil, nil, err
+	}
 	c, err := collectCase(tx.Query(ctx, updateCaseSQL, pgx.NamedArgs{
 		"id":          id,
 		"title":       in.Title,

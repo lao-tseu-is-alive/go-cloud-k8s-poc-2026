@@ -80,6 +80,8 @@ func MapError(err error) *connect.Error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, ErrResourceExhausted):
 		return connect.NewError(connect.CodeResourceExhausted, err)
+	case errors.Is(err, ErrStaleVersion):
+		return connect.NewError(connect.CodeAborted, err)
 	default:
 		return nil
 	}

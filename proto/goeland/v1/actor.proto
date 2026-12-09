@@ -395,6 +395,9 @@ message UpdateActorRequest {
   bool replace_addresses = 10;
   // addresses is the new address set (at most 20), used only with replace_addresses.
   repeated ActorAddress addresses = 11 [(buf.validate.field).repeated.max_items = 20];
+  // expected_version is the record_metadata.version the client read; set, an
+  // update of a record changed since then answers ABORTED (GLD-106).
+  optional int32 expected_version = 12 [(buf.validate.field).int32.gte = 1];
 }
 
 // UpdateActorResponse returns the updated actor.

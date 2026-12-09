@@ -99,6 +99,9 @@ message SecurityGroup {
   google.protobuf.Timestamp archived_at = 4;
   // member_count is the number of current members.
   int32 member_count = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // version is the group's record_metadata.version, the expected_version of
+  // its next edit (GLD-106).
+  int32 version = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // GroupMember is a current member of a group.
@@ -265,6 +268,9 @@ message UpdateGroupRequest {
   string description = 3 [(buf.validate.field).string.max_len = 2000];
   // reason explains the change.
   string reason = 4 [(buf.validate.field).string.max_len = 2000];
+  // expected_version is the record_metadata.version the client read; set, an
+  // update of a record changed since then answers ABORTED (GLD-106).
+  optional int32 expected_version = 5 [(buf.validate.field).int32.gte = 1];
 }
 
 // UpdateGroupResponse returns the group and its audit event.

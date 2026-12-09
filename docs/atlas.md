@@ -607,6 +607,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
 - `pkg/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
 - `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers or record a migration.
+- `pkg/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
 - `pkg/integration/search_batch_test.go` — Counts the queries of the case, actor, document, thing and org unit searches: a page is hydrated in a fixed number of queries.
 - `pkg/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.
 - `pkg/integration/orgunit_test.go` — Org units: seeded types, tree path, sibling labels, external references, no cycle (service and trigger), dissolution rules, owning unit and case roles.
@@ -686,6 +687,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/DevTokenForm.vue` — Dev-mode static token entry shared by the app bar and the sign-in panel.
 - `cmd/goeland-server/goeland-front/src/components/README.md` — Scaffold note on component auto-import.
 - `cmd/goeland-server/goeland-front/src/components/GlobalSearch.vue` — App bar global search (GLD-064): suggestions grouped by kind with counts, "/" shortcut, every result on Enter.
+- `cmd/goeland-server/goeland-front/src/components/StaleEditDialog.vue` — Names the fields another person changed meanwhile, when an edit cannot be merged, and offers to reload (GLD-106).
 - `cmd/goeland-server/goeland-front/src/components/SignInPanel.vue` — Signed-out screen: how to sign in for the configured mode (the demo user picker in demo mode), retry, unreachable auth service, loopback host mismatch.
 - `cmd/goeland-server/goeland-front/src/components/admin/ReferenceCatalogPanel.vue` — Generic editor of one reference catalogue: list, create, edit, (de)activate, with a logged reason.
 - `cmd/goeland-server/goeland-front/src/components/admin/CaseTypeDefaultGrantsDialog.vue` — Editor of a case type's default grants (users, groups, units, the creator's units) with a logged reason.
@@ -786,6 +788,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/document/documentForm.ts` — Document metadata form model.
 - `cmd/goeland-server/goeland-front/src/composables/useSubjectLinks.ts` — Link and unlink handlers shared by the case, document and actor detail pages.
 - `cmd/goeland-server/goeland-front/src/composables/useApiErrors.ts` — Maps API errors and validation violations to translated snackbar messages.
+- `cmd/goeland-server/goeland-front/src/composables/useConcurrentEdit.ts` — Optimistic concurrency of an edit form: sends the version read, merges another person's changes on a 409 or reports the conflicting fields (GLD-106).
 - `cmd/goeland-server/goeland-front/src/composables/useMyAccess.ts` — The caller's level on a subject (contribute, manage, full control) to hide what the server would refuse.
 - `cmd/goeland-server/goeland-front/src/composables/useRequesterShares.ts` — The shares with the requester of a case (GLD-086), shared by the case page between its timeline and its shares card.
 - `cmd/goeland-server/goeland-front/src/composables/useAppInfo.ts` — The running server version from `/goAppInfo`, shown in the app bar and the user menu (GLD-063).
@@ -852,6 +855,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/globalSearch.test.ts` — Vitest unit tests of the global search suggestions and routes.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/locales.test.ts` — Vitest test that every locale holds the keys, placeholders and plural forms of fr-CH, and of the demo language mapping.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/listSort.test.ts` — Vitest unit tests of the list sort helpers.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/editMerge.test.ts` — Vitest unit tests of the three-way merge of an edit form.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/roleHeadings.test.ts` — Vitest unit tests of the relationship headings: viewpoints, French contractions, plurals, fallbacks.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/textSearch.test.ts` — Accent- and case-insensitive matching of the searchable pickers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/geometry.test.ts` — GeoJSON parsing, the geometry rule (type, Swiss extent) and the SVG projection.
@@ -868,6 +872,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/swisstopoMap.ts` — swisstopo maps: national maps, SWISSIMAGE and CadastralWebMap on the fixed LV95 tile grid, credits, map.geo.admin.ch link (GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/demoLocale.ts` — The interface language a demo opens in, from the language of its data (fr, en, de).
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
+- `cmd/goeland-server/goeland-front/src/utils/editMerge.ts` — Three-way merge of an edit form (as read, mine, theirs) after a stale write (GLD-106).
 - `cmd/goeland-server/goeland-front/src/utils/portalRoutes.ts` — The citizen portal's place in the SPA: a citizen kept on `/portail`, an employee off it, and the status steps named for a citizen.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).
 - `cmd/goeland-server/goeland-front/src/utils/retention.ts` — Retention helpers: today in Europe/Zurich, due rule, disposition colours.

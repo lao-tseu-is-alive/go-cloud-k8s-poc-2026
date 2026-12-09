@@ -954,10 +954,12 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
   Done (unreleased) 2026-12-09: migration `0048` (`disposal_in_progress` checks the owner,
   `eliminate_case_records`), `RuntimeAppendOnlyTables`, the elimination tested as the runtime role;
   `core.ChangedStates` in eight `*_UPDATED` events, `coretest.AssertStateCovers` per domain.
-- [ ] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
+- [~] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
   `expected_version` read by the client (`record_metadata.version`); a stale write answers
   ABORTED (409) and the SPA offers to merge the other person's changes when they touch other
   fields, otherwise to reload.
+  Done (unreleased) 2026-12-09: `core.EnsureEditableTx` / `core.ErrStaleVersion` in the six
+  subject edits, `useConcurrentEdit` + `StaleEditDialog` on the six detail pages.
 - [ ] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
   admin, own); a test runs each mutating RPC as a user holding only READ and expects a refusal, and
   fails when a new RPC is not classified.

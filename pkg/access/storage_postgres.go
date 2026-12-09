@@ -265,6 +265,9 @@ func (r *PostgresRepository) UpdateGroup(ctx context.Context, id uuid.UUID, in G
 		if err != nil {
 			return err
 		}
+		if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
+			return err
+		}
 		if group, err = collectGroup(tx.Query(ctx, updateGroupSQL, pgx.NamedArgs{"id": id, "name": in.Name, "description": in.Description})); err != nil {
 			return mapDBError(err)
 		}

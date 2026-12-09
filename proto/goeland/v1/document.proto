@@ -357,6 +357,9 @@ message UpdateDocumentMetadataRequest {
   google.protobuf.Struct metadata = 6;
   // reason is the justification recorded on the audit event (at most 2000 characters).
   string reason = 8 [(buf.validate.field).string.max_len = 2000];
+  // expected_version is the record_metadata.version the client read; set, an
+  // update of a record changed since then answers ABORTED (GLD-106).
+  optional int32 expected_version = 9 [(buf.validate.field).int32.gte = 1];
 }
 
 // UpdateDocumentMetadataResponse returns the updated document.

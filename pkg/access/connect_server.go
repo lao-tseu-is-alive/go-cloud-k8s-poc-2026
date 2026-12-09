@@ -184,7 +184,7 @@ func (s *ConnectServer) UpdateGroup(ctx context.Context, req *connect.Request[go
 		return nil, err
 	}
 	m := req.Msg
-	g, ev, err := s.service.UpdateGroup(ctx, id, GroupInput{Name: m.Name, Description: m.Description, Reason: m.Reason, OperatorID: operator})
+	g, ev, err := s.service.UpdateGroup(ctx, id, GroupInput{Name: m.Name, Description: m.Description, Reason: m.Reason, OperatorID: operator, ExpectedVersion: m.ExpectedVersion})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

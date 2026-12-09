@@ -38,6 +38,7 @@ func GroupToProto(g *Group) *goelandv1.SecurityGroup {
 	return &goelandv1.SecurityGroup{
 		SubjectRef: core.DomainSubjectRefToProto(g.Subject), Name: g.Name, Description: g.Description,
 		ArchivedAt: core.TimestampPtrOrNil(g.ArchivedAt), MemberCount: g.MemberCount,
+		Version: g.Version,
 	}
 }
 

@@ -122,6 +122,7 @@ func (s *ConnectServer) UpdateActor(ctx context.Context, req *connect.Request[go
 		return nil, err
 	}
 	in := UpdateInput{
+		ExpectedVersion:  msg.ExpectedVersion,
 		IsActive:         msg.IsActive,
 		PublicationCode:  msg.PublicationCode,
 		ReplaceContacts:  msg.ReplaceContacts,

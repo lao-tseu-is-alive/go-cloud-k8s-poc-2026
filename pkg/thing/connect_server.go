@@ -107,6 +107,7 @@ func (s *ConnectServer) UpdateThing(ctx context.Context, req *connect.Request[go
 		Name: msg.Name, Description: msg.Description, ExternalRef: msg.ExternalRef, GeometryGeoJSON: msg.GeometryGeojson,
 		Parcel: parcelFromProto(msg.GetParcel()), Building: buildingFromProto(msg.GetBuilding()),
 		Metadata: core.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user), Reason: msg.Reason,
+		ExpectedVersion: msg.ExpectedVersion,
 	})
 	if err != nil {
 		return nil, s.mapError(err)

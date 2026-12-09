@@ -1,4 +1,12 @@
 {
+  "staleEdit": {
+    "title": "Changed meanwhile",
+    "text": "Another person saved a change to the same fields while you were editing: your changes cannot be merged with theirs.",
+    "fields": "Fields concerned: {fields}",
+    "reload": "Reload the latest version",
+    "back": "Back to my edit",
+    "merged": "Saved: the changes another person made meanwhile were kept."
+  },
   "caseTypeDefaults": {
     "open": "Default access",
     "title": "Default access — {type}",

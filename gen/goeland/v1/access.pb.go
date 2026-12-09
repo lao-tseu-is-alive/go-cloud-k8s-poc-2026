@@ -341,7 +341,10 @@ type SecurityGroup struct {
 	// archived_at is when the group was archived; unset while live.
 	ArchivedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=archived_at,json=archivedAt,proto3" json:"archived_at,omitempty"`
 	// member_count is the number of current members.
-	MemberCount   int32 `protobuf:"varint,5,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`
+	MemberCount int32 `protobuf:"varint,5,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`
+	// version is the group's record_metadata.version, the expected_version of
+	// its next edit (GLD-106).
+	Version       int32 `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -407,6 +410,13 @@ func (x *SecurityGroup) GetArchivedAt() *timestamppb.Timestamp {
 func (x *SecurityGroup) GetMemberCount() int32 {
 	if x != nil {
 		return x.MemberCount
+	}
+	return 0
+}
+
+func (x *SecurityGroup) GetVersion() int32 {
+	if x != nil {
+		return x.Version
 	}
 	return 0
 }
@@ -1248,9 +1258,12 @@ type UpdateGroupRequest struct {
 	// description is the new description.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	// reason explains the change.
-	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateGroupRequest) Reset() {
@@ -1309,6 +1322,13 @@ func (x *UpdateGroupRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *UpdateGroupRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 // UpdateGroupResponse returns the group and its audit event.
@@ -1729,7 +1749,7 @@ const file_goeland_v1_access_proto_rawDesc = "" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.goeland.v1.SubjectKindR\x04kind\x12\"\n" +
 	"\fconfidential\x18\x03 \x01(\bR\fconfidential\x12,\n" +
 	"\x05level\x18\x04 \x01(\x0e2\x16.goeland.v1.PermissionR\x05level\x120\n" +
-	"\x06source\x18\x05 \x01(\x0e2\x18.goeland.v1.AccessSourceR\x06source\"\xe4\x01\n" +
+	"\x06source\x18\x05 \x01(\x0e2\x18.goeland.v1.AccessSourceR\x06source\"\x84\x02\n" +
 	"\rSecurityGroup\x127\n" +
 	"\vsubject_ref\x18\x01 \x01(\v2\x16.goeland.v1.SubjectRefR\n" +
 	"subjectRef\x12\x12\n" +
@@ -1737,7 +1757,8 @@ const file_goeland_v1_access_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12;\n" +
 	"\varchived_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"archivedAt\x12'\n" +
-	"\fmember_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\vmemberCount\"\xa9\x01\n" +
+	"\fmember_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\vmemberCount\x12\x1e\n" +
+	"\aversion\x18\x06 \x01(\x05B\x04\xe2A\x01\x03R\aversion\"\xa9\x01\n" +
 	"\vGroupMember\x12$\n" +
 	"\x04user\x18\x01 \x01(\v2\x10.goeland.v1.UserR\x04user\x12'\n" +
 	"\x0frelationship_id\x18\x02 \x01(\tR\x0erelationshipId\x120\n" +
@@ -1794,13 +1815,15 @@ const file_goeland_v1_access_proto_rawDesc = "" +
 	"\x13CreateGroupResponse\x12/\n" +
 	"\x05group\x18\x01 \x01(\v2\x19.goeland.v1.SecurityGroupR\x05group\x127\n" +
 	"\vaudit_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\n" +
-	"auditEvent\"\x9c\x01\n" +
+	"auditEvent\"\xea\x01\n" +
 	"\x12UpdateGroupRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x1e\n" +
 	"\x04name\x18\x02 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xc8\x01R\x04name\x12*\n" +
 	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\vdescription\x12 \n" +
-	"\x06reason\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\"\x7f\n" +
+	"\x06reason\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x127\n" +
+	"\x10expected_version\x18\x05 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x00R\x0fexpectedVersion\x88\x01\x01B\x13\n" +
+	"\x11_expected_version\"\x7f\n" +
 	"\x13UpdateGroupResponse\x12/\n" +
 	"\x05group\x18\x01 \x01(\v2\x19.goeland.v1.SecurityGroupR\x05group\x127\n" +
 	"\vaudit_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\n" +
@@ -1971,6 +1994,7 @@ func file_goeland_v1_access_proto_init() {
 		return
 	}
 	file_goeland_v1_core_proto_init()
+	file_goeland_v1_access_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

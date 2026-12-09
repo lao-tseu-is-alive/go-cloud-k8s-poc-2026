@@ -18,7 +18,9 @@
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
   import PortalAccountCard from '@/components/portal/PortalAccountCard.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
@@ -132,11 +134,23 @@
     document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const actorEdit = useConcurrentEdit({
+    current: () => actor.value ? actorToForm(actor.value) : undefined,
+    version: () => actor.value?.recordMetadata?.version,
+    reload: () => reload(),
+  })
+
   function startEdit () {
     if (!actor.value) return
     editModel.value = actorToForm(actor.value)
     editReason.value = ''
     editing.value = true
+    actorEdit.begin()
+  }
+
+  function restartEdit () {
+    editing.value = false
+    startEdit()
   }
 
   async function saveEdit () {
@@ -144,8 +158,10 @@
     if (validation && !validation.valid) return
     saving.value = true
     try {
-      await updateActor(id.value, buildUpdateRequest(editModel.value, editReason.value))
-      ui.notify(t('messages.actor.updateSuccess'), 'success')
+      const outcome = await actorEdit.save(editModel.value, (values, expectedVersion) =>
+        updateActor(id.value, { ...buildUpdateRequest(values, editReason.value), expectedVersion }))
+      if (outcome === 'conflict') return
+      ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'messages.actor.updateSuccess'), 'success')
       editing.value = false
       await reload()
     } catch (error) {
@@ -531,6 +547,13 @@
       :source-id="id"
       source-kind="SUBJECT_KIND_ACTOR"
       @submit="doLink"
+    />
+
+    <StaleEditDialog
+      :conflicts="actorEdit.conflicts.value"
+      field-prefix="fields.actor"
+      @close="actorEdit.conflicts.value = null"
+      @reload="restartEdit"
     />
   </v-container>
 </template>

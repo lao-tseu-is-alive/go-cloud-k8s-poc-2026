@@ -1,4 +1,12 @@
 {
+  "staleEdit": {
+    "title": "Modifié entre-temps",
+    "text": "Une autre personne a enregistré une modification des mêmes champs pendant votre saisie : vos changements ne peuvent pas être fusionnés avec les siens.",
+    "fields": "Champs concernés : {fields}",
+    "reload": "Recharger la dernière version",
+    "back": "Revenir à ma saisie",
+    "merged": "Enregistré : les modifications faites entre-temps par une autre personne ont été conservées."
+  },
   "caseTypeDefaults": {
     "open": "Accès par défaut",
     "title": "Accès par défaut — {type}",

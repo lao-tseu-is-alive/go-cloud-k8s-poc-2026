@@ -308,6 +308,8 @@ export interface UpdateActorRequest {
   replaceAddresses?: boolean
   addresses?: ActorAddress[]
   reason?: string
+  /** The recordMetadata.version the edit is based on: a stale one answers 409 (GLD-106). */
+  expectedVersion?: number
 }
 
 export interface RelationshipType {
@@ -477,6 +479,8 @@ export interface UpdateDocumentMetadataRequest {
   language?: string
   metadata?: JsonObject
   reason?: string
+  /** The recordMetadata.version the edit is based on: a stale one answers 409 (GLD-106). */
+  expectedVersion?: number
 }
 
 export interface UploadResult {
@@ -609,6 +613,8 @@ export interface UpdateCaseRequest {
   description?: string
   metadata?: JsonObject
   reason?: string
+  /** The recordMetadata.version the edit is based on: a stale one answers 409 (GLD-106). */
+  expectedVersion?: number
 }
 
 export interface GetCaseResponse {
@@ -830,6 +836,8 @@ export interface UpdateThingRequest {
   parcel?: ParcelDetails
   building?: BuildingDetails
   reason?: string
+  /** The recordMetadata.version the edit is based on: a stale one answers 409 (GLD-106). */
+  expectedVersion?: number
 }
 
 export interface GetThingResponse {
@@ -1329,6 +1337,8 @@ export interface SecurityGroup {
   description?: string
   archivedAt?: string
   memberCount?: number
+  /** The recordMetadata.version, expected by the next edit (GLD-106). */
+  version?: number
 }
 
 /** A current member of a group. */

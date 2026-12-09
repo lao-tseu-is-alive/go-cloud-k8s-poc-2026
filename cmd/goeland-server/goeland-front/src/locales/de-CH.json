@@ -1,4 +1,12 @@
 {
+  "staleEdit": {
+    "title": "Inzwischen geändert",
+    "text": "Eine andere Person hat während Ihrer Eingabe dieselben Felder geändert und gespeichert: Ihre Änderungen können nicht mit ihren zusammengeführt werden.",
+    "fields": "Betroffene Felder: {fields}",
+    "reload": "Neueste Version laden",
+    "back": "Zurück zu meiner Eingabe",
+    "merged": "Gespeichert: Die inzwischen von einer anderen Person vorgenommenen Änderungen wurden beibehalten."
+  },
   "caseTypeDefaults": {
     "open": "Standardberechtigungen",
     "title": "Standardberechtigungen — {type}",

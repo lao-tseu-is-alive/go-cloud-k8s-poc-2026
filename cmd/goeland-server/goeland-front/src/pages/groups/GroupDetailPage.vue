@@ -13,7 +13,9 @@
   import SortableHeader from '@/components/core/SortableHeader.vue'
   import UserLabel from '@/components/core/UserLabel.vue'
   import UserPicker from '@/components/core/UserPicker.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { useAuthStore } from '@/stores/auth'
   import { useUiStore } from '@/stores/ui'
@@ -65,7 +67,14 @@
     }
   }
 
+  const groupEdit = useConcurrentEdit({
+    current: () => group.value ? { name: group.value.name, description: group.value.description ?? '' } : undefined,
+    version: () => group.value?.version,
+    reload: () => load(),
+  })
+
   function openDialog (kind: NonNullable<typeof dialog.value>, member?: GroupMember) {
+    if (kind === 'edit') groupEdit.begin()
     name.value = group.value?.name ?? ''
     description.value = group.value?.description ?? ''
     reason.value = ''
@@ -88,7 +97,27 @@
     }
   }
 
-  const doEdit = () => run(() => updateGroup(id.value, name.value.trim(), description.value.trim(), reason.value.trim()), 'groups.messages.updated')
+  /** Saves an edit, merging another person's changes made meanwhile (GLD-106). */
+  async function doEdit () {
+    busy.value = true
+    try {
+      const outcome = await groupEdit.save({ name: name.value.trim(), description: description.value.trim() },
+                                           (values, expectedVersion) => updateGroup(id.value, values.name, values.description, reason.value.trim(), expectedVersion))
+      if (outcome === 'conflict') return
+      ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'groups.messages.updated'), 'success')
+      dialog.value = null
+      await Promise.all([load(), reloadAccess()])
+    } catch (error) {
+      report(error)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  function restartEdit () {
+    groupEdit.conflicts.value = null
+    openDialog('edit')
+  }
   const doArchive = () => run(() => archiveGroup(id.value, reason.value.trim()), 'groups.messages.archived')
   function doAdd () {
     const user = userId.value
@@ -256,5 +285,12 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <StaleEditDialog
+      :conflicts="groupEdit.conflicts.value"
+      field-prefix="groups.fields"
+      @close="groupEdit.conflicts.value = null"
+      @reload="restartEdit"
+    />
   </v-container>
 </template>

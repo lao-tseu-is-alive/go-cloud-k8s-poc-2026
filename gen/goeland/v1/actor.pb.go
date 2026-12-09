@@ -1344,9 +1344,12 @@ type UpdateActorRequest struct {
 	// false, addresses is ignored.
 	ReplaceAddresses bool `protobuf:"varint,10,opt,name=replace_addresses,json=replaceAddresses,proto3" json:"replace_addresses,omitempty"`
 	// addresses is the new address set (at most 20), used only with replace_addresses.
-	Addresses     []*ActorAddress `protobuf:"bytes,11,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Addresses []*ActorAddress `protobuf:"bytes,11,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,12,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateActorRequest) Reset() {
@@ -1465,6 +1468,13 @@ func (x *UpdateActorRequest) GetAddresses() []*ActorAddress {
 		return x.Addresses
 	}
 	return nil
+}
+
+func (x *UpdateActorRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 type isUpdateActorRequest_Specialization interface {
@@ -2325,7 +2335,7 @@ const file_goeland_v1_actor_proto_rawDesc = "" +
 	"\x10GetActorResponse\x12'\n" +
 	"\x05actor\x18\x01 \x01(\v2\x11.goeland.v1.ActorR\x05actor\x12E\n" +
 	"\rrelationships\x18\x02 \x03(\v2\x1f.goeland.v1.SubjectRelationshipR\rrelationships\x129\n" +
-	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xdc\x04\n" +
+	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xaa\x05\n" +
 	"\x12UpdateActorRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12.\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\x18\xc8\x01R\vdisplayName\x12 \n" +
@@ -2338,11 +2348,13 @@ const file_goeland_v1_actor_proto_rawDesc = "" +
 	"\x06reason\x18\t \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x12+\n" +
 	"\x11replace_addresses\x18\n" +
 	" \x01(\bR\x10replaceAddresses\x12@\n" +
-	"\taddresses\x18\v \x03(\v2\x18.goeland.v1.ActorAddressB\b\xbaH\x05\x92\x01\x02\x10\x14R\taddressesB\x10\n" +
+	"\taddresses\x18\v \x03(\v2\x18.goeland.v1.ActorAddressB\b\xbaH\x05\x92\x01\x02\x10\x14R\taddresses\x127\n" +
+	"\x10expected_version\x18\f \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x03R\x0fexpectedVersion\x88\x01\x01B\x10\n" +
 	"\x0especializationB\f\n" +
 	"\n" +
 	"_is_activeB\x13\n" +
-	"\x11_publication_code\"y\n" +
+	"\x11_publication_codeB\x13\n" +
+	"\x11_expected_version\"y\n" +
 	"\x13UpdateActorResponse\x12'\n" +
 	"\x05actor\x18\x01 \x01(\v2\x11.goeland.v1.ActorR\x05actor\x129\n" +
 	"\fupdate_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\vupdateEvent\"\xea\x04\n" +

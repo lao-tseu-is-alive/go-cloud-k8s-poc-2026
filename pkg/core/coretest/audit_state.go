@@ -12,10 +12,11 @@ import (
 // of the record: a field people may edit is recorded by its *_UPDATED event
 // (GLD-105). A field named FooBar is looked up as foo_bar unless aliases
 // renames it; ignored lists the fields that are not record state (the
-// operator, the reason, ...).
+// operator, the reason, ...); ExpectedVersion, the version an edit is based
+// on (GLD-106), is never record state.
 func AssertStateCovers(t testing.TB, input any, state map[string]any, aliases map[string]string, ignored ...string) {
 	t.Helper()
-	skip := map[string]bool{}
+	skip := map[string]bool{"ExpectedVersion": true}
 	for _, name := range ignored {
 		skip[name] = true
 	}

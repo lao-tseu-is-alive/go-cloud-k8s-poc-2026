@@ -312,6 +312,9 @@ type UpdateInput struct {
 	OperatorID string
 	// Reason is the justification recorded on the audit event.
 	Reason string
+	// ExpectedVersion, when set, is the record_metadata.version the edit is
+	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	ExpectedVersion *int32
 }
 
 // SearchFilter controls actor search.

@@ -2,7 +2,7 @@
   import type { AuditEvent, OrgUnit, OrgUnitInput, OrgUnitNode, SubjectRef, SubjectRelationship } from '@/api/types'
   import type { OrgUnitForm } from '@/components/orgunit/orgUnitForm'
   import { storeToRefs } from 'pinia'
-  import { computed, ref, watch } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { linkSubjects, listAllRelationships, unlinkSubjects } from '@/api/coreClient'
@@ -14,9 +14,11 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectPicker from '@/components/core/SubjectPicker.vue'
-  import { emptyOrgUnitForm, forgetOrgUnitLabel, nodeLabel, orgUnitToForm } from '@/components/orgunit/orgUnitForm'
+  import { emptyOrgUnitForm, forgetOrgUnitLabel, formToInput, nodeLabel, orgUnitToForm } from '@/components/orgunit/orgUnitForm'
   import OrgUnitFormDialog from '@/components/orgunit/OrgUnitFormDialog.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
   import { useAuthStore } from '@/stores/auth'
@@ -116,11 +118,34 @@
     }
   }
 
+  const unitEdit = useConcurrentEdit({
+    current: () => unit.value ? formToInput(orgUnitToForm(unit.value, '')) : undefined,
+    version: () => unit.value?.recordMetadata?.version,
+    reload: () => reload(),
+  })
+
   function openEdit () {
     if (!unit.value) return
     dialogMode.value = 'edit'
     dialogInitial.value = orgUnitToForm(unit.value, parentNode.value ? nodeLabel(parentNode.value) : '')
     dialogOpen.value = true
+    unitEdit.begin()
+  }
+
+  async function restartEdit () {
+    unitEdit.conflicts.value = null
+    dialogOpen.value = false
+    await nextTick() // the form dialog takes its initial values when it opens
+    openEdit()
+  }
+
+  /** Saves an edit, merging another person's changes made meanwhile (GLD-106). */
+  async function saveEdit (input: OrgUnitInput): Promise<boolean> {
+    const outcome = await unitEdit.save(input, (values, expectedVersion) => updateOrgUnit(id.value, values, expectedVersion))
+    if (outcome === 'conflict') return false
+    forgetOrgUnitLabel(id.value)
+    ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'orgUnits.messages.updated'), 'success')
+    return true
   }
 
   function openCreateChild () {
@@ -134,9 +159,7 @@
     dialogBusy.value = true
     try {
       if (dialogMode.value === 'edit') {
-        await updateOrgUnit(id.value, input)
-        forgetOrgUnitLabel(id.value)
-        ui.notify(t('orgUnits.messages.updated'), 'success')
+        if (!await saveEdit(input)) return
       } else {
         await createOrgUnit(input)
         ui.notify(t('orgUnits.messages.created'), 'success')
@@ -360,5 +383,12 @@
         </v-card>
       </v-dialog>
     </template>
+
+    <StaleEditDialog
+      :conflicts="unitEdit.conflicts.value"
+      field-prefix="orgUnits.fields"
+      @close="unitEdit.conflicts.value = null"
+      @reload="restartEdit"
+    />
   </v-container>
 </template>

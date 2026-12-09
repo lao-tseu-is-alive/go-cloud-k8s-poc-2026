@@ -192,13 +192,14 @@ func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("official_date must be an ISO date (YYYY-MM-DD)"))
 	}
 	doc, ev, err := s.service.UpdateMetadata(ctx, id, UpdateInput{
-		Title:        req.Msg.Title,
-		Description:  req.Msg.Description,
-		OfficialDate: officialDate,
-		Language:     req.Msg.Language,
-		Metadata:     core.StructToMap(req.Msg.Metadata),
-		OperatorID:   core.OperatorID(user),
-		Reason:       req.Msg.Reason,
+		Title:           req.Msg.Title,
+		Description:     req.Msg.Description,
+		OfficialDate:    officialDate,
+		Language:        req.Msg.Language,
+		Metadata:        core.StructToMap(req.Msg.Metadata),
+		OperatorID:      core.OperatorID(user),
+		Reason:          req.Msg.Reason,
+		ExpectedVersion: req.Msg.ExpectedVersion,
 	})
 	if err != nil {
 		return nil, s.mapError(err)

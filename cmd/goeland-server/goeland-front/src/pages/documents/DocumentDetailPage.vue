@@ -28,7 +28,9 @@
   import DocumentPreview from '@/components/document/DocumentPreview.vue'
   import DocumentStatusChip from '@/components/document/DocumentStatusChip.vue'
   import DocumentVersionsPanel from '@/components/document/DocumentVersionsPanel.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
   import { useSubjectLinks } from '@/composables/useSubjectLinks'
@@ -65,6 +67,18 @@
   const editModel = ref<DocumentFormModel>({ title: '', description: '', officialDate: '', language: '', isRecord: false })
   const editReason = ref('')
   const saving = ref(false)
+  const docEdit = useConcurrentEdit({
+    current: () => doc.value
+      ? {
+        title: doc.value.title ?? '',
+        description: doc.value.description ?? '',
+        officialDate: doc.value.officialDate ?? '',
+        language: doc.value.language ?? '',
+      }
+      : undefined,
+    version: () => doc.value?.recordMetadata?.version,
+    reload: () => reload(),
+  })
 
   const finalizeOpen = ref(false)
   const finalizeBusy = ref(false)
@@ -141,19 +155,36 @@
     }
     editReason.value = ''
     editing.value = true
+    docEdit.begin()
+  }
+
+  function restartEdit () {
+    editing.value = false
+    startEdit()
   }
 
   async function saveEdit () {
     saving.value = true
     try {
-      await updateDocumentMetadata(id.value, {
-        title: editModel.value.title.trim(),
-        description: editModel.value.description.trim(),
-        officialDate: editModel.value.officialDate || undefined,
-        language: editModel.value.language.trim() || undefined,
-        reason: editReason.value.trim() || undefined,
-      })
-      ui.notify(t('messages.document.updateSuccess'), 'success')
+      const reason = editReason.value.trim() || undefined
+      const outcome = await docEdit.save(
+        {
+          title: editModel.value.title.trim(),
+          description: editModel.value.description.trim(),
+          officialDate: editModel.value.officialDate,
+          language: editModel.value.language.trim(),
+        },
+        (values, expectedVersion) => updateDocumentMetadata(id.value, {
+          title: values.title,
+          description: values.description,
+          officialDate: values.officialDate || undefined,
+          language: values.language || undefined,
+          reason,
+          expectedVersion,
+        }),
+      )
+      if (outcome === 'conflict') return
+      ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'messages.document.updateSuccess'), 'success')
       editing.value = false
       await reload()
     } catch (error) {
@@ -509,6 +540,13 @@
         </v-card>
       </v-dialog>
     </template>
+
+    <StaleEditDialog
+      :conflicts="docEdit.conflicts.value"
+      field-prefix="fields.document"
+      @close="docEdit.conflicts.value = null"
+      @reload="restartEdit"
+    />
   </v-container>
 </template>
 

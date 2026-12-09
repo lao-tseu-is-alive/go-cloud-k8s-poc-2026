@@ -228,6 +228,9 @@ message UpdateCaseRequest {
   google.protobuf.Struct metadata = 4;
   // reason is the justification recorded on the audit event (at most 2000 characters).
   string reason = 5 [(buf.validate.field).string.max_len = 2000];
+  // expected_version is the record_metadata.version the client read; set, an
+  // update of a record changed since then answers ABORTED (GLD-106).
+  optional int32 expected_version = 6 [(buf.validate.field).int32.gte = 1];
 }
 
 // UpdateCaseResponse returns the updated case.

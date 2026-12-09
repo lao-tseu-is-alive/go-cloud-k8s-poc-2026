@@ -348,6 +348,30 @@ func EnsureMutableTx(ctx context.Context, q Querier, subjectID uuid.UUID, allowL
 	return md, nil
 }
 
+// EnsureEditableTx is EnsureMutableTx (not locked) for an edit of a subject's
+// fields, which also moves its version (GLD-106): with expectedVersion set, a
+// record whose version changed since the client read it answers
+// ErrStaleVersion; the version is then increased, so another edit based on the
+// previous one is refused in turn.
+func EnsureEditableTx(ctx context.Context, q Querier, subjectID uuid.UUID, expectedVersion *int32, operatorID string) (*RecordMetadata, error) {
+	md, err := EnsureMutableTx(ctx, q, subjectID, false)
+	if err != nil {
+		return nil, err
+	}
+	if expectedVersion != nil && *expectedVersion != md.Version {
+		return nil, fmt.Errorf("%w: edited from version %d, now %d", ErrStaleVersion, *expectedVersion, md.Version)
+	}
+	rows, err := q.Query(ctx, bumpRecordVersionSQL, pgx.NamedArgs{"subject_id": subjectID, "operator_id": operatorID})
+	if err != nil {
+		return nil, err
+	}
+	md, err = pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[RecordMetadata])
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	return md, nil
+}
+
 // LockRecordMetadataTx sets the immutable flag on a subject's governance record using q,
 // stamping locked_at/locked_by and incrementing version. It writes no audit
 // event: the caller records the business event in the same transaction.

@@ -744,7 +744,9 @@ only the struct + SQL projection.
   write an `audit_event` (in the same transaction as the mutation). An `*_UPDATED` event records
   the fields that changed, before and after (`core.ChangedStates` over the domain's full state,
   GLD-105); a new editable field gets a key in that state (`coretest.AssertStateCovers` fails
-  otherwise).
+  otherwise). An edit of a subject's fields goes through `core.EnsureEditableTx` (GLD-106): it
+  increases `record_metadata.version` and, given the request's `expected_version`, refuses a stale
+  edit with `core.ErrStaleVersion` (ABORTED, 409); the SPA edits with `useConcurrentEdit`.
 - Relationships are typed and validated: source/target kinds must match the
   `relationship_type` (checked by `core.LinkSubjectsTx` and, for writers that bypass it such as
   the legacy import, by the `trg_subject_relationship_kinds` trigger, GLD-060); a partial unique index allows one *open* edge (not unlinked,

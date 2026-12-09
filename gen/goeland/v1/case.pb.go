@@ -796,9 +796,12 @@ type UpdateCaseRequest struct {
 	// metadata replaces the whole extension map.
 	Metadata *structpb.Struct `protobuf:"bytes,4,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	// reason is the justification recorded on the audit event (at most 2000 characters).
-	Reason        string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Reason string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,6,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateCaseRequest) Reset() {
@@ -864,6 +867,13 @@ func (x *UpdateCaseRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *UpdateCaseRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 // UpdateCaseResponse returns the updated case.
@@ -2080,14 +2090,16 @@ const file_goeland_v1_case_proto_rawDesc = "" +
 	"\x0fGetCaseResponse\x12$\n" +
 	"\x04case\x18\x01 \x01(\v2\x10.goeland.v1.CaseR\x04case\x12E\n" +
 	"\rrelationships\x18\x02 \x03(\v2\x1f.goeland.v1.SubjectRelationshipR\rrelationships\x129\n" +
-	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xd2\x01\n" +
+	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xa0\x02\n" +
 	"\x11UpdateCaseRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12 \n" +
 	"\x05title\x18\x02 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x05title\x12*\n" +
 	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xa0\x1fR\vdescription\x123\n" +
 	"\bmetadata\x18\x04 \x01(\v2\x17.google.protobuf.StructR\bmetadata\x12 \n" +
-	"\x06reason\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\"u\n" +
+	"\x06reason\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x127\n" +
+	"\x10expected_version\x18\x06 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x00R\x0fexpectedVersion\x88\x01\x01B\x13\n" +
+	"\x11_expected_version\"u\n" +
 	"\x12UpdateCaseResponse\x12$\n" +
 	"\x04case\x18\x01 \x01(\v2\x10.goeland.v1.CaseR\x04case\x129\n" +
 	"\fupdate_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\vupdateEvent\"\x9c\x01\n" +
@@ -2346,6 +2358,7 @@ func file_goeland_v1_case_proto_init() {
 	}
 	file_goeland_v1_access_proto_init()
 	file_goeland_v1_core_proto_init()
+	file_goeland_v1_case_proto_msgTypes[7].OneofWrappers = []any{}
 	file_goeland_v1_case_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

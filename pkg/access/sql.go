@@ -67,7 +67,8 @@ const groupColumns = `
 sg.id, sg.name, sg.description, sg.archived_at, sg.archived_by,
 (SELECT count(*) FROM subject_relationship r
    JOIN relationship_type rt ON rt.id = r.relationship_type_id AND rt.code = 'USER_MEMBER_OF_GROUP'
-  WHERE r.target_subject_id = sg.id AND r.deleted_at IS NULL AND r.valid_to IS NULL)::int AS member_count`
+  WHERE r.target_subject_id = sg.id AND r.deleted_at IS NULL AND r.valid_to IS NULL)::int AS member_count,
+(SELECT rm.version FROM record_metadata rm WHERE rm.subject_id = sg.id) AS version`
 
 // listGroupsSQL keeps the groups the viewer may read (GLD-049).
 var listGroupsSQL = `

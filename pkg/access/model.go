@@ -95,6 +95,8 @@ type Group struct {
 	ArchivedBy string `db:"archived_by"`
 	// MemberCount is the number of current members.
 	MemberCount int32 `db:"member_count"`
+	// Version is the group's record_metadata.version (GLD-106).
+	Version int32 `db:"version"`
 	// Subject is the group's subject_ref (hydrated).
 	Subject *core.SubjectRef `db:"-"`
 }
@@ -127,6 +129,9 @@ type GroupInput struct {
 	Reason string
 	// OperatorID is who makes the change (server-derived).
 	OperatorID string
+	// ExpectedVersion, when set, is the record_metadata.version the edit is
+	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	ExpectedVersion *int32
 }
 
 // MemberInput adds or removes a member.

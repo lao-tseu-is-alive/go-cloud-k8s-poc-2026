@@ -32,6 +32,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   that checks the case is in an approved item of an open DESTROY bordereau (migration `0048`), and
   it no longer holds UPDATE on `audit_event`, `access_audit_event` and `reference_change`. Before,
   declaring `goeland.disposal` let the runtime role rewrite the audit.
+- Optimistic concurrency (GLD-106): the edits of a case, document, thing, actor, org unit and
+  group take the `expected_version` the client read (`record_metadata.version`, now increased by
+  every edit; `version` added to `SecurityGroup`); an edit based on a replaced version answers
+  ABORTED (HTTP 409) and changes nothing. The SPA then reloads the record and merges the other
+  person's changes when they touch other fields (saving again, with a notice), otherwise it names
+  the conflicting fields and offers to reload (`useConcurrentEdit`, `StaleEditDialog`). Without
+  `expected_version` an edit still applies.
 - Complete audit of updates (GLD-105): `CASE_UPDATED`, `DOCUMENT_METADATA_UPDATED`,
   `THING_UPDATED`, `ACTOR_UPDATED`, `ORG_UNIT_UPDATED`, `GROUP_UPDATED`, `TASK_UPDATED` and
   `TIMELINE_ENTRY_UPDATED` record every field that changed, before and after

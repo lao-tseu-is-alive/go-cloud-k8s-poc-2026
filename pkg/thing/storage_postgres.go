@@ -113,7 +113,7 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if _, err := core.EnsureMutableTx(ctx, tx, id, false); err != nil {
+	if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
 		return nil, nil, err
 	}
 	before, err := collectThing(tx.Query(ctx, getThingForUpdateSQL, pgx.NamedArgs{"id": id}))

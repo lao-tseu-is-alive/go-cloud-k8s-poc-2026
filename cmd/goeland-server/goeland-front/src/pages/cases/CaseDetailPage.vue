@@ -20,10 +20,12 @@
   import RequesterSharesCard from '@/components/portal/RequesterSharesCard.vue'
   import ProposalList from '@/components/proposal/ProposalList.vue'
   import CaseRetentionPanel from '@/components/retention/CaseRetentionPanel.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import CaseTasksPanel from '@/components/task/CaseTasksPanel.vue'
   import CaseTimelinePanel from '@/components/timeline/CaseTimelinePanel.vue'
   import { metadataText } from '@/components/timeline/timelineForm'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
@@ -63,6 +65,11 @@
   const editDescription = ref('')
   const editReason = ref('')
   const saving = ref(false)
+  const caseEdit = useConcurrentEdit({
+    current: () => current.value ? { title: current.value.title, description: current.value.description ?? '' } : undefined,
+    version: () => current.value?.recordMetadata?.version,
+    reload: () => reload(),
+  })
 
   const transitionTarget = ref<CaseStatus | null>(null)
   const transitionReason = ref('')
@@ -127,17 +134,24 @@
     editDescription.value = current.value.description ?? ''
     editReason.value = ''
     editing.value = true
+    caseEdit.begin()
+  }
+
+  function restartEdit () {
+    editing.value = false
+    startEdit()
   }
 
   async function saveEdit () {
     saving.value = true
     try {
-      await updateCase(id.value, {
-        title: editTitle.value.trim(),
-        description: editDescription.value.trim(),
-        reason: editReason.value.trim() || undefined,
-      })
-      ui.notify(t('messages.case.updateSuccess'), 'success')
+      const reason = editReason.value.trim() || undefined
+      const outcome = await caseEdit.save(
+        { title: editTitle.value.trim(), description: editDescription.value.trim() },
+        (values, expectedVersion) => updateCase(id.value, { ...values, reason, expectedVersion }),
+      )
+      if (outcome === 'conflict') return
+      ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'messages.case.updateSuccess'), 'success')
       editing.value = false
       await reload()
     } catch (error) {
@@ -599,6 +613,13 @@
         </v-card>
       </v-dialog>
     </template>
+
+    <StaleEditDialog
+      :conflicts="caseEdit.conflicts.value"
+      field-prefix="fields.case"
+      @close="caseEdit.conflicts.value = null"
+      @reload="restartEdit"
+    />
   </v-container>
 </template>
 

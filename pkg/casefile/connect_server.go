@@ -106,11 +106,12 @@ func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	c, ev, err := s.service.Update(ctx, id, UpdateInput{
-		Title:       req.Msg.Title,
-		Description: req.Msg.Description,
-		Metadata:    core.StructToMap(req.Msg.Metadata),
-		OperatorID:  core.OperatorID(user),
-		Reason:      req.Msg.Reason,
+		Title:           req.Msg.Title,
+		Description:     req.Msg.Description,
+		Metadata:        core.StructToMap(req.Msg.Metadata),
+		OperatorID:      core.OperatorID(user),
+		Reason:          req.Msg.Reason,
+		ExpectedVersion: req.Msg.ExpectedVersion,
 	})
 	if err != nil {
 		return nil, s.mapError(err)

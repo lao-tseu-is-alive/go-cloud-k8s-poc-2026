@@ -983,9 +983,12 @@ type UpdateThingRequest struct {
 	// metadata replaces the secondary data.
 	Metadata *structpb.Struct `protobuf:"bytes,8,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	// reason is the justification recorded on the audit event (at most 2000 characters).
-	Reason        string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Reason string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,10,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateThingRequest) Reset() {
@@ -1090,6 +1093,13 @@ func (x *UpdateThingRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *UpdateThingRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 type isUpdateThingRequest_Specialization interface {
@@ -1938,7 +1948,7 @@ const file_goeland_v1_thing_proto_rawDesc = "" +
 	"\x10GetThingResponse\x12'\n" +
 	"\x05thing\x18\x01 \x01(\v2\x11.goeland.v1.ThingR\x05thing\x12E\n" +
 	"\rrelationships\x18\x02 \x03(\v2\x1f.goeland.v1.SubjectRelationshipR\rrelationships\x129\n" +
-	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xba\x03\n" +
+	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\x88\x04\n" +
 	"\x12UpdateThingRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\"\n" +
 	"\x04name\x18\x02 \x01(\tB\x0e\xe2A\x01\x02\xbaH\ar\x05\x10\x01\x18\xac\x02R\x04name\x12*\n" +
@@ -1948,8 +1958,11 @@ const file_goeland_v1_thing_proto_rawDesc = "" +
 	"\x06parcel\x18\x06 \x01(\v2\x19.goeland.v1.ParcelDetailsH\x00R\x06parcel\x129\n" +
 	"\bbuilding\x18\a \x01(\v2\x1b.goeland.v1.BuildingDetailsH\x00R\bbuilding\x123\n" +
 	"\bmetadata\x18\b \x01(\v2\x17.google.protobuf.StructR\bmetadata\x12 \n" +
-	"\x06reason\x18\t \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reasonB\x10\n" +
-	"\x0especialization\"y\n" +
+	"\x06reason\x18\t \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x127\n" +
+	"\x10expected_version\x18\n" +
+	" \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x01R\x0fexpectedVersion\x88\x01\x01B\x10\n" +
+	"\x0especializationB\x13\n" +
+	"\x11_expected_version\"y\n" +
 	"\x13UpdateThingResponse\x12'\n" +
 	"\x05thing\x18\x01 \x01(\v2\x11.goeland.v1.ThingR\x05thing\x129\n" +
 	"\fupdate_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\vupdateEvent\"\x9a\x04\n" +

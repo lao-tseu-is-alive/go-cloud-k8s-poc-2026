@@ -196,6 +196,7 @@ const (
 	codeInvalidArgument    = 3
 	codePermissionDenied   = 7
 	codeFailedPrecondition = 9
+	codeAborted            = 10
 	codeUnauthenticated    = 16
 )
 
@@ -303,6 +304,25 @@ func (s *scenario) steps01to04() {
 		s.t.Fatalf("step 4: the OPC reference is allocated: %v", c)
 	}
 	s.fails(codeInvalidArgument, "POST", "/api/cases", map[string]any{"caseTypeCode": "OPC_DEMANDE_PC", "title": ""})
+	s.staleEditConflicts(str(c, "case", "title"))
+}
+
+// staleEditConflicts: an edit based on a replaced version answers 409
+// ABORTED (GLD-106), so the SPA can merge or reload.
+func (s *scenario) staleEditConflicts(title string) {
+	got := s.ok("GET", "/api/cases/"+s.caseA, nil)
+	version, _ := got["case"].(map[string]any)["recordMetadata"].(map[string]any)["version"].(float64)
+	if version < 1 {
+		s.t.Fatalf("step 4: a case carries its record version: %v", got)
+	}
+	edit := map[string]any{"title": title, "description": "Première", "expectedVersion": version}
+	s.ok("PATCH", "/api/cases/"+s.caseA, edit)
+	edit["description"] = "Seconde"
+	r := s.call(s.admin, adminToken, "PATCH", "/api/cases/"+s.caseA, edit)
+	if r.status != http.StatusConflict {
+		s.t.Fatalf("step 4: a stale edit answers 409, got HTTP %d %v", r.status, r.body)
+	}
+	s.expect(r, codeAborted, "step 4: a stale edit is ABORTED")
 }
 
 // steps05to12: parcel, building, person, organization and their links to the case.

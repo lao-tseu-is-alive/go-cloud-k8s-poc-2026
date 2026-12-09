@@ -27,4 +27,8 @@ var (
 	// ErrResourceExhausted is returned when the caller exceeded a quota (e.g.
 	// the requests a citizen may file per day, GLD-101).
 	ErrResourceExhausted = errors.New("quota exceeded")
+	// ErrStaleVersion is returned when an edit is based on a version of the
+	// record that another change replaced meanwhile (GLD-106): the client
+	// reloads, merges and saves again.
+	ErrStaleVersion = errors.New("the record was changed meanwhile")
 )

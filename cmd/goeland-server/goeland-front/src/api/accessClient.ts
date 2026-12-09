@@ -48,9 +48,9 @@ export function createGroup (name: string, description: string): Promise<GroupCh
   return apiFetch<GroupChangeResponse>('/api/groups', { method: 'POST', body: { name, description } })
 }
 
-/** Renames or redescribes a live group. */
-export function updateGroup (id: string, name: string, description: string, reason: string): Promise<GroupChangeResponse> {
-  return apiFetch<GroupChangeResponse>(groupPath(id), { method: 'PATCH', body: { name, description, reason } })
+/** Renames or redescribes a live group; expectedVersion is the version the edit is based on (GLD-106). */
+export function updateGroup (id: string, name: string, description: string, reason: string, expectedVersion?: number): Promise<GroupChangeResponse> {
+  return apiFetch<GroupChangeResponse>(groupPath(id), { method: 'PATCH', body: { name, description, reason, expectedVersion } })
 }
 
 /** Archives a group; its grants stop applying. */

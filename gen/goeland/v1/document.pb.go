@@ -1379,9 +1379,12 @@ type UpdateDocumentMetadataRequest struct {
 	// metadata replaces the whole extension map.
 	Metadata *structpb.Struct `protobuf:"bytes,6,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	// reason is the justification recorded on the audit event (at most 2000 characters).
-	Reason        string `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Reason string `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,9,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateDocumentMetadataRequest) Reset() {
@@ -1461,6 +1464,13 @@ func (x *UpdateDocumentMetadataRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *UpdateDocumentMetadataRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 // UpdateDocumentMetadataResponse returns the updated document.
@@ -2971,7 +2981,7 @@ const file_goeland_v1_document_proto_rawDesc = "" +
 	"\x13GetDocumentResponse\x120\n" +
 	"\bdocument\x18\x01 \x01(\v2\x14.goeland.v1.DocumentR\bdocument\x12E\n" +
 	"\rrelationships\x18\x02 \x03(\v2\x1f.goeland.v1.SubjectRelationshipR\rrelationships\x129\n" +
-	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xa8\x02\n" +
+	"\frecent_audit\x18\x03 \x03(\v2\x16.goeland.v1.AuditEventR\vrecentAudit\"\xf6\x02\n" +
 	"\x1dUpdateDocumentMetadataRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12 \n" +
 	"\x05title\x18\x02 \x01(\tB\n" +
@@ -2981,7 +2991,9 @@ const file_goeland_v1_document_proto_rawDesc = "" +
 	"\blanguage\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18\n" +
 	"R\blanguage\x123\n" +
 	"\bmetadata\x18\x06 \x01(\v2\x17.google.protobuf.StructR\bmetadata\x12 \n" +
-	"\x06reason\x18\b \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\"\x8d\x01\n" +
+	"\x06reason\x18\b \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x127\n" +
+	"\x10expected_version\x18\t \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x00R\x0fexpectedVersion\x88\x01\x01B\x13\n" +
+	"\x11_expected_version\"\x8d\x01\n" +
 	"\x1eUpdateDocumentMetadataResponse\x120\n" +
 	"\bdocument\x18\x01 \x01(\v2\x14.goeland.v1.DocumentR\bdocument\x129\n" +
 	"\fupdate_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\vupdateEvent\"\x87\x01\n" +
@@ -3277,6 +3289,7 @@ func file_goeland_v1_document_proto_init() {
 	}
 	file_goeland_v1_core_proto_init()
 	file_goeland_v1_document_proto_msgTypes[5].OneofWrappers = []any{}
+	file_goeland_v1_document_proto_msgTypes[12].OneofWrappers = []any{}
 	file_goeland_v1_document_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

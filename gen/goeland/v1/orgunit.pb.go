@@ -960,9 +960,12 @@ type UpdateOrgUnitRequest struct {
 	// reason is the justification recorded on the audit event (at most 2000 characters).
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	// abbreviation replaces the unit sigle (at most 50 characters); empty removes it.
-	Abbreviation  string `protobuf:"bytes,8,opt,name=abbreviation,proto3" json:"abbreviation,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Abbreviation string `protobuf:"bytes,8,opt,name=abbreviation,proto3" json:"abbreviation,omitempty"`
+	// expected_version is the record_metadata.version the client read; set, an
+	// update of a record changed since then answers ABORTED (GLD-106).
+	ExpectedVersion *int32 `protobuf:"varint,9,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateOrgUnitRequest) Reset() {
@@ -1049,6 +1052,13 @@ func (x *UpdateOrgUnitRequest) GetAbbreviation() string {
 		return x.Abbreviation
 	}
 	return ""
+}
+
+func (x *UpdateOrgUnitRequest) GetExpectedVersion() int32 {
+	if x != nil && x.ExpectedVersion != nil {
+		return *x.ExpectedVersion
+	}
+	return 0
 }
 
 // UpdateOrgUnitResponse returns the updated unit.
@@ -1654,7 +1664,7 @@ const file_goeland_v1_orgunit_proto_rawDesc = "" +
 	"\fexternal_ref\x18\b \x01(\tB\a\xbaH\x04r\x02\x18dR\vexternalRef\"\x84\x01\n" +
 	"\x15CreateOrgUnitResponse\x12.\n" +
 	"\borg_unit\x18\x01 \x01(\v2\x13.goeland.v1.OrgUnitR\aorgUnit\x12;\n" +
-	"\rcreated_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\fcreatedEvent\"\xd7\x02\n" +
+	"\rcreated_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\fcreatedEvent\"\xa5\x03\n" +
 	"\x14UpdateOrgUnitRequest\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12:\n" +
 	"\x12org_unit_type_code\x18\x02 \x01(\tB\r\xe2A\x01\x02\xbaH\x06r\x04\x10\x01\x18dR\x0forgUnitTypeCode\x12$\n" +
@@ -1663,7 +1673,9 @@ const file_goeland_v1_orgunit_proto_rawDesc = "" +
 	"\x05email\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xfe\x01R\x05email\x12(\n" +
 	"\tparent_id\x18\x06 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\bparentId\x12 \n" +
 	"\x06reason\x18\a \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\x06reason\x12+\n" +
-	"\fabbreviation\x18\b \x01(\tB\a\xbaH\x04r\x02\x182R\fabbreviation\"\x82\x01\n" +
+	"\fabbreviation\x18\b \x01(\tB\a\xbaH\x04r\x02\x182R\fabbreviation\x127\n" +
+	"\x10expected_version\x18\t \x01(\x05B\a\xbaH\x04\x1a\x02(\x01H\x00R\x0fexpectedVersion\x88\x01\x01B\x13\n" +
+	"\x11_expected_version\"\x82\x01\n" +
 	"\x15UpdateOrgUnitResponse\x12.\n" +
 	"\borg_unit\x18\x01 \x01(\v2\x13.goeland.v1.OrgUnitR\aorgUnit\x129\n" +
 	"\fupdate_event\x18\x02 \x01(\v2\x16.goeland.v1.AuditEventR\vupdateEvent\"Z\n" +
@@ -1813,6 +1825,7 @@ func file_goeland_v1_orgunit_proto_init() {
 		return
 	}
 	file_goeland_v1_core_proto_init()
+	file_goeland_v1_orgunit_proto_msgTypes[11].OneofWrappers = []any{}
 	file_goeland_v1_orgunit_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

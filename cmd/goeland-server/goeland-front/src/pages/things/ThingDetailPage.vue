@@ -13,10 +13,12 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
+  import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { buildUpdateThingRequest, emptyThingForm, thingToForm } from '@/components/thing/thingForm'
   import ThingMainForm from '@/components/thing/ThingMainForm.vue'
   import ThingMap from '@/components/thing/ThingMap.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
   import { useI18nEnum } from '@/composables/useI18nEnum'
   import { useMyAccess } from '@/composables/useMyAccess'
   import { usePagedRelationships } from '@/composables/usePagedRelationships'
@@ -93,11 +95,23 @@
     document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const thingEdit = useConcurrentEdit({
+    current: () => thing.value ? thingToForm(thing.value) : undefined,
+    version: () => thing.value?.recordMetadata?.version,
+    reload: () => reload(),
+  })
+
   function startEdit () {
     if (!thing.value) return
     editModel.value = thingToForm(thing.value)
     editReason.value = ''
     editing.value = true
+    thingEdit.begin()
+  }
+
+  function restartEdit () {
+    editing.value = false
+    startEdit()
   }
 
   async function saveEdit () {
@@ -105,8 +119,10 @@
     if (validation && !validation.valid) return
     saving.value = true
     try {
-      await updateThing(id.value, buildUpdateThingRequest(editModel.value, editReason.value))
-      ui.notify(t('messages.thing.updateSuccess'), 'success')
+      const outcome = await thingEdit.save(editModel.value, (values, expectedVersion) =>
+        updateThing(id.value, { ...buildUpdateThingRequest(values, editReason.value), expectedVersion }))
+      if (outcome === 'conflict') return
+      ui.notify(t(outcome === 'merged' ? 'staleEdit.merged' : 'messages.thing.updateSuccess'), 'success')
       editing.value = false
       await reload()
     } catch (error) {
@@ -387,5 +403,12 @@
         </v-card>
       </v-dialog>
     </template>
+
+    <StaleEditDialog
+      :conflicts="thingEdit.conflicts.value"
+      field-prefix="fields.thing"
+      @close="thingEdit.conflicts.value = null"
+      @reload="restartEdit"
+    />
   </v-container>
 </template>

@@ -40,8 +40,9 @@ export async function createOrgUnit (req: CreateOrgUnitRequest): Promise<OrgUnit
   return res.orgUnit as OrgUnit
 }
 
-export async function updateOrgUnit (id: string, req: OrgUnitInput): Promise<OrgUnit> {
-  const res = await apiFetch<{ orgUnit?: OrgUnit }>(unitPath(id), { method: 'PATCH', body: req })
+/** Updates a unit; expectedVersion is the recordMetadata.version the edit is based on (GLD-106). */
+export async function updateOrgUnit (id: string, req: OrgUnitInput, expectedVersion?: number): Promise<OrgUnit> {
+  const res = await apiFetch<{ orgUnit?: OrgUnit }>(unitPath(id), { method: 'PATCH', body: { ...req, expectedVersion } })
   return res.orgUnit as OrgUnit
 }
 

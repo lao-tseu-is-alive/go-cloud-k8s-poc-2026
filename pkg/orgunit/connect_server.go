@@ -158,7 +158,7 @@ func (s *ConnectServer) UpdateOrgUnit(ctx context.Context, req *connect.Request[
 	}
 	u, ev, err := s.service.Update(ctx, id, Input{
 		TypeCode: m.OrgUnitTypeCode, Abbreviation: m.Abbreviation, Label: m.Label, Description: m.Description, Email: m.Email,
-		ParentID: parentID, OperatorID: core.OperatorID(user), Reason: m.Reason,
+		ParentID: parentID, OperatorID: core.OperatorID(user), Reason: m.Reason, ExpectedVersion: m.ExpectedVersion,
 	})
 	if err != nil {
 		return nil, s.mapError(err)

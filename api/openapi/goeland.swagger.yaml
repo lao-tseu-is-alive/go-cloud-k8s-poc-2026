@@ -4872,6 +4872,12 @@ definitions:
       reason:
         type: string
         description: reason explains the change.
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: UpdateGroupRequest renames or redescribes a live group (MANAGE on it).
   ActorServiceUpdateActorBody:
     type: object
@@ -4921,6 +4927,12 @@ definitions:
           type: object
           $ref: '#/definitions/v1ActorAddress'
         description: addresses is the new address set (at most 20), used only with replace_addresses.
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: |-
       UpdateActorRequest updates mutable fields. Blocked if the record is locked.
       contacts, when provided, replace the full set (managed as a whole for simplicity).
@@ -4990,6 +5002,12 @@ definitions:
       reason:
         type: string
         description: reason is the justification recorded on the audit event (at most 2000 characters).
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: |-
       UpdateCaseRequest replaces the editable metadata of a case (no partial merge).
       A closed, locked or deleted case is rejected.
@@ -5240,6 +5258,12 @@ definitions:
       reason:
         type: string
         description: reason is the justification recorded on the audit event (at most 2000 characters).
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: |-
       UpdateDocumentMetadataRequest updates only mutable metadata. Blocked if the record is locked.
       Every field replaces the stored value (no partial merge).
@@ -5310,6 +5334,12 @@ definitions:
       abbreviation:
         type: string
         description: abbreviation replaces the unit sigle (at most 50 characters); empty removes it.
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: |-
       UpdateOrgUnitRequest replaces the editable fields of a live unit
       (administrators only); the external reference is immutable.
@@ -5677,6 +5707,12 @@ definitions:
       reason:
         type: string
         description: reason is the justification recorded on the audit event (at most 2000 characters).
+      expectedVersion:
+        type: integer
+        format: int32
+        description: |-
+          expected_version is the record_metadata.version the client read; set, an
+          update of a record changed since then answers ABORTED (GLD-106).
     description: |-
       UpdateThingRequest replaces the editable fields of an unlocked, live thing;
       the type is fixed at creation.
@@ -10354,6 +10390,13 @@ definitions:
         type: integer
         format: int32
         description: member_count is the number of current members.
+        readOnly: true
+      version:
+        type: integer
+        format: int32
+        description: |-
+          version is the group's record_metadata.version, the expected_version of
+          its next edit (GLD-106).
         readOnly: true
     description: |-
       SecurityGroup is a named set of internal users, given grants like a user or a
