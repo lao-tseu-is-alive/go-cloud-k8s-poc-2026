@@ -66,6 +66,16 @@ and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a s
   `check_release_traceability.sh` reads both; the atlas is named in `AGENTS.md` as the map to
   search first.
 
+- [~] **GLD-110 — Documentation drift audit** (decided 2026-12-09): a skill that checks on demand
+  that what the atlas, the Go and Protobuf comments and the docs say is still what the code does,
+  the semantic complement of the mechanical gates (which see paths, presence and links, not
+  meaning); run before each release.
+  Done (unreleased) 2026-12-09, step 1: `.claude/skills/doc-drift-audit/SKILL.md` (scope since the
+  last tag by default, parallel areas, every finding verified on both sides, nothing changed
+  unasked), named in `AGENTS.md` and `docs/DOCUMENTATION.md`, in the release steps. First run on
+  the 127 files changed since v0.31.1: 24 confirmed drifts and one more seen out of scope, among
+  them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2: fix them.
+
 ## Phase 9 — Workflow (v2 §30)
 
 - [ ] **GLD-031 — Workflow abstraction and engine evaluation**:

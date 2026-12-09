@@ -303,6 +303,19 @@ authoritative source, its documentation or the checker as appropriate. A
 checker change requires tests demonstrating both the accepted and rejected
 behavior.
 
+## Semantic review of the written intent
+
+The gates above prove presence and structure: an atlas line per file, a comment per exported
+identifier, a target per link, selected literal claims. They cannot prove that what a description
+or a comment *says* is still true. The `doc-drift-audit` skill
+(`.claude/skills/doc-drift-audit/SKILL.md`, GLD-110) is the review aid for that: on demand, for the
+files changed since the last release tag (default), a path or the whole repository, it compares
+the atlas lines, Go and Protobuf comments, the level-2 pages and `AGENTS.md` with the code, and
+reports each contradiction with its evidence on both sides. It changes nothing without approval,
+and it is not a gate: an LLM review can be wrong, so its findings are verified before they are
+fixed. Run it before a release; when it finds that the code, not the text, is wrong, the finding is
+a bug to fix in the code.
+
 ## Change workflow
 
 Before considering a change complete, apply every relevant row:
@@ -316,7 +329,7 @@ Before considering a change complete, apply every relevant row:
 | Change a stable default or security/operational promise | Update all owning surfaces and the executable claim when appropriate. |
 | Finish a slice | Update `requirements/IMPLEMENTATION_STATUS.md` (a few lines). |
 | Start, complete, reorder or rescope a roadmap task | Update `docs/ROADMAP.md` in the same change. |
-| Prepare a release | Bump `Version`, the README/roadmap/atlas banners and the dated changelog section, mark released tasks `[x]` and move them to `docs/ROADMAP_ARCHIVE.md`, run `make release-check`, commit, then `CONFIRM_RELEASE=vX.Y.Z make release`. |
+| Prepare a release | Run the `doc-drift-audit` skill on the changes since the last tag and fix what it confirms; bump `Version`, the README/roadmap/atlas banners and the dated changelog section, mark released tasks `[x]` and move them to `docs/ROADMAP_ARCHIVE.md`, run `make release-check`, commit, then `CONFIRM_RELEASE=vX.Y.Z make release`. |
 
 For any documentation-sensitive change, the minimum local command is:
 

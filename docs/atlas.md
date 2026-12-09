@@ -12,6 +12,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 - `.dockerignore` — Excludes secrets, local outputs and dependency trees from the Docker build context.
 - `.env_demo.sample` — Secret-free example of a demo settings file for `scripts/demo_seed.sh -e`: demo database, language, separate document directory, demo authentication mode.
+- `.claude/skills/doc-drift-audit/SKILL.md` — Claude Code skill (GLD-110): on-demand audit that atlas lines, Go and Protobuf comments and the docs still say what the code does; reports evidence, changes nothing unasked.
 - `.env_sample` — Secret-free example of every environment variable the server reads, with defaults and pointers to `docs/PRODUCTION_READINESS.md` (`docs-assert` checks the list is complete).
 - `.env.import.sample` — Secret-free example of `.env.import`, the replica and superuser connections of the legacy import (kept out of `.env`).
 - `.gitignore` — Keeps secrets, binaries, coverage, blobs, `dist/` and `node_modules/` out of Git.

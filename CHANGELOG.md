@@ -21,6 +21,10 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   with its tests) keeps open tasks in the roadmap and closed ones in the archive, IDs unique
   across both, and the release traceability reads both. `AGENTS.md` names the atlas as the map to
   search first.
+- Documentation drift audit (GLD-110): the `doc-drift-audit` skill
+  (`.claude/skills/doc-drift-audit/`) checks on demand that atlas lines, Go and Protobuf comments
+  and the docs still say what the code does, and reports each contradiction with its evidence;
+  `AGENTS.md` and `docs/DOCUMENTATION.md` add it to the release steps.
 - `make docs-check` runs `links-check` (`cmd/doccheck --scope links`): every relative Markdown link
   and anchor must resolve, and the index must link every page of `docs/`.
 - The languages of the interface and of the demo (fr, de, en) are stated in the README and the

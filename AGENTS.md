@@ -183,6 +183,9 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   `release` / `docker-publish` workflows run (after checking tag = `v` + `Version`); they
   publish only once CI passed on the same commit (`scripts/wait_for_ci.sh`, GLD-103), since only
   CI runs the PostGIS and Garage tests.
+- **Before a release,** run the `doc-drift-audit` skill (`.claude/skills/doc-drift-audit/`,
+  GLD-110) on the changes since the last tag: it reports where atlas lines, comments and docs no
+  longer say what the code does. Fix the text, or the code when the text was the intent.
 - **Release:** bump `Version` in `pkg/version/version.go`, the README / roadmap / atlas
   banners and a dated `CHANGELOG.md` section, mark released `GLD-*` tasks `[x]` and move them to
   `docs/ROADMAP_ARCHIVE.md` (`make roadmap-check`), run
