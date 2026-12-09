@@ -1,6 +1,6 @@
 # go-cloud-k8s-poc-2026 — POC Goéland
 
-Version actuelle : **v0.32.0**, POC avant la version 1.0. [English version](README.md).
+Version actuelle : **v0.32.1**, POC avant la version 1.0. [English version](README.md).
 
 Goéland est le système de gestion des affaires d'une commune suisse : permis de construire,
 demandes, plaintes et toute autre affaire que l'administration suit, avec ses documents, les

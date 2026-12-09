@@ -46,9 +46,9 @@ v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrit
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
 demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0; Go 1.27.5,
 x/net 0.64.0 and the SPA updates (security patch) in v0.31.1; the hardening after the v0.25
-assessments (GLD-103 to GLD-108) in v0.32.0. Next: the documentation hierarchy (GLD-109), then
-notifications (GLD-102); the demo's background
-zones and streets (GLD-096) stay set aside.
+assessments (GLD-103 to GLD-108) in v0.32.0; the documentation hierarchy (GLD-109) and the
+documentation drift audit with its fixes (GLD-110) in v0.32.1. Next: notifications (GLD-102); the
+demo's background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -188,6 +188,39 @@ zones and streets (GLD-096) stay set aside.
   2026-10-28: a registry (`plugins/icons.ts`) maps the 102 `mdi-*` names to `@mdi/js` paths for
   an SVG default set, a Vitest check keeps it equal to the names the sources use; the build loses
   the font files (~3.9 MB) and half the stylesheet.
+
+- [x] **GLD-109 — Documentation hierarchy** (decided 2026-12-09, before GLD-102): three levels so
+  that the first read is short and no detail is lost: a level-0 README for colleagues and decision
+  makers (product tone, every claim linked to its evidence) with a French twin, a level-1 index by
+  subject (`docs/README.md`), and one level-2 page per subject; `AGENTS.md` keeps the rules and
+  points to the page to read before a change; a check that every relative link and anchor resolves
+  and that the index links every page.
+  Done 2026-12-09 (v0.32.1), step 1: `README.md` / `README.fr.md` rewritten, `docs/README.md`,
+  `FEATURES`, `DOMAINS`, `SECURITY_MODEL`, `ARCHITECTURE`, `API`, `FRONTEND`, `DEVELOPMENT` and
+  `DEMO` pages made of the moved sections (every line of the former README and `AGENTS.md` checked
+  present, reworded or superseded), `AGENTS.md` from 883 to about 450 lines,
+  `cmd/doccheck --scope links` (`make links-check`) in `make docs-check`, the hierarchy in
+  `docs/DOCUMENTATION.md`. Step 2 (decided 2026-12-09): the closed tasks and the release history
+  moved to [`ROADMAP_ARCHIVE.md`](ROADMAP_ARCHIVE.md) (every line checked present),
+  `scripts/check_roadmap.sh` (tested) keeps open tasks here and closed ones there, and
+  `check_release_traceability.sh` reads both; the atlas is named in `AGENTS.md` as the map to
+  search first.
+
+- [x] **GLD-110 — Documentation drift audit** (decided 2026-12-09): a skill that checks on demand
+  that what the atlas, the Go and Protobuf comments and the docs say is still what the code does,
+  the semantic complement of the mechanical gates (which see paths, presence and links, not
+  meaning); run before each release.
+  Done 2026-12-09 (v0.32.1), step 1: `.claude/skills/doc-drift-audit/SKILL.md` (scope since the
+  last tag by default, parallel areas, every finding verified on both sides, nothing changed
+  unasked), named in `AGENTS.md` and `docs/DOCUMENTATION.md`, in the release steps. First run on
+  the 127 files changed since v0.31.1: 24 confirmed drifts and one more seen out of scope, among
+  them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2 done
+  2026-12-09: the bug fixed (`keptDetails`) with its test failing before the fix, the 24 texts
+  and the same stale message of `pkg/core/storage_roles.go` corrected. A second pass by fresh
+  agents on the same scope found 25 more, among them two bugs (an elimination failing on a
+  cancelled task, circulation or withdrawn entry, migration 0049; the group read missing from the
+  access log) and the document search counting ended links; all fixed with a test failing before
+  the fix. The skill now says a pass is a sample and asks for a second one before a release.
 
 ## Phase 0 — V2 alignment without regression (v2 §8, §15-23, §57)
 

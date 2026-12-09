@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.32.0**.
+Tracked version: **v0.32.1**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -28,10 +28,9 @@ Phases follow v2 §48; "v2 §N" cites
 
 ## Next action
 
-Released: v0.32.0 (2026-12-09). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: finish
-the documentation hierarchy (GLD-109), then notifications (GLD-102); the demo's background zones
-and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
+Released: v0.32.1 (2026-12-09). Every closed task (done `[x]` or dropped `[-]`) and the release
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next:
+notifications (GLD-102); the demo's background zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
 
@@ -48,39 +47,6 @@ and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a s
   Move the handlers, interceptors and codecs to Connect v2 together once v2 has settled (released
   2026-10-07), with the §50 scenario and API surface tests as the safety net. Dependabot ignores
   those two modules' minors until then.
-
-- [~] **GLD-109 — Documentation hierarchy** (decided 2026-12-09, before GLD-102): three levels so
-  that the first read is short and no detail is lost: a level-0 README for colleagues and decision
-  makers (product tone, every claim linked to its evidence) with a French twin, a level-1 index by
-  subject (`docs/README.md`), and one level-2 page per subject; `AGENTS.md` keeps the rules and
-  points to the page to read before a change; a check that every relative link and anchor resolves
-  and that the index links every page.
-  Done (unreleased) 2026-12-09, step 1: `README.md` / `README.fr.md` rewritten, `docs/README.md`,
-  `FEATURES`, `DOMAINS`, `SECURITY_MODEL`, `ARCHITECTURE`, `API`, `FRONTEND`, `DEVELOPMENT` and
-  `DEMO` pages made of the moved sections (every line of the former README and `AGENTS.md` checked
-  present, reworded or superseded), `AGENTS.md` from 883 to about 450 lines,
-  `cmd/doccheck --scope links` (`make links-check`) in `make docs-check`, the hierarchy in
-  `docs/DOCUMENTATION.md`. Step 2 (decided 2026-12-09): the closed tasks and the release history
-  moved to [`ROADMAP_ARCHIVE.md`](ROADMAP_ARCHIVE.md) (every line checked present),
-  `scripts/check_roadmap.sh` (tested) keeps open tasks here and closed ones there, and
-  `check_release_traceability.sh` reads both; the atlas is named in `AGENTS.md` as the map to
-  search first.
-
-- [~] **GLD-110 — Documentation drift audit** (decided 2026-12-09): a skill that checks on demand
-  that what the atlas, the Go and Protobuf comments and the docs say is still what the code does,
-  the semantic complement of the mechanical gates (which see paths, presence and links, not
-  meaning); run before each release.
-  Done (unreleased) 2026-12-09, step 1: `.claude/skills/doc-drift-audit/SKILL.md` (scope since the
-  last tag by default, parallel areas, every finding verified on both sides, nothing changed
-  unasked), named in `AGENTS.md` and `docs/DOCUMENTATION.md`, in the release steps. First run on
-  the 127 files changed since v0.31.1: 24 confirmed drifts and one more seen out of scope, among
-  them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2 done
-  2026-12-09: the bug fixed (`keptDetails`) with its test failing before the fix, the 24 texts
-  and the same stale message of `pkg/core/storage_roles.go` corrected. A second pass by fresh
-  agents on the same scope found 25 more, among them two bugs (an elimination failing on a
-  cancelled task, circulation or withdrawn entry, migration 0049; the group read missing from the
-  access log) and the document search counting ended links; all fixed with a test failing before
-  the fix. The skill now says a pass is a sample and asks for a second one before a release.
 
 ## Phase 9 — Workflow (v2 §30)
 

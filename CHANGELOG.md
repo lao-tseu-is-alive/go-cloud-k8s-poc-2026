@@ -8,6 +8,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-09
+
+Documentation in three levels with a French README (GLD-109) and the documentation drift audit
+(GLD-110), whose passes found and fixed three bugs. Migration `0049`; no API change (comments only).
+
+### Dependencies
+
+- Go: OpenTelemetry 1.48.0, genproto 2026-12-02, grpc 1.85.0, protovalidate (buf schema of
+  2026-12-04); release workflow: `softprops/action-gh-release` 3.0.5 (pinned by SHA); SPA: vue
+  3.5.47, vue-router 5.6.1, vuetify 4.3.6, vue-i18n 11.4.25, vite 8.4.1, `@vitejs/plugin-vue`
+  6.1.1, vue-tsc 3.4.0 (Dependabot #25 to #28).
+
 ### Fixed
 
 - `THING_UPDATED` recorded the parcel or building block as removed when an update left it out,
