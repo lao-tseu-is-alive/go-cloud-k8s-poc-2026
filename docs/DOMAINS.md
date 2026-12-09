@@ -56,7 +56,8 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   `TaskService`. Tasks belong to the case (not subjects; audited on the CASE subject; every
   mutation guarded by `core.EnsureOpenCaseTx`). OPEN → IN_PROGRESS → DONE | CANCELLED, reopen
   with a reason (`task.moves`); one assignee (app_user or live org unit) or none, history kept;
-  `origin` MANUAL today. Completion / cancellation write SYSTEM timeline entries
+  `origin` MANUAL, CIRCULATION, AI or PORTAL (WORKFLOW reserved; `Origin.PeopleOwned`: only a
+  circulation's or a workflow's task belongs to its component). Completion / cancellation write SYSTEM timeline entries
   (`timeline.RecordSystemEntryTx`); `casefile` calls `task.EnsureNoOpenTasksTx` before closing.
   "My tasks" include the caller's units through `USER_MEMBER_OF_ORG_UNIT`.
 - **circulation** (`pkg/circulation`) — `case_circulation` + `case_circulation_recipient` →

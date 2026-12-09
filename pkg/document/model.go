@@ -62,8 +62,9 @@ type ContentBlob struct {
 	CreatedAt time.Time `db:"created_at"`
 	// CreatedBy is the operator whose upload first stored the content.
 	CreatedBy string `db:"created_by"`
-	// VerifiedAt is reserved for probative re-verification of the stored bytes
-	// (roadmap GLD-021); nil until then.
+	// VerifiedAt is when the stored bytes last matched their digest
+	// (VerifyDocumentContent, GLD-021); nil if never verified or if the last
+	// check failed.
 	VerifiedAt *time.Time `db:"verified_at"`
 	// DisposedAt is when the bytes were destroyed (an elimination, GLD-077, or
 	// an upload never attached, GLD-045); nil while they are held or were
@@ -163,7 +164,8 @@ type Document struct {
 //
 // Service.Create persists the subject, governance record, document, version 1,
 // optional links and audit event in one transaction. When ContentBlobID names
-// content already used by a live document, that document is reused instead
+// content already used by a live document the operator may read (GLD-049),
+// that document is reused instead
 // (spec v2 §20, decision in IMPLEMENTATION_STATUS §3g): no new document is
 // created and the new context is expressed by the optional case link.
 type CreateInput struct {

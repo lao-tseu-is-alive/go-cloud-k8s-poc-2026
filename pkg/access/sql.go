@@ -107,7 +107,7 @@ SET archived_at = now(), archived_by = @archived_by
 WHERE sg.id = @id
 RETURNING ` + groupColumns + `;`
 
-// memberColumns projects a current membership (relationship r) with its user.
+// memberFrom selects a current membership (relationship r) with its user.
 const memberFrom = `
 SELECT u.user_id, u.subject_id AS user_subject_id, u.display_name, u.email,
        r.id AS relationship_id, COALESCE(r.valid_from, r.created_at) AS since, r.created_by AS added_by

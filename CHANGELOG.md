@@ -8,6 +8,17 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Fixed
+
+- `THING_UPDATED` recorded the parcel or building block as removed when an update left it out,
+  while the block was kept (GLD-105 regression, found by the GLD-110 audit; the SPA always sends
+  the block, an API client may not); the integration test now checks it.
+- 24 statements of the documentation, the atlas and the Go, Protobuf and TypeScript comments that
+  no longer matched the code (GLD-110 audit), among them: the creator's FULL_CONTROL is not given
+  for a citizen's deposit or filing, every download is logged, a pre-registered user can receive
+  grants, the access log of a subject is open to its readers, `confidentiality_level` is enforced,
+  the server listens on port 8080 by default, `GET /config` also announces the demo mode.
+
 ### Changed
 
 - Documentation in three levels (GLD-109): `README.md` is a short product overview for colleagues

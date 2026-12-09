@@ -128,7 +128,7 @@ func lockRoleChangeTx(ctx context.Context, tx pgx.Tx, in RoleChangeInput) (*AppU
 	}
 	user, err := collectAppUser(tx.Query(ctx, getAppUserForUpdateSQL, pgx.NamedArgs{"user_id": in.UserID}))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("%w: user %s has never signed in", ErrNotFound, in.UserID)
+		return nil, fmt.Errorf("%w: user %s is unknown", ErrNotFound, in.UserID)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get app_user: %w", err)

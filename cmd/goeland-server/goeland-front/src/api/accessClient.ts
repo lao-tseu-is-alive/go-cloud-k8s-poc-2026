@@ -1,8 +1,8 @@
 /**
  * Grants and security groups (GLD-048): the caller's effective level on a
  * subject, a subject's grants (set, change, revoke) and the groups with their
- * members. Every change needs a level the server checks (FULL_CONTROL to grant,
- * MANAGE on a group to change its members).
+ * members. Every change needs a level the server checks (FULL_CONTROL to grant;
+ * goeland:admin and MANAGE on a group to change the group or its members, GLD-090).
  */
 import type { Access, AccessAuditAction, AccessAuditOutcome, AccessGrant, GetMyAccessResponse, GrantChangeResponse, GranteeKind, GroupChangeResponse, GroupMemberChangeResponse, GroupResponse, ListAccessAuditEventsResponse, ListGrantsResponse, ListGroupsResponse, Permission, SecurityGroup } from './types'
 import { apiFetch } from './client'

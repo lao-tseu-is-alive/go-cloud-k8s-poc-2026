@@ -18,16 +18,18 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   gets a contract line (or an `UNCHECKED_TYPES` reason). Mind the proto3-JSON quirks: `int64`
   fields serialize as **strings** (e.g. `fileSizeBytes:"38"`), enums as string names,
   timestamps as RFC3339, `Struct` as `JsonObject`.
-- **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl}` and
-  branches — `dev` uses a manual static token; `jwt` silently mints from
-  `${authBaseUrl}/auth/token` (SSO cookie) and re-mints at ~80% of token lifetime.
+- **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl, disposalEnabled,
+  mapSource, demo?}` and branches — `dev` uses a manual static token; `jwt` silently mints from
+  `${authBaseUrl}/auth/token` (SSO cookie) and re-mints at ~80% of token lifetime; `demo` lists the
+  public demo users to sign in as (GLD-085).
   The token is held **in memory only** and mirrored into the fetch client.
 - **Upload is metadata-first (out-of-proto).** The `DocumentService` proto contract
   deliberately has **no upload RPC**. Binary bytes go through two plain-HTTP endpoints
   that **bypass the Connect interceptor** and carry their own bearer + scope check
   (`httpAuthMiddleware`): `POST /api/documents/upload` (multipart, field `file`,
   `goeland:write`) calls `document.Service.IngestContent`, which stores the bytes via
-  the configured `blobstore.Store` (`pkg/blobstore/filestore` today), computes SHA-256/size
+  the configured `blobstore.Store` (`pkg/blobstore/filestore` by default, `pkg/blobstore/s3store`
+  with `GOELAND_BLOB_STORE=s3`), computes SHA-256/size
   server-side and registers a globally
   deduplicated `content_blob` (identical content → existing blob, new bytes removed); it
   returns a `contentBlobId` that the SPA passes to `CreateDocument` / `AddDocumentVersion`

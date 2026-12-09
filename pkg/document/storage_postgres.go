@@ -343,9 +343,9 @@ func (r *PostgresRepository) ListVersions(ctx context.Context, documentID uuid.U
 }
 
 // Content returns a version of a document hydrated with its blob, after
-// checking that operatorID may read the document (GLD-049). The download of a
-// confidential document, or its refusal, is recorded in the sensitive read
-// audit with the version served (GLD-033).
+// checking that operatorID may read the document (GLD-049). Every download, or
+// its refusal, is recorded in the access log as DOWNLOAD with the version served
+// (GLD-033, GLD-089).
 func (r *PostgresRepository) Content(ctx context.Context, operatorID string, documentID uuid.UUID, versionID *uuid.UUID) (*Version, error) {
 	access, err := core.EffectiveAccessTx(ctx, r.pool, operatorID, documentID)
 	if err != nil {
@@ -608,8 +608,8 @@ func (r *PostgresRepository) Finalize(ctx context.Context, id uuid.UUID, operato
 // therefore requires BOTH a non-empty expected hash and a matching stored hash — a
 // blank expected hash is never treated as verified (that would be false assurance).
 //
-// Real probative verification (streaming the stored bytes, recomputing SHA-256,
-// writing an audited verification event under a write scope) is roadmap GLD-021.
+// Probative verification, which streams the stored bytes, recomputes their
+// SHA-256 and audits the outcome, is VerifyDocumentContent (GLD-021).
 func (r *PostgresRepository) Verify(ctx context.Context, id uuid.UUID, expectedSHA256 string) (*Document, bool, error) {
 	doc, err := r.Get(ctx, id)
 	if err != nil {

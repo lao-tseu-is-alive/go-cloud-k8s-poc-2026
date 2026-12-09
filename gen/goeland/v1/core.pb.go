@@ -548,8 +548,9 @@ type RecordMetadata struct {
 	// owner_org_id is the owning ORG_UNIT subject UUID; empty when unset. On
 	// creation it must name an existing, not dissolved unit.
 	OwnerOrgId string `protobuf:"bytes,9,opt,name=owner_org_id,json=ownerOrgId,proto3" json:"owner_org_id,omitempty"`
-	// confidentiality_level ranges from 0 (public) to 5 (secret); recorded but not
-	// yet enforced by a permission engine.
+	// confidentiality_level ranges from 0 (public) to 5 (secret); from 2 on, a
+	// subject gets neither application roles nor the baseline READ, only explicit
+	// grants (GLD-048).
 	ConfidentialityLevel int32 `protobuf:"varint,10,opt,name=confidentiality_level,json=confidentialityLevel,proto3" json:"confidentiality_level,omitempty"`
 	// version starts at 1 and is incremented by every governance mutation.
 	Version int32 `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`

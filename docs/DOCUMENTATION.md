@@ -269,9 +269,11 @@ make docs-check
   └─ make docs-assert  -> scripts/check_documentation_claims.sh
 
 make check
-  ├─ make front-check  (frozen bun install, type-check, lint, build dist/)
+  ├─ make front-check  (frozen bun install, type-check, lint, Vitest, build dist/)
   ├─ make fmt-check    (gofmt, buf format)
   ├─ make lint         (go vet, staticcheck, buf lint incl. COMMENTS)
+  ├─ make cognitive-check     (gocognit, cognitive complexity <= 15)
+  ├─ make build-inputs-check  (images by digest, actions by SHA, Go builder >= go.mod)
   ├─ make test         (race detector, coverage)
   ├─ make docs-check
   └─ git diff --check

@@ -133,7 +133,8 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 	if err := core.UpdateSubjectLabelTx(ctx, tx, id, t.Name); err != nil {
 		return nil, nil, fmt.Errorf("sync subject label: %w", err)
 	}
-	changedBefore, changedAfter := core.ChangedStates(thingState(before, current.Parcel, current.Building), thingState(t, in.Parcel, in.Building))
+	parcel, building := keptDetails(in.Parcel, current.Parcel), keptDetails(in.Building, current.Building)
+	changedBefore, changedAfter := core.ChangedStates(thingState(before, current.Parcel, current.Building), thingState(t, parcel, building))
 	ev, err := core.InsertAuditEventTx(ctx, tx, core.AuditEvent{
 		SubjectID: id, EventType: "THING_UPDATED", ActorUserID: in.OperatorID, Reason: in.Reason,
 		BeforeState: changedBefore, AfterState: changedAfter,
@@ -363,6 +364,16 @@ func thingState(t *Thing, parcel *Parcel, building *Building) map[string]any {
 		}
 	}
 	return state
+}
+
+// keptDetails is a detail block after an update: the one sent, or the current
+// one when the request left it out (saveDetails then keeps the row), so the
+// audit never records a kept parcel or building as removed.
+func keptDetails[T any](sent, current *T) *T {
+	if sent != nil {
+		return sent
+	}
+	return current
 }
 
 // jsonMap turns a nil map into an empty JSON object.

@@ -201,7 +201,7 @@ within 30 s on the others (role cache).
 unless its host is loopback: personal access tokens would otherwise travel in clear.
 `GOELAND_ALLOW_INSECURE_AUTH_URL=true` accepts plain http elsewhere (for example inside a cluster
 whose service mesh encrypts the traffic). The auth service must list the SPA's public origin in
-its redirect allowlist and CORS origins (README, "Running locally with SSO").
+its redirect allowlist and CORS origins ([DEVELOPMENT.md](DEVELOPMENT.md#running-locally-with-sso-jwt-auth)).
 
 Every response carries browser security headers (`cmd/goeland-server/headers.go`): a
 Content-Security-Policy (`'self'` only, inline styles for Vuetify, the `AUTH_SERVER_URL` origin

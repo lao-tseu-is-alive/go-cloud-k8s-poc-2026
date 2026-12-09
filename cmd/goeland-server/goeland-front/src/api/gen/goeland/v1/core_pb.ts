@@ -334,8 +334,9 @@ export type RecordMetadata = Message<"goeland.v1.RecordMetadata"> & {
   ownerOrgId: string;
 
   /**
-   * confidentiality_level ranges from 0 (public) to 5 (secret); recorded but not
-   * yet enforced by a permission engine.
+   * confidentiality_level ranges from 0 (public) to 5 (secret); from 2 on, a
+   * subject gets neither application roles nor the baseline READ, only explicit
+   * grants (GLD-048).
    *
    * @generated from field: int32 confidentiality_level = 10;
    */
@@ -469,8 +470,9 @@ export type RecordMetadataJson = {
   ownerOrgId?: string;
 
   /**
-   * confidentiality_level ranges from 0 (public) to 5 (secret); recorded but not
-   * yet enforced by a permission engine.
+   * confidentiality_level ranges from 0 (public) to 5 (secret); from 2 on, a
+   * subject gets neither application roles nor the baseline READ, only explicit
+   * grants (GLD-048).
    *
    * @generated from field: int32 confidentiality_level = 10;
    */

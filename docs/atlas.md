@@ -157,7 +157,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/doccheck/links_test.go` — Accepted and rejected cases for the link and index checks, and the GitHub heading anchors.
 - `cmd/doccheck/main.go` — Documentation checker: GoDoc coverage, exact atlas inventory and links, parameterized by flags.
 - `cmd/doccheck/main_test.go` — Accepted and rejected cases for the atlas, version-source and GoDoc checks.
-- `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED.
+- `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `pkg/integration`).
 - `cmd/goeland-server/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
 - `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback).
@@ -329,7 +329,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
 - `pkg/core/requestctx.go` — Request ID propagation through the context.
 - `pkg/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
-- `pkg/core/sql.go` — Raw SQL and alias-prefixed column projections for core tables.
+- `pkg/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role, outbox and relationship-list projections alias-prefixed).
 - `pkg/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.
 - `pkg/core/storage_postgres.go` — pgx implementation of the core repository.
 - `pkg/core/storage_users.go` — pgx persistence of internal users: first-sight registration (USER subject, governance, audit), profile updates, batch lookup.
@@ -338,7 +338,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/user_test.go` — Tests token profiles, labels and the recording verifier (change-only writes, best effort, invalid tokens, admin scope from roles, role cache, bootstrap, fail closed).
 - `pkg/core/users_service_test.go` — Tests `BatchGetUsers` validation (blank, too many, repeated ids).
 - `pkg/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
-- `pkg/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for every `*_UPDATED` audit event (GLD-105).
+- `pkg/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for the domains' `*_UPDATED` audit events (GLD-105).
 - `pkg/core/audit_diff_test.go` — Unit test of `ChangedStates`.
 - `pkg/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock.
 - `pkg/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.

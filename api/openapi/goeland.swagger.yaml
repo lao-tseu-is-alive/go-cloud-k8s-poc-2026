@@ -9746,8 +9746,9 @@ definitions:
         type: integer
         format: int32
         description: |-
-          confidentiality_level ranges from 0 (public) to 5 (secret); recorded but not
-          yet enforced by a permission engine.
+          confidentiality_level ranges from 0 (public) to 5 (secret); from 2 on, a
+          subject gets neither application roles nor the baseline READ, only explicit
+          grants (GLD-048).
       version:
         type: integer
         format: int32

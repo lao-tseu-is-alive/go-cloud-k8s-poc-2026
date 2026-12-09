@@ -21,7 +21,7 @@ make run                     # buf generate + build the embedded frontend + go r
 
 `make run` (and `make build`) depend on `make front-build` (`bun install && bun run
 build`), which produces the `goeland-front/dist/` bundle embedded via `//go:embed`.
-Once the server is up, open <http://127.0.0.1:8088/> for the web UI.
+Once the server is up, open <http://127.0.0.1:8080/> for the web UI (`GOELAND_LISTEN_ADDRESS`, `127.0.0.1:8080` by default).
 
 The server **migrates on startup** by default (embedded migrations, guarded by a PG advisory
 lock), so `make db-up` is optional. Both paths share the same `schema_migrations`
@@ -161,8 +161,8 @@ make build        build the frontend + test + compile bin/goeland-server
 make test         go test -race with coverage
 make lint         go vet + staticcheck + buf lint
 make fmt          gofmt -w .
-make docs-check   GoDoc coverage + atlas inventory + executable doc claims
-make check        front-check + fmt-check + lint + build-inputs-check + test + docs-check (run before handoff)
+make docs-check   GoDoc coverage + atlas inventory + relative links and index + executable doc claims
+make check        front-check + fmt-check + lint + cognitive-check + build-inputs-check + test + docs-check (run before handoff)
 make sbom         CycloneDX SBOM + license inventory in bin/sbom (needs trivy)
 make vuln-check   govulncheck: fail on vulnerabilities the code can reach
 make release-check  check + vuln-check + generated-check + api-breaking-check + version/changelog/roadmap traceability + binary --version (what CI runs)

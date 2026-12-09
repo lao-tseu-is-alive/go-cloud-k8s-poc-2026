@@ -72,6 +72,11 @@ func TestThingLifecycle(t *testing.T) {
 	if err != nil || math.Abs(*updated.AreaM2-14_400) > 0.01 || uev.AfterState["geometry"] == nil || updated.Parcel == nil {
 		t.Fatalf("update geometry: %+v %+v (%v)", updated, uev, err)
 	}
+	// The update left the parcel block out: the parcel is kept, so the audit must not record it
+	// as changed (GLD-105, found by the doc-drift audit of GLD-110).
+	if _, changed := uev.AfterState["parcel"]; changed {
+		t.Fatalf("THING_UPDATED records the omitted parcel as changed: before %v, after %v", uev.BeforeState["parcel"], uev.AfterState["parcel"])
+	}
 	if _, err := env.thingSvc.SoftDelete(ctx, building.ID, testOperator, "démoli"); err != nil {
 		t.Fatalf("soft delete: %v", err)
 	}

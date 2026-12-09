@@ -75,7 +75,7 @@ données (et, en production, du service d'authentification) ([architecture](docs
   `scripts/demo_seed.sh -s -e .env_demo_small_fr` ([démo](docs/DEMO.md),
   [ce qu'elle contient](docs/DEMO_SCRIPT.md)).
 - **Depuis les sources :** `cp .env_sample .env`, puis `make run`, et ouvrir
-  <http://127.0.0.1:8088/> ([développement](docs/DEVELOPMENT.md)).
+  <http://127.0.0.1:8080/> ([développement](docs/DEVELOPMENT.md)).
 
 ## État et suite
 

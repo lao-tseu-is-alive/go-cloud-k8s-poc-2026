@@ -151,11 +151,11 @@ pkg/demodata/                synthetic demo generator (GLD-079): catalogue, org 
 pkg/integration/             env-gated DB integration tests (migrations + document/actor lifecycles)
 cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
-  ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check)
+  ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check) + GET /config
   ├── export.go              out-of-proto GET /api/case-exports/{id}/content (archive download)
-  ├── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES / GET /config
+  ├── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)
-cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory)
+cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (pkg/legacyimport) into a brand-new local database
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
@@ -202,7 +202,8 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   its not-found mapping) and the **authorization matrix** `cmd/goeland-server/authz_matrix_test.go`
   (GLD-107: `rpcMatrix` classifies every RPC as read, create, contribute, manage, full_control,
   admin, records, own, agent or citizen; each refused one runs as an employee holding only READ and
-  must answer PERMISSION_DENIED): run them with
+  must answer PERMISSION_DENIED, except the few exempt with their reason, covered in
+  `pkg/integration`): run them with
   `go test ./cmd/goeland-server -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every
   slice that changes an API, add each new RPC to the scenario or the surface test, and classify it
   in `rpcMatrix` (`TestRPCMatrixIsComplete` fails otherwise, without a database). CI runs all of them against a PostGIS
@@ -326,9 +327,10 @@ only the struct + SQL projection.
   otherwise `RETURNING d.col` fails with `missing FROM-clause entry for table "d"`.
 - Non-destructive by rule: never physically delete domain records — use
   `record_metadata.deleted_at` / soft-delete relationships. Every mutation must
-  write an `audit_event` (in the same transaction as the mutation). An `*_UPDATED` event records
-  the fields that changed, before and after (`core.ChangedStates` over the domain's full state,
-  GLD-105); a new editable field gets a key in that state (`coretest.AssertStateCovers` fails
+  write an `audit_event` (in the same transaction as the mutation). A domain's `*_UPDATED` event
+  records the fields that changed, before and after (`core.ChangedStates` over the domain's full
+  state, GLD-105; `USER_PROFILE_UPDATED` records the display name and whether the e-mail changed,
+  the address staying out of the log); a new editable field gets a key in that state (`coretest.AssertStateCovers` fails
   otherwise). An edit of a subject's fields goes through `core.EnsureEditableTx` (GLD-106): it
   increases `record_metadata.version` and, given the request's `expected_version`, refuses a stale
   edit with `core.ErrStaleVersion` (ABORTED, 409); the SPA edits with `useConcurrentEdit`.

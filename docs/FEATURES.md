@@ -5,7 +5,7 @@ how it is built is [FRONTEND.md](FRONTEND.md), the rules behind each domain [DOM
 
 ## Web UI
 
-Open <http://127.0.0.1:8088/> for the embedded **Vue 3 + Vuetify 4** SPA
+Open <http://127.0.0.1:8080/> (the default listen address) for the embedded **Vue 3 + Vuetify 4** SPA
 (`cmd/goeland-server/goeland-front`). It exposes a vertical slice of every domain:
 
 - **Cases** — search/list, open (reference allocated in the type namespace), detail, edit,
@@ -59,9 +59,9 @@ Open <http://127.0.0.1:8088/> for the embedded **Vue 3 + Vuetify 4** SPA
 
 All add read-only governance and audit panels. Trilingual (fr-CH default, de-CH, en).
 
-- The SPA reads `GET /config` → `{authMode, authBaseUrl}` and drives either `dev`
-  (manual static token) or `jwt` (silent-mint from the `go-cloud-k8s-auth` SSO
-  session) auth.
+- The SPA reads `GET /config` → `{authMode, authBaseUrl, disposalEnabled, mapSource, demo?}`
+  and drives `dev` (manual static token), `jwt` (silent-mint from the `go-cloud-k8s-auth` SSO
+  session) or `demo` (one of the public demo users, picked from a list, GLD-085) auth.
 - It talks to the server over the **REST/JSON** `/api/...` bindings (plain `fetch`,
   no generated client).
 - **File upload is metadata-first.** Binary bytes never travel through the proto

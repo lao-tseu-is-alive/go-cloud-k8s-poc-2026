@@ -74,7 +74,9 @@ and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a s
   last tag by default, parallel areas, every finding verified on both sides, nothing changed
   unasked), named in `AGENTS.md` and `docs/DOCUMENTATION.md`, in the release steps. First run on
   the 127 files changed since v0.31.1: 24 confirmed drifts and one more seen out of scope, among
-  them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2: fix them.
+  them a bug (`THING_UPDATED` recorded an omitted parcel or building as removed). Step 2 done
+  2026-12-09: the bug fixed (`keptDetails`) with its test failing before the fix, the 24 texts
+  and the same stale message of `pkg/core/storage_roles.go` corrected.
 
 ## Phase 9 — Workflow (v2 §30)
 

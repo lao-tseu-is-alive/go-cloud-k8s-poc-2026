@@ -88,7 +88,9 @@ func mapBusinessRefConflict(err error) error {
 }
 
 // InsertRecordMetadataTx inserts the 1:1 governance record for a subject using q,
-// with the creator's FULL_CONTROL and the owning unit's MANAGE grants (GLD-048).
+// with the creator's FULL_CONTROL and the owning unit's MANAGE grants (GLD-048);
+// in.NoCreatorGrant leaves the creator out, for what a citizen deposits or files
+// on the portal (GLD-086, GLD-101).
 func InsertRecordMetadataTx(ctx context.Context, q Querier, in CreateSubjectInput, subjectID uuid.UUID) (*RecordMetadata, error) {
 	if in.OwnerOrgID != nil {
 		if err := EnsureLiveOrgUnitTx(ctx, q, *in.OwnerOrgID); err != nil {

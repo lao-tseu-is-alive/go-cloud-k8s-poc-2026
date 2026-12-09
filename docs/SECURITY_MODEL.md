@@ -41,7 +41,8 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   by administrators only, `core.requireMembershipAdmin`).
 
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
-(`core.InsertRecordMetadataTx`); a document deposited from a case copies the case's grants and
+(`core.InsertRecordMetadataTx`), except that what a citizen deposits or files on the portal gives
+the citizen no grant (`NoCreatorGrant`, GLD-086, GLD-101: only the responsible unit manages it); a document deposited from a case copies the case's grants and
 confidentiality once (`core.CopyGrantsTx`), and attaching an existing document copies nothing.
 New RPCs must add their check, and their class in `rpcMatrix` (GLD-107).
 

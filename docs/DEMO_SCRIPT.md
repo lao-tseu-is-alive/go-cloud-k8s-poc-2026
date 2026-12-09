@@ -1,8 +1,9 @@
 # Goéland POC demo script (synthetic data)
 
-Status: **in progress** (GLD-079, see [ROADMAP.md](ROADMAP.md)). `goeland-server demo-seed`
-(`pkg/demodata`) writes the catalogue, the org chart, the demo users and the six hero cases
-(profile `small`, §7); the background data (profile `demo`) comes next. Decided 2026-11-26.
+Status: **built** (GLD-079 in v0.24.0, the background GLD-094 in v0.26.0; see the
+[roadmap archive](ROADMAP_ARCHIVE.md)). `goeland-server demo-seed` (`pkg/demodata`) writes the
+catalogue, the org chart, the demo users and the six hero cases (profile `small`, §7), and with
+profile `demo` the background data (§5). Decided 2026-11-26.
 
 This document has two readers:
 

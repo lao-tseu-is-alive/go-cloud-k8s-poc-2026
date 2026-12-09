@@ -87,8 +87,8 @@ func (r *PostgresRepository) SetGrant(ctx context.Context, in SetGrantInput) (*G
 }
 
 // lockGrantChangeTx checks the operator holds FULL_CONTROL on the subject,
-// serializes the subject's grant changes and resolves the grantee (a user who
-// signed in once, a live group or a live unit).
+// serializes the subject's grant changes and resolves the grantee (a known
+// user, signed in or pre-registered (GLD-093), a live group or a live unit).
 func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*string, *uuid.UUID, error) {
 	if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, in.SubjectID, core.LevelFullControl); err != nil {
 		return nil, nil, err
@@ -102,7 +102,7 @@ func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*strin
 			return nil, nil, fmt.Errorf("check user: %w", err)
 		}
 		if !known {
-			return nil, nil, fmt.Errorf("%w: user %s has never signed in", core.ErrNotFound, in.GranteeID)
+			return nil, nil, fmt.Errorf("%w: user %s is unknown", core.ErrNotFound, in.GranteeID)
 		}
 		return &in.GranteeID, nil, nil
 	}
@@ -374,12 +374,13 @@ func lockLiveGroupTx(ctx context.Context, tx pgx.Tx, operatorID string, id uuid.
 	return group, nil
 }
 
-// userSubjectTx returns the USER subject of a user who signed in once.
+// userSubjectTx returns the USER subject of a known user, signed in or
+// pre-registered (GLD-093).
 func userSubjectTx(ctx context.Context, q core.Querier, userID string) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := q.QueryRow(ctx, userSubjectSQL, pgx.NamedArgs{"user_id": userID}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, fmt.Errorf("%w: user %s has never signed in", core.ErrNotFound, userID)
+		return uuid.Nil, fmt.Errorf("%w: user %s is unknown", core.ErrNotFound, userID)
 	}
 	return id, err
 }

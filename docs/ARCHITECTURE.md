@@ -53,7 +53,7 @@ Transversal core (`pkg/core`):
 
 | Table                  | Purpose |
 |------------------------|---------|
-| `subject_kind`         | Controlled list: CASE, DOCUMENT, THING, ACTOR, USER, ORG_UNIT |
+| `subject_kind`         | Controlled list: CASE, DOCUMENT, THING, ACTOR, USER, ORG_UNIT, GROUP |
 | `subject_ref`          | Canonical identity of every subject (one row per Case/Document/Thing/Actor) |
 | `record_metadata`      | 1:1 governance: ownership, confidentiality, soft-delete, locking, versioning |
 | `audit_event`          | Append-only probative history (written on every mutation) |
@@ -118,8 +118,8 @@ request ──► one PostgreSQL transaction ───────────�
             outbox worker (every replica, SKIP LOCKED)
                           │
       ┌───────────────────┼────────────────────┬──────────────────┐
-  search indexer     notifications       AI proposals      NATS / Kafka bridge
-  (planned)          (planned)           (GLD-030)         (if other apps subscribe)
+  search indexer     notifications       AI assistant      NATS / Kafka bridge
+  (planned)          (planned, GLD-102)  (possible)        (if other apps subscribe)
 ```
 
 - **Every change, by construction.** `core.InsertAuditEventTx`, the one place that writes the
@@ -189,7 +189,7 @@ cmd/goeland-server/      server: pool, migrate or verify the schema, wire module
   ├── upload.go          out-of-proto POST /upload + GET /{id}/content endpoints
   ├── export.go          out-of-proto GET /api/case-exports/{id}/content (archive download)
   └── goeland-front/     Vue 3 + Vuetify 4 SPA (Vite/bun); dist/ is //go:embed'd (gitignored)
-cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory)
+cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/  optional import of the legacy org unit tree (structure only, dry run by default)
 cmd/goeland-import/      one-shot legacy data import into a brand-new local database (pkg/legacyimport, docs/IMPORT_MAPPING.md)
 .github/workflows/       CI gate, Trivy CVE scan, image build/scan/publish, binary release

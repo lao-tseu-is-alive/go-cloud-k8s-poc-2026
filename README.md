@@ -76,7 +76,7 @@ authentication service) ([architecture](docs/ARCHITECTURE.md), [API](docs/API.md
   can regenerate every night: `scripts/demo_seed.sh -e .env_demo_small_fr`, then
   `scripts/demo_seed.sh -s -e .env_demo_small_fr` ([demo](docs/DEMO.md),
   [what it contains](docs/DEMO_SCRIPT.md)).
-- **From source:** `cp .env_sample .env`, then `make run`, and open <http://127.0.0.1:8088/>
+- **From source:** `cp .env_sample .env`, then `make run`, and open <http://127.0.0.1:8080/>
   ([development](docs/DEVELOPMENT.md)).
 
 ## State and next steps

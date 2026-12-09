@@ -163,8 +163,9 @@ func (a Access) Require(need Level) error {
 	return nil
 }
 
-// insertCreatorGrantsTx gives a new subject's creator FULL_CONTROL and its
-// owning unit MANAGE (called with the subject's governance).
+// insertCreatorGrantsTx gives a new subject's creator FULL_CONTROL, unless
+// in.NoCreatorGrant (a citizen's deposit or filing), and its owning unit MANAGE
+// (called with the subject's governance).
 func insertCreatorGrantsTx(ctx context.Context, q Querier, in CreateSubjectInput, subjectID uuid.UUID) error {
 	if in.OperatorID != "" && !in.NoCreatorGrant {
 		if _, err := q.Exec(ctx, insertUserGrantSQL, pgx.NamedArgs{

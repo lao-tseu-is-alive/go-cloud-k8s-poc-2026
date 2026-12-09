@@ -65,7 +65,7 @@ BLOB=$(curl -s -H "$AUTH" -F file=@plan-1234.pdf "$BASE/api/documents/upload" | 
 # Create a document with version 1 (subject_ref + record_metadata + version + audit atomically)
 curl -s -H "$AUTH" -H 'Content-Type: application/json' -d '{
   "documentTypeCode":"PLAN","title":"Plan de masse v1","contentBlobId":"'"$BLOB"'",
-  "initialGovernance":{"confidentialityLevel":1,"ownerOrgId":"OPC"}
+  "initialGovernance":{"confidentialityLevel":1,"ownerOrgId":"<org-unit-uuid>"}
 }' "$BASE/api/documents"
 
 # Full-text search + finalize

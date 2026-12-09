@@ -110,9 +110,9 @@ func CreateTx(ctx context.Context, q core.Querier, in CreateInput, origin Origin
 
 // MoveTx applies one lifecycle move in the caller's transaction and writes its
 // audit event; completion and cancellation also record a SYSTEM timeline entry
-// unless opts.SkipTimeline. A task created by another component (circulation,
-// workflow, AI) can only be started directly: its other moves belong to that
-// component (opts.ByOrigin).
+// unless opts.SkipTimeline. A task that belongs to another component
+// (circulation, workflow; see Origin.PeopleOwned) can only be started directly:
+// its other moves belong to that component (opts.ByOrigin).
 func MoveTx(ctx context.Context, q core.Querier, id uuid.UUID, move Move, operatorID, note string, opts MoveOptions) (*Task, *core.AuditEvent, error) {
 	rule, known := moves[move]
 	if !known {
