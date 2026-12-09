@@ -41,7 +41,7 @@ every document of this repository.
 - **A permanent banner** « Données fictives de démonstration » (GLD-081), so a screenshot is never
   mistaken for real records.
 - **One language per demo:** the generator takes the language of the generated data (`--lang`,
-  `fr` by default; `en` with GLD-079, `de` with GLD-083, `es` with GLD-084). Every text is in a
+  `fr` by default; `en` with GLD-079, `de` with GLD-083; `es` is planned as GLD-084). Every text is in a
   catalogue per language; the cases, links, dates and seed are the same in every language, the
   background persons, companies and streets taking the names of the language region (French-speaking
   for `fr` and `en`, German-speaking for `de`, « Gemeinde Goéland-sur-Lac »). The French labels

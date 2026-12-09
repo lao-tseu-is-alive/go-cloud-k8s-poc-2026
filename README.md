@@ -233,6 +233,16 @@ A brand-new database can be filled with the synthetic public demo (GLD-079, fict
 it with `scripts/demo_seed.sh -s -e .env_demo_small_fr` — see
 [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) §7.
 
+### Languages
+
+The interface is available in French (`fr-CH`, default), German (`de-CH`) and English (`en`),
+chosen from the language menu of the top bar; every message exists in the three languages
+(`src/utils/__tests__/locales.test.ts` fails otherwise). The synthetic demo is generated in one of
+the same languages: `scripts/demo_seed.sh … fr|en|de`, or `GOELAND_DEMO_LANG` in the demo settings
+(`.env_demo.sample`, `deployments/systemd/seed.env`). The cases and their links are the same in
+every language; names and texts follow it (a German demo is « Gemeinde Goéland-sur-Lac »), and the
+interface opens in the demo's language ([docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) §1).
+
 ## Running locally (dev auth)
 
 ```bash
@@ -597,7 +607,7 @@ Helper scripts for the dev loop and ops (all run from the repo root):
 | `create_k8s_configmap_from_env.sh` | Render a k8s ConfigMap from `.env` (dry-run)                                                          |
 | `k8s_smoke_test.sh [--delete]`   | Deploy the published image + disposable PostGIS on a local cluster (`deployments/k8s`) and check it runs |
 | `import_rebuild.sh <goeland_import…> [--dry-run]` | Recreate a local import database and load it from the legacy replica (`docs/IMPORT_MAPPING.md`) |
-| `demo_seed.sh [-r \| -s] [-e <env-file>] [<database>] [fr\|en]` | Create the database if missing (owner from `.env`, extensions as superuser) and generate the synthetic demo into it, with `-r` after dropping the previous demo (marker required), or with `-s` serve the existing demo; `-e` adds demo settings (`.env_demo.sample`, `docs/DEMO_SCRIPT.md` §7) |
+| `demo_seed.sh [-r \| -s] [-e <env-file>] [<database>] [fr\|en\|de]` | Create the database if missing (owner from `.env`, extensions as superuser) and generate the synthetic demo into it, with `-r` after dropping the previous demo (marker required), or with `-s` serve the existing demo; `-e` adds demo settings (`.env_demo.sample`, `docs/DEMO_SCRIPT.md` §7) |
 | `garage_test_server.sh start <env-file> \| stop` | Disposable single-node Garage (docker or podman) for the S3 blob store tests; writes the generated test settings to the file |
 | `check_build_inputs.sh`          | Images pinned by digest, third-party actions by SHA, Go builder >= `go.mod` (`make build-inputs-check`) |
 | `sbom.sh [dir]`                  | CycloneDX SBOM + license inventory with Trivy (`make sbom`; attached to each GitHub release)          |

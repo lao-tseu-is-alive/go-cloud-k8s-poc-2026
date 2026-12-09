@@ -174,8 +174,9 @@ stay true; a nightly timer also wipes what visitors changed.
 background of about 400 cases, [DEMO_SCRIPT.md §5](../../docs/DEMO_SCRIPT.md), a few minutes) or
 `small` (the stories only, a few seconds); a `seed.env` without it generates `small`.
 
-**English demo:** set `GOELAND_DEMO_LANG=en` in `seed.env` (and, to keep both, a second database
-and document path), then run the reset.
+**Language of the demo:** set `GOELAND_DEMO_LANG` to `fr` (default), `en` or `de` in `seed.env`,
+then run the reset; the interface opens in that language. To serve several languages, give each
+one its own database and document path.
 
 ## Upgrade to a new release
 
