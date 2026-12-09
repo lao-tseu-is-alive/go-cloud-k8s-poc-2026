@@ -607,7 +607,8 @@ message EliminationPreview {
   string case_id = 1;
   // documents_eliminated counts the documents only this case holds: they would be blanked and deleted.
   int32 documents_eliminated = 2;
-  // documents_kept counts the documents still linked to a thing or to a case that stays: they stay untouched.
+  // documents_kept counts the documents linked to a thing or to a case that stays, even by an
+  // ended link kept as history: they stay untouched.
   int32 documents_kept = 3;
   // files_destroyed counts the files no other document version references: their bytes would be destroyed.
   int32 files_destroyed = 4;

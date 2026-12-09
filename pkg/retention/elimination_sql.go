@@ -18,8 +18,10 @@ const eliminatedText = "[éliminé]"
 const eliminatedDocumentLabel = "Document éliminé"
 
 // caseDocumentsSQL lists the documents linked to a case by a live edge, with
-// whether each must be kept: still linked to a thing, or to a case that is
-// neither being eliminated (@eliminated) nor already eliminated.
+// whether each must be kept: linked to a thing, or to a case that is neither
+// being eliminated (@eliminated) nor already eliminated. Any edge not unlinked
+// counts, an ended one too: a document that once served another case or a
+// thing is never destroyed (decided 2026-12-09, GLD-110).
 const caseDocumentsSQL = `
 SELECT d.id,
        EXISTS (

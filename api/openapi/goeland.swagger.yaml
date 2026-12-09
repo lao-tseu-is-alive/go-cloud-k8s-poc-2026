@@ -8119,7 +8119,9 @@ definitions:
       documentsKept:
         type: integer
         format: int32
-        description: 'documents_kept counts the documents still linked to a thing or to a case that stays: they stay untouched.'
+        description: |-
+          documents_kept counts the documents linked to a thing or to a case that stays, even by an
+          ended link kept as history: they stay untouched.
       filesDestroyed:
         type: integer
         format: int32

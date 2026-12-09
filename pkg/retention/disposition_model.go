@@ -107,7 +107,8 @@ type Elimination struct {
 	CaseID uuid.UUID
 	// DocumentsEliminated counts the documents only the case held, blanked and deleted.
 	DocumentsEliminated int
-	// DocumentsKept counts the documents still linked to a thing or to a case that stays.
+	// DocumentsKept counts the documents linked to a thing or to a case that stays,
+	// even by an ended link kept as history.
 	DocumentsKept int
 	// FilesDestroyed counts the files no other document version referenced.
 	FilesDestroyed int

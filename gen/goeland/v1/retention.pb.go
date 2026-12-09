@@ -2944,7 +2944,8 @@ type EliminationPreview struct {
 	CaseId string `protobuf:"bytes,1,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
 	// documents_eliminated counts the documents only this case holds: they would be blanked and deleted.
 	DocumentsEliminated int32 `protobuf:"varint,2,opt,name=documents_eliminated,json=documentsEliminated,proto3" json:"documents_eliminated,omitempty"`
-	// documents_kept counts the documents still linked to a thing or to a case that stays: they stay untouched.
+	// documents_kept counts the documents linked to a thing or to a case that stays, even by an
+	// ended link kept as history: they stay untouched.
 	DocumentsKept int32 `protobuf:"varint,3,opt,name=documents_kept,json=documentsKept,proto3" json:"documents_kept,omitempty"`
 	// files_destroyed counts the files no other document version references: their bytes would be destroyed.
 	FilesDestroyed int32 `protobuf:"varint,4,opt,name=files_destroyed,json=filesDestroyed,proto3" json:"files_destroyed,omitempty"`

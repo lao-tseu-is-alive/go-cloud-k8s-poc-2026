@@ -136,8 +136,9 @@ Executing an approved DESTROY bordereau, for each approved case, in one transact
 | Its audit events: type, author, date | Their before/after states and reasons (replaced by `{"eliminated": true}`) |
 | The bordereau, its manifest and SHA-256 (§4), the `RETENTION_DISPOSED` event | The ordinary exports of the case (archives removed) |
 
-Its **documents** go with it unless still linked to a **thing** or to a **case that stays** (not
-in this elimination, not already eliminated): such a document is kept untouched. A document that
+Its **documents** go with it unless linked to a **thing** or to a **case that stays** (not
+in this elimination, not already eliminated), even by an ended link kept as history: such a
+document is kept untouched, since a document that once served another case is never destroyed. A document that
 goes is blanked (« Document éliminé », no description, metadata or external reference), its
 version metadata erased, and it is logically deleted (it leaves every list; its content is no
 longer served). Its **files** are destroyed when no other document version references them; a

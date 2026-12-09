@@ -2834,7 +2834,8 @@ export type EliminationPreview = Message<"goeland.v1.EliminationPreview"> & {
   documentsEliminated: number;
 
   /**
-   * documents_kept counts the documents still linked to a thing or to a case that stays: they stay untouched.
+   * documents_kept counts the documents linked to a thing or to a case that stays, even by an
+   * ended link kept as history: they stay untouched.
    *
    * @generated from field: int32 documents_kept = 3;
    */
@@ -2876,7 +2877,8 @@ export type EliminationPreviewJson = {
   documentsEliminated?: number;
 
   /**
-   * documents_kept counts the documents still linked to a thing or to a case that stays: they stay untouched.
+   * documents_kept counts the documents linked to a thing or to a case that stays, even by an
+   * ended link kept as history: they stay untouched.
    *
    * @generated from field: int32 documents_kept = 3;
    */
