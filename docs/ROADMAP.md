@@ -960,9 +960,11 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
   fields, otherwise to reload.
   Done (unreleased) 2026-12-09: `core.EnsureEditableTx` / `core.ErrStaleVersion` in the six
   subject edits, `useConcurrentEdit` + `StaleEditDialog` on the six detail pages.
-- [ ] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
+- [~] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
   admin, own); a test runs each mutating RPC as a user holding only READ and expects a refusal, and
   fails when a new RPC is not classified.
+  Done (unreleased) 2026-12-09: `cmd/goeland-server/authz_matrix_test.go`, 91 RPCs refused,
+  3 exempt with their reason; `VerifyDocumentContent` is a read by design (GLD-021).
 - [~] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
   (`JWT_AUDIENCE`); outside the dev and demo modes the database connection requires
   `sslmode=verify-full` (or an explicit opt-out); asymmetric token keys stay with the auth service.

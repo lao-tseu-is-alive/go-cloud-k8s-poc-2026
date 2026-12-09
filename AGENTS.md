@@ -324,9 +324,13 @@ docs/                        DOCUMENTATION.md (normative doc contract), ROADMAP.
   The same variable enables the **end-to-end scenario** `cmd/goeland-server/scenario_test.go`
   (spec v2 §50 over HTTP against the real handler) and the **API surface test**
   `cmd/goeland-server/api_surface_test.go` (every RPC the scenario does not reach, once, with
-  its not-found mapping): run both with
-  `go test ./cmd/goeland-server -run 'TestScenarioV2|TestAPISurface'` after every slice that
-  changes an API, and add each new RPC to one of them. CI runs all of them against a PostGIS
+  its not-found mapping) and the **authorization matrix** `cmd/goeland-server/authz_matrix_test.go`
+  (GLD-107: `rpcMatrix` classifies every RPC as read, create, contribute, manage, full_control,
+  admin, records, own, agent or citizen; each refused one runs as an employee holding only READ and
+  must answer PERMISSION_DENIED): run them with
+  `go test ./cmd/goeland-server -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every
+  slice that changes an API, add each new RPC to the scenario or the surface test, and classify it
+  in `rpcMatrix` (`TestRPCMatrixIsComplete` fails otherwise, without a database). CI runs all of them against a PostGIS
   service with `GOELAND_REQUIRE_DB_TESTS=true`, which turns a missing database into a failure
   (`coretest.TestDatabaseURL`); use that helper in any new database test.
 - **S3 blob store tests** (`pkg/blobstore/s3store`, GLD-020) are gated on `GOELAND_TEST_S3_*`
@@ -409,7 +413,7 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
 (`core.InsertRecordMetadataTx`); a document deposited from a case copies the case's grants and
 confidentiality once (`core.CopyGrantsTx`), and attaching an existing document copies nothing.
-New RPCs must add their check.
+New RPCs must add their check, and their class in `rpcMatrix` (GLD-107).
 
 **Access log (GLD-033, GLD-089):** the detail read of a subject goes through
 `core.Authorizer.AuditedRead` (not `Caller`): whatever the confidentiality, it writes an

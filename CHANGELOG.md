@@ -32,6 +32,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   that checks the case is in an approved item of an open DESTROY bordereau (migration `0048`), and
   it no longer holds UPDATE on `audit_event`, `access_audit_event` and `reference_change`. Before,
   declaring `goeland.disposal` let the runtime role rewrite the audit.
+- Authorization matrix (GLD-107): `cmd/goeland-server/authz_matrix_test.go` classifies every RPC
+  (read, create, contribute, manage, full_control, admin, records, own, agent, citizen) and fails
+  when a new one is not classified; the 91 refused RPCs run over Connect as an employee holding only
+  READ on fixtures an administrator created, and must answer PERMISSION_DENIED (three needing an
+  agent's proposal or a due retention are exempt with their reason, covered by integration tests).
 - Identity and transport (GLD-108): with `JWT_AUDIENCE` set, a token must name that audience.
   Outside the dev and demo modes, the server and `goeland-server migrate` refuse a remote
   database reached without `sslmode=verify-full` (loopback and Unix sockets excepted; the
