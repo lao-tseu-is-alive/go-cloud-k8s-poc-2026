@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.31.1**.
+Tracked version: **v0.32.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -62,9 +62,9 @@ v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrit
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
 demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0; Go 1.27.5,
-x/net 0.64.0 and the SPA updates (security patch) in v0.31.1. Next: the
-hardening after the v0.25 assessments (GLD-103 to GLD-108), then notifications (GLD-102); the
-demo's background zones and streets (GLD-096) stay set aside.
+x/net 0.64.0 and the SPA updates (security patch) in v0.31.1; the hardening after the v0.25
+assessments (GLD-103 to GLD-108) in v0.32.0. Next: notifications (GLD-102); the demo's background
+zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -936,39 +936,39 @@ Five independent assessments of v0.25.0 (`reports/`) were checked against v0.31.
 that held are grouped below and ship together, before GLD-102. Rejected or outdated findings are
 recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
 
-- [~] **GLD-103 — Release and contract gates**: the release and image workflows publish only when
+- [x] **GLD-103 — Release and contract gates**: the release and image workflows publish only when
   CI passed on the same commit (they do not run the PostGIS and Garage tests themselves);
   `buf breaking` against the last release tag in `release-check`; staticcheck in `make lint`.
-  Done (unreleased) 2026-12-09: `scripts/wait_for_ci.sh` before publishing, `api-breaking-check`
+  Done 2026-12-09 (v0.32.0): `scripts/wait_for_ci.sh` before publishing, `api-breaking-check`
   (no break since v0.25.0), staticcheck (one finding, in a test); the CI checkouts fetch the tags.
-- [~] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
+- [x] **GLD-104 — Upload hardening**: an upload above the multipart memory threshold must not need
   a temporary directory (the image is `FROM scratch`, without `/tmp`): stream the multipart body;
   creating a document or a version from a content blob requires the caller to have uploaded it or
   to read a document holding it; the upload answer drops `storageRef`.
-  Done (unreleased) 2026-12-09: `uploadPart` streams the file part (a 40 MiB test without
+  Done 2026-12-09 (v0.32.0): `uploadPart` streams the file part (a 40 MiB test without
   `TMPDIR`), `content_upload` (migration `0047`) checked by `lockBlobForVersion`, `storageRef` dropped.
-- [~] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
+- [x] **GLD-105 — Audit integrity**: the disposal bypass of the append-only guards (migration
   `0037`, `goeland.disposal`) is accepted only from functions owned by the schema owner, so the
   runtime role can no longer rewrite the audit; every `*_UPDATED` audit records each changed field
   (before and after) through one shared helper, with a test failing when a field is left out.
-  Done (unreleased) 2026-12-09: migration `0048` (`disposal_in_progress` checks the owner,
+  Done 2026-12-09 (v0.32.0): migration `0048` (`disposal_in_progress` checks the owner,
   `eliminate_case_records`), `RuntimeAppendOnlyTables`, the elimination tested as the runtime role;
   `core.ChangedStates` in eight `*_UPDATED` events, `coretest.AssertStateCovers` per domain.
-- [~] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
+- [x] **GLD-106 — Optimistic concurrency**: every `Update*` RPC of a subject takes the
   `expected_version` read by the client (`record_metadata.version`); a stale write answers
   ABORTED (409) and the SPA offers to merge the other person's changes when they touch other
   fields, otherwise to reload.
-  Done (unreleased) 2026-12-09: `core.EnsureEditableTx` / `core.ErrStaleVersion` in the six
+  Done 2026-12-09 (v0.32.0): `core.EnsureEditableTx` / `core.ErrStaleVersion` in the six
   subject edits, `useConcurrentEdit` + `StaleEditDialog` on the six detail pages.
-- [~] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
+- [x] **GLD-107 — Authorization matrix**: every RPC is classified (read, contribute, manage,
   admin, own); a test runs each mutating RPC as a user holding only READ and expects a refusal, and
   fails when a new RPC is not classified.
-  Done (unreleased) 2026-12-09: `cmd/goeland-server/authz_matrix_test.go`, 91 RPCs refused,
+  Done 2026-12-09 (v0.32.0): `cmd/goeland-server/authz_matrix_test.go`, 91 RPCs refused,
   3 exempt with their reason; `VerifyDocumentContent` is a read by design (GLD-021).
-- [~] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
+- [x] **GLD-108 — Identity and transport**: the JWT audience is checked when configured
   (`JWT_AUDIENCE`); outside the dev and demo modes the database connection requires
   `sslmode=verify-full` (or an explicit opt-out); asymmetric token keys stay with the auth service.
-  Done (unreleased) 2026-12-09: `JWTConfig.Audience`, `checkDatabaseTransport`
+  Done 2026-12-09 (v0.32.0): `JWTConfig.Audience`, `checkDatabaseTransport`
   (`cmd/goeland-server/dbtransport.go`, loopback and sockets exempt, `GOELAND_DB_INSECURE_TRANSPORT`).
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel

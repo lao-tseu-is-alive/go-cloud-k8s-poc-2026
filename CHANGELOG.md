@@ -8,6 +8,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-09
+
+Hardening after the five assessments of v0.25.0 (GLD-103 to GLD-108). Migrations `0047` and `0048`;
+the `Update*` requests of six subjects gain an optional `expected_version` (no breaking change).
+
 ### Changed
 
 - Release and contract gates (GLD-103): the release and docker-publish workflows publish only once
