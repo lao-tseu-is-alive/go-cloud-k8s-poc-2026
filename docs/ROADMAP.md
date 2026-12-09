@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.30.0**.
+Tracked version: **v0.31.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -61,8 +61,8 @@ background data (GLD-094) and its systemd deployment in v0.26.0; the places of t
 v0.27.0; the agent's drafts internal by default (GLD-098) in v0.27.1; who rewrites a task
 (GLD-099) and the stable case address (GLD-100) in v0.28.0; the AI proposals with human validation
 (GLD-030, MCP-2) in v0.29.0; the citizen view (GLD-086, consultation and answer) and the German
-demo (GLD-083) in v0.30.0. Next: filing a new request from the portal (GLD-101, built, unreleased), then notifications (GLD-102); the demo's
-background zones and streets (GLD-096) stay set aside.
+demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.31.0. Next:
+notifications (GLD-102); the demo's background zones and streets (GLD-096) stay set aside.
 
 ## Cross-cutting quality
 
@@ -885,7 +885,7 @@ placed on Swiss territory.
     and answers. Received letters are comment entries in the demo now. Next: step 4, GLD-083.
   - Done (unreleased), step 4: GLD-083 below. Filing a new request from the portal stays a later task.
   Done 2026-12-04 (v0.30.0): consultation and answer; filing a new request continues as GLD-101.
-- [~] **GLD-101 — Filing a request from the portal** (split from GLD-086): a citizen files a new
+- [x] **GLD-101 — Filing a request from the portal** (split from GLD-086): a citizen files a new
   request with attachments from `/portail` (choosing among the case types open to the public),
   which creates the case, its requester edge and its incoming letter, routed to the type's owning
   unit, and shares the filing back with the citizen.
@@ -927,6 +927,7 @@ placed on Swiss territory.
     the demo opens two types and M. Tutu files a report online (DEMO_SCRIPT §4.13); `TestDemoSeed`
     checks the offered types, his filing, Chloé's triage task and his withdrawal. Server-written
     texts (triage task title, the closing reason prefix) stay in French, like the other SYSTEM texts.
+  Done 2026-12-09 (v0.31.0).
 - [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to

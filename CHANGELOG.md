@@ -8,6 +8,8 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-09
+
 ### Added
 
 - Filing a request from the portal, backend (GLD-101, step 1): a case type can be opened to the
