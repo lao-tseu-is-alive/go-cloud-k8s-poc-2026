@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8080/> (the default listen address) for the embedded **Vu
 
 All add read-only governance and audit panels. Trilingual (fr-CH default, de-CH, en).
 
-- The SPA reads `GET /config` → `{authMode, authBaseUrl, disposalEnabled, mapSource, demo?}`
+- The SPA reads `GET /config` → `{authMode, authBaseUrl, disposalEnabled, mapSource, notificationEmail, demo?}`
   and drives `dev` (manual static token), `jwt` (silent-mint from the `go-cloud-k8s-auth` SSO
   session) or `demo` (one of the public demo users, picked from a list, GLD-085) auth.
 - It talks to the server over the **REST/JSON** `/api/...` bindings (plain `fetch`,

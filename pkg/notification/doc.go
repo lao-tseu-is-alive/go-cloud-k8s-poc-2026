@@ -9,8 +9,9 @@
 // the case's open tasks, else its owner), and, for a citizen, an element
 // shared with it (SHARE) or the acknowledgement of its filing (FILED). The row
 // is unique per (audit event, recipient), so a redelivered event adds nothing;
-// an event older than MaxAge, the operator of the change and an employee who
-// may not read the case are never notified. The row records whether it must be
+// an event older than MaxAge, the operator of the change (a citizen's
+// acknowledgement of its own filing aside) and an employee who may not read
+// the case are never notified. The row records whether it must be
 // mailed (the person's preference for its category, and an SMTP relay).
 //
 // Sender, run in the background by every replica, claims the rows to mail
@@ -20,8 +21,9 @@
 // outcome; a failure is retried with a growing delay, then given up and shown
 // to administrators. Rows older than Retention are purged.
 //
-// Service is the employee side (NotificationService): one's notifications,
-// read marks and preferences, and the failed e-mails for administrators. The
-// package reads the case, task, timeline, portal and membership tables
-// directly and is imported by no domain package.
+// Service reads one's notifications, read marks and preferences, for an
+// employee (NotificationService) or a citizen (through PortalService), and the
+// failed e-mails for administrators. The package reads the case, task,
+// timeline, portal and membership tables directly and imports no domain
+// package; only the portal imports it, for the citizen's side.
 package notification

@@ -83,7 +83,7 @@ données (et, en production, du service d'authentification) ([architecture](docs
 
 Le POC couvre le cœur, les documents, les acteurs, les affaires, les objets, le suivi, les unités
 organisationnelles, les tâches, les circulations, les droits, les exports, la conservation, les
-propositions de l'IA et le portail citoyen. Viennent ensuite les notifications ; un moteur de
+propositions de l'IA, le portail citoyen et les notifications ; un moteur de
 recherche et des workflows sont prévus. L'ordre et l'état de chaque tâche sont dans la
 [feuille de route](docs/ROADMAP.md), les versions dans le [journal des changements](CHANGELOG.md),
 et les limites connues dans la [mise en production](docs/PRODUCTION_READINESS.md).

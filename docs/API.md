@@ -143,9 +143,12 @@ RetentionService: `/api/retention-policies` (+ `/{code}`), `/api/cases/{case_id}
 `/api/cases/{case_id}/retention-hold` (+ `/release`), `/api/retentions/due`,
 `/api/case-types/{case_type_code}/apply-retention`, `/api/disposition-bordereaux` (+ `/{id}`, `/execute`,
 `/simulate`, `/cancel`), `/api/disposition-items/mine`, `/api/disposition-items/{id}/decide`;
-PortalService: `/api/portal/me`, `/api/portal/requests` (+ `/{case_id}`, `/{case_id}/answers`), plus
+PortalService: `/api/portal/me`, `/api/portal/case-types`, `/api/portal/requests` (list, file; +
+`/{case_id}`, `/{case_id}/answers`, `/{case_id}/withdraw`), `/api/portal/notifications` (+
+`:read`), `/api/portal/notification-preferences`, plus
 the plain `POST /api/portal/uploads` and `GET /api/portal/documents/{version_id}/content`;
 PortalStaffService: `/api/cases/{case_id}/requester-shares`, `/api/portal-accounts` (+ `/{id}/disable`),
 `/api/actors/{actor_id}/portal-accounts`;
+NotificationService: `/api/notifications` (+ `:read`, `/failed`), `/api/notification-preferences`;
 TimelineService: `/api/cases/{case_id}/timeline`, `/api/timeline-entries/{id}` with
 `/validate`, `/lock`, `/withdraw` and `/documents[/{document_id}]`).

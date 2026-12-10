@@ -431,3 +431,42 @@ func emailStatuses(t *testing.T, env *testEnv, caseID uuid.UUID) map[string]noti
 	}
 	return out
 }
+
+// TestNotificationMailsTheCurrentAddress checks that a citizen is mailed at
+// its current e-mail contact, never at one it replaced (ended, kept as
+// history), even when the ended one was primary and older.
+func TestNotificationMailsTheCurrentAddress(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := env.ctx
+	c := notifier(t, env, true)
+	f := newPortalFixture(t, env)
+	old, current := "ancienne-"+uniqueToken()+"@example.org", "nouvelle-"+uniqueToken()+"@example.org"
+	if _, err := env.pool.Exec(ctx, `
+INSERT INTO actor_contact (actor_id, contact_type, value, is_primary, created_at, ended_at, ended_by)
+VALUES ($1, 6, $2, true, now() - interval '1 day', now(), $4), ($1, 6, $3, true, now(), NULL, '')`,
+		f.actorID, old, current, testOperator); err != nil {
+		t.Fatal(err)
+	}
+	request := validatedEntry(t, env, f.request.ID, timeline.TypeRequest, "Merci de fournir le plan.", timeline.VisibilityCaseParticipants)
+	if _, _, err := f.svc.Share(ctx, portal.ShareInput{CaseID: f.request.ID, EntryID: &request.ID, OperatorID: testOperator}); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, env, c, f.request.ID, "SHARED_WITH_REQUESTER")
+	mailer := &recordingMailer{}
+	sender, err := notification.NewSender(env.pool, mailer, notification.SenderConfig{PublicURL: "https://goeland.example"}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sender.SendDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range mailer.sent {
+		if strings.Contains(m.To, old) {
+			t.Fatalf("mailed to the replaced address: %s", m.To)
+		}
+		if strings.Contains(m.To, current) {
+			return
+		}
+	}
+	t.Fatalf("the citizen is mailed at its current address: %+v", mailer.sent)
+}

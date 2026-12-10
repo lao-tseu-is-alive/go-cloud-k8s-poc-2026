@@ -422,7 +422,7 @@ export type ListMyNotificationsResponse = Message<"goeland.v1.ListMyNotification
   nextPageToken: string;
 
   /**
-   * unread_count counts all the caller's unread notifications.
+   * unread_count counts the caller's unread notifications on the cases it may still read.
    *
    * @generated from field: int32 unread_count = 3;
    */
@@ -450,7 +450,7 @@ export type ListMyNotificationsResponseJson = {
   nextPageToken?: string;
 
   /**
-   * unread_count counts all the caller's unread notifications.
+   * unread_count counts the caller's unread notifications on the cases it may still read.
    *
    * @generated from field: int32 unread_count = 3;
    */

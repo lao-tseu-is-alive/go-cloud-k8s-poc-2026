@@ -25,6 +25,29 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   failed e-mails in Administration; `PortalService` gets the citizen's notifications and
   preferences (on its own requests only), and `/portail/demandes/ref/<ns>/<ref>` gives a request
   a stable address. The systemd demo documents a local Mailpit (`deployments/systemd`).
+- The demo has a dispatcher: Chloé shares out the work of Voirie and Éclairage public, so a filing
+  on the portal rings her bell (DEMO_SCRIPT §3). `deployments/systemd/README.md` details Mailpit:
+  a checked download, a hardened service on loopback only, the settings, a try, an SSH tunnel or a
+  page behind nginx with a password, upgrade and troubleshooting.
+- `GET /config` says whether notifications are mailed (`notificationEmail`): the bell offers the
+  mail preferences only then.
+
+### Fixed
+
+- The stable link of a citizen's request turned any error (network, expired session) into « none
+  of your requests carries this reference »; it now shows the error and the way back to the list.
+- A mail's link was `/cases/ref//<ref>` for a case with a reference but no namespace; it falls back
+  to the id, like the SPA.
+- An SMTP relay on another loopback address than `localhost`, `127.0.0.1` or `::1`, with
+  credentials and without TLS, failed at every send (Go refuses to send the password there); the
+  server now refuses this configuration at startup.
+- A citizen who had replaced its e-mail address could still be mailed at the old one (the ended
+  contact, kept as history, was read too); found by the second audit pass, with its test.
+- The documentation drift audit (GLD-110, two passes) on the release corrected the statements that
+  no longer matched the code: the runtime role also deletes from `notification`, the notifications
+  are no longer « planned » in ARCHITECTURE, a citizen is acknowledged its own filing, the unread
+  count is filtered like the list, the dispatchers and citizens' answer texts of the bell, the REST
+  bindings of `NotificationService` and the portal in API.md.
 
 ## [0.32.1] - 2026-12-09
 

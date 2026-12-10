@@ -78,13 +78,14 @@ RETURNING n.id, n.recipient_id, n.category, n.case_id, n.attempts`
 
 // messageFactsSQL reads what a mail says: the case's reference and title, and
 // the recipient's name and current address (an employee's profile, a
-// citizen's e-mail contact, the primary one first).
+// citizen's current e-mail contact, the primary one first; a replaced one is
+// ended and kept, never mailed).
 const messageFactsSQL = `
 SELECT s.business_ref, s.business_ref_namespace, c.title AS case_title,
        COALESCE(CASE WHEN @actor_id::uuid IS NULL
                      THEN (SELECT u.email FROM app_user u WHERE u.user_id = @recipient_id)
                      ELSE (SELECT ac.value FROM actor_contact ac
-                           WHERE ac.actor_id = @actor_id::uuid AND ac.contact_type = 6
+                           WHERE ac.actor_id = @actor_id::uuid AND ac.contact_type = 6 AND ac.ended_at IS NULL
                            ORDER BY ac.is_primary DESC, ac.created_at, ac.id LIMIT 1) END, '') AS email_to,
        COALESCE(CASE WHEN @actor_id::uuid IS NULL
                      THEN (SELECT u.display_name FROM app_user u WHERE u.user_id = @recipient_id)

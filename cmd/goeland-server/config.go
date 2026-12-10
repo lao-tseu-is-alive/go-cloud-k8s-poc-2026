@@ -62,8 +62,8 @@ type serverConfig struct {
 	// real data.
 	MCPEnabled bool
 	// PublicURL is the address the SPA is reached at (GOELAND_PUBLIC_URL,
-	// without a trailing slash), used for the links of the MCP answers; empty,
-	// they are paths.
+	// without a trailing slash), used for the links of the MCP answers (empty:
+	// paths) and of the notification mails (required with GOELAND_SMTP_HOST).
 	PublicURL string
 	// DemoResetAt is the time of day (HH:MM, Europe/Zurich) the deployment
 	// regenerates the demo (GOELAND_DEMO_RESET_AT, demo mode only); the banner
@@ -285,7 +285,8 @@ const (
 
 // readMCPSettings reads GOELAND_MCP_ENABLED, refused outside demo mode (an
 // agent works on the synthetic demo only, GLD-097), and GOELAND_PUBLIC_URL,
-// an absolute http(s) URL when set.
+// an absolute http(s) URL when set (also the base of the notification mails'
+// links, readNotificationSettings).
 func (c *serverConfig) readMCPSettings() error {
 	enabled, err := envBool("GOELAND_MCP_ENABLED", false)
 	if err != nil {

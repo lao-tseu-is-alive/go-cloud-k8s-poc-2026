@@ -41,7 +41,7 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   by administrators only, `core.requireMembershipAdmin`); the same holds for a unit's dispatcher
   (`USER_DISPATCHES_ORG_UNIT`, GLD-102), which gives no access, only the unit's task notifications;
 - notifications (GLD-102): a person is notified only of a case it may READ, never of its own
-  change; it lists and marks only its own notifications (filtered again by READ when listed; a
+  change (a citizen's acknowledgement of its own filing aside); it lists and marks only its own notifications (filtered again by READ when listed; a
   citizen's, through `PortalService`, by the requests it is still the requester of), and
   a mail says the kind of notice, the case's reference, title and link, never a content; the
   failed mails are shown to `goeland:admin` only.

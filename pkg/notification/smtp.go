@@ -29,7 +29,7 @@ type SMTPConfig struct {
 	// Host is the relay's host name.
 	Host string
 	// Port is the relay's port: 465 speaks TLS from the start, any other
-	// requires STARTTLS unless Host is a loopback address.
+	// requires STARTTLS unless Loopback is set.
 	Port int
 	// Username and Password authenticate to the relay when Username is set.
 	Username string
@@ -62,6 +62,11 @@ func NewSMTPMailer(cfg SMTPConfig) (*SMTPMailer, error) {
 	from, err := mail.ParseAddress(cfg.From)
 	if err != nil {
 		return nil, fmt.Errorf("smtp: sender %q: %w", cfg.From, err)
+	}
+	if cfg.Username != "" && cfg.Loopback && cfg.Port != 465 && !plainAuthHost(cfg.Host) {
+		// net/smtp sends a password in clear only to these names: any other
+		// loopback address would fail at every send.
+		return nil, fmt.Errorf("smtp: credentials to a loopback relay without TLS need host localhost, 127.0.0.1 or ::1, not %q", cfg.Host)
 	}
 	return &SMTPMailer{cfg: cfg, from: from}, nil
 }
@@ -148,6 +153,12 @@ func (m *SMTPMailer) secure(c *smtp.Client) error {
 		return nil
 	}
 	return errors.New("smtp: the relay does not offer STARTTLS; refusing to send in clear")
+}
+
+// plainAuthHost reports whether net/smtp's PlainAuth accepts to send the
+// password to host over an unencrypted connection.
+func plainAuthHost(host string) bool {
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 // tlsConfig checks the relay's certificate against its host name.

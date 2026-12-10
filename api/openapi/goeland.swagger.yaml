@@ -9053,7 +9053,7 @@ definitions:
       unreadCount:
         type: integer
         format: int32
-        description: unread_count counts all the caller's unread notifications.
+        description: unread_count counts the caller's unread notifications on the cases it may still read.
     description: ListMyNotificationsResponse returns a page and the unread count.
   v1ListMyPortalNotificationsResponse:
     type: object
@@ -9070,7 +9070,7 @@ definitions:
       unreadCount:
         type: integer
         format: int32
-        description: unread_count counts all the citizen's unread notifications.
+        description: unread_count counts the citizen's unread notifications on the requests it is still the requester of.
     description: ListMyPortalNotificationsResponse returns a page and the unread count.
   v1ListMyProposalsResponse:
     type: object

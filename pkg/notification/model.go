@@ -106,6 +106,7 @@ type Page struct {
 	Notifications []*Notification
 	// NextPageToken fetches the next page; empty on the last page.
 	NextPageToken string
-	// Unread counts all the person's unread notifications.
+	// Unread counts the person's unread notifications on the cases the list keeps
+	// (READ for an employee, its own requests for a citizen).
 	Unread int32
 }

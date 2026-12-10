@@ -883,7 +883,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/plugins/i18n.ts` — vue-i18n setup with fr-CH default, de-CH and English.
 - `cmd/goeland-server/goeland-front/src/plugins/index.ts` — Registers Vuetify, Pinia, router and i18n on the app.
 - `cmd/goeland-server/goeland-front/src/plugins/vuetify.ts` — Vuetify instance, theme and the SVG icon set resolving `mdi-*` names.
-- `cmd/goeland-server/goeland-front/src/router/index.ts` — Client-side routes: cases, documents, things, actors and administration.
+- `cmd/goeland-server/goeland-front/src/router/index.ts` — Client-side routes: cases, documents, things, actors, administration and the citizen portal (with its stable request link by reference).
 - `cmd/goeland-server/goeland-front/src/schemas/core.ui.schema.json` — UI schema for core components (input of the frontend brief; not imported at runtime).
 - `cmd/goeland-server/goeland-front/src/schemas/document.ui.schema.json` — UI schema for the document resource (input of the frontend brief; not imported at runtime).
 - `cmd/goeland-server/goeland-front/src/stores/auth.ts` — Auth store: `/config` bootstrap, dev token, demo user (remembered by the browser, demo mode only) or silent JWT minting and re-mint, in-memory token.

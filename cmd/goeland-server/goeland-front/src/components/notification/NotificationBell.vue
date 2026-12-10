@@ -1,10 +1,12 @@
 <script setup lang="ts">
   import type { AppNotification } from '@/api/types'
+  import { storeToRefs } from 'pinia'
   import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import { notificationApi } from '@/api/notificationClient'
   import { useApiErrors } from '@/composables/useApiErrors'
+  import { useAuthStore } from '@/stores/auth'
   import { formatDateTime } from '@/utils/formatters'
   import { categoryKey, notificationCase, notificationIcon, notificationLink } from '@/utils/notifications'
   import NotificationPreferencesDialog from './NotificationPreferencesDialog.vue'
@@ -17,6 +19,8 @@
   const router = useRouter()
   const { report } = useApiErrors()
   const api = computed(() => notificationApi(props.citizen))
+  // The mail preferences matter only when the server mails the notifications.
+  const { notificationEmail } = storeToRefs(useAuthStore())
 
   const RECENT = 10
   const POLL_MS = 60_000
@@ -117,9 +121,9 @@
 
       <v-card-text v-else-if="!loading" class="text-medium-emphasis">{{ t('notifications.none') }}</v-card-text>
 
-      <v-divider />
+      <v-divider v-if="notificationEmail" />
 
-      <v-card-actions>
+      <v-card-actions v-if="notificationEmail">
         <v-btn prepend-icon="mdi-email-edit-outline" size="small" variant="text" @click="menuOpen = false; prefsOpen = true">
           {{ t('notifications.preferences.open') }}
         </v-btn>
@@ -127,5 +131,5 @@
     </v-card>
   </v-menu>
 
-  <NotificationPreferencesDialog v-model="prefsOpen" :citizen="citizen" />
+  <NotificationPreferencesDialog v-if="notificationEmail" v-model="prefsOpen" :citizen="citizen" />
 </template>

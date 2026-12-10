@@ -432,7 +432,7 @@ message ListMyPortalNotificationsResponse {
   repeated Notification notifications = 1;
   // next_page_token fetches the next page; empty on the last page.
   string next_page_token = 2;
-  // unread_count counts all the citizen's unread notifications.
+  // unread_count counts the citizen's unread notifications on the requests it is still the requester of.
   int32 unread_count = 3;
 }
 

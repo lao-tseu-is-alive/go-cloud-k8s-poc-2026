@@ -2241,7 +2241,7 @@ export type ListMyPortalNotificationsResponse = Message<"goeland.v1.ListMyPortal
   nextPageToken: string;
 
   /**
-   * unread_count counts all the citizen's unread notifications.
+   * unread_count counts the citizen's unread notifications on the requests it is still the requester of.
    *
    * @generated from field: int32 unread_count = 3;
    */
@@ -2269,7 +2269,7 @@ export type ListMyPortalNotificationsResponseJson = {
   nextPageToken?: string;
 
   /**
-   * unread_count counts all the citizen's unread notifications.
+   * unread_count counts the citizen's unread notifications on the requests it is still the requester of.
    *
    * @generated from field: int32 unread_count = 3;
    */

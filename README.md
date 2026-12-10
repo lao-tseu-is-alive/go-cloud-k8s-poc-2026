@@ -83,7 +83,7 @@ authentication service) ([architecture](docs/ARCHITECTURE.md), [API](docs/API.md
 ## State and next steps
 
 The POC covers the core, documents, actors, cases, things, timeline, organization units, tasks,
-circulations, rights, exports, retention, AI proposals and the citizen portal. Next come the
+circulations, rights, exports, retention, AI proposals, the citizen portal and the
 notifications; a search engine and workflows are planned. The order and the state of every task are in
 the [roadmap](docs/ROADMAP.md), the releases in the [changelog](CHANGELOG.md), and the known limits
 in [production readiness](docs/PRODUCTION_READINESS.md).

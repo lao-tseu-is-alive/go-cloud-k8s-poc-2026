@@ -28,8 +28,8 @@ use: [deployments/systemd/README.md](../deployments/systemd/README.md).
 
 ## Notifications in the demo
 
-The demo users are notified like real ones (GLD-102): a task given to them or to their small unit,
-a citizen's answer, and for the citizens a share or their filing; the bell of the app bar lists
+The demo users are notified like real ones (GLD-102): a task given to them, to a unit they dispatch (Chloé for Voirie and Éclairage public) or to
+their small unit, a citizen's answer, and for the citizens a share or their filing; the bell of the app bar lists
 them. The e-mails are optional and never leave the server: in demo mode it accepts only a relay on
 the loopback interface, such as Mailpit ([deployments/systemd/README.md](../deployments/systemd/README.md)
 « Notification e-mails »). A change older than an hour is never notified: the generated history,

@@ -317,7 +317,7 @@
       },
       "dispatchers": {
         "title": "Verteiler ({n})",
-        "hint": "Die Verteiler teilen die Arbeit der Einheit zu: Sie werden über jede ihr übertragene Aufgabe benachrichtigt.",
+        "hint": "Die Verteiler teilen die Arbeit der Einheit zu: Sie werden über jede ihr übertragene Aufgabe benachrichtigt, in den Geschäften, die sie lesen dürfen.",
         "none": "Kein Verteiler: Die Mitglieder werden über die Aufgaben der Einheit benachrichtigt.",
         "add": "Verteiler hinzufügen",
         "added": "Verteiler hinzugefügt.",
@@ -634,7 +634,7 @@
       "citizenAnswer": {
         "notice": "Eine Bürgerin oder ein Bürger hat geantwortet",
         "label": "Antworten der Bevölkerung",
-        "hint": "Eine Bürgerin oder ein Bürger antwortet in einem Geschäft, in dem Sie eine offene Aufgabe haben."
+        "hint": "Eine Bürgerin oder ein Bürger antwortet in einem Geschäft, in dem Ihnen eine offene Aufgabe zugewiesen ist oder das Ihnen gehört, wenn niemand eine hat."
       },
       "share": {
         "notice": "Ein neues Element wurde mit Ihnen geteilt",
@@ -655,7 +655,7 @@
     "preferences": {
       "open": "Benachrichtigungseinstellungen",
       "title": "Auch per E-Mail erhalten",
-      "intro": "Benachrichtigungen bleiben hier immer sichtbar; wählen Sie, welche Ihnen auch per E-Mail gesendet werden. Die E-Mail enthält nur die Geschäftsnummer, den Titel und einen Link, nie den Inhalt.",
+      "intro": "Benachrichtigungen bleiben hier immer sichtbar; wählen Sie, welche Ihnen auch per E-Mail gesendet werden. Die E-Mail nennt nur die Art der Benachrichtigung, die Geschäftsnummer, den Titel und einen Link, nie den Inhalt.",
       "saved": "Einstellungen gespeichert."
     },
     "failed": {

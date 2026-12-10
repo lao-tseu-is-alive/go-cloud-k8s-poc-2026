@@ -317,7 +317,7 @@
       },
       "dispatchers": {
         "title": "Dispatchers ({n})",
-        "hint": "Dispatchers share out the unit's work: they are told of every task given to it.",
+        "hint": "Dispatchers share out the unit's work: they are told of every task given to it, on the cases they may read.",
         "none": "No dispatcher: the members are told of the unit's tasks.",
         "add": "Add a dispatcher",
         "added": "Dispatcher added.",
@@ -634,7 +634,7 @@
       "citizenAnswer": {
         "notice": "A citizen answered",
         "label": "Citizens' answers",
-        "hint": "A citizen answers on a case where you have an open task."
+        "hint": "A citizen answers on a case where an open task is assigned to you, or that you own when nobody holds one."
       },
       "share": {
         "notice": "A new item was shared with you",
@@ -655,7 +655,7 @@
     "preferences": {
       "open": "Notification preferences",
       "title": "Also receive by e-mail",
-      "intro": "Notifications always stay visible here; choose those also sent to you by e-mail. The e-mail holds only the reference, the title and a link, never the content.",
+      "intro": "Notifications always stay visible here; choose those also sent to you by e-mail. The e-mail says only the kind of notice, the reference, the title and a link, never the content.",
       "saved": "Preferences saved."
     },
     "failed": {

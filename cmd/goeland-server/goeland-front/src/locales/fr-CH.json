@@ -317,7 +317,7 @@
       },
       "dispatchers": {
         "title": "Aiguilleurs ({n})",
-        "hint": "Les aiguilleurs répartissent le travail de l'unité : ils sont avertis de chaque tâche qui lui est confiée.",
+        "hint": "Les aiguilleurs répartissent le travail de l'unité : ils sont avertis de chaque tâche qui lui est confiée, sur les affaires qu'ils peuvent lire.",
         "none": "Aucun aiguilleur : les membres sont avertis des tâches de l’unité.",
         "add": "Ajouter un aiguilleur",
         "added": "Aiguilleur ajouté.",
@@ -634,7 +634,7 @@
       "citizenAnswer": {
         "notice": "Un citoyen a répondu",
         "label": "Réponses des citoyens",
-        "hint": "Un citoyen répond sur une affaire où vous avez une tâche ouverte."
+        "hint": "Un citoyen répond sur une affaire où une tâche ouverte vous est attribuée, ou dont vous êtes propriétaire quand personne n'en a."
       },
       "share": {
         "notice": "Un nouvel élément vous a été partagé",
@@ -655,7 +655,7 @@
     "preferences": {
       "open": "Préférences de notification",
       "title": "Recevoir aussi par e-mail",
-      "intro": "Les notifications restent toujours visibles ici ; choisissez celles qui vous sont aussi envoyées par e-mail. L'e-mail ne contient que la référence, le titre et un lien, jamais le contenu.",
+      "intro": "Les notifications restent toujours visibles ici ; choisissez celles qui vous sont aussi envoyées par e-mail. L'e-mail ne dit que le genre d'avis, la référence, le titre et un lien, jamais le contenu.",
       "saved": "Préférences enregistrées."
     },
     "failed": {

@@ -23,10 +23,11 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   count refreshed every minute, the latest ten notices, opening one marks it read and goes to its
   case **by reference** (`/cases/ref/<ns>/<ref>`, or `/portail/demandes/ref/<ns>/<ref>` resolved
   among the citizen's requests), like the e-mail's link, so a link survives the demo's nightly
-  reset. Its menu opens the mail preferences per category. Administrators see the failed e-mails
+  reset. When the server mails the notifications (`notificationEmail` of
+  `GET /config`), its menu also opens the mail preferences per category. Administrators see the failed e-mails
   (Administration › Failed e-mails); a unit page shows its dispatchers beside its members.
 - **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl, disposalEnabled,
-  mapSource, demo?}` and branches — `dev` uses a manual static token; `jwt` silently mints from
+  mapSource, notificationEmail, demo?}` and branches — `dev` uses a manual static token; `jwt` silently mints from
   `${authBaseUrl}/auth/token` (SSO cookie) and re-mints at ~80% of token lifetime; `demo` lists the
   public demo users to sign in as (GLD-085).
   The token is held **in memory only** and mirrored into the fetch client.

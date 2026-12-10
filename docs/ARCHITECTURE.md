@@ -120,7 +120,7 @@ request ──► one PostgreSQL transaction ───────────�
                           │
       ┌───────────────────┼────────────────────┬──────────────────┐
   search indexer     notifications       AI assistant      NATS / Kafka bridge
-  (planned)          (planned, GLD-102)  (possible)        (if other apps subscribe)
+  (planned)          (GLD-102)           (possible)        (if other apps subscribe)
 ```
 
 - **Every change, by construction.** `core.InsertAuditEventTx`, the one place that writes the
@@ -139,7 +139,7 @@ request ──► one PostgreSQL transaction ───────────�
 - **First business consumer: the notifications** (GLD-102, `pkg/notification`). The consumer
   `notifications` turns a task, share or citizen timeline event of a case into one `notification`
   row per recipient (unique on audit event and recipient, so a redelivery adds nothing; never the
-  operator, never someone without READ on the case, never an event older than an hour). A sender
+  operator but a citizen's own filing acknowledgement, never someone without READ on the case, never an event older than an hour). A sender
   loop on every replica leases the unsent rows (`SKIP LOCKED`) and mails them over SMTP with the
   case's reference, title and stable link, retrying with growing delays before giving up; the
   table is both the queue and the log, read in the application and purged after 90 days.
@@ -148,9 +148,9 @@ request ──► one PostgreSQL transaction ───────────�
   remain the truth.
 
 Settings: `GOELAND_OUTBOX_RETENTION_DAYS` (1-365, default 7), `GOELAND_OUTBOX_POLL_SECONDS` (default
-5), `GOELAND_OUTBOX_LOG=true` to log every event. No business consumer is registered yet: the search
-indexer (a Meilisearch trial, for typo-tolerant search over descriptions and document content) and
-the notifications are the next ones. A message broker such as NATS or Kafka would be one more
+5), `GOELAND_OUTBOX_LOG=true` to log every event. The notifications (GLD-102) are the first business
+consumer; the search indexer (a Meilisearch trial, for typo-tolerant search over descriptions and
+document content) is the next one. A message broker such as NATS or Kafka would be one more
 consumer, not a replacement: the outbox is what makes publishing to it reliable.
 
 

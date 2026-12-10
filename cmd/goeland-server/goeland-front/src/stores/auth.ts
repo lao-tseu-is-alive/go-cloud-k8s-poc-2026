@@ -55,6 +55,8 @@ export const useAuthStore = defineStore('auth', () => {
   const authBaseUrl = ref('')
   // Whether this server lets an elimination run (GOELAND_DISPOSAL_ENABLED); off, it is only simulated.
   const disposalEnabled = ref(false)
+  // Whether the server mails the notifications (GLD-102); otherwise their preferences are moot.
+  const notificationEmail = ref(false)
   // The base map of the object pages (GOELAND_MAP_SOURCE, GLD-080); Lausanne when the server does not say.
   const mapSource = ref<MapSourceId>('lausanne')
   const token = ref('')
@@ -161,6 +163,7 @@ export const useAuthStore = defineStore('auth', () => {
         mode.value = cfg.authMode === 'dev' || cfg.authMode === 'demo' ? cfg.authMode : 'jwt'
         authBaseUrl.value = cfg.authBaseUrl ?? ''
         disposalEnabled.value = cfg.disposalEnabled === true
+        notificationEmail.value = cfg.notificationEmail === true
         mapSource.value = cfg.mapSource === 'swisstopo' ? 'swisstopo' : 'lausanne'
         demo.value = cfg.authMode === 'demo' ? cfg.demo ?? null : null
       }
@@ -252,7 +255,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    mode, demo, authBaseUrl, disposalEnabled, mapSource, token, user, me, scopes, citizen, ready, error,
+    mode, demo, authBaseUrl, disposalEnabled, notificationEmail, mapSource, token, user, me, scopes, citizen, ready, error,
     isAuthenticated, isCitizen, displayName, isAdmin, isRecordsManager, loadMe,
     bootstrap, applyDevToken, signInAsDemo, signInAsCitizen, mintToken, signIn, signOut, clear,
   }

@@ -10,7 +10,8 @@
 -- redelivered outbox event add nothing (no foreign key to audit_event, like
 -- outbox_event: the append-only log must refuse a TRUNCATE itself). A recipient is an internal user
 -- (app_user.user_id) or a citizen ("portal:<actor id>", the operator id the
--- portal writes), so the operator of a change is never notified of it.
+-- portal writes), so the consumer recognises the operator of a change and
+-- leaves it out (a citizen's acknowledgement of its own filing aside).
 --
 -- A unit's tasks are notified to its dispatchers (« aiguilleurs »), a typed
 -- relationship USER_DISPATCHES_ORG_UNIT set by administrators like the

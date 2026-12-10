@@ -647,7 +647,8 @@ func (s *ConnectServer) ReplayOutboxEvents(ctx context.Context, req *connect.Req
 var errMembershipNeedsAdmin = errors.New("the members of org units and security groups are managed by administrators (goeland:admin)")
 
 // requireMembershipAdmin requires goeland:admin to change a membership
-// (typeCode USER_MEMBER_OF_ORG_UNIT or USER_MEMBER_OF_GROUP): org units and
+// (typeCode USER_MEMBER_OF_ORG_UNIT, USER_DISPATCHES_ORG_UNIT or
+// USER_MEMBER_OF_GROUP, membershipTypes): org units and
 // security groups are managed by administrators only (GLD-090), whatever level
 // a user holds on the unit or group.
 func requireMembershipAdmin(user *authadapter.AuthenticatedUser, typeCode string) error {

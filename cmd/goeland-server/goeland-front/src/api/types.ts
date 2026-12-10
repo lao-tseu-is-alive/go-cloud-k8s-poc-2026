@@ -502,6 +502,8 @@ export interface FrontendConfig {
   disposalEnabled?: boolean
   /** The base map of the object pages (GOELAND_MAP_SOURCE, GLD-080); an older server omits it (Lausanne). */
   mapSource?: 'lausanne' | 'swisstopo'
+  /** Whether notifications are also mailed: an SMTP relay is set (GLD-102). */
+  notificationEmail?: boolean
   /** demo mode only: the generated demo and its users (GLD-085). */
   demo?: DemoConfig
 }

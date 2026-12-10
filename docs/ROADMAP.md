@@ -121,19 +121,20 @@ archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTAT
     (circulation steps included); to a unit → its **dispatchers** (« aiguilleurs »: a new typed
     relationship `USER_DISPATCHES_ORG_UNIT`, set by an administrator on the unit page like the
     memberships, GLD-090), or, when the unit has none and at most 3 members (a small town), its
-    members; otherwise nobody by e-mail, and the unit page warns that it has no dispatcher. A
+    members; otherwise nobody (neither in the application nor by e-mail), and the unit page warns that it has no dispatcher. A
     citizen's answer (a timeline entry by `portal:…`) → the assignees of the case's open tasks,
     else the case's owner.
   - **What.** The kind of notice, the case's business reference and **title** (a mail without it
     looks like spam to an outside reader) and the **stable link**: `/cases/ref/<ns>/<ref>`
-    (GLD-100) for an employee, a new `/portail/demandes/ref/<ns>/<ref>` for a citizen, never an id
-    (ids change at each demo reset). Plain text and HTML, `Message-ID` and `Date` set; SPF/DKIM of
+    (GLD-100) for an employee, a new `/portail/demandes/ref/<ns>/<ref>` for a citizen, an id only for
+    a case without reference (ids change at each demo reset). Plain text and HTML, `Message-ID` and `Date` set; SPF/DKIM of
     the sending domain are documented as deployment work.
   - **Where.** A bell in the SPA and in `/portail` lists one's own notifications (the only way a
     demo visitor sees them); the e-mail is sent when the person has an address and the SMTP is set.
     Employee address `app_user.email`; citizen address the actor's e-mail contact.
   - **Preferences** per person and category (my tasks, my unit's tasks as dispatcher, citizens'
-    answers; for a citizen, the shares), from the profile and `/portail`; in-app always on.
+    answers; for a citizen, the shares and the filing acknowledgement), from the bell's menu, for
+    employees and on `/portail`, shown only when an SMTP relay is set; in-app always on.
   - **Language** of the server (`GOELAND_NOTIFY_LANG`, fr by default, the dataset's in the demo),
     texts in fr, de, en; a language per person later.
   - **Settings** `GOELAND_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`; STARTTLS required

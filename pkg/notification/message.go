@@ -48,12 +48,13 @@ func (f messageFacts) caseLabel() string {
 // or the citizen's request page; by its id only when it has no reference.
 func Link(publicURL string, citizen bool, caseID uuid.UUID, namespace, ref string) string {
 	base := strings.TrimRight(publicURL, "/")
+	byRef := namespace != "" && ref != ""
 	switch {
-	case citizen && ref != "":
+	case citizen && byRef:
 		return base + "/portail/demandes/ref/" + url.PathEscape(namespace) + "/" + url.PathEscape(ref)
 	case citizen:
 		return base + "/portail/demandes/" + caseID.String()
-	case ref != "":
+	case byRef:
 		return base + "/cases/ref/" + url.PathEscape(namespace) + "/" + url.PathEscape(ref)
 	default:
 		return base + "/cases/" + caseID.String()

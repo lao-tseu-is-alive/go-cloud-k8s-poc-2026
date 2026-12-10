@@ -71,7 +71,7 @@ In production the schema owner and the server's role are separate:
 | Role | Does | Configured by |
 |---|---|---|
 | Schema owner (e.g. `goeland`) | Owns the tables; runs `goeland-server migrate` (a Kubernetes init container or job), which applies the pending migrations and grants the runtime role, then exits. | `DATABASE_URL` / `DB_*` of the migrate job, `GOELAND_DB_APP_ROLE` |
-| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant` and `outbox_event` (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
+| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant`, `outbox_event` and `notification` (the notifications purged after 90 days, GLD-102; `coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
 
 Not owning the tables, the runtime role cannot alter the schema, nor drop or disable the
 triggers that keep the audit, the validated timeline entries and the document versions
@@ -240,7 +240,7 @@ so a pod started before its database does not crash-loop.
 | `GOELAND_PUBLIC_URL`                | *(empty)*        | Public address of the SPA (absolute http(s) URL), used for the links of the MCP answers and of the notification mails; empty, MCP links are paths, and mails cannot be sent (required with `GOELAND_SMTP_HOST`). |
 | `GOELAND_SMTP_HOST`                 | *(empty)*        | SMTP relay of the notification mails (GLD-102); empty, notifications stay in the application. In demo mode only a loopback host is accepted (a local catcher such as Mailpit), so a demo never mails outside. Publish SPF and DKIM for the sender's domain, or the mails land in spam. |
 | `GOELAND_SMTP_PORT`                 | `587`            | `465` speaks implicit TLS; any other port must offer STARTTLS, refused otherwise unless the host is loopback (1–65535). |
-| `GOELAND_SMTP_USER` / `GOELAND_SMTP_PASSWORD` | *(empty)* | Relay credentials (PLAIN, only over TLS or loopback); keep the password in a secret, never in the repository. |
+| `GOELAND_SMTP_USER` / `GOELAND_SMTP_PASSWORD` | *(empty)* | Relay credentials (PLAIN, only over TLS, or in clear to `localhost`, `127.0.0.1` or `::1`); keep the password in a secret, never in the repository. |
 | `GOELAND_SMTP_FROM`                 | *(empty)*        | Sender address (`Name <address>`), required with a host. |
 | `GOELAND_NOTIFY_LANG`               | `fr`             | Language of the mails: `fr`, `de` or `en`. |
 | `GOELAND_MAP_SOURCE`                | `lausanne`       | Base map of the object pages (GLD-080): `lausanne` (the City's plan, cadastre and orthophotos, covering the City only) or `swisstopo` (national maps, SWISSIMAGE, CadastralWebMap, the whole country; free open data shown with « © swisstopo »). The CSP follows it (§4); any other value stops the server. |

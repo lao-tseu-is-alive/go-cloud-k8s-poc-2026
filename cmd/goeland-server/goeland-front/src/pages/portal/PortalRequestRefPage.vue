@@ -3,6 +3,7 @@
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { listMyRequests } from '@/api/citizenPortalClient'
+  import { useApiErrors } from '@/composables/useApiErrors'
   import { PORTAL_HOME } from '@/utils/portalRoutes'
 
   // The stable address of a citizen's request by its reference (GLD-102),
@@ -13,7 +14,9 @@
   const { t } = useI18n()
   const route = useRoute()
   const router = useRouter()
+  const { report } = useApiErrors()
   const notFound = ref(false)
+  const failed = ref(false)
 
   const namespace = computed(() => String(route.params.namespace ?? '').trim().toUpperCase())
   const businessRef = computed(() => String(route.params.ref ?? '').trim())
@@ -21,7 +24,16 @@
 
   async function resolve () {
     notFound.value = false
-    const requests = await listMyRequests().catch(() => [])
+    failed.value = false
+    let requests
+    try {
+      requests = await listMyRequests()
+    } catch (error) {
+      // An error is not a missing request: say it, and offer the list.
+      report(error)
+      failed.value = true
+      return
+    }
     const found = requests.find(r => r.businessRef === businessRef.value && (r.businessRefNamespace ?? '').toUpperCase() === namespace.value)
     if (found?.caseId) {
       await router.replace(`/portail/demandes/${encodeURIComponent(found.caseId)}`)
@@ -35,7 +47,15 @@
 
 <template>
   <v-container>
-    <v-alert v-if="notFound" type="info" variant="tonal">
+    <v-alert v-if="failed" type="error" variant="tonal">
+      {{ t('portal.loadFailed') }}
+
+      <template #append>
+        <v-btn :to="PORTAL_HOME" variant="text">{{ t('portal.byRef.toList') }}</v-btn>
+      </template>
+    </v-alert>
+
+    <v-alert v-else-if="notFound" type="info" variant="tonal">
       {{ t('portal.byRef.notFound', { ref: label }) }}
 
       <template #append>

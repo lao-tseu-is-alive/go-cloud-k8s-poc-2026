@@ -125,7 +125,7 @@ These are deliberate betterments beyond the spec — keep them:
   business consumer of the outbox. A task given to a unit reaches its dispatchers (« aiguilleurs »,
   a typed relationship set by an administrator), or the members of a unit of at most 3 people
   without one, never a whole service; the mail carries the case's reference, title and stable link
-  (never an id, which a demo reset changes), filtered by READ; in demo mode only to a local catcher.
+  (an id only for a case without reference, which a demo reset changes), filtered by READ; in demo mode only to a local catcher.
   A bell for employees and citizens, mail preferences per category, the failed e-mails for
   administrators.
 - 🚀 **List filters by period and creator (GLD-074)**: the results page shows each kind's full list
@@ -407,7 +407,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   (since GLD-048 the recipient or a MANAGE holder on the case records it, e.g. one received by mail). Deviation from v1 §9:
   no EXPIRED status — overdue is computed and late answers are accepted; automatic expiry with its
   audit event comes with the scheduler of GLD-028. "For information" recipients (a copy on almost
-  every production circulation) are deferred until notifications exist.
+  every production circulation) are deferred; they could reuse the notifications (GLD-102) or the subscriptions (GLD-111).
 - **v2 SQL snippets are illustrative** — implementations follow repo conventions
   (`NOT NULL DEFAULT ''` strings, enum-backed `SMALLINT` statuses, alias-prefixed projections).
 

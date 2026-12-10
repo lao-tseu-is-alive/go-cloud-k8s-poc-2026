@@ -54,6 +54,7 @@ func TestLinkIsStable(t *testing.T) {
 		{false, "", "", "https://g.example/cases/" + id.String()},
 		{true, "", "", "https://g.example/portail/demandes/" + id.String()},
 		{false, "A B", "x/y", "https://g.example/cases/ref/A%20B/x%2Fy"},
+		{false, "", "2026-0042", "https://g.example/cases/" + id.String()},
 	}
 	for _, c := range cases {
 		if got := Link("https://g.example/", c.citizen, id, c.ns, c.ref); got != c.want {
@@ -226,7 +227,8 @@ func TestSMTPMailerRefusesClearText(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "STARTTLS") {
 		t.Fatalf("a relay without STARTTLS is refused: %v", err)
 	}
-	for _, bad := range []SMTPConfig{{Port: 25, From: "a@b.c"}, {Host: "h", Port: 0, From: "a@b.c"}, {Host: "h", Port: 25, From: "not an address"}} {
+	clearAuth := SMTPConfig{Host: "127.0.0.2", Port: 25, From: "a@b.c", Username: "u", Loopback: true}
+	for _, bad := range []SMTPConfig{{Port: 25, From: "a@b.c"}, {Host: "h", Port: 0, From: "a@b.c"}, {Host: "h", Port: 25, From: "not an address"}, clearAuth} {
 		if _, err := NewSMTPMailer(bad); err == nil {
 			t.Errorf("config %+v is refused", bad)
 		}

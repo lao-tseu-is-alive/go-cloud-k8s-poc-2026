@@ -93,7 +93,7 @@ promenades, Police municipale, Cohésion sociale, Énergie, Archives communales,
 Chloé is the **dispatcher** (« aiguilleuse », GLD-102) of Voirie et propreté and of Éclairage
 public, which has no member of its own: a task given to either unit notifies her, and both unit
 pages list her under « Aiguilleurs ». The bell shows only what changes from the moment the demo is
-served: file a request as M. Tutu (§4.13) and Chloé's bell rings, with M. Tutu's acknowledgement in
+served: file a road report as M. Tutu (§4.13) and Chloé's bell rings, with M. Tutu's acknowledgement in
 his own bell.
 
 ### Demo users

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"mime/multipart"
@@ -92,6 +93,24 @@ func TestWriteUploadError(t *testing.T) {
 		writeUploadError(recorder, c.err, c.status)
 		if recorder.Code != c.want {
 			t.Errorf("%s: status %d, want %d", c.name, recorder.Code, c.want)
+		}
+	}
+}
+
+// TestFrontendConfigNotificationEmail checks that GET /config tells the SPA
+// whether notifications are mailed, so it shows their preferences only then.
+func TestFrontendConfigNotificationEmail(t *testing.T) {
+	for _, host := range []string{"", "127.0.0.1"} {
+		cfg := serverConfig{AuthMode: "dev"}
+		cfg.SMTP.Host = host
+		rec := httptest.NewRecorder()
+		frontendConfigHandler(cfg)(rec, httptest.NewRequest(http.MethodGet, "/config", nil))
+		var body map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := body["notificationEmail"], host != ""; got != want {
+			t.Errorf("smtp host %q: notificationEmail = %v, want %v", host, got, want)
 		}
 	}
 }
