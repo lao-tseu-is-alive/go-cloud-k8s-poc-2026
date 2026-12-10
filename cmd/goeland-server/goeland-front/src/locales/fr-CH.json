@@ -306,9 +306,25 @@
     }
   },
   "orgUnits": {
-    "noMembers": "Aucun membre.",
-    "membersHint": "Les membres voient les tâches de l'unité dans « Mes tâches ».",
-    "members": "Membres ({n})",
+    "people": {
+      "members": {
+        "title": "Membres ({n})",
+        "hint": "Les membres voient les tâches de l'unité dans « Mes tâches ».",
+        "none": "Aucun membre.",
+        "add": "Ajouter un membre",
+        "added": "Membre ajouté.",
+        "removed": "Membre retiré."
+      },
+      "dispatchers": {
+        "title": "Aiguilleurs ({n})",
+        "hint": "Les aiguilleurs répartissent le travail de l'unité : ils sont avertis de chaque tâche qui lui est confiée.",
+        "none": "Aucun aiguilleur : les membres sont avertis des tâches de l’unité.",
+        "add": "Ajouter un aiguilleur",
+        "added": "Aiguilleur ajouté.",
+        "removed": "Aiguilleur retiré.",
+        "missing": "Aucun aiguilleur : au-delà de {n} membres, personne n'est averti des tâches confiées à l'unité. Désignez la personne qui répartit le travail."
+      }
+    },
     "title": "Unités organisationnelles",
     "count": "{n} unités actives",
     "search": "Filtrer par nom ou sigle",
@@ -337,7 +353,6 @@
       "edit": "Modifier l'unité"
     },
     "actions": {
-      "addMember": "Ajouter un membre",
       "create": "Nouvelle unité",
       "createChild": "Ajouter une sous-unité",
       "edit": "Modifier",
@@ -346,8 +361,6 @@
       "makeRoot": "Placer à la racine"
     },
     "messages": {
-      "memberRemoved": "Membre retiré.",
-      "memberAdded": "Membre ajouté.",
       "created": "Unité créée.",
       "updated": "Unité mise à jour.",
       "dissolved": "Unité dissoute.",
@@ -425,6 +438,11 @@
     }
   },
   "portal": {
+    "byRef": {
+      "looking": "Recherche de la demande {ref}…",
+      "notFound": "Aucune de vos demandes ne porte la référence {ref}.",
+      "toList": "Voir mes demandes"
+    },
     "title": "Mon portail",
     "edition": "Portail citoyen",
     "myRequests": "Mes demandes",
@@ -595,6 +613,62 @@
       "SUBJECT_KIND_ORG_UNIT": "Unités",
       "SUBJECT_KIND_USER": "Collaborateurs",
       "SUBJECT_KIND_GROUP": "Groupes"
+    }
+  },
+  "notifications": {
+    "bell": "Notifications : {n} non lue(s)",
+    "title": "Notifications",
+    "markAll": "Tout marquer comme lu",
+    "none": "Aucune notification.",
+    "categories": {
+      "taskMine": {
+        "notice": "Une tâche vous a été attribuée",
+        "label": "Mes tâches",
+        "hint": "Une tâche vous est attribuée."
+      },
+      "taskUnit": {
+        "notice": "Une tâche a été confiée à votre unité",
+        "label": "Tâches de mon unité",
+        "hint": "Une tâche est confiée à une unité dont vous êtes l'aiguilleur (ou membre d'une petite unité)."
+      },
+      "citizenAnswer": {
+        "notice": "Un citoyen a répondu",
+        "label": "Réponses des citoyens",
+        "hint": "Un citoyen répond sur une affaire où vous avez une tâche ouverte."
+      },
+      "share": {
+        "notice": "Un nouvel élément vous a été partagé",
+        "label": "Nouveaux éléments partagés",
+        "hint": "L'administration vous partage un élément de votre demande."
+      },
+      "filed": {
+        "notice": "Votre demande a été reçue",
+        "label": "Accusés de réception",
+        "hint": "Votre demande déposée en ligne est enregistrée."
+      },
+      "unspecified": {
+        "notice": "Notification",
+        "label": "Autre",
+        "hint": ""
+      }
+    },
+    "preferences": {
+      "open": "Préférences de notification",
+      "title": "Recevoir aussi par e-mail",
+      "intro": "Les notifications restent toujours visibles ici ; choisissez celles qui vous sont aussi envoyées par e-mail. L'e-mail ne contient que la référence, le titre et un lien, jamais le contenu.",
+      "saved": "Préférences enregistrées."
+    },
+    "failed": {
+      "tab": "E-mails en échec",
+      "intro": "Les e-mails de notification abandonnés après le dernier essai. La notification reste visible dans l'application de son destinataire ; vérifiez le relais SMTP ou l'adresse.",
+      "none": "Aucun e-mail en échec.",
+      "recipient": "Destinataire",
+      "to": "Adresse",
+      "case": "Affaire",
+      "attempts": "Essais",
+      "error": "Dernière erreur",
+      "at": "Notifié le",
+      "more": "Plus"
     }
   },
   "outbox": {

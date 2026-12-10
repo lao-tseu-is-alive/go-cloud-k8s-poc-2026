@@ -289,7 +289,15 @@ var rpcMatrix = map[string]rpcRule{
 	"goeland.v1.PortalService/FileRequest": rule(classCitizen, func(*authzFixtures) map[string]any {
 		return map[string]any{"caseTypeCode": "GENERIC_REQUEST", "title": "Demande", "text": "Texte"}
 	}),
-	"goeland.v1.PortalService/WithdrawMyRequest": rule(classCitizen, id("caseId", caseOf)),
+	"goeland.v1.PortalService/WithdrawMyRequest":         rule(classCitizen, id("caseId", caseOf)),
+	"goeland.v1.PortalService/ListMyPortalNotifications": rule(classCitizen, func(*authzFixtures) map[string]any { return map[string]any{} }),
+	"goeland.v1.PortalService/MarkMyPortalNotificationsRead": rule(classCitizen, func(*authzFixtures) map[string]any {
+		return map[string]any{"all": true}
+	}),
+	"goeland.v1.PortalService/GetMyPortalNotificationPreferences": rule(classCitizen, func(*authzFixtures) map[string]any { return map[string]any{} }),
+	"goeland.v1.PortalService/UpdateMyPortalNotificationPreferences": rule(classCitizen, func(*authzFixtures) map[string]any {
+		return map[string]any{"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_SHARE", "email": false}}}
+	}),
 
 	// PortalStaffService: shares need CONTRIBUTE, accounts administrators.
 	"goeland.v1.PortalStaffService/ListRequesterShares": read(),

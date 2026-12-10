@@ -135,6 +135,7 @@ install_env_file() {
         log "creating ${target}"
         install -o root -g "$group" -m "$mode" "${HERE}/${sample}" "$target"
         sed -i -e "s|^GOELAND_DEMO_LANG=.*|GOELAND_DEMO_LANG=${lang}|" \
+            -e "s|^GOELAND_NOTIFY_LANG=.*|GOELAND_NOTIFY_LANG=${lang}|" \
             -e "s|^GOELAND_DOCUMENT_PATH=.*|GOELAND_DOCUMENT_PATH=${DOCS_ROOT}/${lang}|" "$target"
     else
         log "keeping ${target}"

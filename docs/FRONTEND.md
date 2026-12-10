@@ -18,6 +18,13 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   gets a contract line (or an `UNCHECKED_TYPES` reason). Mind the proto3-JSON quirks: `int64`
   fields serialize as **strings** (e.g. `fileSizeBytes:"38"`), enums as string names,
   timestamps as RFC3339, `Struct` as `JsonObject`.
+- **Notifications (GLD-102):** a bell in the app bar, for an employee and for a citizen
+  (`NotificationBell.vue`, each on its own API through `notificationApi(citizen)`): the unread
+  count refreshed every minute, the latest ten notices, opening one marks it read and goes to its
+  case **by reference** (`/cases/ref/<ns>/<ref>`, or `/portail/demandes/ref/<ns>/<ref>` resolved
+  among the citizen's requests), like the e-mail's link, so a link survives the demo's nightly
+  reset. Its menu opens the mail preferences per category. Administrators see the failed e-mails
+  (Administration › Failed e-mails); a unit page shows its dispatchers beside its members.
 - **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl, disposalEnabled,
   mapSource, demo?}` and branches — `dev` uses a manual static token; `jwt` silently mints from
   `${authBaseUrl}/auth/token` (SSO cookie) and re-mints at ~80% of token lifetime; `demo` lists the

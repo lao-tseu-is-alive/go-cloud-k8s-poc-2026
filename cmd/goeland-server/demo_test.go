@@ -187,6 +187,31 @@ func checkDemoCitizens(t *testing.T, e *e2e, srv *httptest.Server, citizens []an
 		t.Errorf("M. Tutu answers the request %q: HTTP %d %v", asked, answer.status, answer.body)
 	}
 	checkOnlineReport(t, e, srv, tokens["tutu"], tutu)
+	checkCitizenNotifications(t, e, srv, tokens["tutu"])
+}
+
+// checkCitizenNotifications checks the citizen's side of the notifications
+// (GLD-102): its list, read marks and its two categories, never an
+// employee's.
+func checkCitizenNotifications(t *testing.T, e *e2e, srv *httptest.Server, token string) {
+	t.Helper()
+	if r := e.call(srv, token, "GET", "/api/portal/notifications?unreadOnly=true", nil); r.status != 200 {
+		t.Errorf("the citizen's notifications: HTTP %d %v", r.status, r.body)
+	}
+	if r := e.call(srv, token, "POST", "/api/portal/notifications:read", map[string]any{"all": true}); r.status != 200 || r.body["unreadCount"] != nil {
+		t.Errorf("mark all read: HTTP %d %v", r.status, r.body)
+	}
+	prefs := e.call(srv, token, "PATCH", "/api/portal/notification-preferences", map[string]any{
+		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_SHARE", "email": false}},
+	})
+	if got := list(prefs.body, "preferences"); prefs.status != 200 || len(got) != 2 || got[0].(map[string]any)["email"] != nil {
+		t.Errorf("the citizen's two categories, shares no longer mailed: HTTP %d %v", prefs.status, prefs.body)
+	}
+	refused := e.call(srv, token, "PATCH", "/api/portal/notification-preferences", map[string]any{
+		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_TASK_MINE", "email": false}},
+	})
+	e.expect(refused, codeInvalidArgument, "an employee's category is not a citizen's")
+	e.expect(e.call(srv, token, "GET", "/api/notifications", nil), codePermissionDenied, "a citizen never reaches the employees' notifications")
 }
 
 // checkOnlineReport checks the online counter of the demo (§4.13, GLD-101):

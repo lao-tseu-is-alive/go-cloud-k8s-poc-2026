@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal"
 )
 
@@ -81,7 +82,11 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("portal module: authorizer init: %w", err)
 	}
-	cs, err := portal.NewConnectServer(svc, deps.Logger)
+	notes, err := notification.NewService(deps.Pool, deps.Logger)
+	if err != nil {
+		return nil, fmt.Errorf("portal module: notification service init: %w", err)
+	}
+	cs, err := portal.NewConnectServer(svc, notes, deps.Logger)
 	if err != nil {
 		return nil, fmt.Errorf("portal module: connect server init: %w", err)
 	}

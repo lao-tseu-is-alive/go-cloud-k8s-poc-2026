@@ -140,6 +140,13 @@ const router = createRouter({
       component: () => import('@/pages/portal/PortalNewRequestPage.vue'),
     },
     {
+      // The stable address of a request by its reference (GLD-102), the link
+      // of the notification e-mails: it survives the demo's nightly reset.
+      path: '/portail/demandes/ref/:namespace/:ref',
+      name: 'portal-request-by-ref',
+      component: () => import('@/pages/portal/PortalRequestRefPage.vue'),
+    },
+    {
       path: '/portail/demandes/:caseId',
       name: 'portal-request',
       component: () => import('@/pages/portal/PortalRequestPage.vue'),

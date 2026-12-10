@@ -1925,3 +1925,80 @@ export interface PortalUploadResult {
   /** int64 as a string. */
   fileSizeBytes: string
 }
+
+// ---------------------------------------------------------------------------
+// Notifications (NotificationService and the portal's, GLD-102)
+// ---------------------------------------------------------------------------
+
+/** Why a person is notified; mail preferences are per category. */
+export type NotificationCategory
+  = | 'NOTIFICATION_CATEGORY_UNSPECIFIED'
+    | 'NOTIFICATION_CATEGORY_TASK_MINE'
+    | 'NOTIFICATION_CATEGORY_TASK_UNIT'
+    | 'NOTIFICATION_CATEGORY_CITIZEN_ANSWER'
+    | 'NOTIFICATION_CATEGORY_SHARE'
+    | 'NOTIFICATION_CATEGORY_FILED'
+
+/** What became of a notification's e-mail. */
+export type NotificationEmailStatus
+  = | 'NOTIFICATION_EMAIL_STATUS_UNSPECIFIED'
+    | 'NOTIFICATION_EMAIL_STATUS_PENDING'
+    | 'NOTIFICATION_EMAIL_STATUS_SENT'
+    | 'NOTIFICATION_EMAIL_STATUS_SKIPPED'
+    | 'NOTIFICATION_EMAIL_STATUS_FAILED'
+
+/** One notice to the signed-in person, about a case. */
+export interface AppNotification {
+  id: string
+  category?: NotificationCategory
+  eventType?: string
+  caseId?: string
+  caseBusinessRef?: string
+  caseBusinessRefNamespace?: string
+  caseTitle?: string
+  createdAt?: string
+  /** Unset while unread. */
+  readAt?: string
+  emailStatus?: NotificationEmailStatus
+}
+
+/** A page of one's notifications and the unread count. */
+export interface ListNotificationsResponse {
+  notifications?: AppNotification[]
+  nextPageToken?: string
+  unreadCount?: number
+}
+
+/** Body of a read mark: the listed notifications, or all of them. */
+export interface MarkNotificationsReadRequest {
+  ids?: string[]
+  all?: boolean
+}
+
+export interface MarkNotificationsReadResponse {
+  unreadCount?: number
+}
+
+/** Whether the notifications of a category are also mailed (default true). */
+export interface NotificationPreference {
+  category: NotificationCategory
+  email?: boolean
+}
+
+export interface NotificationPreferencesResponse {
+  preferences?: NotificationPreference[]
+}
+
+/** A notification whose mail was given up, for administrators. */
+export interface NotificationDelivery {
+  notification?: AppNotification
+  recipientId?: string
+  emailTo?: string
+  attempts?: number
+  lastError?: string
+}
+
+export interface ListFailedNotificationsResponse {
+  deliveries?: NotificationDelivery[]
+  nextPageToken?: string
+}

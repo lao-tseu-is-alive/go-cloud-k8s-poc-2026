@@ -1032,7 +1032,7 @@ const file_goeland_v1_notification_proto_rawDesc = "" +
 	"\x13ListMyNotifications\x12&.goeland.v1.ListMyNotificationsRequest\x1a'.goeland.v1.ListMyNotificationsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/notifications\x12\x90\x01\n" +
 	"\x15MarkNotificationsRead\x12(.goeland.v1.MarkNotificationsReadRequest\x1a).goeland.v1.MarkNotificationsReadResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/api/notifications:read\x12\xa8\x01\n" +
 	"\x1cGetMyNotificationPreferences\x12/.goeland.v1.GetMyNotificationPreferencesRequest\x1a0.goeland.v1.GetMyNotificationPreferencesResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/notification-preferences\x12\xb4\x01\n" +
-	"\x1fUpdateMyNotificationPreferences\x122.goeland.v1.UpdateMyNotificationPreferencesRequest\x1a3.goeland.v1.UpdateMyNotificationPreferencesResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\x1a\x1d/api/notification-preferences\x12\x95\x01\n" +
+	"\x1fUpdateMyNotificationPreferences\x122.goeland.v1.UpdateMyNotificationPreferencesRequest\x1a3.goeland.v1.UpdateMyNotificationPreferencesResponse\"(\x82\xd3\xe4\x93\x02\":\x01*2\x1d/api/notification-preferences\x12\x95\x01\n" +
 	"\x17ListFailedNotifications\x12*.goeland.v1.ListFailedNotificationsRequest\x1a+.goeland.v1.ListFailedNotificationsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/api/notifications/failedB\xb9\x01\n" +
 	"\x0ecom.goeland.v1B\x11NotificationProtoP\x01ZKgithub.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1;goelandv1\xa2\x02\x03GXX\xaa\x02\n" +
 	"Goeland.V1\xca\x02\n" +

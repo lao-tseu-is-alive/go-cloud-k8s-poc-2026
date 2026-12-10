@@ -17,7 +17,9 @@
 // downloads are recorded in the access log, its answers in the audit, under the
 // operator id "portal:<actor id>". It also files a new request of a case
 // type open to the portal, and withdraws it while no employee has taken it in
-// charge (GLD-101).
+// charge (GLD-101). It lists its own notifications (a share, the
+// acknowledgement of a filing) and chooses whether they are also mailed
+// (GLD-102).
 
 syntax = "proto3";
 
@@ -26,6 +28,7 @@ package goeland.v1;
 import "buf/validate/validate.proto";
 import "goeland/v1/case.proto";
 import "goeland/v1/core.proto";
+import "goeland/v1/notification.proto";
 import "goeland/v1/timeline.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
@@ -407,6 +410,77 @@ message ListPortalAccountsResponse {
 }
 
 // =============================================
+// CITIZEN NOTIFICATIONS (GLD-102)
+// =============================================
+
+// ListMyPortalNotificationsRequest pages the citizen's notifications, newest first.
+message ListMyPortalNotificationsRequest {
+  // page_size is the page size (default 25, at most 100).
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // page_token is the next_page_token of the previous page.
+  string page_token = 2 [(buf.validate.field).string.max_len = 100];
+  // unread_only leaves out the notifications already read.
+  bool unread_only = 3;
+}
+
+// ListMyPortalNotificationsResponse returns a page and the unread count.
+message ListMyPortalNotificationsResponse {
+  // notifications are the page, on the citizen's own requests only.
+  repeated Notification notifications = 1;
+  // next_page_token fetches the next page; empty on the last page.
+  string next_page_token = 2;
+  // unread_count counts all the citizen's unread notifications.
+  int32 unread_count = 3;
+}
+
+// MarkMyPortalNotificationsReadRequest marks some, or all, of the citizen's notifications read.
+message MarkMyPortalNotificationsReadRequest {
+  // ids are the notifications to mark; ignored when all is set.
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    max_items: 100
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  // all marks every unread notification of the citizen.
+  bool all = 2;
+}
+
+// MarkMyPortalNotificationsReadResponse returns the unread count after the change.
+message MarkMyPortalNotificationsReadResponse {
+  // unread_count counts the citizen's notifications still unread.
+  int32 unread_count = 1;
+}
+
+// GetMyPortalNotificationPreferencesRequest has no field: the citizen's preferences.
+message GetMyPortalNotificationPreferencesRequest {}
+
+// GetMyPortalNotificationPreferencesResponse returns one preference per
+// category of a citizen (shares, filing acknowledgements), defaults included.
+message GetMyPortalNotificationPreferencesResponse {
+  // preferences are the categories and their choice.
+  repeated NotificationPreference preferences = 1;
+}
+
+// UpdateMyPortalNotificationPreferencesRequest sets the citizen's choice for some categories.
+message UpdateMyPortalNotificationPreferencesRequest {
+  // preferences are the choices to record; the others stay.
+  repeated NotificationPreference preferences = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
+}
+
+// UpdateMyPortalNotificationPreferencesResponse returns every preference after the change.
+message UpdateMyPortalNotificationPreferencesResponse {
+  // preferences are the categories and their choice.
+  repeated NotificationPreference preferences = 1;
+}
+
+// =============================================
 // SERVICES
 // =============================================
 
@@ -458,6 +532,32 @@ service PortalService {
   rpc WithdrawMyRequest(WithdrawMyRequestRequest) returns (WithdrawMyRequestResponse) {
     option (google.api.http) = {
       post: "/api/portal/requests/{case_id}/withdraw"
+      body: "*"
+    };
+  }
+
+  // The citizen's notifications, newest first, with the unread count (GLD-102).
+  rpc ListMyPortalNotifications(ListMyPortalNotificationsRequest) returns (ListMyPortalNotificationsResponse) {
+    option (google.api.http) = {get: "/api/portal/notifications"};
+  }
+
+  // Mark some, or all, of the citizen's notifications read.
+  rpc MarkMyPortalNotificationsRead(MarkMyPortalNotificationsReadRequest) returns (MarkMyPortalNotificationsReadResponse) {
+    option (google.api.http) = {
+      post: "/api/portal/notifications:read"
+      body: "*"
+    };
+  }
+
+  // Whether the citizen's notifications are also mailed, per category.
+  rpc GetMyPortalNotificationPreferences(GetMyPortalNotificationPreferencesRequest) returns (GetMyPortalNotificationPreferencesResponse) {
+    option (google.api.http) = {get: "/api/portal/notification-preferences"};
+  }
+
+  // Record the citizen's mail choice for some categories.
+  rpc UpdateMyPortalNotificationPreferences(UpdateMyPortalNotificationPreferencesRequest) returns (UpdateMyPortalNotificationPreferencesResponse) {
+    option (google.api.http) = {
+      patch: "/api/portal/notification-preferences"
       body: "*"
     };
   }

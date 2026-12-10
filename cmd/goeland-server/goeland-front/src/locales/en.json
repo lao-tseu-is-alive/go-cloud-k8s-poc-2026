@@ -306,9 +306,25 @@
     }
   },
   "orgUnits": {
-    "noMembers": "No member.",
-    "membersHint": "Members see the unit's tasks in \"My tasks\".",
-    "members": "Members ({n})",
+    "people": {
+      "members": {
+        "title": "Members ({n})",
+        "hint": "Members see the unit's tasks in \"My tasks\".",
+        "none": "No member.",
+        "add": "Add a member",
+        "added": "Member added.",
+        "removed": "Member removed."
+      },
+      "dispatchers": {
+        "title": "Dispatchers ({n})",
+        "hint": "Dispatchers share out the unit's work: they are told of every task given to it.",
+        "none": "No dispatcher: the members are told of the unit's tasks.",
+        "add": "Add a dispatcher",
+        "added": "Dispatcher added.",
+        "removed": "Dispatcher removed.",
+        "missing": "No dispatcher: beyond {n} members, nobody is told of the tasks given to the unit. Name the person who shares out the work."
+      }
+    },
     "title": "Organizational units",
     "count": "{n} live units",
     "search": "Filter by name or abbreviation",
@@ -337,7 +353,6 @@
       "edit": "Edit the unit"
     },
     "actions": {
-      "addMember": "Add a member",
       "create": "New unit",
       "createChild": "Add a sub-unit",
       "edit": "Edit",
@@ -346,8 +361,6 @@
       "makeRoot": "Move to the root"
     },
     "messages": {
-      "memberRemoved": "Member removed.",
-      "memberAdded": "Member added.",
       "created": "Unit created.",
       "updated": "Unit updated.",
       "dissolved": "Unit dissolved.",
@@ -425,6 +438,11 @@
     }
   },
   "portal": {
+    "byRef": {
+      "looking": "Looking for request {ref}…",
+      "notFound": "None of your requests carries the reference {ref}.",
+      "toList": "See my requests"
+    },
     "title": "My portal",
     "edition": "Citizen portal",
     "myRequests": "My requests",
@@ -595,6 +613,62 @@
       "SUBJECT_KIND_ORG_UNIT": "Units",
       "SUBJECT_KIND_USER": "Users",
       "SUBJECT_KIND_GROUP": "Groups"
+    }
+  },
+  "notifications": {
+    "bell": "Notifications: {n} unread",
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "none": "No notification.",
+    "categories": {
+      "taskMine": {
+        "notice": "A task was assigned to you",
+        "label": "My tasks",
+        "hint": "A task is assigned to you."
+      },
+      "taskUnit": {
+        "notice": "A task was given to your unit",
+        "label": "My unit's tasks",
+        "hint": "A task is given to a unit you dispatch (or belong to, in a small unit)."
+      },
+      "citizenAnswer": {
+        "notice": "A citizen answered",
+        "label": "Citizens' answers",
+        "hint": "A citizen answers on a case where you have an open task."
+      },
+      "share": {
+        "notice": "A new item was shared with you",
+        "label": "New shared items",
+        "hint": "The administration shares an item of your request with you."
+      },
+      "filed": {
+        "notice": "Your request was received",
+        "label": "Acknowledgements",
+        "hint": "Your request filed online is registered."
+      },
+      "unspecified": {
+        "notice": "Notification",
+        "label": "Other",
+        "hint": ""
+      }
+    },
+    "preferences": {
+      "open": "Notification preferences",
+      "title": "Also receive by e-mail",
+      "intro": "Notifications always stay visible here; choose those also sent to you by e-mail. The e-mail holds only the reference, the title and a link, never the content.",
+      "saved": "Preferences saved."
+    },
+    "failed": {
+      "tab": "Failed e-mails",
+      "intro": "The notification e-mails given up after the last attempt. The notification stays visible in its recipient's application; check the SMTP relay or the address.",
+      "none": "No failed e-mail.",
+      "recipient": "Recipient",
+      "to": "Address",
+      "case": "Case",
+      "attempts": "Attempts",
+      "error": "Last error",
+      "at": "Notified on",
+      "more": "More"
     }
   },
   "outbox": {

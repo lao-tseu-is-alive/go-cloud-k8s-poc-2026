@@ -157,6 +157,36 @@ To use it: in claude.ai, Settings › Connectors › add a custom connector with
 authentication); in Claude Code, `claude mcp add --transport http goeland-bruno
 https://demo.example.org/mcp/bruno`.
 
+## Notification e-mails
+
+The demo notifies its users (GLD-102): an employee of a task given to them or to the unit they
+dispatch and of a citizen's answer, a citizen of what is shared with them and of their filing. A
+visitor sees them under the bell of the app bar. The e-mails are optional and, in demo mode, never
+leave the machine: the server accepts only a relay on the loopback interface, such as
+[Mailpit](https://mailpit.axllent.org), which catches them all and shows them in its own page.
+
+```bash
+# Mailpit, from its release page (check the published checksum), as a service on loopback only
+install -m 755 mailpit /usr/local/bin/mailpit
+cat > /etc/systemd/system/mailpit.service <<'EOF'
+[Unit]
+Description=Mailpit, catches the demo's e-mails
+[Service]
+User=goeland
+ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 --max 2000
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now mailpit
+```
+
+Then in `config.env` set `GOELAND_SMTP_HOST=127.0.0.1`, `GOELAND_SMTP_PORT=1025` and
+`GOELAND_SMTP_FROM`, keep `GOELAND_PUBLIC_URL` (the e-mails link to it), and restart `goeland`.
+Read the caught e-mails through an SSH tunnel, never a public port:
+`ssh -L 8025:127.0.0.1:8025 <server>`, then <http://localhost:8025>. The e-mails carry the case's
+reference, title and a link by reference, which still works after the nightly reset.
+
 ## Daily use
 
 ```bash

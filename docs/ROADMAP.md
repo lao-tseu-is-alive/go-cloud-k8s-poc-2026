@@ -146,7 +146,9 @@ archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTAT
     `deployments/systemd`), documentation.
   Progress: step 1 done 2026-12-10 (migration `0050`, `pkg/notification`, `NotificationService`,
   server settings; unit tests with a fake SMTP server, DB tests of the consumer, the sender and
-  the service); steps 2 and 3 to do.
+  the service); steps 2 and 3 done 2026-12-10 (bell and preferences in the SPA and on the portal,
+  dispatchers on the unit page, failed e-mails for administrators, citizen RPCs on
+  `PortalService`, stable request link, Mailpit in `deployments/systemd`).
 
 - [ ] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;

@@ -2400,7 +2400,7 @@ paths:
             $ref: '#/definitions/rpcStatus'
       tags:
         - NotificationService
-    put:
+    patch:
       summary: |-
         Record the caller's preference for some categories. Requires goeland:read
         (a personal setting); a citizen's category answers INVALID_ARGUMENT.
@@ -2940,6 +2940,96 @@ paths:
           description: An unexpected error response.
           schema:
             $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
+  /api/portal/notification-preferences:
+    get:
+      summary: Whether the citizen's notifications are also mailed, per category.
+      operationId: GetMyPortalNotificationPreferences
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetMyPortalNotificationPreferencesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - PortalService
+    patch:
+      summary: Record the citizen's mail choice for some categories.
+      operationId: UpdateMyPortalNotificationPreferences
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1UpdateMyPortalNotificationPreferencesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: UpdateMyPortalNotificationPreferencesRequest sets the citizen's choice for some categories.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1UpdateMyPortalNotificationPreferencesRequest'
+      tags:
+        - PortalService
+  /api/portal/notifications:
+    get:
+      summary: The citizen's notifications, newest first, with the unread count (GLD-102).
+      operationId: ListMyPortalNotifications
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListMyPortalNotificationsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: pageSize
+          description: page_size is the page size (default 25, at most 100).
+          in: query
+          required: false
+          type: integer
+          format: int32
+        - name: pageToken
+          description: page_token is the next_page_token of the previous page.
+          in: query
+          required: false
+          type: string
+        - name: unreadOnly
+          description: unread_only leaves out the notifications already read.
+          in: query
+          required: false
+          type: boolean
+      tags:
+        - PortalService
+  /api/portal/notifications:read:
+    post:
+      summary: Mark some, or all, of the citizen's notifications read.
+      operationId: MarkMyPortalNotificationsRead
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1MarkMyPortalNotificationsReadResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: MarkMyPortalNotificationsReadRequest marks some, or all, of the citizen's notifications read.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1MarkMyPortalNotificationsReadRequest'
       tags:
         - PortalService
   /api/portal/requests:
@@ -8481,6 +8571,18 @@ definitions:
     description: |-
       GetMyNotificationPreferencesResponse returns one preference per category of
       an employee (defaults included).
+  v1GetMyPortalNotificationPreferencesResponse:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the categories and their choice.
+    description: |-
+      GetMyPortalNotificationPreferencesResponse returns one preference per
+      category of a citizen (shares, filing acknowledgements), defaults included.
   v1GetMyRequestResponse:
     type: object
     properties:
@@ -8953,6 +9055,23 @@ definitions:
         format: int32
         description: unread_count counts all the caller's unread notifications.
     description: ListMyNotificationsResponse returns a page and the unread count.
+  v1ListMyPortalNotificationsResponse:
+    type: object
+    properties:
+      notifications:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1Notification'
+        description: notifications are the page, on the citizen's own requests only.
+      nextPageToken:
+        type: string
+        description: next_page_token fetches the next page; empty on the last page.
+      unreadCount:
+        type: integer
+        format: int32
+        description: unread_count counts all the citizen's unread notifications.
+    description: ListMyPortalNotificationsResponse returns a page and the unread count.
   v1ListMyProposalsResponse:
     type: object
     properties:
@@ -9199,6 +9318,26 @@ definitions:
           subject_refs are the matches, oldest first, at most 50 (a namespaced
           reference matches at most one subject).
     description: LookupSubjectsResponse returns the matching subjects.
+  v1MarkMyPortalNotificationsReadRequest:
+    type: object
+    properties:
+      ids:
+        type: array
+        items:
+          type: string
+        description: ids are the notifications to mark; ignored when all is set.
+      all:
+        type: boolean
+        description: all marks every unread notification of the citizen.
+    description: MarkMyPortalNotificationsReadRequest marks some, or all, of the citizen's notifications read.
+  v1MarkMyPortalNotificationsReadResponse:
+    type: object
+    properties:
+      unreadCount:
+        type: integer
+        format: int32
+        description: unread_count counts the citizen's notifications still unread.
+    description: MarkMyPortalNotificationsReadResponse returns the unread count after the change.
   v1MarkNotificationsReadRequest:
     type: object
     properties:
@@ -11632,6 +11771,26 @@ definitions:
           $ref: '#/definitions/v1NotificationPreference'
         description: preferences are the categories and their choice.
     description: UpdateMyNotificationPreferencesResponse returns every preference after the change.
+  v1UpdateMyPortalNotificationPreferencesRequest:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the choices to record; the others stay.
+    description: UpdateMyPortalNotificationPreferencesRequest sets the citizen's choice for some categories.
+  v1UpdateMyPortalNotificationPreferencesResponse:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the categories and their choice.
+    description: UpdateMyPortalNotificationPreferencesResponse returns every preference after the change.
   v1UpdateOrgUnitResponse:
     type: object
     properties:

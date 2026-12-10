@@ -1,11 +1,10 @@
 <script setup lang="ts">
-  import type { AuditEvent, OrgUnit, OrgUnitInput, OrgUnitNode, SubjectRef, SubjectRelationship } from '@/api/types'
+  import type { AuditEvent, OrgUnit, OrgUnitInput, OrgUnitNode } from '@/api/types'
   import type { OrgUnitForm } from '@/components/orgunit/orgUnitForm'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { linkSubjects, listAllRelationships, unlinkSubjects } from '@/api/coreClient'
   import { createOrgUnit, dissolveOrgUnit, getOrgUnit, updateOrgUnit } from '@/api/orgUnitClient'
   import AccessLogCard from '@/components/access/AccessLogCard.vue'
   import AccessPanel from '@/components/access/AccessPanel.vue'
@@ -13,9 +12,9 @@
   import RecordMetadataPanel from '@/components/core/RecordMetadataPanel.vue'
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
-  import SubjectPicker from '@/components/core/SubjectPicker.vue'
   import { emptyOrgUnitForm, forgetOrgUnitLabel, formToInput, nodeLabel, orgUnitToForm } from '@/components/orgunit/orgUnitForm'
   import OrgUnitFormDialog from '@/components/orgunit/OrgUnitFormDialog.vue'
+  import UnitPeopleCard from '@/components/orgunit/UnitPeopleCard.vue'
   import StaleEditDialog from '@/components/StaleEditDialog.vue'
   import { useApiErrors } from '@/composables/useApiErrors'
   import { useConcurrentEdit } from '@/composables/useConcurrentEdit'
@@ -24,7 +23,6 @@
   import { useAuthStore } from '@/stores/auth'
   import { useUiStore } from '@/stores/ui'
   import { formatDateTime } from '@/utils/formatters'
-  import { sortRows } from '@/utils/listSort'
   import { required } from '@/utils/validation'
 
   const { t } = useI18n()
@@ -40,7 +38,6 @@
   const unit = ref<OrgUnit | null>(null)
   const ancestors = ref<OrgUnitNode[]>([])
   const children = ref<OrgUnitNode[]>([])
-  const memberships = ref<SubjectRelationship[]>([])
   const {
     relationships, hasMore: relHasMore, loading: relLoading, sort: relSort, reload: reloadRelationships, loadMore: loadMoreRelationships,
   } = usePagedRelationships(id)
@@ -55,38 +52,15 @@
   const dissolveReason = ref('')
   const dissolveBusy = ref(false)
 
-  // Membership (USER_MEMBER_OF_ORG_UNIT) has its own section, loaded whole (a few
+  // Members and dispatchers (GLD-102) have their own cards, loaded whole (a few
   // hundred at most); the table pages through the rest (GLD-053).
-  const MEMBER_TYPE = 'USER_MEMBER_OF_ORG_UNIT'
-  // The current members, by name (GLD-056: a chip list has no header to sort it by).
-  const members = computed(() => sortRows(memberships.value.filter(r => !r.validTo), { field: 'name', desc: false }, r => r.source?.displayLabel))
-  const otherRelationships = computed(() => relationships.value.filter(r => r.relationshipType?.code !== MEMBER_TYPE))
-  const memberPick = ref<string | undefined>()
-  const memberBusy = ref(false)
-
-  async function addMember (user: SubjectRef) {
-    memberBusy.value = true
-    try {
-      await linkSubjects(user.id, id.value, MEMBER_TYPE)
-      ui.notify(t('orgUnits.messages.memberAdded'), 'success')
-      memberPick.value = undefined
-      await reload()
-    } catch (error) {
-      report(error)
-    } finally {
-      memberBusy.value = false
-    }
-  }
-
-  async function removeMember (rel: SubjectRelationship) {
-    try {
-      await unlinkSubjects(rel.id, '')
-      ui.notify(t('orgUnits.messages.memberRemoved'), 'success')
-      await reload()
-    } catch (error) {
-      report(error)
-    }
-  }
+  const PEOPLE_TYPES = new Set(['USER_MEMBER_OF_ORG_UNIT', 'USER_DISPATCHES_ORG_UNIT'])
+  const otherRelationships = computed(() => relationships.value.filter(r => !PEOPLE_TYPES.has(r.relationshipType?.code ?? '')))
+  // A unit of more than 3 members without a dispatcher notifies nobody of its
+  // tasks (GLD-102): the dispatchers card says so.
+  const SMALL_UNIT = 3
+  const memberCount = ref(0)
+  const dispatcherWarning = computed(() => memberCount.value > SMALL_UNIT ? t('orgUnits.people.dispatchers.missing', { n: SMALL_UNIT }) : undefined)
 
   const dissolved = computed(() => !!unit.value?.dissolvedAt)
   const manageable = computed(() => isAdmin.value && !!unit.value && !dissolved.value)
@@ -108,7 +82,6 @@
       unit.value = res.orgUnit ?? null
       ancestors.value = res.ancestors ?? []
       children.value = res.children ?? []
-      memberships.value = await listAllRelationships(id.value, { outgoing: false, relationshipTypeCode: MEMBER_TYPE })
       await reloadRelationships()
       audit.value = res.recentAudit ?? []
     } catch (error) {
@@ -285,36 +258,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card class="mb-4">
-            <v-card-title class="text-subtitle-1">{{ t('orgUnits.members', { n: members.length }) }}</v-card-title>
-
-            <v-card-text>
-              <p class="text-caption text-medium-emphasis mb-2">{{ t('orgUnits.membersHint') }}</p>
-              <p v-if="members.length === 0" class="text-medium-emphasis">{{ t('orgUnits.noMembers') }}</p>
-
-              <div v-else class="d-flex flex-wrap ga-2 mb-3">
-                <v-chip
-                  v-for="m in members"
-                  :key="m.id"
-                  :closable="manageable"
-                  prepend-icon="mdi-account-circle-outline"
-                  size="small"
-                  @click:close="removeMember(m)"
-                >
-                  {{ m.source?.displayLabel }}
-                </v-chip>
-              </div>
-
-              <SubjectPicker
-                v-if="manageable"
-                v-model="memberPick"
-                :disabled="memberBusy"
-                kind="SUBJECT_KIND_USER"
-                :label="t('orgUnits.actions.addMember')"
-                @picked="addMember"
-              />
-            </v-card-text>
-          </v-card>
+          <UnitPeopleCard :manageable="manageable" role="members" :unit-id="id" @loaded="n => memberCount = n" />
+          <UnitPeopleCard :manageable="manageable" role="dispatchers" :unit-id="id" :warning="dispatcherWarning" />
 
           <v-card class="mb-4">
             <v-card-title class="text-subtitle-1">{{ t('sections.case.relationships') }}</v-card-title>

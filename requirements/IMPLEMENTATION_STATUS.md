@@ -121,11 +121,13 @@ These are deliberate betterments beyond the spec — keep them:
   audit helper, so no mutation can forget it; delivered by a worker per replica woken by
   `pg_notify`; an administrator sees what waits or failed and replays it. Kafka / NATS stay a
   later consumer, not a prerequisite.
-- 🚀 **Notifications to dispatchers, not to whole units (GLD-102, step 1 server)**: the first
+- 🚀 **Notifications to dispatchers, not to whole units (GLD-102)**: the first
   business consumer of the outbox. A task given to a unit reaches its dispatchers (« aiguilleurs »,
   a typed relationship set by an administrator), or the members of a unit of at most 3 people
   without one, never a whole service; the mail carries the case's reference, title and stable link
   (never an id, which a demo reset changes), filtered by READ; in demo mode only to a local catcher.
+  A bell for employees and citizens, mail preferences per category, the failed e-mails for
+  administrators.
 - 🚀 **List filters by period and creator (GLD-074)**: the results page shows each kind's full list
   with its filters in tabs; every list filters on creation day and creator, cases on opening day,
   documents on official date, and the filters live in the URL (shareable, back button). Asked by the

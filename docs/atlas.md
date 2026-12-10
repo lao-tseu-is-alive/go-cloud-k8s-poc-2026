@@ -101,7 +101,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `proto/goeland/v1/task.proto` — Authoritative `TaskService` contract: case tasks, lifecycle moves, assignment history, "my tasks" and the task type catalogue.
 - `proto/goeland/v1/retention.proto` — Authoritative `RetentionService` contract: retention policies, the retention and legal hold of a closed case, the due list and the application to closed cases (GLD-032).
 - `proto/goeland/v1/proposal.proto` — Authoritative `ProposalService` contract: an agent's proposals (task, link, circulation answer) and the trace of its timeline drafts, accepted (possibly edited) or rejected by a person (GLD-030).
-- `proto/goeland/v1/portal.proto` — Authoritative `PortalService` (the citizen's requests, shared entries and documents, answers) and `PortalStaffService` (sharing with the requester, portal accounts) contracts (GLD-086).
+- `proto/goeland/v1/portal.proto` — Authoritative `PortalService` (the citizen's requests, shared entries and documents, answers, its own notifications and mail preferences, GLD-102) and `PortalStaffService` (sharing with the requester, portal accounts) contracts (GLD-086).
 - `proto/goeland/v1/notification.proto` — Authoritative `NotificationService` contract: one's own notifications (list, unread count, read marks), mail preferences by category, and the failed mails for administrators (GLD-102).
 - `proto/goeland/v1/timeline.proto` — Authoritative `TimelineService` contract: case timeline entries, lifecycle, corrections and cited documents.
 - `proto/goeland/v1/thing.proto` — Authoritative `ThingService` contract: things, types, parcel and building details, LV95 GeoJSON geometry, search by extent.
@@ -521,6 +521,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Portal domain (`pkg/portal`)
 
 - `pkg/portal/connect_server.go` — `PortalService` (citizens only, resolved by their portal account) and `PortalStaffService` (share needs CONTRIBUTE on the case, accounts need `goeland:admin`) ConnectRPC adapters.
+- `pkg/portal/notifications.go` — The citizen's notifications on `PortalService` (GLD-102): list, read marks and mail preferences of its own, through the notification service with its `portal:` recipient id.
 - `pkg/portal/filing.go` — Filing from the portal (GLD-101): the offered case types, a filing (case owned by the responsible unit, requester edge, attachments, filing entry, shared acknowledgement, triage task) within the daily quota, and the withdrawal while the triage task is open.
 - `pkg/portal/filing_test.go` — Unit tests of the case description excerpt and the attachment rules.
 - `pkg/portal/doc.go` — Package documentation for the citizen view: what a requester sees and how employees share with them.
@@ -682,12 +683,13 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/index.html` — SPA HTML entry point; declares the Vuetify cascade layer order before any stylesheet.
 - `cmd/goeland-server/goeland-front/package.json` — Frontend dependencies and bun scripts (build, type-check, lint, test).
 - `cmd/goeland-server/goeland-front/public/favicon.ico` — Browser favicon asset.
-- `cmd/goeland-server/goeland-front/src/App.vue` — Root layout: responsive app bar (labels, icons, or a drawer and a search row on small screens), locale switch, auth controls, snackbar, the demo banner (demo mode); dates follow the interface language.
+- `cmd/goeland-server/goeland-front/src/App.vue` — Root layout: responsive app bar (labels, icons, or a drawer and a search row on small screens), notification bell, locale switch, auth controls, snackbar, the demo banner (demo mode); dates follow the interface language.
 - `cmd/goeland-server/goeland-front/src/api/accessClient.ts` — REST client for `AccessService` (my access, grants, groups and members) and the sensitive read audit.
 - `cmd/goeland-server/goeland-front/src/api/actorClient.ts` — REST client for `ActorService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/caseClient.ts` — REST client for `CaseService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/roleClient.ts` — REST calls of the application roles: catalogue, holders, a user's history, grant and revoke.
 - `cmd/goeland-server/goeland-front/src/api/outboxClient.ts` — REST calls of the outbox administration: status and replay (GLD-028).
+- `cmd/goeland-server/goeland-front/src/api/notificationClient.ts` — REST calls of the notifications (GLD-102): the same list, read marks and preferences on the employees' or the portal's paths, and the failed e-mails for administrators.
 - `cmd/goeland-server/goeland-front/src/api/referenceClient.ts` — REST calls of reference data administration (create / update per catalogue) and the change log.
 - `cmd/goeland-server/goeland-front/src/api/timelineClient.ts` — REST client for `TimelineService` bindings.
 - `cmd/goeland-server/goeland-front/src/api/orgUnitClient.ts` — REST client for `OrgUnitService` bindings.
@@ -738,6 +740,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/admin/UsersAdminPanel.vue` — Administration › Utilisateurs (GLD-091): the internal users with their roles, administrators marked, search and filter, each opening its page; the pre-registration of a new employee (GLD-093).
 - `cmd/goeland-server/goeland-front/src/components/admin/RolesAdminPanel.vue` — Holders of a role with grant, revoke (reasons, last administrator protected) and each user's role history.
 - `cmd/goeland-server/goeland-front/src/components/admin/OutboxPanel.vue` — Administration › Outbox: pending, given-up and kept events, consumers, latest failures and replay (GLD-028).
+- `cmd/goeland-server/goeland-front/src/components/admin/FailedNotificationsPanel.vue` — Administration › Failed e-mails: the notification e-mails given up, their recipient, address, case and last error (GLD-102).
 - `cmd/goeland-server/goeland-front/src/components/admin/ReferenceChangesPanel.vue` — Read-only, paged view of the reference change log.
 - `cmd/goeland-server/goeland-front/src/components/admin/referenceCatalogues.ts` — Declarative description of the four catalogues (fields, immutability, listing).
 - `cmd/goeland-server/goeland-front/src/components/access/AccessPanel.vue` — Grants of a subject with the caller's level and its source; give, change and revoke for FULL_CONTROL holders, who also open the subject's sensitive access log.
@@ -771,6 +774,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAnswerDialog.vue` — The citizen's answer to a request for more information: a text and up to 10 files, uploaded then sent in one answer.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalWithdrawDialog.vue` — The citizen withdraws a request it filed, with a reason, while nobody took it in charge (GLD-101).
+- `cmd/goeland-server/goeland-front/src/components/notification/NotificationBell.vue` — The bell of the app bar (GLD-102): unread count refreshed every minute, the latest notifications, opening one marks it read and goes to its case by reference.
+- `cmd/goeland-server/goeland-front/src/components/notification/NotificationPreferencesDialog.vue` — Whether each kind of notification is also mailed, for an employee or a citizen (GLD-102).
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalDocumentList.vue` — Documents shared with the citizen, each downloaded with one click.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalStatusChip.vue` — The status of a citizen's request in the citizen's words.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
@@ -798,6 +803,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/orgunit/OrgUnitFormDialog.vue` — Create or edit a unit: name, abbreviation, type, parent (subject picker), mailbox, mission.
 - `cmd/goeland-server/goeland-front/src/components/orgunit/OrgUnitLabel.vue` — An org unit shown by name, linking to its page (used for the owning unit).
 - `cmd/goeland-server/goeland-front/src/components/orgunit/orgUnitForm.ts` — Unit form model and request mapping, display label, tree building and a label cache.
+- `cmd/goeland-server/goeland-front/src/components/orgunit/UnitPeopleCard.vue` — The members or the dispatchers of a unit (GLD-102), added and removed by administrators, with a warning when a large unit has no dispatcher.
 - `cmd/goeland-server/goeland-front/src/components/task/AssigneePicker.vue` — Chooses a task assignee: an internal user (`UserPicker`), a live org unit or nobody.
 - `cmd/goeland-server/goeland-front/src/components/task/CaseTasksPanel.vue` — Case tasks panel: pending or all tasks, creation, open count for the closure rule.
 - `cmd/goeland-server/goeland-front/src/components/task/TaskDialogs.vue` — Every task dialog (create, edit showing its case, assign, status moves, assignment history) behind exposed openers.
@@ -846,7 +852,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/main.ts` — SPA bootstrap: registers plugins and mounts the app.
 - `cmd/goeland-server/goeland-front/src/pages/DashboardPage.vue` — « Mon tableau de bord », the home page (GLD-088): tabs for the caller's tasks and the cases, documents, objects and actors they changed or consulted, with counts.
 - `cmd/goeland-server/goeland-front/src/pages/SearchResultsPage.vue` — Every result of the global search: one tab per kind with its count, holding the kind's list and filters (GLD-064, GLD-074).
-- `cmd/goeland-server/goeland-front/src/pages/admin/AdminPage.vue` — Administration page for holders of the ADMIN role: the users, the application roles, one tab per reference catalogue, the change log, the access log and the outbox.
+- `cmd/goeland-server/goeland-front/src/pages/admin/AdminPage.vue` — Administration page for holders of the ADMIN role: the users, the application roles, one tab per reference catalogue, the change log, the access log, the outbox and the failed notification e-mails.
 - `cmd/goeland-server/goeland-front/src/pages/admin/UserAdminPage.vue` — An internal user as administrators manage it (GLD-093): identity from the directory, units, security groups and roles, each change with a reason.
 - `cmd/goeland-server/goeland-front/src/pages/actors/ActorCreatePage.vue` — Actor creation page.
 - `cmd/goeland-server/goeland-front/src/pages/actors/ActorDetailPage.vue` — Actor detail: identity, addresses, complements, relationships in both directions (link, end, unlink), edit, activation, soft delete, governance and audit.
@@ -862,10 +868,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/groups/GroupListPage.vue` — Security groups list with search, archived filter and creation.
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingCreatePage.vue` — Thing creation page (type, details, geometry).
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
-- `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitDetailPage.vue` — Unit detail: breadcrumbs, summary, sub-units, relationships, governance, audit; admin edit, add sub-unit, dissolve.
+- `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitDetailPage.vue` — Unit detail: breadcrumbs, summary, sub-units, members and dispatchers, relationships, governance, audit; admin edit, add sub-unit, dissolve.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitTreePage.vue` — Organization tree with filter and dissolved toggle; admin creation.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalNewRequestPage.vue` — « Nouvelle demande » (GLD-101): the kinds of request offered online with their help, subject, text and files, filed in one call.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestsPage.vue` — « Mes demandes », the citizen portal's home (GLD-086): the citizen's requests, those awaiting an answer first.
+- `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestRefPage.vue` — The stable address of a citizen's request by its reference (GLD-102), the link of the e-mails: resolves among the citizen's requests and replaces itself with the request page.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestPage.vue` — One of the citizen's requests: status steps, what the services shared, documents, and the answer to a request for more information.
 - `cmd/goeland-server/goeland-front/src/pages/retention/RetentionDuePage.vue` — Retention page for records managers: deadlines (day, disposition, held cases) with selection into a bordereau, the bordereaux tab and, for administrators, a type's policy applied to its closed cases.
 - `cmd/goeland-server/goeland-front/src/pages/retention/BordereauDetailPage.vue` — A bordereau: its cases and decisions, execution and cancellation, transfer packages to download, proof.
@@ -892,6 +899,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/contactRules.test.ts` — Contact rules against the cases shared with the server, display format and links.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/formatters.test.ts` — Byte sizes, short digests and absent or unparseable dates.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/portalRoutes.test.ts` — Vitest tests of the portal's routing rule and status step names.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/notifications.test.ts` — Vitest tests of the notification links (by reference, by id, escaped), the case label, icons and category keys.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/navigation.test.ts` — Vitest unit test of the navigation entries shown to administrators and records managers only.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/retention.test.ts` — Vitest unit tests of the Zurich day, the due rule and the disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
@@ -918,6 +926,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
 - `cmd/goeland-server/goeland-front/src/utils/editMerge.ts` — Three-way merge of an edit form (as read, mine, theirs) after a stale write (GLD-106).
 - `cmd/goeland-server/goeland-front/src/utils/portalRoutes.ts` — The citizen portal's place in the SPA: a citizen kept on `/portail`, an employee off it, and the status steps named for a citizen.
+- `cmd/goeland-server/goeland-front/src/utils/notifications.ts` — A notification on screen (GLD-102): its link by the case's reference for each side, the case label, the icon and i18n key of its category.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).
 - `cmd/goeland-server/goeland-front/src/utils/retention.ts` — Retention helpers: today in Europe/Zurich, due rule, disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/routeFilters.ts` — A list's filters in the URL: read, write, compare, count the active ones; the shared record filter keys (GLD-074).

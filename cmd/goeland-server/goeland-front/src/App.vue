@@ -6,6 +6,7 @@
   import { useDisplay } from 'vuetify'
   import AppAuthControls from '@/components/AppAuthControls.vue'
   import GlobalSearch from '@/components/GlobalSearch.vue'
+  import NotificationBell from '@/components/notification/NotificationBell.vue'
   import SignInPanel from '@/components/SignInPanel.vue'
   import { buildHint, useAppInfo } from '@/composables/useAppInfo'
   import { SUPPORTED_LOCALES } from '@/plugins/i18n'
@@ -19,7 +20,7 @@
   const { t, locale } = useI18n()
   const auth = useAuthStore()
   const ui = useUiStore()
-  const { isAuthenticated, isCitizen, isAdmin, isRecordsManager, ready, demo } = storeToRefs(auth)
+  const { isAuthenticated, isCitizen, isAdmin, isRecordsManager, ready, demo, displayName } = storeToRefs(auth)
   const route = useRoute()
   const router = useRouter()
   // An employee gets the modules and the search; a citizen (GLD-086) the portal only.
@@ -130,6 +131,9 @@
         variant="text"
         @click="searchOpen = !searchOpen"
       />
+
+      <!-- One bell per signed-in person (GLD-102), remounted when the demo switches users. -->
+      <NotificationBell v-if="isAuthenticated && ready" :key="`${isCitizen}-${displayName}`" :citizen="isCitizen" />
 
       <v-menu location="bottom end">
         <template #activator="{ props }">

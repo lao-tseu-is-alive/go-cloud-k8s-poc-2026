@@ -12,24 +12,30 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 )
 
 // ConnectServer exposes the citizen's side through the generated PortalService contract.
 type ConnectServer struct {
 	service *Service
+	notes   *notification.Service
 	log     *slog.Logger
 	goelandv1connect.UnimplementedPortalServiceHandler
 }
 
-// NewConnectServer builds a PortalService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, log *slog.Logger) (*ConnectServer, error) {
+// NewConnectServer builds a PortalService ConnectServer; notes serves the
+// citizen's notifications (GLD-102). A nil logger falls back to slog.Default.
+func NewConnectServer(service *Service, notes *notification.Service, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("portal service is required")
+	}
+	if notes == nil {
+		return nil, errors.New("portal connect server: the notification service is required")
 	}
 	if log == nil {
 		log = slog.Default()
 	}
-	return &ConnectServer{service: service, log: log}, nil
+	return &ConnectServer{service: service, notes: notes, log: log}, nil
 }
 
 // Citizen resolves the caller as a citizen; failures are Connect errors.

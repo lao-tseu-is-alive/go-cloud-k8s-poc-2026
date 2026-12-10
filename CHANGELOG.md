@@ -19,6 +19,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   case's reference, title and stable link, retried then given up; a loopback relay only in demo
   mode. `NotificationService`: one's own notifications, read marks, mail preferences, and the
   failed mails for administrators.
+- Notifications, steps 2 and 3 (GLD-102): a bell in the app bar for employees and citizens (unread
+  count, latest notices, opened by the case's reference), mail preferences per category, the
+  dispatchers on the unit page (with a warning when a unit of more than 3 members has none), the
+  failed e-mails in Administration; `PortalService` gets the citizen's notifications and
+  preferences (on its own requests only), and `/portail/demandes/ref/<ns>/<ref>` gives a request
+  a stable address. The systemd demo documents a local Mailpit (`deployments/systemd`).
 
 ## [0.32.1] - 2026-12-09
 

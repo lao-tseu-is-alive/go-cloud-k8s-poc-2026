@@ -306,9 +306,25 @@
     }
   },
   "orgUnits": {
-    "noMembers": "Keine Mitglieder.",
-    "membersHint": "Die Mitglieder sehen die Aufgaben der Einheit unter « Meine Aufgaben ».",
-    "members": "Mitglieder ({n})",
+    "people": {
+      "members": {
+        "title": "Mitglieder ({n})",
+        "hint": "Die Mitglieder sehen die Aufgaben der Einheit unter « Meine Aufgaben ».",
+        "none": "Keine Mitglieder.",
+        "add": "Mitglied hinzufügen",
+        "added": "Mitglied hinzugefügt.",
+        "removed": "Mitglied entfernt."
+      },
+      "dispatchers": {
+        "title": "Verteiler ({n})",
+        "hint": "Die Verteiler teilen die Arbeit der Einheit zu: Sie werden über jede ihr übertragene Aufgabe benachrichtigt.",
+        "none": "Kein Verteiler: Die Mitglieder werden über die Aufgaben der Einheit benachrichtigt.",
+        "add": "Verteiler hinzufügen",
+        "added": "Verteiler hinzugefügt.",
+        "removed": "Verteiler entfernt.",
+        "missing": "Kein Verteiler: Ab mehr als {n} Mitgliedern wird niemand über die Aufgaben der Einheit benachrichtigt. Bestimmen Sie die Person, die die Arbeit verteilt."
+      }
+    },
     "title": "Organisationseinheiten",
     "count": "{n} aktive Einheiten",
     "search": "Nach Name oder Kürzel filtern",
@@ -337,7 +353,6 @@
       "edit": "Einheit bearbeiten"
     },
     "actions": {
-      "addMember": "Mitglied hinzufügen",
       "create": "Neue Einheit",
       "createChild": "Untereinheit hinzufügen",
       "edit": "Bearbeiten",
@@ -346,8 +361,6 @@
       "makeRoot": "Auf oberste Ebene setzen"
     },
     "messages": {
-      "memberRemoved": "Mitglied entfernt.",
-      "memberAdded": "Mitglied hinzugefügt.",
       "created": "Einheit erstellt.",
       "updated": "Einheit aktualisiert.",
       "dissolved": "Einheit aufgelöst.",
@@ -425,6 +438,11 @@
     }
   },
   "portal": {
+    "byRef": {
+      "looking": "Gesuch {ref} wird gesucht…",
+      "notFound": "Keines Ihrer Gesuche trägt die Nummer {ref}.",
+      "toList": "Meine Gesuche anzeigen"
+    },
     "title": "Mein Portal",
     "edition": "Bürgerportal",
     "myRequests": "Meine Anliegen",
@@ -595,6 +613,62 @@
       "SUBJECT_KIND_ORG_UNIT": "Einheiten",
       "SUBJECT_KIND_USER": "Mitarbeitende",
       "SUBJECT_KIND_GROUP": "Gruppen"
+    }
+  },
+  "notifications": {
+    "bell": "Benachrichtigungen: {n} ungelesen",
+    "title": "Benachrichtigungen",
+    "markAll": "Alle als gelesen markieren",
+    "none": "Keine Benachrichtigung.",
+    "categories": {
+      "taskMine": {
+        "notice": "Ihnen wurde eine Aufgabe zugewiesen",
+        "label": "Meine Aufgaben",
+        "hint": "Ihnen wird eine Aufgabe zugewiesen."
+      },
+      "taskUnit": {
+        "notice": "Ihrer Einheit wurde eine Aufgabe übertragen",
+        "label": "Aufgaben meiner Einheit",
+        "hint": "Einer Einheit, deren Verteiler Sie sind (oder Mitglied einer kleinen Einheit), wird eine Aufgabe übertragen."
+      },
+      "citizenAnswer": {
+        "notice": "Eine Bürgerin oder ein Bürger hat geantwortet",
+        "label": "Antworten der Bevölkerung",
+        "hint": "Eine Bürgerin oder ein Bürger antwortet in einem Geschäft, in dem Sie eine offene Aufgabe haben."
+      },
+      "share": {
+        "notice": "Ein neues Element wurde mit Ihnen geteilt",
+        "label": "Neu geteilte Elemente",
+        "hint": "Die Verwaltung teilt ein Element Ihres Gesuchs mit Ihnen."
+      },
+      "filed": {
+        "notice": "Ihr Gesuch ist eingegangen",
+        "label": "Eingangsbestätigungen",
+        "hint": "Ihr online eingereichtes Gesuch ist registriert."
+      },
+      "unspecified": {
+        "notice": "Benachrichtigung",
+        "label": "Andere",
+        "hint": ""
+      }
+    },
+    "preferences": {
+      "open": "Benachrichtigungseinstellungen",
+      "title": "Auch per E-Mail erhalten",
+      "intro": "Benachrichtigungen bleiben hier immer sichtbar; wählen Sie, welche Ihnen auch per E-Mail gesendet werden. Die E-Mail enthält nur die Geschäftsnummer, den Titel und einen Link, nie den Inhalt.",
+      "saved": "Einstellungen gespeichert."
+    },
+    "failed": {
+      "tab": "Fehlgeschlagene E-Mails",
+      "intro": "Die nach dem letzten Versuch aufgegebenen Benachrichtigungs-E-Mails. Die Benachrichtigung bleibt in der Anwendung des Empfängers sichtbar; prüfen Sie das SMTP-Relais oder die Adresse.",
+      "none": "Keine fehlgeschlagene E-Mail.",
+      "recipient": "Empfänger",
+      "to": "Adresse",
+      "case": "Geschäft",
+      "attempts": "Versuche",
+      "error": "Letzter Fehler",
+      "at": "Benachrichtigt am",
+      "more": "Mehr"
     }
   },
   "outbox": {

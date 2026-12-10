@@ -236,7 +236,7 @@ service NotificationService {
   // (a personal setting); a citizen's category answers INVALID_ARGUMENT.
   rpc UpdateMyNotificationPreferences(UpdateMyNotificationPreferencesRequest) returns (UpdateMyNotificationPreferencesResponse) {
     option (google.api.http) = {
-      put: "/api/notification-preferences"
+      patch: "/api/notification-preferences"
       body: "*"
     };
   }

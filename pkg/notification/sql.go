@@ -119,8 +119,16 @@ const notificationColumns = `
 n.id, n.recipient_id, n.category, ae.event_type, n.case_id, s.business_ref, s.business_ref_namespace,
 c.title AS case_title, n.created_at, n.read_at, n.email_status, n.email_to, n.attempts, n.last_error`
 
+// citizenCase keeps, for a citizen (@citizen_actor set), the cases it is still
+// the requester of: a citizen is never told of a case taken away from it.
+const citizenCase = `(@citizen_actor::uuid IS NULL OR EXISTS (
+    SELECT 1 FROM subject_relationship r
+    JOIN relationship_type rt ON rt.id = r.relationship_type_id AND rt.code = 'CASE_HAS_ACTOR_REQUESTER'
+    WHERE r.source_subject_id = n.case_id AND r.target_subject_id = @citizen_actor::uuid
+      AND r.deleted_at IS NULL AND r.valid_to IS NULL))`
+
 // listMineSQL pages a person's notifications, newest first, leaving out a
-// case the viewer may no longer read.
+// case an employee may no longer read or a citizen is no longer the requester of.
 var listMineSQL = `
 SELECT ` + notificationColumns + `
 FROM notification n
@@ -129,15 +137,15 @@ JOIN case_file c ON c.id = n.case_id
 JOIN subject_ref s ON s.id = n.case_id
 WHERE n.recipient_id = @recipient_id
   AND (NOT @unread_only::boolean OR n.read_at IS NULL)
-  AND (@viewer_id::text = '' OR ` + readableCase + `)
+  AND (@viewer_id::text = '' OR ` + readableCase + `) AND ` + citizenCase + `
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT @limit OFFSET @offset`
 
-// unreadCountSQL counts a person's unread notifications on readable cases.
+// unreadCountSQL counts a person's unread notifications on the cases listMineSQL keeps.
 var unreadCountSQL = `
 SELECT count(*) FROM notification n
 WHERE n.recipient_id = @recipient_id AND n.read_at IS NULL
-  AND (@viewer_id::text = '' OR ` + readableCase + `)`
+  AND (@viewer_id::text = '' OR ` + readableCase + `) AND ` + citizenCase
 
 // markReadSQL marks a person's notifications read: the listed ones, or all.
 const markReadSQL = `

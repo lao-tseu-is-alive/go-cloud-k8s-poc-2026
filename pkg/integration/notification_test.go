@@ -245,6 +245,35 @@ func TestNotificationsOfCitizens(t *testing.T) {
 	if got := notified(t, env, filed); len(got) != 2 || got[me] != notification.CategoryFiled || got[people[0]] != notification.CategoryTaskUnit {
 		t.Fatalf("the filing acknowledges the citizen and reaches the unit's dispatcher: %v", got)
 	}
+	assertCitizenList(t, env, f.request.ID, filed, me)
+}
+
+// assertCitizenList checks a citizen's own list: its two notices, then only
+// the one of the request it is still the requester of.
+func assertCitizenList(t *testing.T, env *testEnv, shared, filed uuid.UUID, me string) {
+	t.Helper()
+	svc, err := notification.NewService(env.pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := notification.Reader{RecipientID: me}
+	page, err := svc.ListMine(env.ctx, reader, 0, "", false)
+	if err != nil || len(page.Notifications) != 2 || page.Unread != 2 {
+		t.Fatalf("the citizen lists its share and its acknowledgement: %+v (%v)", page, err)
+	}
+	var edge uuid.UUID
+	if err := env.pool.QueryRow(env.ctx, `
+SELECT r.id FROM subject_relationship r JOIN relationship_type rt ON rt.id = r.relationship_type_id
+WHERE rt.code = 'CASE_HAS_ACTOR_REQUESTER' AND r.source_subject_id = $1 AND r.deleted_at IS NULL`, shared).Scan(&edge); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := env.coreSvc.UnlinkSubjects(env.ctx, edge, testOperator, "mauvais demandeur"); err != nil {
+		t.Fatal(err)
+	}
+	page, err = svc.ListMine(env.ctx, reader, 0, "", false)
+	if err != nil || len(page.Notifications) != 1 || page.Notifications[0].CaseID != filed || page.Unread != 1 {
+		t.Fatalf("a case taken away from the citizen leaves its list: %+v (%v)", page, err)
+	}
 }
 
 // recordingMailer keeps the mails it is given, or fails them all.

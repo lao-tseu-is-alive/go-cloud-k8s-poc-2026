@@ -46,13 +46,13 @@ func (s *surface) notifications() {
 	if len(prefs) != 3 {
 		s.t.Fatalf("an employee has three categories: %v", prefs)
 	}
-	updated := list(s.ok("PUT", "/api/notification-preferences", map[string]any{
+	updated := list(s.ok("PATCH", "/api/notification-preferences", map[string]any{
 		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_TASK_UNIT", "email": false}},
 	}), "preferences")
 	if len(updated) != 3 {
 		s.t.Fatalf("update preferences: %v", updated)
 	}
-	s.fails(codeInvalidArgument, "PUT", "/api/notification-preferences", map[string]any{
+	s.fails(codeInvalidArgument, "PATCH", "/api/notification-preferences", map[string]any{
 		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_SHARE", "email": false}},
 	})
 	s.ok("GET", "/api/notifications/failed", nil)
@@ -734,12 +734,16 @@ func (s *surface) bordereaux() {
 // them (the citizen's side is driven by pkg/integration's TestPortalCitizenView
 // and TestPortalFiling); the staff RPCs run once with their not-found mapping.
 func (s *surface) portal() {
-	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID, "/api/portal/case-types"} {
+	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID, "/api/portal/case-types", "/api/portal/notifications", "/api/portal/notification-preferences"} {
 		s.fails(codePermissionDenied, "GET", path, nil)
 	}
 	s.fails(codePermissionDenied, "POST", "/api/portal/requests/"+s.caseID+"/answers", map[string]any{"requestEntryId": uuid.NewString(), "text": "x"})
 	s.fails(codePermissionDenied, "POST", "/api/portal/requests", map[string]any{"caseTypeCode": "GENERIC_REQUEST", "title": "x", "text": "y"})
 	s.fails(codePermissionDenied, "POST", "/api/portal/requests/"+s.caseID+"/withdraw", map[string]any{"reason": "x"})
+	s.fails(codePermissionDenied, "POST", "/api/portal/notifications:read", map[string]any{"all": true})
+	s.fails(codePermissionDenied, "PATCH", "/api/portal/notification-preferences", map[string]any{
+		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_SHARE", "email": false}},
+	})
 	if r := s.call(s.admin, adminToken, "GET", "/api/portal/documents/"+uuid.NewString()+"/content", nil); r.status != http.StatusForbidden {
 		s.t.Fatalf("an employee downloads from the portal: HTTP %d", r.status)
 	}

@@ -32,8 +32,8 @@ func NewService(pool *pgxpool.Pool, log *slog.Logger) (*Service, error) {
 }
 
 // Reader is who reads notifications: an employee, whose list leaves out the
-// cases it may no longer read, or a citizen (Viewer nil), whose list holds
-// its own requests only.
+// cases it may no longer read, or a citizen (Viewer nil, RecipientID from
+// CitizenRecipient), whose list holds the requests it is still the requester of.
 type Reader struct {
 	// RecipientID is the user id, or CitizenRecipient of the citizen's actor.
 	RecipientID string
@@ -41,13 +41,17 @@ type Reader struct {
 	Viewer *core.Viewer
 }
 
-// args are the recipient and READ filter arguments of the list queries.
+// args are the recipient, READ filter and requester filter arguments of the
+// list queries.
 func (r Reader) args() pgx.NamedArgs {
-	args := pgx.NamedArgs{"recipient_id": r.RecipientID}
-	if r.Viewer == nil {
-		return core.Viewer{}.AddTo(args)
+	args := pgx.NamedArgs{"recipient_id": r.RecipientID, "citizen_actor": nil}
+	if r.Viewer != nil {
+		return r.Viewer.AddTo(args)
 	}
-	return r.Viewer.AddTo(args)
+	if actor, ok := citizenActor(r.RecipientID); ok {
+		args["citizen_actor"] = actor
+	}
+	return core.Viewer{}.AddTo(args)
 }
 
 // ListMine pages a reader's notifications, newest first, with the unread count.

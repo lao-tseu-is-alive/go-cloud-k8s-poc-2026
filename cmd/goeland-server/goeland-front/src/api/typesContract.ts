@@ -19,6 +19,7 @@ import type * as circulationPb from './gen/goeland/v1/circulation_pb'
 import type * as corePb from './gen/goeland/v1/core_pb'
 import type * as documentPb from './gen/goeland/v1/document_pb'
 import type * as exportPb from './gen/goeland/v1/export_pb'
+import type * as notificationPb from './gen/goeland/v1/notification_pb'
 import type * as orgunitPb from './gen/goeland/v1/orgunit_pb'
 import type * as portalPb from './gen/goeland/v1/portal_pb'
 import type * as proposalPb from './gen/goeland/v1/proposal_pb'
@@ -265,4 +266,22 @@ export type TypesContract = [
   Ok<Conforms<T.PortalRequestDetailResponse, portalPb.FileRequestResponseJson>>,
   Ok<Conforms<T.WithdrawMyRequestRequest, portalPb.WithdrawMyRequestRequestJson>>,
   Ok<Conforms<T.PortalRequestDetailResponse, portalPb.WithdrawMyRequestResponseJson>>,
+  Ok<SameEnum<T.NotificationCategory, notificationPb.NotificationCategoryJson>>,
+  Ok<SameEnum<T.NotificationEmailStatus, notificationPb.NotificationEmailStatusJson>>,
+  Ok<Conforms<T.AppNotification, notificationPb.NotificationJson>>,
+  Ok<Conforms<T.ListNotificationsResponse, notificationPb.ListMyNotificationsResponseJson>>,
+  Ok<Conforms<T.ListNotificationsResponse, portalPb.ListMyPortalNotificationsResponseJson>>,
+  Ok<Conforms<T.MarkNotificationsReadRequest, notificationPb.MarkNotificationsReadRequestJson>>,
+  Ok<Conforms<T.MarkNotificationsReadRequest, portalPb.MarkMyPortalNotificationsReadRequestJson>>,
+  Ok<Conforms<T.MarkNotificationsReadResponse, notificationPb.MarkNotificationsReadResponseJson>>,
+  Ok<Conforms<T.MarkNotificationsReadResponse, portalPb.MarkMyPortalNotificationsReadResponseJson>>,
+  Ok<Conforms<T.NotificationPreference, notificationPb.NotificationPreferenceJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, notificationPb.GetMyNotificationPreferencesResponseJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, notificationPb.UpdateMyNotificationPreferencesRequestJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, notificationPb.UpdateMyNotificationPreferencesResponseJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, portalPb.GetMyPortalNotificationPreferencesResponseJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, portalPb.UpdateMyPortalNotificationPreferencesRequestJson>>,
+  Ok<Conforms<T.NotificationPreferencesResponse, portalPb.UpdateMyPortalNotificationPreferencesResponseJson>>,
+  Ok<Conforms<T.NotificationDelivery, notificationPb.NotificationDeliveryJson>>,
+  Ok<Conforms<T.ListFailedNotificationsResponse, notificationPb.ListFailedNotificationsResponseJson>>,
 ]
