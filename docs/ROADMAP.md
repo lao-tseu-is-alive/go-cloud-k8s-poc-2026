@@ -144,6 +144,9 @@ archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTAT
     server). 2: SPA (bell, preferences, dispatchers on the unit page, failures for administrators).
     3: portal (bell, preferences, stable request link), demo (Mailpit sample in
     `deployments/systemd`), documentation.
+  Progress: step 1 done 2026-12-10 (migration `0050`, `pkg/notification`, `NotificationService`,
+  server settings; unit tests with a fake SMTP server, DB tests of the consumer, the sender and
+  the service); steps 2 and 3 to do.
 
 - [ ] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;

@@ -136,6 +136,13 @@ request ──► one PostgreSQL transaction ───────────�
 - **Visible and recoverable.** Administration › Outbox shows the pending, given-up and kept
   events, each consumer's failures and the last errors, and replays given-up events
   (`GET /api/outbox`, `POST /api/outbox:replay`, administrators only).
+- **First business consumer: the notifications** (GLD-102, `pkg/notification`). The consumer
+  `notifications` turns a task, share or citizen timeline event of a case into one `notification`
+  row per recipient (unique on audit event and recipient, so a redelivery adds nothing; never the
+  operator, never someone without READ on the case, never an event older than an hour). A sender
+  loop on every replica leases the unsent rows (`SKIP LOCKED`) and mails them over SMTP with the
+  case's reference, title and stable link, retrying with growing delays before giving up; the
+  table is both the queue and the log, read in the application and purged after 90 days.
 - **Short-lived.** Delivered events are purged after `GOELAND_OUTBOX_RETENTION_DAYS` (default 7);
   the audit, not the outbox, is the permanent history. This is not event sourcing: the tables
   remain the truth.
@@ -159,7 +166,7 @@ pkg/version/             build/version metadata
 pkg/authadapter/         JWT + PAT + dev token verification (shared)
 pkg/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
-      └── db/migrations/  0001..0049 (dbmate format)
+      └── db/migrations/  0001..0050 (dbmate format)
 pkg/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 pkg/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,

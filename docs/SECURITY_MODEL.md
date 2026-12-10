@@ -38,7 +38,12 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   document to a case) and READ on the target, `EndRelationshipTx` and unlink MANAGE on the source; a membership needs MANAGE on
   the group or unit, never one's own subject, and its RPCs (`LinkSubjects`, `EndRelationship`,
   `UnlinkSubjects`) also require `goeland:admin` (GLD-090: org units and groups are administered
-  by administrators only, `core.requireMembershipAdmin`).
+  by administrators only, `core.requireMembershipAdmin`); the same holds for a unit's dispatcher
+  (`USER_DISPATCHES_ORG_UNIT`, GLD-102), which gives no access, only the unit's task notifications;
+- notifications (GLD-102): a person is notified only of a case it may READ, never of its own
+  change; it lists and marks only its own notifications (filtered again by READ when listed), and
+  a mail says the kind of notice, the case's reference, title and link, never a content; the
+  failed mails are shown to `goeland:admin` only.
 
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
 (`core.InsertRecordMetadataTx`), except that what a citizen deposits or files on the portal gives

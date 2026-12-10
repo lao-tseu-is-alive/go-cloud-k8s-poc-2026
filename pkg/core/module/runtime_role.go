@@ -18,10 +18,11 @@ import (
 // the audit, the validated timeline and the document versions immutable.
 
 // RuntimeDeletableTables are the only tables the runtime role may DELETE from:
-// the replaced default grants of a case type and the purged outbox events.
+// the replaced default grants of a case type, the purged outbox events and
+// the purged notifications (GLD-102).
 // Every other record is non-destructive (soft deletes); a new DELETE in the
 // application code must be listed here (a unit test checks the sources).
-var RuntimeDeletableTables = []string{"case_type_default_grant", "outbox_event"}
+var RuntimeDeletableTables = []string{"case_type_default_grant", "outbox_event", "notification"}
 
 // RuntimeAppendOnlyTables are the logs the runtime role may only read and
 // append to: no UPDATE, so neither a bug nor a stolen runtime credential can

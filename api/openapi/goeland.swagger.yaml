@@ -57,6 +57,10 @@ tags:
     description: |-
       CaseExportService queues and follows case exports; the archive itself is
       downloaded from GET /api/case-exports/{id}/content.
+  - name: NotificationService
+    description: |-
+      NotificationService lists an employee's notifications and preferences, and
+      the failed e-mails for administrators.
   - name: OrgUnitService
     description: |-
       OrgUnitService manages the organizational units of the Goéland POC. Every RPC
@@ -2381,6 +2385,131 @@ paths:
             $ref: '#/definitions/rpcStatus'
       tags:
         - CoreService
+  /api/notification-preferences:
+    get:
+      summary: The caller's preference per category. Requires goeland:read.
+      operationId: GetMyNotificationPreferences
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetMyNotificationPreferencesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - NotificationService
+    put:
+      summary: |-
+        Record the caller's preference for some categories. Requires goeland:read
+        (a personal setting); a citizen's category answers INVALID_ARGUMENT.
+      operationId: UpdateMyNotificationPreferences
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1UpdateMyNotificationPreferencesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: UpdateMyNotificationPreferencesRequest sets the caller's choice for some categories.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1UpdateMyNotificationPreferencesRequest'
+      tags:
+        - NotificationService
+  /api/notifications:
+    get:
+      summary: |-
+        Page the caller's notifications, newest first, with the unread count;
+        a notification on a case the caller may no longer read is left out.
+        Requires goeland:read.
+      operationId: ListMyNotifications
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListMyNotificationsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: pageSize
+          description: page_size is the page size (default 25, at most 100).
+          in: query
+          required: false
+          type: integer
+          format: int32
+        - name: pageToken
+          description: page_token is the next_page_token of the previous page.
+          in: query
+          required: false
+          type: string
+        - name: unreadOnly
+          description: unread_only leaves out the notifications already read.
+          in: query
+          required: false
+          type: boolean
+      tags:
+        - NotificationService
+  /api/notifications/failed:
+    get:
+      summary: Page the notifications whose e-mail was given up. Requires goeland:admin.
+      operationId: ListFailedNotifications
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListFailedNotificationsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: pageSize
+          description: page_size is the page size (default 25, at most 100).
+          in: query
+          required: false
+          type: integer
+          format: int32
+        - name: pageToken
+          description: page_token is the next_page_token of the previous page.
+          in: query
+          required: false
+          type: string
+      tags:
+        - NotificationService
+  /api/notifications:read:
+    post:
+      summary: |-
+        Mark some, or all, of the caller's notifications read; another person's
+        are left untouched. Requires goeland:read (a personal state, not a change
+        of the case).
+      operationId: MarkNotificationsRead
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1MarkNotificationsReadResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: MarkNotificationsReadRequest marks some, or all, of the caller's notifications read.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1MarkNotificationsReadRequest'
+      tags:
+        - NotificationService
   /api/org-unit-types:
     get:
       summary: List the unit type catalogue. Requires goeland:read.
@@ -8340,6 +8469,18 @@ definitions:
         $ref: '#/definitions/v1Access'
         description: access is the caller's effective level.
     description: GetMyAccessResponse returns it.
+  v1GetMyNotificationPreferencesResponse:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the categories and their choice.
+    description: |-
+      GetMyNotificationPreferencesResponse returns one preference per category of
+      an employee (defaults included).
   v1GetMyRequestResponse:
     type: object
     properties:
@@ -8747,6 +8888,19 @@ definitions:
         format: int32
         description: total_size counts every matching retention.
     description: ListDueRetentionsResponse returns a page of due retentions, oldest deadline first.
+  v1ListFailedNotificationsResponse:
+    type: object
+    properties:
+      deliveries:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationDelivery'
+        description: deliveries are the page.
+      nextPageToken:
+        type: string
+        description: next_page_token fetches the next page; empty on the last page.
+    description: ListFailedNotificationsResponse returns a page, newest first.
   v1ListGrantsResponse:
     type: object
     properties:
@@ -8782,6 +8936,23 @@ definitions:
           $ref: '#/definitions/v1FinalDisposition'
         description: dispositions gives, per item id, its bordereau's final disposition.
     description: ListMyDispositionApprovalsResponse returns the items the caller may decide, oldest bordereau first.
+  v1ListMyNotificationsResponse:
+    type: object
+    properties:
+      notifications:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1Notification'
+        description: notifications are the page.
+      nextPageToken:
+        type: string
+        description: next_page_token fetches the next page; empty on the last page.
+      unreadCount:
+        type: integer
+        format: int32
+        description: unread_count counts all the caller's unread notifications.
+    description: ListMyNotificationsResponse returns a page and the unread count.
   v1ListMyProposalsResponse:
     type: object
     properties:
@@ -9028,6 +9199,137 @@ definitions:
           subject_refs are the matches, oldest first, at most 50 (a namespaced
           reference matches at most one subject).
     description: LookupSubjectsResponse returns the matching subjects.
+  v1MarkNotificationsReadRequest:
+    type: object
+    properties:
+      ids:
+        type: array
+        items:
+          type: string
+        description: ids are the notifications to mark; ignored when all is set.
+      all:
+        type: boolean
+        description: all marks every unread notification of the caller.
+    description: MarkNotificationsReadRequest marks some, or all, of the caller's notifications read.
+  v1MarkNotificationsReadResponse:
+    type: object
+    properties:
+      unreadCount:
+        type: integer
+        format: int32
+        description: unread_count counts the caller's notifications still unread.
+    description: MarkNotificationsReadResponse returns the unread count after the change.
+  v1Notification:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the notification UUID.
+      category:
+        $ref: '#/definitions/v1NotificationCategory'
+        description: category is why the person is notified.
+      eventType:
+        type: string
+        description: event_type is the audit event behind it (TASK_ASSIGNED, SHARED_WITH_REQUESTER...).
+      caseId:
+        type: string
+        description: case_id is the case concerned.
+      caseBusinessRef:
+        type: string
+        description: case_business_ref is the case's business reference; empty when it has none.
+      caseBusinessRefNamespace:
+        type: string
+        description: case_business_ref_namespace is the namespace of that reference.
+      caseTitle:
+        type: string
+        description: case_title is the case's current title.
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the notification was written.
+        readOnly: true
+      readAt:
+        type: string
+        format: date-time
+        description: read_at is when the person marked it read; unset while unread.
+        readOnly: true
+      emailStatus:
+        $ref: '#/definitions/v1NotificationEmailStatus'
+        description: email_status is what became of its e-mail.
+    description: Notification is one notice to one person.
+  v1NotificationCategory:
+    type: string
+    enum:
+      - NOTIFICATION_CATEGORY_UNSPECIFIED
+      - NOTIFICATION_CATEGORY_TASK_MINE
+      - NOTIFICATION_CATEGORY_TASK_UNIT
+      - NOTIFICATION_CATEGORY_CITIZEN_ANSWER
+      - NOTIFICATION_CATEGORY_SHARE
+      - NOTIFICATION_CATEGORY_FILED
+    default: NOTIFICATION_CATEGORY_UNSPECIFIED
+    description: |-
+      NotificationCategory is why a person is notified; preferences are per category.
+
+       - NOTIFICATION_CATEGORY_UNSPECIFIED: NOTIFICATION_CATEGORY_UNSPECIFIED is the zero value; never stored.
+       - NOTIFICATION_CATEGORY_TASK_MINE: NOTIFICATION_CATEGORY_TASK_MINE is a task given to the person.
+       - NOTIFICATION_CATEGORY_TASK_UNIT: NOTIFICATION_CATEGORY_TASK_UNIT is a task given to a unit the person
+      dispatches (or belongs to, in a unit of at most 3 members without a dispatcher).
+       - NOTIFICATION_CATEGORY_CITIZEN_ANSWER: NOTIFICATION_CATEGORY_CITIZEN_ANSWER is a citizen's answer on a case the
+      person works on.
+       - NOTIFICATION_CATEGORY_SHARE: NOTIFICATION_CATEGORY_SHARE is, for a citizen, an element shared with it.
+       - NOTIFICATION_CATEGORY_FILED: NOTIFICATION_CATEGORY_FILED is, for a citizen, the acknowledgement of its filing.
+  v1NotificationDelivery:
+    type: object
+    properties:
+      notification:
+        $ref: '#/definitions/v1Notification'
+        description: notification is the notice.
+      recipientId:
+        type: string
+        description: recipient_id is the user id, or "portal:<actor id>" for a citizen.
+      emailTo:
+        type: string
+        description: email_to is the address the e-mail was sent or tried to.
+      attempts:
+        type: integer
+        format: int32
+        description: attempts counts the sending attempts.
+      lastError:
+        type: string
+        description: last_error is the last sending error.
+    description: |-
+      NotificationDelivery is a notification seen by an administrator following
+      the e-mails: who it was for and why its sending failed.
+  v1NotificationEmailStatus:
+    type: string
+    enum:
+      - NOTIFICATION_EMAIL_STATUS_UNSPECIFIED
+      - NOTIFICATION_EMAIL_STATUS_PENDING
+      - NOTIFICATION_EMAIL_STATUS_SENT
+      - NOTIFICATION_EMAIL_STATUS_SKIPPED
+      - NOTIFICATION_EMAIL_STATUS_FAILED
+    default: NOTIFICATION_EMAIL_STATUS_UNSPECIFIED
+    description: |-
+      NotificationEmailStatus is what became of a notification's e-mail.
+
+       - NOTIFICATION_EMAIL_STATUS_UNSPECIFIED: NOTIFICATION_EMAIL_STATUS_UNSPECIFIED is the zero value; never stored.
+       - NOTIFICATION_EMAIL_STATUS_PENDING: NOTIFICATION_EMAIL_STATUS_PENDING is waiting to be sent, or to be retried.
+       - NOTIFICATION_EMAIL_STATUS_SENT: NOTIFICATION_EMAIL_STATUS_SENT was accepted by the SMTP relay.
+       - NOTIFICATION_EMAIL_STATUS_SKIPPED: NOTIFICATION_EMAIL_STATUS_SKIPPED is not mailed: no address, the category
+      turned off, or no SMTP relay configured.
+       - NOTIFICATION_EMAIL_STATUS_FAILED: NOTIFICATION_EMAIL_STATUS_FAILED was given up after the last attempt.
+  v1NotificationPreference:
+    type: object
+    properties:
+      category:
+        $ref: '#/definitions/v1NotificationCategory'
+        description: category is the category.
+      email:
+        type: boolean
+        description: |-
+          email reports whether its notifications are also mailed (default true);
+          they are listed in the application in any case.
+    description: NotificationPreference is a person's choice for one category.
   v1OrgUnit:
     type: object
     properties:
@@ -11310,6 +11612,26 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the GROUP_UPDATED event.
     description: UpdateGroupResponse returns the group and its audit event.
+  v1UpdateMyNotificationPreferencesRequest:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the choices to record; the others stay.
+    description: UpdateMyNotificationPreferencesRequest sets the caller's choice for some categories.
+  v1UpdateMyNotificationPreferencesResponse:
+    type: object
+    properties:
+      preferences:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationPreference'
+        description: preferences are the categories and their choice.
+    description: UpdateMyNotificationPreferencesResponse returns every preference after the change.
   v1UpdateOrgUnitResponse:
     type: object
     properties:

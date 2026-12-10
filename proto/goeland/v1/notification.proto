@@ -1,0 +1,248 @@
+// Goéland POC - Notifications (roadmap GLD-102).
+//
+// Proto-first definition for NotificationService + supporting messages. The
+// outbox consumer "notifications" turns some business events into one
+// notification per recipient: a task given to a person or to a unit (its
+// dispatchers, or the members of a unit of at most 3), a citizen's answer (the
+// assignees of the case's open tasks, else its owner), and, for a citizen, an
+// element shared with it or the acknowledgement of its filing. Each one is
+// listed in the application and, unless the person turned it off for its
+// category, mailed when the person has an address and the server an SMTP
+// relay. The mail carries the kind of notice, the case's reference and title
+// and a stable link, never more of the case's content.
+//
+// This service is the employee side; a citizen reads its own notifications
+// through PortalService.
+
+syntax = "proto3";
+
+package goeland.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1;goelandv1";
+
+// =============================================
+// NOTIFICATION
+// =============================================
+
+// NotificationCategory is why a person is notified; preferences are per category.
+enum NotificationCategory {
+  // NOTIFICATION_CATEGORY_UNSPECIFIED is the zero value; never stored.
+  NOTIFICATION_CATEGORY_UNSPECIFIED = 0;
+  // NOTIFICATION_CATEGORY_TASK_MINE is a task given to the person.
+  NOTIFICATION_CATEGORY_TASK_MINE = 1;
+  // NOTIFICATION_CATEGORY_TASK_UNIT is a task given to a unit the person
+  // dispatches (or belongs to, in a unit of at most 3 members without a dispatcher).
+  NOTIFICATION_CATEGORY_TASK_UNIT = 2;
+  // NOTIFICATION_CATEGORY_CITIZEN_ANSWER is a citizen's answer on a case the
+  // person works on.
+  NOTIFICATION_CATEGORY_CITIZEN_ANSWER = 3;
+  // NOTIFICATION_CATEGORY_SHARE is, for a citizen, an element shared with it.
+  NOTIFICATION_CATEGORY_SHARE = 4;
+  // NOTIFICATION_CATEGORY_FILED is, for a citizen, the acknowledgement of its filing.
+  NOTIFICATION_CATEGORY_FILED = 5;
+}
+
+// NotificationEmailStatus is what became of a notification's e-mail.
+enum NotificationEmailStatus {
+  // NOTIFICATION_EMAIL_STATUS_UNSPECIFIED is the zero value; never stored.
+  NOTIFICATION_EMAIL_STATUS_UNSPECIFIED = 0;
+  // NOTIFICATION_EMAIL_STATUS_PENDING is waiting to be sent, or to be retried.
+  NOTIFICATION_EMAIL_STATUS_PENDING = 1;
+  // NOTIFICATION_EMAIL_STATUS_SENT was accepted by the SMTP relay.
+  NOTIFICATION_EMAIL_STATUS_SENT = 2;
+  // NOTIFICATION_EMAIL_STATUS_SKIPPED is not mailed: no address, the category
+  // turned off, or no SMTP relay configured.
+  NOTIFICATION_EMAIL_STATUS_SKIPPED = 3;
+  // NOTIFICATION_EMAIL_STATUS_FAILED was given up after the last attempt.
+  NOTIFICATION_EMAIL_STATUS_FAILED = 4;
+}
+
+// Notification is one notice to one person.
+message Notification {
+  // id is the notification UUID.
+  string id = 1;
+  // category is why the person is notified.
+  NotificationCategory category = 2;
+  // event_type is the audit event behind it (TASK_ASSIGNED, SHARED_WITH_REQUESTER...).
+  string event_type = 3;
+  // case_id is the case concerned.
+  string case_id = 4;
+  // case_business_ref is the case's business reference; empty when it has none.
+  string case_business_ref = 5;
+  // case_business_ref_namespace is the namespace of that reference.
+  string case_business_ref_namespace = 6;
+  // case_title is the case's current title.
+  string case_title = 7;
+  // created_at is when the notification was written.
+  google.protobuf.Timestamp created_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // read_at is when the person marked it read; unset while unread.
+  google.protobuf.Timestamp read_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // email_status is what became of its e-mail.
+  NotificationEmailStatus email_status = 10;
+}
+
+// NotificationDelivery is a notification seen by an administrator following
+// the e-mails: who it was for and why its sending failed.
+message NotificationDelivery {
+  // notification is the notice.
+  Notification notification = 1;
+  // recipient_id is the user id, or "portal:<actor id>" for a citizen.
+  string recipient_id = 2;
+  // email_to is the address the e-mail was sent or tried to.
+  string email_to = 3;
+  // attempts counts the sending attempts.
+  int32 attempts = 4;
+  // last_error is the last sending error.
+  string last_error = 5;
+}
+
+// NotificationPreference is a person's choice for one category.
+message NotificationPreference {
+  // category is the category.
+  NotificationCategory category = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // email reports whether its notifications are also mailed (default true);
+  // they are listed in the application in any case.
+  bool email = 2;
+}
+
+// =============================================
+// REQUESTS
+// =============================================
+
+// ListMyNotificationsRequest pages the caller's notifications, newest first.
+message ListMyNotificationsRequest {
+  // page_size is the page size (default 25, at most 100).
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // page_token is the next_page_token of the previous page.
+  string page_token = 2 [(buf.validate.field).string.max_len = 100];
+  // unread_only leaves out the notifications already read.
+  bool unread_only = 3;
+}
+
+// ListMyNotificationsResponse returns a page and the unread count.
+message ListMyNotificationsResponse {
+  // notifications are the page.
+  repeated Notification notifications = 1;
+  // next_page_token fetches the next page; empty on the last page.
+  string next_page_token = 2;
+  // unread_count counts all the caller's unread notifications.
+  int32 unread_count = 3;
+}
+
+// MarkNotificationsReadRequest marks some, or all, of the caller's notifications read.
+message MarkNotificationsReadRequest {
+  // ids are the notifications to mark; ignored when all is set.
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    max_items: 100
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  // all marks every unread notification of the caller.
+  bool all = 2;
+}
+
+// MarkNotificationsReadResponse returns the unread count after the change.
+message MarkNotificationsReadResponse {
+  // unread_count counts the caller's notifications still unread.
+  int32 unread_count = 1;
+}
+
+// GetMyNotificationPreferencesRequest has no field: the caller's preferences.
+message GetMyNotificationPreferencesRequest {}
+
+// GetMyNotificationPreferencesResponse returns one preference per category of
+// an employee (defaults included).
+message GetMyNotificationPreferencesResponse {
+  // preferences are the categories and their choice.
+  repeated NotificationPreference preferences = 1;
+}
+
+// UpdateMyNotificationPreferencesRequest sets the caller's choice for some categories.
+message UpdateMyNotificationPreferencesRequest {
+  // preferences are the choices to record; the others stay.
+  repeated NotificationPreference preferences = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
+}
+
+// UpdateMyNotificationPreferencesResponse returns every preference after the change.
+message UpdateMyNotificationPreferencesResponse {
+  // preferences are the categories and their choice.
+  repeated NotificationPreference preferences = 1;
+}
+
+// ListFailedNotificationsRequest pages the notifications whose e-mail was given up.
+message ListFailedNotificationsRequest {
+  // page_size is the page size (default 25, at most 100).
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // page_token is the next_page_token of the previous page.
+  string page_token = 2 [(buf.validate.field).string.max_len = 100];
+}
+
+// ListFailedNotificationsResponse returns a page, newest first.
+message ListFailedNotificationsResponse {
+  // deliveries are the page.
+  repeated NotificationDelivery deliveries = 1;
+  // next_page_token fetches the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+// =============================================
+// SERVICE
+// =============================================
+
+// NotificationService lists an employee's notifications and preferences, and
+// the failed e-mails for administrators.
+service NotificationService {
+  // Page the caller's notifications, newest first, with the unread count;
+  // a notification on a case the caller may no longer read is left out.
+  // Requires goeland:read.
+  rpc ListMyNotifications(ListMyNotificationsRequest) returns (ListMyNotificationsResponse) {
+    option (google.api.http) = {get: "/api/notifications"};
+  }
+
+  // Mark some, or all, of the caller's notifications read; another person's
+  // are left untouched. Requires goeland:read (a personal state, not a change
+  // of the case).
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse) {
+    option (google.api.http) = {
+      post: "/api/notifications:read"
+      body: "*"
+    };
+  }
+
+  // The caller's preference per category. Requires goeland:read.
+  rpc GetMyNotificationPreferences(GetMyNotificationPreferencesRequest) returns (GetMyNotificationPreferencesResponse) {
+    option (google.api.http) = {get: "/api/notification-preferences"};
+  }
+
+  // Record the caller's preference for some categories. Requires goeland:read
+  // (a personal setting); a citizen's category answers INVALID_ARGUMENT.
+  rpc UpdateMyNotificationPreferences(UpdateMyNotificationPreferencesRequest) returns (UpdateMyNotificationPreferencesResponse) {
+    option (google.api.http) = {
+      put: "/api/notification-preferences"
+      body: "*"
+    };
+  }
+
+  // Page the notifications whose e-mail was given up. Requires goeland:admin.
+  rpc ListFailedNotifications(ListFailedNotificationsRequest) returns (ListFailedNotificationsResponse) {
+    option (google.api.http) = {get: "/api/notifications/failed"};
+  }
+}

@@ -167,6 +167,15 @@ var rpcMatrix = map[string]rpcRule{
 	"goeland.v1.CaseExportService/ListCaseExports":   read(),
 	"goeland.v1.CaseExportService/RequestCaseExport": rule(classManage, id("caseId", caseOf)),
 
+	// NotificationService (GLD-102): one's own notifications and preferences, a
+	// personal state any employee holds (read); the failed mails are the
+	// administrators'.
+	"goeland.v1.NotificationService/ListMyNotifications":             read(),
+	"goeland.v1.NotificationService/MarkNotificationsRead":           read(),
+	"goeland.v1.NotificationService/GetMyNotificationPreferences":    read(),
+	"goeland.v1.NotificationService/UpdateMyNotificationPreferences": read(),
+	"goeland.v1.NotificationService/ListFailedNotifications":         rule(classAdmin, func(*authzFixtures) map[string]any { return map[string]any{} }),
+
 	// CaseService.
 	"goeland.v1.CaseService/GetCase":       read(),
 	"goeland.v1.CaseService/SearchCases":   read(),

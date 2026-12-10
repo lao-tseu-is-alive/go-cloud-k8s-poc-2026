@@ -10,9 +10,9 @@ import (
 )
 
 // buildOutboxWorker builds the outbox worker (GLD-028) with the consumers the
-// configuration enables; the search indexer and the notifiers will join here.
-func buildOutboxWorker(config serverConfig, pool *pgxpool.Pool, log *slog.Logger) (*core.OutboxWorker, error) {
-	var consumers []core.OutboxConsumer
+// configuration enables, after the given ones (the notifications, GLD-102);
+// a search indexer will join here.
+func buildOutboxWorker(config serverConfig, pool *pgxpool.Pool, log *slog.Logger, consumers ...core.OutboxConsumer) (*core.OutboxWorker, error) {
 	if config.OutboxLog {
 		consumers = append(consumers, logConsumer{log: log})
 	}

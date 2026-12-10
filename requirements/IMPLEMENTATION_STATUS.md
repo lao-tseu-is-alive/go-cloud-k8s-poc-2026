@@ -6,7 +6,7 @@ of each slice (a few lines), and keep it honest.
 - **Active spec (immutable):** [`goeland_poc_domain_model_agent_v2.md`](goeland_poc_domain_model_agent_v2.md) — spec v2, adopted 2026-09-23; cite it as "v2 §N". Do not rewrite it to match reality; record reconciliations in §3g.
 - **Historical spec (immutable):** [`goeland_poc_domain_model_agent.md`](goeland_poc_domain_model_agent.md) — v1; §1–§2 below and older "spec §N" citations still refer to it.
 - **This document (living):** maps the spec to the current state + records intentional deviations. Task order lives in [`docs/ROADMAP.md`](../docs/ROADMAP.md).
-- **Snapshot:** as of **2026-12-09**, app version **0.32.1** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0049` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
+- **Snapshot:** as of **2026-12-09**, app version **0.32.1** (documentation contract enforced by `make release-check`; task order in [`docs/ROADMAP.md`](../docs/ROADMAP.md)). Build/vet/lint/tests green; migrations `0001–0050` applied; verified end-to-end against PostgreSQL. **Core + Document + Actor + Case + Thing + Timeline + ORG_UNIT + Task + Circulation** components live (plus internal users and reference data administration), each exercisable from the **embedded Vue 3 + Vuetify 4 web UI**; metadata-first file upload; repository SQL uses pgx **named parameters**. The Actor component was modelled from the real production `Acteur` schema (profiled read-only) — persons/organizations, typed contacts, 33 seeded org categories, roles kept as relationships.
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -121,6 +121,11 @@ These are deliberate betterments beyond the spec — keep them:
   audit helper, so no mutation can forget it; delivered by a worker per replica woken by
   `pg_notify`; an administrator sees what waits or failed and replays it. Kafka / NATS stay a
   later consumer, not a prerequisite.
+- 🚀 **Notifications to dispatchers, not to whole units (GLD-102, step 1 server)**: the first
+  business consumer of the outbox. A task given to a unit reaches its dispatchers (« aiguilleurs »,
+  a typed relationship set by an administrator), or the members of a unit of at most 3 people
+  without one, never a whole service; the mail carries the case's reference, title and stable link
+  (never an id, which a demo reset changes), filtered by READ; in demo mode only to a local catcher.
 - 🚀 **List filters by period and creator (GLD-074)**: the results page shows each kind's full list
   with its filters in tabs; every list filters on creation day and creator, cases on opening day,
   documents on official date, and the filters live in the URL (shareable, back button). Asked by the

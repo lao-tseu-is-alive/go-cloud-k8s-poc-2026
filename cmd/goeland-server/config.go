@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/blobstore/s3store"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal"
 )
 
@@ -138,6 +139,12 @@ type serverConfig struct {
 	OutboxPollInterval time.Duration
 	// OutboxLog logs every delivered outbox event (GOELAND_OUTBOX_LOG, default false).
 	OutboxLog bool
+	// SMTP is the relay the notifications are mailed through (GOELAND_SMTP_*,
+	// GLD-102); an empty Host keeps them in the application only.
+	SMTP notification.SMTPConfig
+	// NotifyLang is the language of the notification mails (GOELAND_NOTIFY_LANG,
+	// fr, de or en; default fr).
+	NotifyLang string
 	// BootstrapAdmins are the user ids granted the ADMIN role on their next
 	// request (GOELAND_BOOTSTRAP_ADMINS, comma-separated); the recovery path
 	// when no administrator is left.
@@ -258,7 +265,7 @@ func loadConfig() (serverConfig, error) {
 		DisposalEnabled: disposalEnabled,
 		DBMigrate:       dbMigrate,
 	}
-	for _, read := range []func() error{config.readLimits, config.readAuthSecrets, config.readBlobStoreSettings, config.readMapSource, config.readMCPSettings} {
+	for _, read := range []func() error{config.readLimits, config.readAuthSecrets, config.readBlobStoreSettings, config.readMapSource, config.readMCPSettings, config.readNotificationSettings} {
 		if err := read(); err != nil {
 			return serverConfig{}, err
 		}

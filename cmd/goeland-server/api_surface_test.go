@@ -32,6 +32,31 @@ func TestAPISurface(t *testing.T) {
 	s.access()
 	s.retention()
 	s.portal()
+	s.notifications()
+}
+
+// notifications covers the employee's notifications and preferences and the
+// administrators' failed mails (GLD-102); what they hold is tested in
+// pkg/integration.
+func (s *surface) notifications() {
+	s.ok("GET", "/api/notifications?unreadOnly=true&pageSize=10", nil)
+	s.ok("POST", "/api/notifications:read", map[string]any{"all": true})
+	s.fails(codeInvalidArgument, "POST", "/api/notifications:read", map[string]any{"ids": []string{"not-a-uuid"}})
+	prefs := list(s.ok("GET", "/api/notification-preferences", nil), "preferences")
+	if len(prefs) != 3 {
+		s.t.Fatalf("an employee has three categories: %v", prefs)
+	}
+	updated := list(s.ok("PUT", "/api/notification-preferences", map[string]any{
+		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_TASK_UNIT", "email": false}},
+	}), "preferences")
+	if len(updated) != 3 {
+		s.t.Fatalf("update preferences: %v", updated)
+	}
+	s.fails(codeInvalidArgument, "PUT", "/api/notification-preferences", map[string]any{
+		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_SHARE", "email": false}},
+	})
+	s.ok("GET", "/api/notifications/failed", nil)
+	s.expect(s.call(s.writer, writerToken, "GET", "/api/notifications/failed", nil), codePermissionDenied, "the failed mails are the administrators'")
 }
 
 // gRPC status codes asserted by the surface test.

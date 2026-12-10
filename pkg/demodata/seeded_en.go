@@ -55,6 +55,7 @@ var seededEN = seededText{
 		"THING_HAS_ACTOR_OWNER":                {"Object has owner", "Owner of", "Owner or co-owner", "Owner", "Owners"},
 		"THING_HAS_ACTOR_SURFACE_RIGHT_HOLDER": {"Object has surface right holder", "Surface right holder of", "Holder of a surface right", "Surface right holder", "Surface right holders"},
 		"THING_HAS_ACTOR_TENANT":               {"Object has tenant", "Tenant of", "Tenant", "Tenant", "Tenants"},
+		"USER_DISPATCHES_ORG_UNIT":             {"User dispatcher of unit", "Dispatcher", "The user dispatches the tasks given to the unit and receives their notifications", "Dispatcher", "Dispatchers"},
 		"USER_MEMBER_OF_GROUP":                 {"User member of group", "Member", "Membership of an internal user in a security group", "Member", "Members"},
 		"USER_MEMBER_OF_ORG_UNIT":              {"User member of unit", "Member", "Membership of an internal user in a unit", "Member", "Members"},
 	},

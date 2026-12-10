@@ -116,7 +116,7 @@ pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosyst
 pkg/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0049 (dbmate format)
+  │   └── db/migrations/     0001..0050 (dbmate format)
 pkg/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -141,6 +141,8 @@ pkg/circulation/             case circulations (recipients by step, answers in t
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
   └── module/                bundleable module (NO migrations; core owns schema)
+pkg/notification/            notifications (GLD-102): outbox consumer → notification rows, SMTP sender, NotificationService
+  └── module/                bundleable module (NO migrations; core owns schema) + sender loop
 pkg/portal/                  citizen view: requests, shares with the requester, answers, portal accounts
   └── module/                bundleable module (NO migrations; core owns schema)
 pkg/task/                    case tasks (assignment history, lifecycle, "my tasks")

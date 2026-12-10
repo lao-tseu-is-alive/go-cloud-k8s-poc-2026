@@ -55,6 +55,7 @@ var seededDE = seededText{
 		"THING_HAS_ACTOR_OWNER":                {"Objekt hat Eigentümer", "Eigentümer von", "Eigentümer oder Miteigentümer", "Eigentümer", "Eigentümer"},
 		"THING_HAS_ACTOR_SURFACE_RIGHT_HOLDER": {"Objekt hat Baurechtsberechtigten", "Baurechtsberechtigter an", "Inhaber eines Baurechts", "Baurechtsberechtigter", "Baurechtsberechtigte"},
 		"THING_HAS_ACTOR_TENANT":               {"Objekt hat Mieter", "Mieter von", "Mieter", "Mieter", "Mieter"},
+		"USER_DISPATCHES_ORG_UNIT":             {"Benutzer verteilt die Aufgaben der Einheit", "Verteiler", "Die Person verteilt die Aufgaben der Einheit und erhält deren Benachrichtigungen", "Verteiler", "Verteiler"},
 		"USER_MEMBER_OF_GROUP":                 {"Benutzer ist Mitglied der Gruppe", "Mitglied", "Mitgliedschaft eines internen Benutzers in einer Sicherheitsgruppe", "Mitglied", "Mitglieder"},
 		"USER_MEMBER_OF_ORG_UNIT":              {"Benutzer ist Mitglied der Einheit", "Mitglied", "Mitgliedschaft eines internen Benutzers in einer Einheit", "Mitglied", "Mitglieder"},
 	},

@@ -32,6 +32,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document/module"
+	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/orgunit/module"
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/proposal/module"
@@ -57,6 +58,8 @@ type application struct {
 	log     *slog.Logger
 	// exports builds the case export archives; serve runs its worker.
 	exports *caseexport.Service
+	// notifier mails the notifications (GLD-102); serve runs its sender.
+	notifier *notificationmodule.Module
 	// outbox delivers the outbox events to the consumers (GLD-028); serve runs it.
 	outbox *core.OutboxWorker
 	// orphans destroys the uploads never attached to a document (GLD-045); serve runs it.
@@ -98,7 +101,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	}
 	logDisposalMode(log, config.DisposalEnabled)
 
-	coreMod, outbox, err := buildCoreModule(ctx, config, pool, verifier, log)
+	coreMod, outbox, notifyMod, err := buildCoreAndNotifications(ctx, config, pool, verifier, log)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +130,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 
 	// Bundle mode: aggregate every module's Vanguard services into ONE transcoder.
 	exportMod := domain.export
-	modules := append([]bundledModule{coreMod, docMod}, domain.all...)
+	modules := append([]bundledModule{coreMod, docMod, notifyMod}, domain.all...)
 	var services []*vanguard.Service
 	var serviceNames []string
 	for _, m := range modules {
@@ -188,17 +191,32 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		pool: pool,
 		handler: recoverMiddleware(log, tracingMiddleware(requestIDMiddleware(requestLogMiddleware(log,
 			securityHeadersMiddleware(contentSecurityPolicy(config), requestMetrics.middleware(mux)))))),
-		log:     log,
-		exports: exportMod.Service(),
-		outbox:  outbox,
-		orphans: orphans,
-		metrics: metrics,
+		log:      log,
+		exports:  exportMod.Service(),
+		notifier: notifyMod,
+		outbox:   outbox,
+		orphans:  orphans,
+		metrics:  metrics,
 	}, nil
+}
+
+// buildCoreAndNotifications builds the notifications (GLD-102), then the core
+// module and the outbox worker that delivers to their consumer.
+func buildCoreAndNotifications(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger) (*coremodule.Module, *core.OutboxWorker, *notificationmodule.Module, error) {
+	notifyMod, err := buildNotificationModule(ctx, config, pool, verifier, log)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	coreMod, outbox, err := buildCoreModule(ctx, config, pool, verifier, log, notifyMod.Consumer())
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return coreMod, outbox, notifyMod, nil
 }
 
 // buildCoreModule builds the core module and the outbox worker it reports
 // on; a role granted or revoked through this process takes effect at once.
-func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger) (*coremodule.Module, *core.OutboxWorker, error) {
+func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger, consumers ...core.OutboxConsumer) (*coremodule.Module, *core.OutboxWorker, error) {
 	coreMod, err := coremodule.New(ctx, coremodule.Config{RequestTimeout: config.RequestTimeout}, coremodule.Deps{
 		Pool:     pool,
 		Verifier: verifier,
@@ -208,7 +226,7 @@ func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Poo
 		return nil, nil, fmt.Errorf("core module: %w", err)
 	}
 	coreMod.Service().OnRolesChanged(verifier.ForgetRoles)
-	outbox, err := buildOutboxWorker(config, pool, log)
+	outbox, err := buildOutboxWorker(config, pool, log, consumers...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -446,7 +464,7 @@ func (a *application) serve(ctx context.Context, listener, metricsListener net.L
 	}
 	errCh := make(chan error, 1)
 	go func() { errCh <- server.Serve(listener) }()
-	// The case export, outbox and orphan upload workers stop with serve; serve waits for them to
+	// The case export, outbox, notification and orphan upload workers stop with serve; serve waits for them to
 	// return (deferred calls run last first: stop, then wait).
 	var workers sync.WaitGroup
 	defer workers.Wait()
@@ -454,6 +472,7 @@ func (a *application) serve(ctx context.Context, listener, metricsListener net.L
 	defer stopWorkers()
 	workers.Go(func() { a.exports.Run(workerCtx) })
 	workers.Go(func() { a.outbox.Run(workerCtx) })
+	workers.Go(func() { a.notifier.Run(workerCtx) })
 	workers.Go(func() { a.orphans.Run(workerCtx) })
 	if metricsListener != nil {
 		workers.Go(func() { a.serveMetrics(workerCtx, metricsListener) })

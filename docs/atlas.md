@@ -102,6 +102,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `proto/goeland/v1/retention.proto` — Authoritative `RetentionService` contract: retention policies, the retention and legal hold of a closed case, the due list and the application to closed cases (GLD-032).
 - `proto/goeland/v1/proposal.proto` — Authoritative `ProposalService` contract: an agent's proposals (task, link, circulation answer) and the trace of its timeline drafts, accepted (possibly edited) or rejected by a person (GLD-030).
 - `proto/goeland/v1/portal.proto` — Authoritative `PortalService` (the citizen's requests, shared entries and documents, answers) and `PortalStaffService` (sharing with the requester, portal accounts) contracts (GLD-086).
+- `proto/goeland/v1/notification.proto` — Authoritative `NotificationService` contract: one's own notifications (list, unread count, read marks), mail preferences by category, and the failed mails for administrators (GLD-102).
 - `proto/goeland/v1/timeline.proto` — Authoritative `TimelineService` contract: case timeline entries, lifecycle, corrections and cited documents.
 - `proto/goeland/v1/thing.proto` — Authoritative `ThingService` contract: things, types, parcel and building details, LV95 GeoJSON geometry, search by extent.
 - `api/openapi/goeland.swagger.yaml` — OpenAPI generated from the `google.api.http` annotations; never edit by hand.
@@ -117,6 +118,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/retention.pb.go` — Go messages generated from `retention.proto`; never edit by hand.
 - `gen/goeland/v1/proposal.pb.go` — Go messages generated from `proposal.proto`; never edit by hand.
 - `gen/goeland/v1/portal.pb.go` — Go messages generated from `portal.proto`; never edit by hand.
+- `gen/goeland/v1/notification.pb.go` — Go messages generated from `notification.proto`; never edit by hand.
 - `gen/goeland/v1/timeline.pb.go` — Go messages generated from `timeline.proto`; never edit by hand.
 - `gen/goeland/v1/thing.pb.go` — Go messages generated from `thing.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/actor.connect.go` — ConnectRPC stubs generated for `ActorService`; never edit by hand.
@@ -131,6 +133,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/goelandv1connect/retention.connect.go` — ConnectRPC `RetentionService` client and handler generated from `retention.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/proposal.connect.go` — ConnectRPC `ProposalService` client and handler generated from `proposal.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/portal.connect.go` — ConnectRPC `PortalService` and `PortalStaffService` clients and handlers generated from `portal.proto`; never edit by hand.
+- `gen/goeland/v1/goelandv1connect/notification.connect.go` — ConnectRPC `NotificationService` client and handler generated from `notification.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/timeline.connect.go` — ConnectRPC stubs generated for `TimelineService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/thing.connect.go` — ConnectRPC stubs generated for `ThingService`; never edit by hand.
 
@@ -182,12 +185,13 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
 - `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
+- `cmd/goeland-server/notify.go` — The notification settings (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`; a loopback relay only in demo mode, the public URL required to mail) and the notification module built from them (GLD-102).
 - `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, database pool, outbox and export backlogs (GLD-010).
 - `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
 - `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
 - `cmd/goeland-server/tracing_test.go` — Unit tests of the request span names, the trace ids in the logs and the enabling variables.
-- `cmd/goeland-server/outbox.go` — Builds the outbox worker with the consumers the configuration enables, and the `log` consumer (`GOELAND_OUTBOX_LOG`).
+- `cmd/goeland-server/outbox.go` — Builds the outbox worker with the consumers given (the notifications, GLD-102) and those the configuration enables, and the `log` consumer (`GOELAND_OUTBOX_LOG`).
 - `cmd/goeland-server/export.go` — Out-of-proto case export download: streams a built archive to its requester (MANAGE on the case), with a longer write deadline.
 - `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion, the file part read as a stream) and governed content download (READ on the document) endpoints with their own bearer and scope check, and the frontend config handler.
 - `cmd/goeland-server/upload_test.go` — Unit tests of the streamed upload (above 32 MiB without a temporary directory) and of its error answers (GLD-104).
@@ -383,6 +387,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
 - `pkg/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
 - `pkg/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
+- `pkg/core/module/db/migrations/0050_notification.sql` — Schema migration: the `USER_DISPATCHES_ORG_UNIT` relationship type (a unit's dispatcher), the `notification` table (one row per event and recipient, read mark, mail status and retries) and `notification_preference` (GLD-102).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -483,6 +488,23 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/orgunit/audit_state_test.go` — Checks that ORG_UNIT_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
 - `pkg/orgunit/module/module.go` — Bundleable org unit module: dependency validation and lifecycle.
 - `pkg/orgunit/module/routes.go` — Org unit interceptor chain, Vanguard services and standalone routes.
+
+## Notification domain (`pkg/notification`)
+
+- `pkg/notification/doc.go` — Package documentation: notifications written from the outbox, mailed afterwards, read in the application (GLD-102).
+- `pkg/notification/model.go` — Categories (staff and citizen), mail statuses, the citizen recipient id, the notification, preference and page models with `db` tags.
+- `pkg/notification/sql.go` — Raw SQL: audit facts and recipients (assignee, dispatchers or small unit, requesters, answer recipients, owner), idempotent insert, mail lease, retries and purge, lists, read marks and preferences.
+- `pkg/notification/consumer.go` — The outbox consumer: from a task, share or timeline event of a case, who is told (never the operator, only those who may read the case), once per event and person.
+- `pkg/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer.
+- `pkg/notification/message.go` — The mail of a notification: subject with the case's reference and title, text and escaped HTML bodies, and the stable link (by reference, the id only without one).
+- `pkg/notification/smtp.go` — The SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
+- `pkg/notification/sender.go` — The mail sender: leases the due notifications, sends or skips them, retries with growing delays then gives up, and purges old notifications.
+- `pkg/notification/service.go` — The reader's side: own notifications with the unread count (filtered by the case read right), read marks, preferences by category, the failed mails.
+- `pkg/notification/mappers.go` — Notification, delivery and preference domain ↔ proto mappers.
+- `pkg/notification/connect_server.go` — `NotificationService` ConnectRPC adapter: one's own notifications and preferences, failed mails for `goeland:admin`.
+- `pkg/notification/notification_test.go` — Unit tests: complete texts, stable links, rendering and escaping, backoff, the SMTP mailer against a fake server and its refusal of clear text.
+- `pkg/notification/module/module.go` — Bundleable notification module: dependency validation, its consumer, its sender and their lifecycle.
+- `pkg/notification/module/routes.go` — Notification interceptor chain, Vanguard services and standalone routes.
 
 ## Proposal domain (`pkg/proposal`)
 
@@ -625,6 +647,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/relationship_end_test.go` — DB test: ending a relationship (history kept, relink allowed), double end, validity order, scheduled end, unlinked edge.
 - `pkg/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
 - `pkg/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
+- `pkg/integration/notification_test.go` — DB test of the notifications (GLD-102): assignee, dispatcher, small and large unit, operator, read right, old event and redelivery; share, filing acknowledgement and citizen answer; mail sent, skipped, retried and given up; list, read marks and preferences.
 - `pkg/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
 - `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
 - `pkg/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
@@ -692,6 +715,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/retention_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/retention.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/proposal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/proposal.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/portal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/portal.proto` for the SPA types contract only (GLD-072); never edit by hand.
+- `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/notification_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/notification.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/thing_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/thing.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/timeline_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/timeline.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/google/api/annotations_pb.ts` — TypeScript with proto3-JSON types generated from `google/api/annotations.proto` for the SPA types contract only (GLD-072); never edit by hand.

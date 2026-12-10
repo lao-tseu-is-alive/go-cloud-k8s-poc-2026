@@ -8,6 +8,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Notifications, step 1 the server (GLD-102, migration `0050`): the outbox consumer
+  `notifications` tells an employee of a task given to them, a unit's dispatchers (new
+  relationship `USER_DISPATCHES_ORG_UNIT`, set by an administrator) or the members of a small unit
+  without one of a task given to the unit, the assignees of the open tasks (else the owner) of a
+  citizen's answer, and a citizen of a share and of its filing; never the operator, never someone
+  who may not read the case. Mails over SMTP (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`) with the
+  case's reference, title and stable link, retried then given up; a loopback relay only in demo
+  mode. `NotificationService`: one's own notifications, read marks, mail preferences, and the
+  failed mails for administrators.
+
 ## [0.32.1] - 2026-12-09
 
 Documentation in three levels with a French README (GLD-109) and the documentation drift audit

@@ -22,6 +22,7 @@ var configEnv = []string{
 	"GOELAND_S3_SECRET_ACCESS_KEY", "GOELAND_S3_ALLOW_PLAIN_HTTP",
 	"GOELAND_PORTAL_MAX_FILINGS_PER_DAY", "GOELAND_OUTBOX_RETENTION_DAYS", "GOELAND_OUTBOX_POLL_SECONDS", "GOELAND_OUTBOX_LOG",
 	"GOELAND_EXPORT_TTL_HOURS", "GOELAND_EXPORT_POLL_SECONDS",
+	"GOELAND_SMTP_HOST", "GOELAND_SMTP_PORT", "GOELAND_SMTP_USER", "GOELAND_SMTP_PASSWORD", "GOELAND_SMTP_FROM", "GOELAND_NOTIFY_LANG",
 }
 
 // setConfigEnv blanks the configuration environment, then sets values; a
@@ -131,6 +132,10 @@ func TestLoadConfigRejectsInvalidSettings(t *testing.T) {
 		{"s3 without secret", s3Env(map[string]string{"GOELAND_S3_SECRET_ACCESS_KEY": ""}), "GOELAND_S3_SECRET_ACCESS_KEY is required"},
 		{"s3 endpoint scheme", s3Env(map[string]string{"GOELAND_S3_ENDPOINT": "garage.example.ch:3900"}), "GOELAND_S3_ENDPOINT must be an http(s) URL"},
 		{"s3 plain http", s3Env(map[string]string{"GOELAND_S3_ENDPOINT": "http://garage.example.ch:3900"}), "must use https outside loopback"},
+		{"unknown mail language", map[string]string{"GOELAND_NOTIFY_LANG": "it"}, "GOELAND_NOTIFY_LANG must be one of fr, de, en"},
+		{"smtp without public url", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_FROM": "noreply@example.ch"}, "GOELAND_SMTP_HOST needs GOELAND_PUBLIC_URL"},
+		{"smtp without sender", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_PUBLIC_URL": "https://g.example.ch"}, "GOELAND_SMTP_*: smtp: sender"},
+		{"smtp port out of range", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_PORT": "70000"}, "GOELAND_SMTP_PORT must be between 1 and 65535"},
 		{"too many bootstrap admins", map[string]string{"GOELAND_BOOTSTRAP_ADMINS": strings.Repeat("1,", maxBootstrapAdmins+1)}, "more than 20 user ids"},
 	}
 	for _, c := range cases {
@@ -192,6 +197,14 @@ func TestLoadConfigDemoMode(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/", "GOELAND_DEMO_RESET_AT": "3:30"})
 	if cfg, err = loadConfig(); err != nil || !cfg.MCPEnabled || cfg.PublicURL != "https://demo.example.org" || cfg.DemoResetAt != "03:30" {
 		t.Fatalf("demo mode with MCP: %+v %v", cfg, err)
+	}
+	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_PUBLIC_URL": "https://demo.example.org", "GOELAND_SMTP_HOST": "smtp.example.org", "GOELAND_SMTP_FROM": "noreply@demo.example.org"})
+	if _, err = loadConfig(); err == nil || !strings.Contains(err.Error(), "loopback host in demo mode") {
+		t.Fatalf("the demo's mails never leave the machine, got %v", err)
+	}
+	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_PUBLIC_URL": "https://demo.example.org", "GOELAND_SMTP_HOST": "127.0.0.1", "GOELAND_SMTP_PORT": "1025", "GOELAND_SMTP_FROM": "noreply@demo.example.org", "GOELAND_NOTIFY_LANG": "DE"})
+	if cfg, err = loadConfig(); err != nil || cfg.SMTP.Port != 1025 || !cfg.SMTP.Loopback || cfg.NotifyLang != "de" {
+		t.Fatalf("a local mail catcher in demo mode: %+v %v", cfg.SMTP, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_DEMO_RESET_AT": "25:00"})
 	if _, err = loadConfig(); err == nil || !strings.Contains(err.Error(), "GOELAND_DEMO_RESET_AT must be a time of day") {

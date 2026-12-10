@@ -193,10 +193,11 @@ const (
 	relCaseHasDocument = "CASE_HAS_DOCUMENT"
 )
 
-// membershipTypes are the relationships that make a user part of a grantee;
-// they are managed from the group or unit (MANAGE on the target), never from
-// the user's own subject.
-var membershipTypes = map[string]bool{"USER_MEMBER_OF_ORG_UNIT": true, "USER_MEMBER_OF_GROUP": true}
+// membershipTypes are the relationships attaching a user to a group or a unit:
+// its memberships, which make it part of a grantee, and its role of dispatcher
+// of a unit (GLD-102, no access of its own); they are managed from the group
+// or unit (MANAGE on the target), never from the user's own subject.
+var membershipTypes = map[string]bool{"USER_MEMBER_OF_ORG_UNIT": true, "USER_MEMBER_OF_GROUP": true, "USER_DISPATCHES_ORG_UNIT": true}
 
 // ensureLinkAccessTx requires the levels a new relationship needs: MANAGE on the
 // source (CONTRIBUTE to attach a document to a case) and READ on the target,
