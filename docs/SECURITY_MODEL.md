@@ -45,6 +45,9 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   citizen's, through `PortalService`, by the requests it is still the requester of), and
   a mail says the kind of notice, the case's reference, title and link, never a content; the
   failed mails are shown to `goeland:admin` only.
+- subscriptions (GLD-111): a person subscribes, lists, changes and ends only its own, and an
+  administrator cannot subscribe anyone else (« each for themselves »); following a case needs
+  READ on it, and every event is filtered again like the notifications above.
 
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
 (`core.InsertRecordMetadataTx`), except that what a citizen deposits or files on the portal gives

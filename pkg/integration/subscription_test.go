@@ -55,8 +55,9 @@ func rowsOf(t *testing.T, env *testEnv, caseID uuid.UUID, userID string) []subsc
 
 // TestNotificationSubscriptions covers GLD-111: a case or a type followed for
 // oneself, the events chosen, the READ right and the entry's visibility, the
-// role's immediate notification winning, the digest due at the end of the
-// period and mailed once, the period changed, the unsubscription.
+// role's immediate notification winning, an earlier event never told, the
+// digest due at the end of the period and mailed once, the period changed,
+// the unsubscription.
 func TestNotificationSubscriptions(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := env.ctx
@@ -95,6 +96,14 @@ func TestNotificationSubscriptions(t *testing.T) {
 	deliver(t, env, c, opened.ID, "CASE_CREATED")
 	if got := rowsOf(t, env, opened.ID, watcher.UserID); len(got) != 1 || got[0].category != notification.CategorySubscription {
 		t.Fatalf("a new case of the type is notified to its follower: %+v", got)
+	}
+	late := mailedUser(t, env, "Lucie Tardive")
+	if _, err := svc.Subscribe(ctx, late.UserID, notification.SubscriptionInput{CaseTypeCode: "OPC_DEMANDE_PC"}); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, env, c, opened.ID, "CASE_CREATED")
+	if got := rowsOf(t, env, opened.ID, late.UserID); len(got) != 0 {
+		t.Fatalf("a subscription never reaches an event before it: %+v", got)
 	}
 
 	assertDigestMailed(t, env, svc, follower, cs.ID)

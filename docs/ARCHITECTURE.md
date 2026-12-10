@@ -151,7 +151,8 @@ request ──► one PostgreSQL transaction ───────────�
   it) or every case of a type, for the events it ticks (new or validated timeline entry,
   document added, status, task, circulation or citizen answer, new case of the type). The same
   consumer adds a `SUBSCRIPTION` row per subscriber after the rows by role (one per event and
-  person, the role's winning), checking READ, or the level a timeline entry's visibility needs.
+  person, the role's winning), checking READ, or the level a timeline entry's visibility needs;
+  a subscription never reaches an event older than itself.
   The bell shows it at once; its mail is a digest row, due at the end of the person's period
   (`notification_digest`, 24 h at 07:00 Europe/Zurich by default, 1 h to a week), and the sender
   claims a person's due digest rows together and mails them as one message grouped by case.

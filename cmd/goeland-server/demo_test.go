@@ -15,8 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
@@ -50,6 +52,7 @@ func TestDemoSeed(t *testing.T) {
 			checkDemoDatabase(t, ownerDSN, lang, report.Counts["documents"])
 			checkStoryDates(t, ownerDSN)
 			checkDemoMode(t, demoCfg, lang, ownerDSN)
+			checkSubscriptionStory(t, ownerDSN)
 
 			if _, err := runDemoSeed(t.Context(), cfg, demodata.Options{Profile: demodata.ProfileSmall, Language: lang}, quiet); !errors.Is(err, errNotBrandNew) {
 				t.Errorf("a second run must be refused, got %v", err)
@@ -506,4 +509,55 @@ func freshDatabase(t *testing.T, adminDSN string) string {
 	}
 	u.Path = "/" + name
 	return u.String()
+}
+
+// checkSubscriptionStory checks the subscribers of the story (GLD-111): Hugo
+// follows the new building permits with a weekly digest, Emma the Chalet des
+// Pins (§4.8); then delivers the outbox to the notifications, as the demo
+// server does once started: the generated history, dated in the past, is told
+// to no subscriber.
+func checkSubscriptionStory(t *testing.T, dsn string) {
+	t.Helper()
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer pool.Close()
+	rows, err := pool.Query(t.Context(), `
+		SELECT u.display_name || ' ' || coalesce(s.business_ref_namespace || ' ' || split_part(s.business_ref, '-', 2), ct.code) || ' ' || array_to_string(ns.events, ',')
+		       || ' ' || coalesce(d.period_hours::text, '-')
+		FROM notification_subscription ns
+		JOIN app_user u ON u.user_id = ns.user_id
+		LEFT JOIN subject_ref s ON s.id = ns.case_id
+		LEFT JOIN case_type ct ON ct.id = ns.case_type_id
+		LEFT JOIN notification_digest d ON d.recipient_id = ns.user_id
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatalf("read the subscriptions: %v", err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	want := []string{
+		"Emma Jaquet OPC 000087 ENTRY_ADDED,ENTRY_VALIDATED,DOCUMENT_ADDED,CASE_STATUS -",
+		"Hugo Delessert OPC_DEMANDE_PC CASE_OPENED 168",
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("subscriptions: %v (%v), want %v", got, err, want)
+	}
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	consumer, err := notification.NewConsumer(pool, notification.ConsumerConfig{}, quiet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, err := core.NewOutboxWorker(pool, core.OutboxConfig{}, quiet, consumer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker.Drain(t.Context())
+	var old int
+	err = pool.QueryRow(t.Context(), `
+		SELECT count(*) FROM notification n JOIN audit_event a ON a.id = n.audit_event_id
+		WHERE n.category = $1 AND a.occurred_at < now() - interval '1 hour'`, string(notification.CategorySubscription)).Scan(&old)
+	if err != nil || old != 0 {
+		t.Errorf("the generated history notified %d subscriptions (%v)", old, err)
+	}
 }

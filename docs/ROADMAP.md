@@ -148,7 +148,10 @@ assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorde
   and the API surface test, DB test `TestNotificationSubscriptions`; the SPA knows the new
   category. Step 2 done (unreleased): `CaseFollowButton.vue`, `SubscriptionDialog.vue`,
   `SubscriptionsPage.vue` at `/subscriptions` linked from the bell, `utils/subscriptions.ts` with
-  its Vitest tests; tried in Chrome. Next: step 3, a subscriber in the demo and documentation.
+  its Vitest tests; tried in Chrome. Step 3 done (unreleased): Hugo (new building permits, weekly
+  digest) and Emma (Chalet des Pins) subscribed in the demo, checked by `TestDemoSeed`; a
+  subscription never reaches an event before it; DEMO, DEMO_SCRIPT, SECURITY_MODEL and
+  ARCHITECTURE updated. Ready to release.
 
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country

@@ -42,13 +42,15 @@ SELECT created_by, entry_type, visibility, COALESCE(metadata->>'event', '') AS e
 FROM case_timeline_entry WHERE id = @id AND case_id = @case_id`
 
 // subscribersSQL lists the people following the case, or its type, for one
-// of @events, with their digest period.
+// of @events since before @occurred_at (a subscription never reaches into the
+// past), with their digest period.
 const subscribersSQL = `
 SELECT DISTINCT ns.user_id, COALESCE(d.period_hours, @default_period) AS period_hours,
        COALESCE(d.send_hour, @default_hour) AS send_hour
 FROM notification_subscription ns
 LEFT JOIN notification_digest d ON d.recipient_id = ns.user_id
 WHERE ns.events && @events::text[]
+  AND ns.created_at <= @occurred_at
   AND (ns.case_id = @case_id OR ns.case_type_id = (SELECT case_type_id FROM case_file WHERE id = @case_id))
 ORDER BY ns.user_id`
 

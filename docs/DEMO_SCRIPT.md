@@ -96,6 +96,13 @@ pages list her under « Aiguilleurs ». The bell shows only what changes from th
 served: file a road report as M. Tutu (§4.13) and Chloé's bell rings, with M. Tutu's acknowledgement in
 his own bell.
 
+**Subscribers (GLD-111):** Hugo follows the new building permits (since D-30, a weekly digest on
+Monday at 07:00) and Emma the Chalet des Pins (§4.8, since she started her opinion on D-1: new or
+validated entry, document added, status). Like the bell, they hear only of what visitors do: open a
+building permit as Bruno and Hugo's bell shows it (an eye, « Abonnement »); add a document or an
+entry to the Chalet des Pins and Emma's does. Both find their settings in « Mes abonnements »
+(bell › « Mes abonnements »), and the Chalet's page shows Emma « Suivi ».
+
 ### Demo users
 
 | User | Role | Unit | Used in |
@@ -280,6 +287,8 @@ and year, above the stories'. The profile `small` keeps the heroes only, for the
 7. As M. Tutu: his report filed online yesterday evening (§4.13) and its acknowledgement; « Nouvelle
    demande », then « Retirer ma demande » on it; as Chloé, the triage task of §4.13 in « Mes tâches »
    (unit Voirie), the case « Déposée en ligne ».
+8. As Bruno: add a document to the Chalet des Pins (§4.8) and open a new building permit; as Emma,
+   then Hugo, the bell and « Mes abonnements » (§3, subscribers); as any agent, « Suivre » on a case.
 
 ## 7. Generating the demo
 

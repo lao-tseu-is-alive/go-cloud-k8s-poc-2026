@@ -17,7 +17,7 @@ type subscriber struct {
 }
 
 // subscribers are the people following the change's case or its type for
-// one of the change's events, each due at the end of its digest period; an
+// one of the change's events since before it occurred, each due at the end of its digest period; an
 // entry's visibility sets the level they need.
 func (c *Consumer) subscribers(ctx context.Context, ch *change) ([]recipient, error) {
 	events := ch.events()
@@ -25,7 +25,7 @@ func (c *Consumer) subscribers(ctx context.Context, ch *change) ([]recipient, er
 		return nil, nil
 	}
 	rows, err := c.pool.Query(ctx, subscribersSQL, pgx.NamedArgs{
-		"case_id": ch.caseID, "events": events, "default_period": DefaultDigestPeriod, "default_hour": DefaultDigestHour,
+		"case_id": ch.caseID, "events": events, "occurred_at": ch.ev.OccurredAt, "default_period": DefaultDigestPeriod, "default_hour": DefaultDigestHour,
 	})
 	if err != nil {
 		return nil, err

@@ -23,6 +23,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 - Notification subscriptions, step 2 the SPA (GLD-111): a « Suivre » button on the case page with
   the events to tick, and « Mes abonnements » (`/subscriptions`, from the bell's menu): the digest's
   frequency and hour, the case types and cases followed, following a type.
+- Notification subscriptions, step 3 the demo (GLD-111): Hugo follows the new building permits
+  with a weekly digest, Emma the Chalet des Pins (DEMO_SCRIPT §3, step 8 of the demo order). A
+  subscription never reaches an event that happened before it was saved, even delivered late.
 
 ## [0.34.0] - 2026-12-10
 

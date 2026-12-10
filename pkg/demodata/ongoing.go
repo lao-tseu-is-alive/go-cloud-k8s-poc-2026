@@ -93,6 +93,7 @@ func (r *run) salubrityCommission(complaint string) {
 
 // ongoing writes §4.8 to §4.12; cafe and tutu are actors of the earlier stories.
 func (r *run) ongoing(cafe, tutu string) {
+	r.permitWatcher()
 	r.chalet()
 	r.cedar()
 	r.terrace(cafe)
@@ -142,9 +143,41 @@ func (r *run) chalet() {
 	r.openCase(userEmma, c)
 	r.openDocument(userEmma, plan)
 	r.start(userEmma, tasks[unitEnergy])
+	r.follow(userEmma, c)
 	r.daysAgo(1, "16:30")
 	r.openCase(userBruno, c)
 	r.taskDue(userBruno, c, "OTHER", t.DecisionTask, userBruno, "", r.dueIn(14, "17:00"))
+}
+
+// permitWatcher is Hugo following the new building permits (GLD-111),
+// subscribed a month ago with a weekly digest: a permit a visitor opens as
+// Bruno reaches his bell (the generated history, older than an hour, is
+// never notified).
+func (r *run) permitWatcher() {
+	r.daysAgo(30, "08:15")
+	call(r, userHugo, "follow the building permits", r.c.notification.SetMyNotificationSubscription, &v1.SetMyNotificationSubscriptionRequest{
+		Target: &v1.SetMyNotificationSubscriptionRequest_CaseTypeCode{CaseTypeCode: caseBuildingPermit},
+	})
+	call(r, userHugo, "a weekly digest", r.c.notification.UpdateMyNotificationDigest, &v1.UpdateMyNotificationDigestRequest{
+		Digest: &v1.NotificationDigest{PeriodHours: 168, SendHour: 7},
+	})
+	r.count["subscriptions"]++
+}
+
+// follow subscribes user to a case with the default events and the status
+// changes (GLD-111): Emma, giving her opinion on the Chalet des Pins (§4.8),
+// wants to know how it goes on.
+func (r *run) follow(user, caseID string) {
+	call(r, user, "follow a case", r.c.notification.SetMyNotificationSubscription, &v1.SetMyNotificationSubscriptionRequest{
+		Target: &v1.SetMyNotificationSubscriptionRequest_CaseId{CaseId: caseID},
+		Events: []v1.NotificationSubscriptionEvent{
+			v1.NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED,
+			v1.NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED,
+			v1.NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED,
+			v1.NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS,
+		},
+	})
+	r.count["subscriptions"]++
 }
 
 // cedar is the tree felling request (§4.9): Hugo's site visit in progress,
