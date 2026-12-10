@@ -8,6 +8,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-10
+
+The mail sender apart from the server (GLD-112): `goeland-notify`, a binary of its own run by cron,
+a systemd timer or as a Kubernetes Deployment, alone holds the SMTP relay's credentials. New
+release archives `goeland-notify-linux-{amd64,arm64}.tar.gz`; no migration, no API change.
+
 ### Added
 
 - The mail sender apart from the server (GLD-112): `goeland-notify` (`cmd/goeland-notify`), a

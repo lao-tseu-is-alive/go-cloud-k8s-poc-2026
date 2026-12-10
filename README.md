@@ -7,7 +7,7 @@
 [![cve-trivy-scan](https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/actions/workflows/cve-trivy-scan.yml/badge.svg)](https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/actions/workflows/cve-trivy-scan.yml)
 [![CI](https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/actions/workflows/ci.yml)
 
-Current version: **v0.33.0** — pre-1.0 POC. [Version française](README.fr.md).
+Current version: **v0.34.0** — pre-1.0 POC. [Version française](README.fr.md).
 
 Goéland is the case management system of a Swiss municipality: building permits, requests,
 complaints and every other matter (« affaire ») the administration follows, with its documents,
