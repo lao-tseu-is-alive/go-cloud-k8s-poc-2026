@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.32.1**.
+Tracked version: **v0.33.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -28,9 +28,11 @@ Phases follow v2 §48; "v2 §N" cites
 
 ## Next action
 
-Released: v0.32.1 (2026-12-09). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next:
-notifications (GLD-102); the demo's background zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
+Released: v0.33.0 (2026-12-10). Every closed task (done `[x]` or dropped `[-]`) and the release
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: the
+subscriptions (GLD-111) and the mail sender as its own sub-command (GLD-112) are proposed; the
+demo's background zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open
+as a standing task.
 
 ## Cross-cutting quality
 
@@ -98,58 +100,11 @@ placed on Swiss territory.
   (swisstopo, cadastral survey) were set aside: licence attribution, volume, and a demo too close
   to a real town.
 
-## Next: notifications, then the demo languages
+## Notification follow-ups and the demo languages
 
-The hardening decided after the v0.25 assessments (GLD-103..108) shipped in v0.32.0 (see the
-archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTATION_STATUS.md`
-§3k). Notifications come next.
-
-- [~] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
-  of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
-  élément vous a été partagé », never its content) and, for employees, when a task is assigned to
-  them or their unit or a citizen answers; idempotent, preferences per person, a log of what was
-  sent; in the demo, the mails go to a local catcher, never outside.
-  Design decided 2026-12-10:
-  - **Two stages.** An outbox consumer `notifications` writes one `notification` row per recipient,
-    unique on (audit event, recipient), so a redelivery adds nothing; the table is both the log and
-    the queue. A sender loop (`SKIP LOCKED`) mails the unsent rows over SMTP, records the sending,
-    attempts and last error, retries with backoff and gives up; administrators see the failures.
-    An event older than one hour is not notified (a backlog, a replay or the generated demo history
-    never floods anyone); a recipient without READ on the case and the operator are never notified.
-  - **Who.** `SHARED_WITH_REQUESTER` → the citizen (active portal account); `PORTAL_REQUEST_FILED`
-    → the citizen, an acknowledgement; `TASK_CREATED` / `TASK_ASSIGNED` to a person → that person
-    (circulation steps included); to a unit → its **dispatchers** (« aiguilleurs »: a new typed
-    relationship `USER_DISPATCHES_ORG_UNIT`, set by an administrator on the unit page like the
-    memberships, GLD-090), or, when the unit has none and at most 3 members (a small town), its
-    members; otherwise nobody (neither in the application nor by e-mail), and the unit page warns that it has no dispatcher. A
-    citizen's answer (a timeline entry by `portal:…`) → the assignees of the case's open tasks,
-    else the case's owner.
-  - **What.** The kind of notice, the case's business reference and **title** (a mail without it
-    looks like spam to an outside reader) and the **stable link**: `/cases/ref/<ns>/<ref>`
-    (GLD-100) for an employee, a new `/portail/demandes/ref/<ns>/<ref>` for a citizen, an id only for
-    a case without reference (ids change at each demo reset). Plain text and HTML, `Message-ID` and `Date` set; SPF/DKIM of
-    the sending domain are documented as deployment work.
-  - **Where.** A bell in the SPA and in `/portail` lists one's own notifications (the only way a
-    demo visitor sees them); the e-mail is sent when the person has an address and the SMTP is set.
-    Employee address `app_user.email`; citizen address the actor's e-mail contact.
-  - **Preferences** per person and category (my tasks, my unit's tasks as dispatcher, citizens'
-    answers; for a citizen, the shares and the filing acknowledgement), from the bell's menu, for
-    employees and on `/portail`, shown only when an SMTP relay is set; in-app always on.
-  - **Language** of the server (`GOELAND_NOTIFY_LANG`, fr by default, the dataset's in the demo),
-    texts in fr, de, en; a language per person later.
-  - **Settings** `GOELAND_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`; STARTTLS required
-    except to a loopback host; without SMTP, in-app only; in demo mode the server refuses a
-    non-loopback SMTP (a local Mailpit, never outside).
-  - **Steps.** 1: backend (migration `0050`: `notification`, `notification_preference`, the
-    dispatcher relationship type; consumer, sender, `NotificationService`; tests with a fake SMTP
-    server). 2: SPA (bell, preferences, dispatchers on the unit page, failures for administrators).
-    3: portal (bell, preferences, stable request link), demo (Mailpit sample in
-    `deployments/systemd`), documentation.
-  Progress: step 1 done 2026-12-10 (migration `0050`, `pkg/notification`, `NotificationService`,
-  server settings; unit tests with a fake SMTP server, DB tests of the consumer, the sender and
-  the service); steps 2 and 3 done 2026-12-10 (bell and preferences in the SPA and on the portal,
-  dispatchers on the unit page, failed e-mails for administrators, citizen RPCs on
-  `PortalService`, stable request link, Mailpit in `deployments/systemd`).
+The notifications (GLD-102) shipped in v0.33.0 (see the archive); the hardening after the v0.25
+assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorded in
+`requirements/IMPLEMENTATION_STATUS.md` §3k).
 
 - [ ] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;

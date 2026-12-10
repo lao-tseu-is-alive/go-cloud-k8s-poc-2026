@@ -8,6 +8,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-10
+
+Notifications (GLD-102): a bell for employees and citizens and, when an SMTP relay is set, e-mails
+carrying the case's reference, title and stable link; the dispatchers of a unit; Mailpit for the
+demo. Migration `0050`; new `NotificationService` and portal notification RPCs.
+
 ### Added
 
 - Notifications, step 1 the server (GLD-102, migration `0050`): the outbox consumer

@@ -46,7 +46,7 @@ Copy this directory to the server (a clone of the repository, or just these file
 release binary next to `install.sh` and check it against the release's `SHA256.txt`:
 
 ```bash
-VERSION=v0.32.1   # the release to install
+VERSION=v0.33.0   # the release to install
 BASE=https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}
 curl -fsSLO "${BASE}/goeland-server-linux-amd64.tar.gz" -O "${BASE}/SHA256.txt"
 sha256sum --check --ignore-missing SHA256.txt
