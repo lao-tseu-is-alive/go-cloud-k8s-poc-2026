@@ -47,7 +47,9 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
   failed mails are shown to `goeland:admin` only.
 - subscriptions (GLD-111): a person subscribes, lists, changes and ends only its own, and an
   administrator cannot subscribe anyone else (« each for themselves »); following a case needs
-  READ on it, and every event is filtered again like the notifications above.
+  READ on it; every event is checked like the notifications above, the list of one's
+  subscriptions leaves out a case no longer readable, and a digest mail re-checks READ when it is
+  sent, skipping a case whose access was withdrawn while it waited.
 
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
 (`core.InsertRecordMetadataTx`), except that what a citizen deposits or files on the portal gives

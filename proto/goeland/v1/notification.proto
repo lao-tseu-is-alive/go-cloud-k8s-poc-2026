@@ -172,8 +172,9 @@ message NotificationSubscription {
 }
 
 // NotificationDigest is when the mails of a person's subscriptions are sent:
-// one mail per period. A period of whole days is sent at send_hour (a week on
-// Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+// one mail per period, on the Europe/Zurich wall clock. A period of whole days
+// is sent at send_hour (a week on Mondays); any other period on the hours
+// counted every period from send_hour, summer time included.
 message NotificationDigest {
   // period_hours is the period, from 1 hour to a week (default 24).
   int32 period_hours = 1 [(buf.validate.field).int32 = {

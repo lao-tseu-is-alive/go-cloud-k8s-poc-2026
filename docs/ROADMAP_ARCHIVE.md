@@ -48,8 +48,9 @@ demo (GLD-083) in v0.30.0; filing a new request from the portal (GLD-101) in v0.
 x/net 0.64.0 and the SPA updates (security patch) in v0.31.1; the hardening after the v0.25
 assessments (GLD-103 to GLD-108) in v0.32.0; the documentation hierarchy (GLD-109) and the
 documentation drift audit with its fixes (GLD-110) in v0.32.1; the notifications (GLD-102) in
-v0.33.0; the mail sender apart, `goeland-notify` (GLD-112), in v0.34.0. Next: subscriptions
-(GLD-111) are proposed; the demo's background zones and streets (GLD-096) stay set aside.
+v0.33.0; the mail sender apart, `goeland-notify` (GLD-112), in v0.34.0; the subscriptions and
+digests (GLD-111) in v0.35.0. Next: the demo's background zones and streets (GLD-096) stay set
+aside.
 
 ## Cross-cutting quality
 
@@ -1101,6 +1102,55 @@ recorded in `requirements/IMPLEMENTATION_STATUS.md` §3k.
   the server's worker mode (`TestNotifySenderWorkerMode`), both binaries in the image and the
   release, `deployments/k8s/30-goeland-notify.yaml`, `deployments/systemd/goeland-notify.timer`
   and its service (`DynamicUser=yes`), the cron recipe.
+
+- [x] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
+  notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;
+  the same rows, preferences and READ filter.
+  Design decided 2026-12-10:
+  - **Each for themselves.** A person subscribes and unsubscribes only themselves: nobody, not even
+    an administrator, subscribes someone else. Employees only; the portal is out of scope (a
+    citizen is already told about its own requests).
+  - **What to follow.** One case (a « Suivre ce dossier » button on the case page), or every case of
+    a type (from « Mes abonnements »). A subscription applies from the moment it is saved, never to
+    the past; the READ right is checked at each event, so a case the person may not read never
+    shows (the GLD-102 filter).
+  - **Options per subscription**, events to tick. Checked by default for a case: new timeline
+    entry, entry validated, document added. Available: case status changed (suspended, closed,
+    reopened), task created or done, circulation answer, citizen's answer. For a type, one more
+    option, **new case opened**, the only one checked by default (all the activity of every case of
+    a type is a flood); the others can be ticked.
+  - **One notification per event and person**: a person notified by role (GLD-102) and subscribed
+    gets the role's notification only, immediate (the existing unique (event, recipient)).
+  - **The mail is a digest; the bell stays immediate.** The rows are written at the event; only the
+    mail of subscription notifications waits for the end of the person's period: 24 h by default,
+    from 1 h to 168 h (a week). Periods of a day or more are sent at an hour of the person's choice
+    (07:00 by default, Monday for a week, Europe/Zurich); other ones on the hours counted from it. At
+    most one mail per period, grouped by case (reference, title, stable link, the events; never a
+    content, as GLD-102), a single event named in the subject, past 50 lines « … et N autres »
+    then the link to « Mes abonnements ». Notifications by role (a task given to me, my unit's tasks,
+    a citizen's answer) stay immediate: they call for an action. `goeland-notify` (GLD-112) or the
+    server's sender groups the due rows by recipient; a pass at least hourly is enough.
+  - **Managing them.** A « Mes abonnements » page from the bell's menu, beside the preferences: the
+    cases and types followed with their options, adding a type, the period and the hour of the
+    digest, unsubscribing from each one's dialog; a new mail category « mes abonnements » in the preferences.
+    Every digest links to that page (sign-in required: no unsubscribe token in mails in the POC).
+  - **Steps.** 1: schema (a new migration: subscriptions per person and case or type with their
+    options, the person's digest period and hour, the notification's category and mail due time)
+    and the server (the consumer adds subscribers, the sender groups digests, RPCs to subscribe,
+    list, change and unsubscribe, rights and `rpcMatrix`, DB tests). 2: SPA (the case page button,
+    « Mes abonnements », the digest settings). 3: demo (a subscriber in the story), documentation.
+  Progress 2026-12-10: step 1 done (v0.35.0): migration `0051`, `pkg/notification`
+  (`subscription.go`, `subscribers.go`, `digest.go`, `digest_mail.go`; the consumer reads the
+  document, status, task, circulation and case creation events too), the four RPCs in `rpcMatrix`
+  and the API surface test, DB test `TestNotificationSubscriptions`; the SPA knows the new
+  category. Step 2 done (v0.35.0): `CaseFollowButton.vue`, `SubscriptionDialog.vue`,
+  `SubscriptionsPage.vue` at `/subscriptions` linked from the bell, `utils/subscriptions.ts` with
+  its Vitest tests; tried in Chrome. Step 3 done (v0.35.0): Hugo (new building permits, weekly
+  digest) and Emma (Chalet des Pins) subscribed in the demo, checked by `TestDemoSeed`; a
+  subscription never reaches an event before it; DEMO, DEMO_SCRIPT, SECURITY_MODEL and
+  ARCHITECTURE updated. Pre-release audit: digest hours kept on the wall clock in summer, READ
+  re-checked by the subscription list and when a digest is mailed, a concurrent subscription
+  retried. Ready to release.
 
 ## UI remarks on the demo (2026-11-26)
 

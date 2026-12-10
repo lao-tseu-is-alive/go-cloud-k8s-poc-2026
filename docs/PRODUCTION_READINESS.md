@@ -71,7 +71,7 @@ In production the schema owner and the server's role are separate:
 | Role | Does | Configured by |
 |---|---|---|
 | Schema owner (e.g. `goeland`) | Owns the tables; runs `goeland-server migrate` (a Kubernetes init container or job), which applies the pending migrations and grants the runtime role, then exits. | `DATABASE_URL` / `DB_*` of the migrate job, `GOELAND_DB_APP_ROLE` |
-| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant`, `outbox_event` and `notification` (the notifications purged after 90 days, GLD-102; `coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
+| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant`, `outbox_event`, `notification` (the notifications purged after 90 days, GLD-102) and `notification_subscription` (the subscriptions a person ends, GLD-111) (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
 
 Not owning the tables, the runtime role cannot alter the schema, nor drop or disable the
 triggers that keep the audit, the validated timeline entries and the document versions

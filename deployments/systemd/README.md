@@ -46,7 +46,7 @@ Copy this directory to the server (a clone of the repository, or just these file
 release binary next to `install.sh` and check it against the release's `SHA256.txt`:
 
 ```bash
-VERSION=v0.34.0   # the release to install
+VERSION=v0.35.0   # the release to install
 BASE=https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}
 curl -fsSLO "${BASE}/goeland-server-linux-amd64.tar.gz" -O "${BASE}/SHA256.txt"
 sha256sum --check --ignore-missing SHA256.txt
@@ -326,7 +326,7 @@ database: any interval works, and two passes that overlap never send a mail twic
 **1. Install the binary**, from the same release as the server (they must stay at one version):
 
 ```bash
-VERSION=v0.34.0   # the server's release (goeland-notify ships from v0.34.0)
+VERSION=v0.35.0   # the server's release (goeland-notify ships from v0.34.0)
 curl -fLO "https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}/goeland-notify-linux-amd64.tar.gz"
 curl -fLO "https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}/SHA256.txt"
 sha256sum -c --ignore-missing SHA256.txt          # must print: goeland-notify-linux-amd64.tar.gz: OK

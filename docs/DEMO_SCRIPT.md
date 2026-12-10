@@ -99,7 +99,7 @@ his own bell.
 **Subscribers (GLD-111):** Hugo follows the new building permits (since D-30, a weekly digest on
 Monday at 07:00) and Emma the Chalet des Pins (§4.8, since she started her opinion on D-1: new or
 validated entry, document added, status). Like the bell, they hear only of what visitors do: open a
-building permit as Bruno and Hugo's bell shows it (an eye, « Abonnement »); add a document or an
+building permit as Bruno and Hugo's bell shows it (an eye, « Une nouveauté dans une affaire suivie »); add a document or an
 entry to the Chalet des Pins and Emma's does. Both find their settings in « Mes abonnements »
 (bell › « Mes abonnements »), and the Chalet's page shows Emma « Suivi ».
 

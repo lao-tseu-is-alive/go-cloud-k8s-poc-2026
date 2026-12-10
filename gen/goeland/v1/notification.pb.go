@@ -654,8 +654,9 @@ func (x *NotificationSubscription) GetUpdatedAt() *timestamppb.Timestamp {
 }
 
 // NotificationDigest is when the mails of a person's subscriptions are sent:
-// one mail per period. A period of whole days is sent at send_hour (a week on
-// Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+// one mail per period, on the Europe/Zurich wall clock. A period of whole days
+// is sent at send_hour (a week on Mondays); any other period on the hours
+// counted every period from send_hour, summer time included.
 type NotificationDigest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// period_hours is the period, from 1 hour to a week (default 24).

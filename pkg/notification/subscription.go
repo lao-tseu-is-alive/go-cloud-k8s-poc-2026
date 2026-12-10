@@ -115,11 +115,12 @@ func (in SubscriptionInput) events() ([]SubscriptionEvent, error) {
 	return ordered, nil
 }
 
-// Subscriptions lists a person's subscriptions (types first, then cases,
-// newest first), or the subscription of one case when caseID is set, and
-// its digest period.
-func (s *Service) Subscriptions(ctx context.Context, userID string, caseID *uuid.UUID) ([]*Subscription, Digest, error) {
-	rows, err := s.pool.Query(ctx, listSubscriptionsSQL, pgx.NamedArgs{"user_id": userID, "case_id": caseID})
+// Subscriptions lists the viewer's subscriptions (types first, then cases,
+// newest first, a case it may no longer read left out), or the subscription
+// of one case when caseID is set, and its digest period.
+func (s *Service) Subscriptions(ctx context.Context, viewer core.Viewer, caseID *uuid.UUID) ([]*Subscription, Digest, error) {
+	userID := viewer.UserID
+	rows, err := s.pool.Query(ctx, listSubscriptionsSQL, viewer.AddTo(pgx.NamedArgs{"case_id": caseID}))
 	if err != nil {
 		return nil, Digest{}, fmt.Errorf("list subscriptions: %w", err)
 	}
@@ -154,7 +155,13 @@ func (s *Service) Subscribe(ctx context.Context, userID string, in SubscriptionI
 	}
 	args := pgx.NamedArgs{"user_id": userID, "case_id": in.CaseID, "case_type_code": in.CaseTypeCode, "events": codes}
 	var id uuid.UUID
-	if err := s.pool.QueryRow(ctx, upsertSubscriptionSQL, args).Scan(&id); errors.Is(err, pgx.ErrNoRows) {
+	err = s.pool.QueryRow(ctx, upsertSubscriptionSQL, args).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// No row is also a concurrent subscription to the same target that
+		// inserted first: once more, the update finds it.
+		err = s.pool.QueryRow(ctx, upsertSubscriptionSQL, args).Scan(&id)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("%w: no such case or case type", core.ErrNotFound)
 	} else if err != nil {
 		return nil, fmt.Errorf("subscribe: %w", err)

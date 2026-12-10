@@ -104,8 +104,9 @@ type change struct {
 	entry  *entryFacts
 }
 
-// roleEvents are notified by role (GLD-102); every event below is offered to
-// the subscriptions (GLD-111).
+// roleEvents are notified by role (GLD-102); the subscriptions (GLD-111)
+// follow the events change.events maps, which leave out TASK_ASSIGNED and
+// SHARED_WITH_REQUESTER.
 var roleEvents = []string{"TASK_CREATED", "TASK_ASSIGNED", "SHARED_WITH_REQUESTER", "TIMELINE_ENTRY_ADDED"}
 
 // notifiedEvents are the events the consumer reads.

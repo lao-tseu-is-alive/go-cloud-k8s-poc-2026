@@ -6,7 +6,8 @@ import (
 )
 
 // TestDigestNext checks when a digest is due: whole days at the hour (a week
-// on Mondays), shorter periods on the hour boundaries, Swiss wall clock.
+// on Mondays), other periods on the hours counted from the send hour, on the
+// Swiss wall clock in winter and summer.
 func TestDigestNext(t *testing.T) {
 	at := func(s string) time.Time {
 		v, err := time.ParseInLocation("2006-01-02 15:04", s, digestZone)
@@ -29,8 +30,11 @@ func TestDigestNext(t *testing.T) {
 		{Digest{PeriodHours: 1, SendHour: 7}, "2026-12-10 10:20", "2026-12-10 11:00"},
 		{Digest{PeriodHours: 4, SendHour: 7}, "2026-12-10 10:20", "2026-12-10 11:00"},
 		{Digest{PeriodHours: 4, SendHour: 7}, "2026-12-10 11:00", "2026-12-10 15:00"},
-		{DefaultDigest(), "2027-03-28 01:00", "2027-03-28 07:00"}, // the night clocks go forward
-		{Digest{}, "2026-12-10 06:00", "2026-12-10 07:00"},        // invalid: the default
+		{DefaultDigest(), "2027-03-28 01:00", "2027-03-28 07:00"},                      // the night clocks go forward
+		{Digest{PeriodHours: 4, SendHour: 7}, "2026-07-10 10:20", "2026-07-10 11:00"},  // summer time: the same hours
+		{Digest{PeriodHours: 4, SendHour: 7}, "2027-03-28 01:00", "2027-03-28 03:00"},  // 02:00 does not exist that night
+		{Digest{PeriodHours: 36, SendHour: 7}, "2026-12-10 10:00", "2026-12-11 19:00"}, // not whole days: every 36 h from the anchor
+		{Digest{}, "2026-12-10 06:00", "2026-12-10 07:00"},                             // invalid: the default
 	} {
 		if got := c.digest.Next(at(c.now)); !got.Equal(at(c.due)) {
 			t.Errorf("%+v at %s: due %s, want %s", c.digest, c.now, got.In(digestZone).Format("2006-01-02 15:04"), c.due)

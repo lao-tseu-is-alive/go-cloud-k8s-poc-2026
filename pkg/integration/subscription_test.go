@@ -107,8 +107,9 @@ func TestNotificationSubscriptions(t *testing.T) {
 	}
 
 	assertDigestMailed(t, env, svc, follower, cs.ID)
+	assertAccessWithdrawn(t, env, svc, c)
 
-	list, digest, err := svc.Subscriptions(ctx, watcher.UserID, nil)
+	list, digest, err := svc.Subscriptions(ctx, core.Viewer{UserID: watcher.UserID}, nil)
 	if err != nil || len(list) != 1 || digest != notification.DefaultDigest() {
 		t.Fatalf("the watcher's subscriptions and default digest: %+v %+v (%v)", list, digest, err)
 	}
@@ -118,7 +119,7 @@ func TestNotificationSubscriptions(t *testing.T) {
 	if err := svc.Unsubscribe(ctx, watcher.UserID, typeSub.ID); err != nil {
 		t.Fatal(err)
 	}
-	if list, _, err := svc.Subscriptions(ctx, watcher.UserID, nil); err != nil || len(list) != 0 {
+	if list, _, err := svc.Subscriptions(ctx, core.Viewer{UserID: watcher.UserID}, nil); err != nil || len(list) != 0 {
 		t.Fatalf("unsubscribed: %+v (%v)", list, err)
 	}
 }
@@ -219,5 +220,48 @@ func assertDigestMailed(t *testing.T, env *testEnv, svc *notification.Service, f
 	}
 	if got := emailStatuses(t, env, caseID)[follower.UserID]; got != notification.EmailSent {
 		t.Fatalf("the digest's notifications are marked sent: %s", got)
+	}
+}
+
+// assertAccessWithdrawn checks a case that becomes confidential while its
+// event waits in a digest: it leaves the follower's list, and the digest is
+// not mailed, its row skipped.
+func assertAccessWithdrawn(t *testing.T, env *testEnv, svc *notification.Service, c *notification.Consumer) {
+	t.Helper()
+	ctx := env.ctx
+	follower := mailedUser(t, env, "Nina Retirée")
+	cs := openCase(t, env, "Affaire bientôt confidentielle "+uniqueToken())
+	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &cs.ID}); err != nil {
+		t.Fatal(err)
+	}
+	addEntry(t, env, timeline.CreateInput{CaseID: cs.ID, Type: timeline.TypeComment, Title: "Suivi", Body: "Un mot"})
+	deliver(t, env, c, cs.ID, "TIMELINE_ENTRY_ADDED")
+	if got := rowsOf(t, env, cs.ID, follower.UserID); len(got) != 1 || !got[0].digest {
+		t.Fatalf("the entry waits in the digest: %+v", got)
+	}
+	if _, err := env.pool.Exec(ctx, `UPDATE record_metadata SET confidentiality_level = $2 WHERE subject_id = $1`, cs.ID, core.ConfidentialLevel); err != nil {
+		t.Fatal(err)
+	}
+	if list, _, err := svc.Subscriptions(ctx, core.Viewer{UserID: follower.UserID}, nil); err != nil || len(list) != 0 {
+		t.Fatalf("a case no longer readable leaves the list: %+v (%v)", list, err)
+	}
+	if _, err := env.pool.Exec(ctx, `UPDATE notification SET next_attempt_at = now() WHERE recipient_id = $1 AND digest`, follower.UserID); err != nil {
+		t.Fatal(err)
+	}
+	mailer := &recordingMailer{}
+	sender, err := notification.NewSender(env.pool, mailer, notification.SenderConfig{PublicURL: "https://goeland.example"}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sender.SendDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range mailer.sent {
+		if m.To == follower.Email {
+			t.Fatalf("no digest names a case no longer readable: %+v", m)
+		}
+	}
+	if got := emailStatuses(t, env, cs.ID)[follower.UserID]; got != notification.EmailSkipped {
+		t.Fatalf("its row is skipped: %s", got)
 	}
 }

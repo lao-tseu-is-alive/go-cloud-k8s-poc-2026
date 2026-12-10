@@ -155,7 +155,8 @@ request ──► one PostgreSQL transaction ───────────�
   a subscription never reaches an event older than itself.
   The bell shows it at once; its mail is a digest row, due at the end of the person's period
   (`notification_digest`, 24 h at 07:00 Europe/Zurich by default, 1 h to a week), and the sender
-  claims a person's due digest rows together and mails them as one message grouped by case.
+  claims a person's due digest rows together and mails them as one message grouped by case,
+  re-checking READ first (a case whose access was withdrawn meanwhile is skipped).
 - **Short-lived.** Delivered events are purged after `GOELAND_OUTBOX_RETENTION_DAYS` (default 7);
   the audit, not the outbox, is the permanent history. This is not event sourcing: the tables
   remain the truth.

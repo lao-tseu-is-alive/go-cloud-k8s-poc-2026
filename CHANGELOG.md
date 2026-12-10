@@ -8,6 +8,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-10
+
+Notification subscriptions with digests (GLD-111): an employee follows a case or a case type for
+itself only, the bell shows its events at once and its mail comes as one digest per period
+(migration `0051`, four new RPCs on `NotificationService`, « Mes abonnements » in the SPA).
+
 ### Added
 
 - Notification subscriptions, step 1 the server (GLD-111, migration `0051`): an employee follows,
@@ -25,7 +31,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   frequency and hour, the case types and cases followed, following a type.
 - Notification subscriptions, step 3 the demo (GLD-111): Hugo follows the new building permits
   with a weekly digest, Emma the Chalet des Pins (DEMO_SCRIPT §3, step 8 of the demo order). A
-  subscription never reaches an event that happened before it was saved, even delivered late.
+  subscription never reaches an event that happened before it was saved, even delivered late; a
+  digest re-checks READ when it is mailed and « Mes abonnements » leaves out a case no longer
+  readable; digest hours stay on the Zurich wall clock in summer.
 
 ## [0.34.0] - 2026-12-10
 

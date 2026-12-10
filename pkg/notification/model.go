@@ -37,7 +37,8 @@ const (
 	EmailPending EmailStatus = "PENDING"
 	// EmailSent was accepted by the SMTP relay.
 	EmailSent EmailStatus = "SENT"
-	// EmailSkipped is not mailed: no address, the category off, no relay.
+	// EmailSkipped is not mailed: no address, the category off, no relay, or
+	// a digest's case the person may no longer read.
 	EmailSkipped EmailStatus = "SKIPPED"
 	// EmailFailed was given up after the last attempt.
 	EmailFailed EmailStatus = "FAILED"

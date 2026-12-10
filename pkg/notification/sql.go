@@ -146,7 +146,8 @@ const markSentSQL = `
 UPDATE notification SET email_status = 'SENT', sent_at = now(), email_to = @email_to, last_error = ''
 WHERE id = ANY(@ids::uuid[])`
 
-// markSkippedSQL records notifications that cannot be mailed (no address).
+// markSkippedSQL records notifications that are not mailed (no address, or
+// a digest's case the person may no longer read).
 const markSkippedSQL = `UPDATE notification SET email_status = 'SKIPPED', email_to = '' WHERE id = ANY(@ids::uuid[])`
 
 // markRetrySQL records a failed attempt: retried at @next_attempt_at, or given
@@ -249,17 +250,20 @@ LEFT JOIN subject_ref s ON s.id = ns.case_id
 LEFT JOIN case_type ct ON ct.id = ns.case_type_id`
 
 // listSubscriptionsSQL lists a person's subscriptions, types first, then
-// cases, newest first; @case_id keeps one case's.
-const listSubscriptionsSQL = `
+// cases, newest first, leaving out a case it may no longer read; @case_id
+// keeps one case's.
+var listSubscriptionsSQL = `
 SELECT ` + subscriptionColumns + subscriptionJoins + `
-WHERE ns.user_id = @user_id AND (@case_id::uuid IS NULL OR ns.case_id = @case_id::uuid)
+WHERE ns.user_id = @viewer_id AND (@case_id::uuid IS NULL OR ns.case_id = @case_id::uuid)
+  AND (ns.case_id IS NULL OR ` + core.ReadableSQL("ns.case_id", "") + `)
 ORDER BY ns.case_id IS NOT NULL, ns.created_at DESC, ns.id`
 
 // getSubscriptionSQL reads one subscription.
 const getSubscriptionSQL = `SELECT ` + subscriptionColumns + subscriptionJoins + ` WHERE ns.id = @id`
 
 // upsertSubscriptionSQL subscribes a person to an existing case or case type,
-// or replaces the events of its subscription; no row when neither exists.
+// or replaces the events of its subscription; no row when neither exists, or
+// when a concurrent call inserted the same subscription first.
 const upsertSubscriptionSQL = `
 WITH target AS (
     SELECT c.id AS case_id, NULL::uuid AS case_type_id FROM case_file c WHERE c.id = @case_id::uuid

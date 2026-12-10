@@ -52,9 +52,10 @@ func (d Digest) Valid() bool {
 	return d.PeriodHours >= MinDigestPeriod && d.PeriodHours <= MaxDigestPeriod && d.SendHour >= 0 && d.SendHour <= 23
 }
 
-// Next is the end of the period now falls in: when its digest is due. A
-// period of whole days ends at SendHour (Europe/Zurich wall clock, a week on
-// Mondays); a shorter one on the hour boundaries counted from SendHour.
+// Next is the end of the period now falls in: when its digest is due, on
+// the Europe/Zurich wall clock. A period of whole days ends at SendHour (a
+// week on Mondays); any other period ends on the wall-clock hours counted
+// every PeriodHours from SendHour on the anchor Monday, summer time included.
 func (d Digest) Next(now time.Time) time.Time {
 	if !d.Valid() {
 		d = DefaultDigest()
@@ -62,14 +63,20 @@ func (d Digest) Next(now time.Time) time.Time {
 	if d.PeriodHours%24 == 0 {
 		return d.nextDay(now.In(digestZone))
 	}
+	// Count in wall-clock time (a UTC copy of the local reading), so the
+	// boundaries keep their hour when the clocks change.
+	local := now.In(digestZone)
+	wall := time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), local.Minute(), local.Second(), local.Nanosecond(), time.UTC)
 	period := time.Duration(d.PeriodHours) * time.Hour
-	anchor := time.Date(digestAnchor.Year(), digestAnchor.Month(), digestAnchor.Day(), int(d.SendHour), 0, 0, 0, digestZone)
-	steps := now.Sub(anchor) / period
-	next := anchor.Add(steps * period)
-	for !next.After(now) {
+	anchor := digestAnchor.Add(time.Duration(d.SendHour) * time.Hour)
+	next := anchor.Add(wall.Sub(anchor) / period * period)
+	for {
+		due := time.Date(next.Year(), next.Month(), next.Day(), next.Hour(), 0, 0, 0, digestZone)
+		if due.After(now) {
+			return due
+		}
 		next = next.Add(period)
 	}
-	return next
 }
 
 // nextDay is the next SendHour on a day counted every PeriodHours/24 days

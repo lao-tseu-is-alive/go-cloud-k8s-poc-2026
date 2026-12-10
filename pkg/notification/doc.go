@@ -23,7 +23,7 @@
 // 24 h at 07:00 Europe/Zurich by default, from 1 h to a week), mailed with
 // the person's other due digest rows in one message.
 //
-// Sender, run in the background by every replica, claims the rows to mail
+// Sender, run by the server (serve) or by goeland-notify (GLD-112), claims the rows to mail
 // (FOR UPDATE SKIP LOCKED with a lease), renders the message in the server's
 // language — the kind of notice, the case's reference and title and its stable
 // link, never more of the case — sends it through a Mailer, and records the

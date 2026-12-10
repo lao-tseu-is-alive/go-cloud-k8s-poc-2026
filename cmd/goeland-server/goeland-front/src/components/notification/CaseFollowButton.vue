@@ -6,7 +6,7 @@
   import { useApiErrors } from '@/composables/useApiErrors'
   import SubscriptionDialog from './SubscriptionDialog.vue'
 
-  // « Suivre ce dossier » on the case page (GLD-111): shows whether one
+  // « Suivre / Suivi » on the case page (GLD-111): shows whether one
   // follows the case and opens its events; for oneself only.
   const props = defineProps<{ caseId: string, label?: string }>()
   const { t } = useI18n()

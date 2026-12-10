@@ -114,7 +114,7 @@ func (s *ConnectServer) UpdateMyNotificationPreferences(ctx context.Context, req
 
 // ListMyNotificationSubscriptions returns the caller's subscriptions and digest.
 func (s *ConnectServer) ListMyNotificationSubscriptions(ctx context.Context, req *connect.Request[goelandv1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[goelandv1.ListMyNotificationSubscriptionsResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	r, err := s.reader(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (s *ConnectServer) ListMyNotificationSubscriptions(ctx context.Context, req
 		}
 		caseID = &id
 	}
-	list, digest, err := s.service.Subscriptions(ctx, core.OperatorID(user), caseID)
+	list, digest, err := s.service.Subscriptions(ctx, *r.Viewer, caseID)
 	if err != nil {
 		return nil, s.mapError(err)
 	}

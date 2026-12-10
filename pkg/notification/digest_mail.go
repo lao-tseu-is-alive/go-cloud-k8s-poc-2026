@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 )
 
 const (
@@ -46,9 +48,14 @@ type recipientFacts struct {
 }
 
 // sendDigest mails one person's due digest notifications in one message and
-// records the outcome on all of them.
+// records the outcome on all of them. A case the person may no longer read
+// (an access withdrawn while the digest waited) is left out, its rows skipped.
 func (s *Sender) sendDigest(ctx context.Context, batch []claimed) (outcome, error) {
 	recipientID := batch[0].RecipientID
+	batch, err := s.readableOnly(ctx, batch)
+	if err != nil || len(batch) == 0 {
+		return outcomeSkipped, err
+	}
 	ids := make([]uuid.UUID, len(batch))
 	for i, n := range batch {
 		ids[i] = n.ID
@@ -70,6 +77,36 @@ func (s *Sender) sendDigest(ctx context.Context, batch []claimed) (outcome, erro
 		return outcomeFailed, fmt.Errorf("digest of %s: read lines: %w", recipientID, err)
 	}
 	return s.deliver(ctx, batch, who.EmailTo, func() Message { return renderDigest(s.cfg.Lang, s.cfg.PublicURL, who, lines) })
+}
+
+// readableOnly keeps the notifications of the cases their recipient may
+// still READ and marks the others skipped.
+func (s *Sender) readableOnly(ctx context.Context, batch []claimed) ([]claimed, error) {
+	readable := map[uuid.UUID]bool{}
+	var kept []claimed
+	var dropped []uuid.UUID
+	for _, n := range batch {
+		ok, seen := readable[n.CaseID]
+		if !seen {
+			access, err := core.EffectiveAccessTx(ctx, s.pool, n.RecipientID, n.CaseID)
+			if err != nil {
+				return nil, fmt.Errorf("digest of %s: access to %s: %w", n.RecipientID, n.CaseID, err)
+			}
+			ok = access.Level >= core.LevelRead
+			readable[n.CaseID] = ok
+		}
+		if ok {
+			kept = append(kept, n)
+		} else {
+			dropped = append(dropped, n.ID)
+		}
+	}
+	if len(dropped) > 0 {
+		if _, err := s.pool.Exec(ctx, markSkippedSQL, pgx.NamedArgs{"ids": dropped}); err != nil {
+			return nil, err
+		}
+	}
+	return kept, nil
 }
 
 // renderDigest writes the mail of a digest: the events grouped by case, each
