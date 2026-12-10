@@ -615,6 +615,84 @@
       "SUBJECT_KIND_GROUP": "Gruppen"
     }
   },
+  "subscriptions": {
+    "title": "Meine Abonnemente",
+    "intro": "Folgen Sie den Geschäften und Geschäftstypen, die Sie interessieren: Ihre Neuigkeiten erscheinen in der Glocke und erreichen Sie per E-Mail in einer einzigen Zusammenfassung. Sie können nur sich selbst abonnieren.",
+    "follow": "Folgen",
+    "following": "Gefolgt",
+    "followHint": "Über die Neuigkeiten dieses Geschäfts informiert werden",
+    "followingHint": "Sie folgen diesem Geschäft: verfolgte Neuigkeiten ändern oder nicht mehr folgen",
+    "unfollow": "Nicht mehr folgen",
+    "edit": "Verfolgte Neuigkeiten ändern",
+    "saved": "Abonnement gespeichert.",
+    "unfollowed": "Sie folgen nicht mehr.",
+    "dialog": {
+      "caseTitle": "Diesem Geschäft folgen",
+      "typeTitle": "Einem Geschäftstyp folgen",
+      "intro": "Kreuzen Sie die Neuigkeiten an, über die Sie informiert werden möchten.",
+      "typeVolume": "Jede Neuigkeit jedes Geschäfts dieses Typs wird Ihnen gemeldet: je nach Typ kann das viel sein."
+    },
+    "events": {
+      "entryAdded": {
+        "label": "Neuer Verlaufseintrag",
+        "hint": "Ein Eintrag wird dem Verlauf hinzugefügt (gemäss seiner Sichtbarkeit)."
+      },
+      "entryValidated": {
+        "label": "Verlaufseintrag validiert",
+        "hint": "Ein Verlaufseintrag wird validiert."
+      },
+      "documentAdded": {
+        "label": "Dokument hinzugefügt",
+        "hint": "Ein Dokument wird dem Geschäft hinzugefügt."
+      },
+      "caseStatus": {
+        "label": "Statuswechsel",
+        "hint": "Das Geschäft wird sistiert, abgeschlossen, wiedereröffnet…"
+      },
+      "task": {
+        "label": "Aufgaben",
+        "hint": "Eine Aufgabe wird erstellt oder erledigt."
+      },
+      "circulationAnswer": {
+        "label": "Antworten auf Zirkulationen",
+        "hint": "Eine Empfängerin oder ein Empfänger einer Zirkulation antwortet."
+      },
+      "citizenAnswer": {
+        "label": "Antworten der Bürgerinnen und Bürger",
+        "hint": "Die gesuchstellende Person antwortet über das Portal."
+      },
+      "caseOpened": {
+        "label": "Neues Geschäft",
+        "hint": "Ein Geschäft dieses Typs wird eröffnet."
+      },
+      "unspecified": {
+        "label": "Andere",
+        "hint": ""
+      }
+    },
+    "digest": {
+      "title": "Zusammenfassung per E-Mail",
+      "intro": "Die Neuigkeiten Ihrer Abonnemente werden Ihnen in einer E-Mail pro Zeitraum gesendet; Ihnen zugewiesene Aufgaben werden weiterhin sofort gesendet.",
+      "noMail": "Der Server versendet keine E-Mails: Ihre Abonnemente erscheinen in der Glocke.",
+      "period": "Häufigkeit",
+      "sendHour": "Versand um",
+      "fromHour": "Ab",
+      "hours": "Jede Stunde | Alle {n} Stunden",
+      "days": "Jeden Tag | Alle {n} Tage",
+      "week": "Jede Woche",
+      "next": "Nächste Zusammenfassung: {at}",
+      "saved": "Zusammenfassung gespeichert."
+    },
+    "types": {
+      "title": "Verfolgte Geschäftstypen",
+      "add": "Einem Typ folgen",
+      "none": "Sie folgen keinem Geschäftstyp."
+    },
+    "cases": {
+      "title": "Verfolgte Geschäfte",
+      "none": "Sie folgen keinem Geschäft: Verwenden Sie die Schaltfläche « Folgen » auf der Seite eines Geschäfts."
+    }
+  },
   "notifications": {
     "bell": "Benachrichtigungen: {n} ungelesen",
     "title": "Benachrichtigungen",

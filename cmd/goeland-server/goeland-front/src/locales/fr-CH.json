@@ -615,6 +615,84 @@
       "SUBJECT_KIND_GROUP": "Groupes"
     }
   },
+  "subscriptions": {
+    "title": "Mes abonnements",
+    "intro": "Suivez les affaires et les types d'affaires qui vous intéressent : leurs nouveautés apparaissent dans la cloche et vous arrivent par e-mail en un seul récapitulatif. Vous ne pouvez abonner que vous-même.",
+    "follow": "Suivre",
+    "following": "Suivi",
+    "followHint": "Être tenu au courant des nouveautés de cette affaire",
+    "followingHint": "Vous suivez cette affaire : changer les nouveautés suivies ou ne plus suivre",
+    "unfollow": "Ne plus suivre",
+    "edit": "Modifier les nouveautés suivies",
+    "saved": "Abonnement enregistré.",
+    "unfollowed": "Vous ne suivez plus.",
+    "dialog": {
+      "caseTitle": "Suivre cette affaire",
+      "typeTitle": "Suivre un type d'affaire",
+      "intro": "Cochez les nouveautés dont vous voulez être tenu au courant.",
+      "typeVolume": "Chaque nouveauté de chaque affaire de ce type vous sera signalée : selon le type, cela peut faire beaucoup."
+    },
+    "events": {
+      "entryAdded": {
+        "label": "Nouvelle entrée de suivi",
+        "hint": "Une entrée est ajoutée au suivi (selon sa visibilité)."
+      },
+      "entryValidated": {
+        "label": "Entrée de suivi validée",
+        "hint": "Une entrée du suivi est validée."
+      },
+      "documentAdded": {
+        "label": "Document ajouté",
+        "hint": "Un document est versé à l'affaire."
+      },
+      "caseStatus": {
+        "label": "Changement de statut",
+        "hint": "L'affaire est suspendue, close, rouverte…"
+      },
+      "task": {
+        "label": "Tâches",
+        "hint": "Une tâche est créée ou terminée."
+      },
+      "circulationAnswer": {
+        "label": "Réponses aux circulations",
+        "hint": "Un destinataire d'une circulation répond."
+      },
+      "citizenAnswer": {
+        "label": "Réponses des citoyens",
+        "hint": "Le requérant répond depuis le portail."
+      },
+      "caseOpened": {
+        "label": "Nouvelle affaire",
+        "hint": "Une affaire de ce type est ouverte."
+      },
+      "unspecified": {
+        "label": "Autre",
+        "hint": ""
+      }
+    },
+    "digest": {
+      "title": "Récapitulatif par e-mail",
+      "intro": "Les nouveautés de vos abonnements vous sont envoyées en un seul e-mail par période ; les tâches qui vous sont confiées restent envoyées tout de suite.",
+      "noMail": "Le serveur n'envoie pas d'e-mails : vos abonnements s'affichent dans la cloche.",
+      "period": "Fréquence",
+      "sendHour": "Envoyé à",
+      "fromHour": "À partir de",
+      "hours": "Toutes les heures | Toutes les {n} heures",
+      "days": "Tous les jours | Tous les {n} jours",
+      "week": "Toutes les semaines",
+      "next": "Prochain récapitulatif : {at}",
+      "saved": "Récapitulatif enregistré."
+    },
+    "types": {
+      "title": "Types d'affaires suivis",
+      "add": "Suivre un type",
+      "none": "Vous ne suivez aucun type d'affaire."
+    },
+    "cases": {
+      "title": "Affaires suivies",
+      "none": "Vous ne suivez aucune affaire : utilisez le bouton « Suivre » sur la page d'une affaire."
+    }
+  },
   "notifications": {
     "bell": "Notifications : {n} non lue(s)",
     "title": "Notifications",

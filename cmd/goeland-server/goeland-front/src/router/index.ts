@@ -57,6 +57,13 @@ const router = createRouter({
     // « Mes tâches » became a tab of « Mon tableau de bord » (GLD-088): old links keep working.
     { path: '/tasks/mine', redirect: { path: '/home', query: { tab: 'tasks' } } },
     {
+      // One's subscriptions and digest (GLD-111), linked from every digest mail
+      // (pkg/notification SubscriptionsPath).
+      path: '/subscriptions',
+      name: 'subscriptions',
+      component: () => import('@/pages/notifications/SubscriptionsPage.vue'),
+    },
+    {
       path: '/retention',
       name: 'retention',
       component: () => import('@/pages/retention/RetentionDuePage.vue'),

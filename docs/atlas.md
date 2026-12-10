@@ -794,8 +794,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/proposal/proposalForm.ts` — Pure helpers: who is offered the decision, the edited content to send, the agent label, icons and colors.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAnswerDialog.vue` — The citizen's answer to a request for more information: a text and up to 10 files, uploaded then sent in one answer.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalWithdrawDialog.vue` — The citizen withdraws a request it filed, with a reason, while nobody took it in charge (GLD-101).
-- `cmd/goeland-server/goeland-front/src/components/notification/NotificationBell.vue` — The bell of the app bar (GLD-102): unread count refreshed every minute, the latest notifications, opening one marks it read and goes to its case by reference.
+- `cmd/goeland-server/goeland-front/src/components/notification/NotificationBell.vue` — The bell of the app bar (GLD-102): unread count refreshed every minute, the latest notifications, opening one marks it read and goes to its case by reference; links an employee to « Mes abonnements » (GLD-111).
+- `cmd/goeland-server/goeland-front/src/components/notification/CaseFollowButton.vue` — « Suivre / Suivi » on the case page (GLD-111): whether one follows the case, opening its events.
 - `cmd/goeland-server/goeland-front/src/components/notification/NotificationPreferencesDialog.vue` — Whether each kind of notification is also mailed, for an employee or a citizen (GLD-102).
+- `cmd/goeland-server/goeland-front/src/components/notification/SubscriptionDialog.vue` — Following a case or a case type for oneself (GLD-111): the events to tick with their defaults, save or stop following; asks for the type when none is given.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalDocumentList.vue` — Documents shared with the citizen, each downloaded with one click.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalStatusChip.vue` — The status of a citizen's request in the citizen's words.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
@@ -890,6 +892,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitDetailPage.vue` — Unit detail: breadcrumbs, summary, sub-units, members and dispatchers, relationships, governance, audit; admin edit, add sub-unit, dissolve.
 - `cmd/goeland-server/goeland-front/src/pages/orgunits/OrgUnitTreePage.vue` — Organization tree with filter and dissolved toggle; admin creation.
+- `cmd/goeland-server/goeland-front/src/pages/notifications/SubscriptionsPage.vue` — « Mes abonnements » (GLD-111): the digest's frequency and hour, the case types and cases one follows with their events, adding a type, the link of every digest mail.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalNewRequestPage.vue` — « Nouvelle demande » (GLD-101): the kinds of request offered online with their help, subject, text and files, filed in one call.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestsPage.vue` — « Mes demandes », the citizen portal's home (GLD-086): the citizen's requests, those awaiting an answer first.
 - `cmd/goeland-server/goeland-front/src/pages/portal/PortalRequestRefPage.vue` — The stable address of a citizen's request by its reference (GLD-102), the link of the e-mails: resolves among the citizen's requests and replaces itself with the request page.
@@ -919,6 +922,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/contactRules.test.ts` — Contact rules against the cases shared with the server, display format and links.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/formatters.test.ts` — Byte sizes, short digests and absent or unparseable dates.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/portalRoutes.test.ts` — Vitest tests of the portal's routing rule and status step names.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/subscriptions.test.ts` — Vitest tests of the subscription events and defaults, the digest periods in words and the case links.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/notifications.test.ts` — Vitest tests of the notification links (by reference, by id, escaped), the case label, icons and category keys.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/navigation.test.ts` — Vitest unit test of the navigation entries shown to administrators and records managers only.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/retention.test.ts` — Vitest unit tests of the Zurich day, the due rule and the disposition colours.
@@ -946,6 +950,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/listSort.ts` — List sort helpers: order_by of a sort, next sort on a click, browser-side sort of short lists.
 - `cmd/goeland-server/goeland-front/src/utils/editMerge.ts` — Three-way merge of an edit form (as read, mine, theirs) after a stale write (GLD-106).
 - `cmd/goeland-server/goeland-front/src/utils/portalRoutes.ts` — The citizen portal's place in the SPA: a citizen kept on `/portail`, an employee off it, and the status steps named for a citizen.
+- `cmd/goeland-server/goeland-front/src/utils/subscriptions.ts` — Subscriptions on screen (GLD-111): the events of a case and of a type in display order, the server's defaults, the digest periods and the link of a followed case.
 - `cmd/goeland-server/goeland-front/src/utils/notifications.ts` — A notification on screen (GLD-102): its link by the case's reference for each side, the case label, the icon and i18n key of its category.
 - `cmd/goeland-server/goeland-front/src/utils/navigation.ts` — The main navigation, one list for the app bar and the mobile drawer (main modules flagged to keep their label).
 - `cmd/goeland-server/goeland-front/src/utils/retention.ts` — Retention helpers: today in Europe/Zurich, due rule, disposition colours.

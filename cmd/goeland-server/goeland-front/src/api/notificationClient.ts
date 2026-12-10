@@ -1,10 +1,16 @@
 import type {
   ListFailedNotificationsResponse,
   ListNotificationsResponse,
+  ListNotificationSubscriptionsResponse,
   MarkNotificationsReadRequest,
   MarkNotificationsReadResponse,
+  NotificationDigest,
+  NotificationDigestResponse,
   NotificationPreference,
   NotificationPreferencesResponse,
+  NotificationSubscription,
+  SetNotificationSubscriptionRequest,
+  SetNotificationSubscriptionResponse,
 } from './types'
 /**
  * Notifications (GLD-102): an employee's (NotificationService) and a
@@ -46,4 +52,31 @@ export function notificationApi (citizen: boolean): NotificationApi {
 /** The notifications whose mail was given up, administrators only. */
 export function listFailedNotifications (pageToken?: string): Promise<ListFailedNotificationsResponse> {
   return apiFetch<ListFailedNotificationsResponse>('/api/notifications/failed', { query: { pageSize: 50, pageToken } })
+}
+
+/** One's subscriptions (GLD-111) and digest period; caseId keeps that case's. */
+export function listSubscriptions (caseId?: string): Promise<ListNotificationSubscriptionsResponse> {
+  return apiFetch<ListNotificationSubscriptionsResponse>('/api/notification-subscriptions', { query: { caseId } })
+}
+
+/** Follow a case or a type, or change the events followed. */
+export async function setSubscription (request: SetNotificationSubscriptionRequest): Promise<NotificationSubscription> {
+  const res = await apiFetch<SetNotificationSubscriptionResponse>('/api/notification-subscriptions', { method: 'PUT', body: request })
+  if (!res.subscription) {
+    throw new Error('subscription missing from the answer')
+  }
+  return res.subscription
+}
+
+/** Stop following. */
+export async function deleteSubscription (id: string): Promise<void> {
+  await apiFetch<unknown>(`/api/notification-subscriptions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+/** Set one's digest period and hour. */
+export async function updateDigest (digest: NotificationDigest): Promise<NotificationDigest> {
+  const res = await apiFetch<NotificationDigestResponse>('/api/notification-digest', {
+    method: 'PATCH', body: { digest: { periodHours: digest.periodHours, sendHour: digest.sendHour } },
+  })
+  return res.digest ?? digest
 }

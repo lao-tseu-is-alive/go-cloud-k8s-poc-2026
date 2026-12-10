@@ -20,6 +20,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   from 1 h to a week), the events grouped by case with their stable links. New RPCs
   `ListMyNotificationSubscriptions`, `SetMyNotificationSubscription`,
   `DeleteMyNotificationSubscription`, `UpdateMyNotificationDigest`; a `SUBSCRIPTION` preference.
+- Notification subscriptions, step 2 the SPA (GLD-111): a « Suivre » button on the case page with
+  the events to tick, and « Mes abonnements » (`/subscriptions`, from the bell's menu): the digest's
+  frequency and hour, the case types and cases followed, following a type.
 
 ## [0.34.0] - 2026-12-10
 

@@ -121,10 +121,27 @@
 
       <v-card-text v-else-if="!loading" class="text-medium-emphasis">{{ t('notifications.none') }}</v-card-text>
 
-      <v-divider v-if="notificationEmail" />
+      <v-divider v-if="notificationEmail || !citizen" />
 
-      <v-card-actions v-if="notificationEmail">
-        <v-btn prepend-icon="mdi-email-edit-outline" size="small" variant="text" @click="menuOpen = false; prefsOpen = true">
+      <v-card-actions v-if="notificationEmail || !citizen" class="flex-wrap">
+        <v-btn
+          v-if="!citizen"
+          prepend-icon="mdi-eye-outline"
+          size="small"
+          to="/subscriptions"
+          variant="text"
+          @click="menuOpen = false"
+        >
+          {{ t('subscriptions.title') }}
+        </v-btn>
+
+        <v-btn
+          v-if="notificationEmail"
+          prepend-icon="mdi-email-edit-outline"
+          size="small"
+          variant="text"
+          @click="menuOpen = false; prefsOpen = true"
+        >
           {{ t('notifications.preferences.open') }}
         </v-btn>
       </v-card-actions>

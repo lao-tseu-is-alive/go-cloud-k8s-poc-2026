@@ -146,7 +146,9 @@ assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorde
   (`subscription.go`, `subscribers.go`, `digest.go`, `digest_mail.go`; the consumer reads the
   document, status, task, circulation and case creation events too), the four RPCs in `rpcMatrix`
   and the API surface test, DB test `TestNotificationSubscriptions`; the SPA knows the new
-  category. Next: step 2, the SPA.
+  category. Step 2 done (unreleased): `CaseFollowButton.vue`, `SubscriptionDialog.vue`,
+  `SubscriptionsPage.vue` at `/subscriptions` linked from the bell, `utils/subscriptions.ts` with
+  its Vitest tests; tried in Chrome. Next: step 3, a subscriber in the demo and documentation.
 
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country

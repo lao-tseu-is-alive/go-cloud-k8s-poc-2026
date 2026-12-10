@@ -2005,3 +2005,63 @@ export interface ListFailedNotificationsResponse {
   deliveries?: NotificationDelivery[]
   nextPageToken?: string
 }
+
+/** An event a subscription follows (GLD-111). */
+export type NotificationSubscriptionEvent
+  = | 'NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_TASK'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER'
+    | 'NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED'
+
+/** A case, or a case type, one follows (GLD-111). */
+export interface NotificationSubscription {
+  id: string
+  /** Empty for a type subscription. */
+  caseId?: string
+  caseBusinessRef?: string
+  caseBusinessRefNamespace?: string
+  caseTitle?: string
+  /** Empty for a case subscription. */
+  caseTypeCode?: string
+  caseTypeLabel?: string
+  events?: NotificationSubscriptionEvent[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** When the mails of one's subscriptions are sent: one digest per period. */
+export interface NotificationDigest {
+  periodHours?: number
+  sendHour?: number
+  /** Output only. */
+  nextDigestAt?: string
+}
+
+export interface ListNotificationSubscriptionsResponse {
+  subscriptions?: NotificationSubscription[]
+  digest?: NotificationDigest
+}
+
+/** Follow a case or a type; no events means the defaults of the target. */
+export interface SetNotificationSubscriptionRequest {
+  caseId?: string
+  caseTypeCode?: string
+  events?: NotificationSubscriptionEvent[]
+}
+
+export interface SetNotificationSubscriptionResponse {
+  subscription?: NotificationSubscription
+}
+
+export interface NotificationDigestRequest {
+  digest: NotificationDigest
+}
+
+export interface NotificationDigestResponse {
+  digest?: NotificationDigest
+}

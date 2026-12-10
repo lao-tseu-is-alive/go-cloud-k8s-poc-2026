@@ -17,6 +17,7 @@
   import RelationshipTable from '@/components/core/RelationshipTable.vue'
   import SubjectIdentityCard from '@/components/core/SubjectIdentityCard.vue'
   import SubjectRolesPanel from '@/components/core/SubjectRolesPanel.vue'
+  import CaseFollowButton from '@/components/notification/CaseFollowButton.vue'
   import RequesterSharesCard from '@/components/portal/RequesterSharesCard.vue'
   import ProposalList from '@/components/proposal/ProposalList.vue'
   import CaseRetentionPanel from '@/components/retention/CaseRetentionPanel.vue'
@@ -275,6 +276,7 @@
           </div>
 
           <div class="d-flex flex-wrap ga-2">
+            <CaseFollowButton v-if="!isDeleted" :case-id="id" :label="current.title" />
             <v-btn v-if="editable && !editing" prepend-icon="mdi-pencil" variant="outlined" @click="startEdit">{{ t('actions.case.edit') }}</v-btn>
 
             <v-btn

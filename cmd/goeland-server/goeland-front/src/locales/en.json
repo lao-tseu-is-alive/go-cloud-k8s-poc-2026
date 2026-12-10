@@ -615,6 +615,84 @@
       "SUBJECT_KIND_GROUP": "Groups"
     }
   },
+  "subscriptions": {
+    "title": "My subscriptions",
+    "intro": "Follow the cases and case types you care about: their updates show in the bell and reach you by e-mail in a single digest. You can only subscribe yourself.",
+    "follow": "Follow",
+    "following": "Following",
+    "followHint": "Be told about the updates of this case",
+    "followingHint": "You follow this case: change the updates followed or stop following",
+    "unfollow": "Stop following",
+    "edit": "Change the updates followed",
+    "saved": "Subscription saved.",
+    "unfollowed": "You no longer follow.",
+    "dialog": {
+      "caseTitle": "Follow this case",
+      "typeTitle": "Follow a case type",
+      "intro": "Tick the updates you want to be told about.",
+      "typeVolume": "Each update of each case of this type will be reported to you: depending on the type, that can be a lot."
+    },
+    "events": {
+      "entryAdded": {
+        "label": "New timeline entry",
+        "hint": "An entry is added to the timeline (within its visibility)."
+      },
+      "entryValidated": {
+        "label": "Timeline entry validated",
+        "hint": "A timeline entry is validated."
+      },
+      "documentAdded": {
+        "label": "Document added",
+        "hint": "A document is added to the case."
+      },
+      "caseStatus": {
+        "label": "Status change",
+        "hint": "The case is suspended, closed, reopened…"
+      },
+      "task": {
+        "label": "Tasks",
+        "hint": "A task is created or completed."
+      },
+      "circulationAnswer": {
+        "label": "Circulation answers",
+        "hint": "A circulation recipient answers."
+      },
+      "citizenAnswer": {
+        "label": "Citizens' answers",
+        "hint": "The requester answers from the portal."
+      },
+      "caseOpened": {
+        "label": "New case",
+        "hint": "A case of this type is opened."
+      },
+      "unspecified": {
+        "label": "Other",
+        "hint": ""
+      }
+    },
+    "digest": {
+      "title": "E-mail digest",
+      "intro": "The updates of your subscriptions are sent in one e-mail per period; the tasks given to you are still sent at once.",
+      "noMail": "The server sends no e-mails: your subscriptions show in the bell.",
+      "period": "Frequency",
+      "sendHour": "Sent at",
+      "fromHour": "Starting at",
+      "hours": "Every hour | Every {n} hours",
+      "days": "Every day | Every {n} days",
+      "week": "Every week",
+      "next": "Next digest: {at}",
+      "saved": "Digest saved."
+    },
+    "types": {
+      "title": "Case types followed",
+      "add": "Follow a type",
+      "none": "You follow no case type."
+    },
+    "cases": {
+      "title": "Cases followed",
+      "none": "You follow no case: use the « Follow » button on a case page."
+    }
+  },
   "notifications": {
     "bell": "Notifications: {n} unread",
     "title": "Notifications",

@@ -284,4 +284,12 @@ export type TypesContract = [
   Ok<Conforms<T.NotificationPreferencesResponse, portalPb.UpdateMyPortalNotificationPreferencesResponseJson>>,
   Ok<Conforms<T.NotificationDelivery, notificationPb.NotificationDeliveryJson>>,
   Ok<Conforms<T.ListFailedNotificationsResponse, notificationPb.ListFailedNotificationsResponseJson>>,
+  Ok<SameEnum<T.NotificationSubscriptionEvent, notificationPb.NotificationSubscriptionEventJson>>,
+  Ok<Conforms<T.NotificationSubscription, notificationPb.NotificationSubscriptionJson>>,
+  Ok<Conforms<T.NotificationDigest, notificationPb.NotificationDigestJson>>,
+  Ok<Conforms<T.ListNotificationSubscriptionsResponse, notificationPb.ListMyNotificationSubscriptionsResponseJson>>,
+  Ok<Conforms<T.SetNotificationSubscriptionRequest, notificationPb.SetMyNotificationSubscriptionRequestJson>>,
+  Ok<Conforms<T.SetNotificationSubscriptionResponse, notificationPb.SetMyNotificationSubscriptionResponseJson>>,
+  Ok<Conforms<T.NotificationDigestRequest, notificationPb.UpdateMyNotificationDigestRequestJson>>,
+  Ok<Conforms<T.NotificationDigestResponse, notificationPb.UpdateMyNotificationDigestResponseJson>>,
 ]
