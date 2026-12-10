@@ -104,11 +104,50 @@ The hardening decided after the v0.25 assessments (GLD-103..108) shipped in v0.3
 archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTATION_STATUS.md`
 §3k). Notifications come next.
 
-- [ ] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
+- [~] **GLD-102 — Notifications** (proposed 2026-12-08, after GLD-101): the first business consumer
   of the outbox (GLD-028) sends an e-mail when something is shared with a citizen (« un nouvel
   élément vous a été partagé », never its content) and, for employees, when a task is assigned to
   them or their unit or a citizen answers; idempotent, preferences per person, a log of what was
   sent; in the demo, the mails go to a local catcher, never outside.
+  Design decided 2026-12-10:
+  - **Two stages.** An outbox consumer `notifications` writes one `notification` row per recipient,
+    unique on (audit event, recipient), so a redelivery adds nothing; the table is both the log and
+    the queue. A sender loop (`SKIP LOCKED`) mails the unsent rows over SMTP, records the sending,
+    attempts and last error, retries with backoff and gives up; administrators see the failures.
+    An event older than one hour is not notified (a backlog, a replay or the generated demo history
+    never floods anyone); a recipient without READ on the case and the operator are never notified.
+  - **Who.** `SHARED_WITH_REQUESTER` → the citizen (active portal account); `PORTAL_REQUEST_FILED`
+    → the citizen, an acknowledgement; `TASK_CREATED` / `TASK_ASSIGNED` to a person → that person
+    (circulation steps included); to a unit → its **dispatchers** (« aiguilleurs »: a new typed
+    relationship `USER_DISPATCHES_ORG_UNIT`, set by an administrator on the unit page like the
+    memberships, GLD-090), or, when the unit has none and at most 3 members (a small town), its
+    members; otherwise nobody by e-mail, and the unit page warns that it has no dispatcher. A
+    citizen's answer (a timeline entry by `portal:…`) → the assignees of the case's open tasks,
+    else the case's owner.
+  - **What.** The kind of notice, the case's business reference and **title** (a mail without it
+    looks like spam to an outside reader) and the **stable link**: `/cases/ref/<ns>/<ref>`
+    (GLD-100) for an employee, a new `/portail/demandes/ref/<ns>/<ref>` for a citizen, never an id
+    (ids change at each demo reset). Plain text and HTML, `Message-ID` and `Date` set; SPF/DKIM of
+    the sending domain are documented as deployment work.
+  - **Where.** A bell in the SPA and in `/portail` lists one's own notifications (the only way a
+    demo visitor sees them); the e-mail is sent when the person has an address and the SMTP is set.
+    Employee address `app_user.email`; citizen address the actor's e-mail contact.
+  - **Preferences** per person and category (my tasks, my unit's tasks as dispatcher, citizens'
+    answers; for a citizen, the shares), from the profile and `/portail`; in-app always on.
+  - **Language** of the server (`GOELAND_NOTIFY_LANG`, fr by default, the dataset's in the demo),
+    texts in fr, de, en; a language per person later.
+  - **Settings** `GOELAND_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`; STARTTLS required
+    except to a loopback host; without SMTP, in-app only; in demo mode the server refuses a
+    non-loopback SMTP (a local Mailpit, never outside).
+  - **Steps.** 1: backend (migration `0050`: `notification`, `notification_preference`, the
+    dispatcher relationship type; consumer, sender, `NotificationService`; tests with a fake SMTP
+    server). 2: SPA (bell, preferences, dispatchers on the unit page, failures for administrators).
+    3: portal (bell, preferences, stable request link), demo (Mailpit sample in
+    `deployments/systemd`), documentation.
+
+- [ ] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
+  notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;
+  the same rows, preferences and READ filter.
 
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country
