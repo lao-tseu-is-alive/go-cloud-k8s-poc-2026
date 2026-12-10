@@ -60,3 +60,5 @@ history.txt
 # Real settings of a deployment (only the *.sample files are tracked)
 deployments/**/*.env
 deployments/systemd/goeland-server-*
+/requirements/1CDB631F27405844EF17485121EAD144.odt
+/requirements/FicheAffaire557499_exempleAbattageArbre.pdf
