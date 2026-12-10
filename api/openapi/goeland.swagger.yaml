@@ -2385,6 +2385,30 @@ paths:
             $ref: '#/definitions/rpcStatus'
       tags:
         - CoreService
+  /api/notification-digest:
+    patch:
+      summary: |-
+        Set the caller's digest period; the mails already waiting move to the
+        new period's end. Requires goeland:read.
+      operationId: UpdateMyNotificationDigest
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1UpdateMyNotificationDigestResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: UpdateMyNotificationDigestRequest sets the caller's digest period.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1UpdateMyNotificationDigestRequest'
+      tags:
+        - NotificationService
   /api/notification-preferences:
     get:
       summary: The caller's preference per category. Requires goeland:read.
@@ -2421,6 +2445,78 @@ paths:
           required: true
           schema:
             $ref: '#/definitions/v1UpdateMyNotificationPreferencesRequest'
+      tags:
+        - NotificationService
+  /api/notification-subscriptions:
+    get:
+      summary: |-
+        The caller's subscriptions and digest period. Requires goeland:read (a
+        personal setting).
+      operationId: ListMyNotificationSubscriptions
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListMyNotificationSubscriptionsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id keeps the subscription of that case only (the case page); empty means all.
+          in: query
+          required: false
+          type: string
+      tags:
+        - NotificationService
+    put:
+      summary: |-
+        Subscribe the caller to a case (READ on it required, NOT_FOUND otherwise)
+        or to a case type, or change the events of its subscription; only for
+        oneself. CASE_OPENED on a case answers INVALID_ARGUMENT. Requires goeland:read.
+      operationId: SetMyNotificationSubscription
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1SetMyNotificationSubscriptionResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: |-
+            SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+            type, or changes the events of its subscription.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1SetMyNotificationSubscriptionRequest'
+      tags:
+        - NotificationService
+  /api/notification-subscriptions/{id}:
+    delete:
+      summary: |-
+        End one of the caller's subscriptions (another person's answers
+        NOT_FOUND); the notifications already written stay. Requires goeland:read.
+      operationId: DeleteMyNotificationSubscription
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1DeleteMyNotificationSubscriptionResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the subscription.
+          in: path
+          required: true
+          type: string
       tags:
         - NotificationService
   /api/notifications:
@@ -7971,6 +8067,9 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: delete_event is the DOCUMENT_DELETED audit event.
     description: DeleteDocumentResponse confirms a soft delete.
+  v1DeleteMyNotificationSubscriptionResponse:
+    type: object
+    description: DeleteMyNotificationSubscriptionResponse has no field.
   v1DeleteThingResponse:
     type: object
     properties:
@@ -9038,6 +9137,21 @@ definitions:
           $ref: '#/definitions/v1FinalDisposition'
         description: dispositions gives, per item id, its bordereau's final disposition.
     description: ListMyDispositionApprovalsResponse returns the items the caller may decide, oldest bordereau first.
+  v1ListMyNotificationSubscriptionsResponse:
+    type: object
+    properties:
+      subscriptions:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1NotificationSubscription'
+        description: subscriptions are the caller's subscriptions.
+      digest:
+        $ref: '#/definitions/v1NotificationDigest'
+        description: digest is the caller's digest period (defaults included).
+    description: |-
+      ListMyNotificationSubscriptionsResponse returns the subscriptions (types
+      first, then cases, newest first) and the caller's digest period.
   v1ListMyNotificationsResponse:
     type: object
     properties:
@@ -9405,6 +9519,7 @@ definitions:
       - NOTIFICATION_CATEGORY_CITIZEN_ANSWER
       - NOTIFICATION_CATEGORY_SHARE
       - NOTIFICATION_CATEGORY_FILED
+      - NOTIFICATION_CATEGORY_SUBSCRIPTION
     default: NOTIFICATION_CATEGORY_UNSPECIFIED
     description: |-
       NotificationCategory is why a person is notified; preferences are per category.
@@ -9417,6 +9532,8 @@ definitions:
       person works on.
        - NOTIFICATION_CATEGORY_SHARE: NOTIFICATION_CATEGORY_SHARE is, for a citizen, an element shared with it.
        - NOTIFICATION_CATEGORY_FILED: NOTIFICATION_CATEGORY_FILED is, for a citizen, the acknowledgement of its filing.
+       - NOTIFICATION_CATEGORY_SUBSCRIPTION: NOTIFICATION_CATEGORY_SUBSCRIPTION is an event of a case or a type the
+      person subscribed to (GLD-111), mailed in its digest.
   v1NotificationDelivery:
     type: object
     properties:
@@ -9439,6 +9556,26 @@ definitions:
     description: |-
       NotificationDelivery is a notification seen by an administrator following
       the e-mails: who it was for and why its sending failed.
+  v1NotificationDigest:
+    type: object
+    properties:
+      periodHours:
+        type: integer
+        format: int32
+        description: period_hours is the period, from 1 hour to a week (default 24).
+      sendHour:
+        type: integer
+        format: int32
+        description: send_hour is the hour the periods start from, 0 to 23 (default 7).
+      nextDigestAt:
+        type: string
+        format: date-time
+        description: next_digest_at is when the next digest is due.
+        readOnly: true
+    description: |-
+      NotificationDigest is when the mails of a person's subscriptions are sent:
+      one mail per period. A period of whole days is sent at send_hour (a week on
+      Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
   v1NotificationEmailStatus:
     type: string
     enum:
@@ -9469,6 +9606,74 @@ definitions:
           email reports whether its notifications are also mailed (default true);
           they are listed in the application in any case.
     description: NotificationPreference is a person's choice for one category.
+  v1NotificationSubscription:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the subscription UUID.
+      caseId:
+        type: string
+        description: case_id is the case followed; empty for a type subscription.
+      caseBusinessRef:
+        type: string
+        description: case_business_ref is the followed case's business reference.
+      caseBusinessRefNamespace:
+        type: string
+        description: case_business_ref_namespace is the namespace of that reference.
+      caseTitle:
+        type: string
+        description: case_title is the followed case's current title.
+      caseTypeCode:
+        type: string
+        description: case_type_code is the type followed; empty for a case subscription.
+      caseTypeLabel:
+        type: string
+        description: case_type_label is that type's label.
+      events:
+        type: array
+        items:
+          $ref: '#/definitions/v1NotificationSubscriptionEvent'
+        description: events are the events followed.
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the person subscribed.
+        readOnly: true
+      updatedAt:
+        type: string
+        format: date-time
+        description: updated_at is when the events last changed.
+        readOnly: true
+    description: NotificationSubscription is a case, or a type, the caller follows.
+  v1NotificationSubscriptionEvent:
+    type: string
+    enum:
+      - NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED
+      - NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED
+      - NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED
+      - NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED
+      - NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS
+      - NOTIFICATION_SUBSCRIPTION_EVENT_TASK
+      - NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER
+      - NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER
+      - NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED
+    default: NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED
+    description: |-
+      NotificationSubscriptionEvent is an event a subscription can follow.
+
+       - NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED: NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED is the zero value; never stored.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED: NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED is a new timeline entry (not
+      the server's SYSTEM entries), within the entry's visibility.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED: NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED is a timeline entry validated.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED: NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED is a document linked to the case.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS: NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS is the case's status changed
+      (suspended, closed, reopened...).
+       - NOTIFICATION_SUBSCRIPTION_EVENT_TASK: NOTIFICATION_SUBSCRIPTION_EVENT_TASK is a task created or completed.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER: NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER is a circulation recipient's answer.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER: NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER is a citizen's answer from the portal.
+       - NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED: NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED is a new case of the type;
+      for a type subscription only.
   v1OrgUnit:
     type: object
     properties:
@@ -10867,6 +11072,32 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the ACCESS_GRANTED or ACCESS_CHANGED event on the subject.
     description: SetGrantResponse returns the current grant and its audit event.
+  v1SetMyNotificationSubscriptionRequest:
+    type: object
+    properties:
+      caseId:
+        type: string
+        description: case_id is a case the caller may read.
+      caseTypeCode:
+        type: string
+        description: 'case_type_code is a case type: every case of it.'
+      events:
+        type: array
+        items:
+          $ref: '#/definitions/v1NotificationSubscriptionEvent'
+        description: |-
+          events are the events to follow; empty takes the defaults (a case: entry
+          added, entry validated, document added; a type: case opened).
+    description: |-
+      SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+      type, or changes the events of its subscription.
+  v1SetMyNotificationSubscriptionResponse:
+    type: object
+    properties:
+      subscription:
+        $ref: '#/definitions/v1NotificationSubscription'
+        description: subscription is the subscription after the change.
+    description: SetMyNotificationSubscriptionResponse returns the subscription.
   v1ShareWithRequesterResponse:
     type: object
     properties:
@@ -11751,6 +11982,20 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the GROUP_UPDATED event.
     description: UpdateGroupResponse returns the group and its audit event.
+  v1UpdateMyNotificationDigestRequest:
+    type: object
+    properties:
+      digest:
+        $ref: '#/definitions/v1NotificationDigest'
+        description: digest is the period and its hour (next_digest_at is ignored).
+    description: UpdateMyNotificationDigestRequest sets the caller's digest period.
+  v1UpdateMyNotificationDigestResponse:
+    type: object
+    properties:
+      digest:
+        $ref: '#/definitions/v1NotificationDigest'
+        description: digest is the period, its hour and the next digest.
+    description: UpdateMyNotificationDigestResponse returns the digest after the change.
   v1UpdateMyNotificationPreferencesRequest:
     type: object
     properties:

@@ -28,6 +28,7 @@ const ICONS: Partial<Record<NotificationCategory, string>> = {
   NOTIFICATION_CATEGORY_CITIZEN_ANSWER: 'mdi-message-reply-text-outline',
   NOTIFICATION_CATEGORY_SHARE: 'mdi-share-variant-outline',
   NOTIFICATION_CATEGORY_FILED: 'mdi-inbox-arrow-down-outline',
+  NOTIFICATION_CATEGORY_SUBSCRIPTION: 'mdi-eye-outline',
 }
 
 /** The icon of a category. */

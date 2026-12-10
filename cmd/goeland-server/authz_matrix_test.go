@@ -167,14 +167,20 @@ var rpcMatrix = map[string]rpcRule{
 	"goeland.v1.CaseExportService/ListCaseExports":   read(),
 	"goeland.v1.CaseExportService/RequestCaseExport": rule(classManage, id("caseId", caseOf)),
 
-	// NotificationService (GLD-102): one's own notifications and preferences, a
-	// personal state any employee holds (read); the failed mails are the
-	// administrators'.
+	// NotificationService (GLD-102): one's own notifications, preferences and
+	// subscriptions, a personal state any employee holds (read); the failed
+	// mails are the administrators'.
 	"goeland.v1.NotificationService/ListMyNotifications":             read(),
 	"goeland.v1.NotificationService/MarkNotificationsRead":           read(),
 	"goeland.v1.NotificationService/GetMyNotificationPreferences":    read(),
 	"goeland.v1.NotificationService/UpdateMyNotificationPreferences": read(),
 	"goeland.v1.NotificationService/ListFailedNotifications":         rule(classAdmin, func(*authzFixtures) map[string]any { return map[string]any{} }),
+	// Subscriptions (GLD-111): each for oneself, a case subscription needs READ
+	// on the case (checked by the service, NOT_FOUND otherwise).
+	"goeland.v1.NotificationService/ListMyNotificationSubscriptions":  read(),
+	"goeland.v1.NotificationService/SetMyNotificationSubscription":    read(),
+	"goeland.v1.NotificationService/DeleteMyNotificationSubscription": read(),
+	"goeland.v1.NotificationService/UpdateMyNotificationDigest":       read(),
 
 	// CaseService.
 	"goeland.v1.CaseService/GetCase":       read(),

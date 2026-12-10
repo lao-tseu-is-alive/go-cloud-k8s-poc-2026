@@ -8,6 +8,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- Notification subscriptions, step 1 the server (GLD-111, migration `0051`): an employee follows,
+  for itself only, a case it may read or every case of a type, for the events it ticks (new or
+  validated timeline entry, document added, status, task, circulation or citizen answer, new case
+  of the type; defaults: the first three for a case, new cases only for a type). The consumer
+  adds a `SUBSCRIPTION` notification per subscriber after those by role (one per event and person,
+  the role's winning; a timeline entry's visibility respected). The bell shows it at once; its
+  mail waits in a digest, one mail per person and period (24 h at 07:00 Europe/Zurich by default,
+  from 1 h to a week), the events grouped by case with their stable links. New RPCs
+  `ListMyNotificationSubscriptions`, `SetMyNotificationSubscription`,
+  `DeleteMyNotificationSubscription`, `UpdateMyNotificationDigest`; a `SUBSCRIPTION` preference.
+
 ## [0.34.0] - 2026-12-10
 
 The mail sender apart from the server (GLD-112): `goeland-notify`, a binary of its own run by cron,

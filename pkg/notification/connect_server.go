@@ -112,6 +112,82 @@ func (s *ConnectServer) UpdateMyNotificationPreferences(ctx context.Context, req
 	return connect.NewResponse(&goelandv1.UpdateMyNotificationPreferencesResponse{Preferences: PreferencesToProto(prefs)}), nil
 }
 
+// ListMyNotificationSubscriptions returns the caller's subscriptions and digest.
+func (s *ConnectServer) ListMyNotificationSubscriptions(ctx context.Context, req *connect.Request[goelandv1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[goelandv1.ListMyNotificationSubscriptionsResponse], error) {
+	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	if err != nil {
+		return nil, err
+	}
+	var caseID *uuid.UUID
+	if req.Msg.CaseId != "" {
+		id, err := core.ParseUUID(req.Msg.CaseId)
+		if err != nil {
+			return nil, err
+		}
+		caseID = &id
+	}
+	list, digest, err := s.service.Subscriptions(ctx, core.OperatorID(user), caseID)
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	out := make([]*goelandv1.NotificationSubscription, len(list))
+	for i, sub := range list {
+		out[i] = SubscriptionToProto(sub)
+	}
+	return connect.NewResponse(&goelandv1.ListMyNotificationSubscriptionsResponse{Subscriptions: out, Digest: DigestToProto(digest)}), nil
+}
+
+// SetMyNotificationSubscription subscribes the caller, for itself only.
+func (s *ConnectServer) SetMyNotificationSubscription(ctx context.Context, req *connect.Request[goelandv1.SetMyNotificationSubscriptionRequest]) (*connect.Response[goelandv1.SetMyNotificationSubscriptionResponse], error) {
+	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	if err != nil {
+		return nil, err
+	}
+	in := SubscriptionInput{CaseTypeCode: req.Msg.GetCaseTypeCode(), Events: SubscriptionEventsFromProto(req.Msg.Events)}
+	if raw := req.Msg.GetCaseId(); raw != "" {
+		id, err := core.ParseUUID(raw)
+		if err != nil {
+			return nil, err
+		}
+		in.CaseID = &id
+	}
+	sub, err := s.service.Subscribe(ctx, core.OperatorID(user), in)
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.SetMyNotificationSubscriptionResponse{Subscription: SubscriptionToProto(sub)}), nil
+}
+
+// DeleteMyNotificationSubscription ends one of the caller's subscriptions.
+func (s *ConnectServer) DeleteMyNotificationSubscription(ctx context.Context, req *connect.Request[goelandv1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[goelandv1.DeleteMyNotificationSubscriptionResponse], error) {
+	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	if err != nil {
+		return nil, err
+	}
+	id, err := core.ParseUUID(req.Msg.Id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.service.Unsubscribe(ctx, core.OperatorID(user), id); err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.DeleteMyNotificationSubscriptionResponse{}), nil
+}
+
+// UpdateMyNotificationDigest records the caller's digest period.
+func (s *ConnectServer) UpdateMyNotificationDigest(ctx context.Context, req *connect.Request[goelandv1.UpdateMyNotificationDigestRequest]) (*connect.Response[goelandv1.UpdateMyNotificationDigestResponse], error) {
+	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	if err != nil {
+		return nil, err
+	}
+	d := req.Msg.GetDigest()
+	digest, err := s.service.SetDigest(ctx, core.OperatorID(user), Digest{PeriodHours: d.GetPeriodHours(), SendHour: d.GetSendHour()})
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.UpdateMyNotificationDigestResponse{Digest: DigestToProto(digest)}), nil
+}
+
 // ListFailedNotifications pages the given-up e-mails for administrators.
 func (s *ConnectServer) ListFailedNotifications(ctx context.Context, req *connect.Request[goelandv1.ListFailedNotificationsRequest]) (*connect.Response[goelandv1.ListFailedNotificationsResponse], error) {
 	if _, err := core.RequireCaller(ctx, core.ScopeAdmin); err != nil {

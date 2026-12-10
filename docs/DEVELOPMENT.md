@@ -140,6 +140,7 @@ Numbered, commented dbmate files in `pkg/core/module/db/migrations/`:
 0048_disposal_definer.sql       elimination blanking only through the schema owner's eliminate_case_records (GLD-105)
 0049_elimination_reasons.sql    an elimination gives a withdrawn timeline entry the fixed text as its required reason (GLD-110)
 0050_notification.sql           notification + notification_preference, dispatcher relationship USER_DISPATCHES_ORG_UNIT (GLD-102)
+0051_notification_subscription.sql notification_subscription + notification_digest, SUBSCRIPTION category, digest rows (GLD-111)
 ```
 
 The **core module owns the full schema bootstrap** for this POC because the document

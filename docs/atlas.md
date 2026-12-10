@@ -401,6 +401,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
 - `pkg/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
 - `pkg/core/module/db/migrations/0050_notification.sql` — Schema migration: the `USER_DISPATCHES_ORG_UNIT` relationship type (a unit's dispatcher), the `notification` table (one row per event and recipient, read mark, mail status and retries) and `notification_preference` (GLD-102).
+- `pkg/core/module/db/migrations/0051_notification_subscription.sql` — Schema migration: `notification_subscription` (a person's case or type and its events), `notification_digest` (its period and hour), the `SUBSCRIPTION` category and the `digest` flag of a notification (GLD-111).
 - `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -504,18 +505,23 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 ## Notification domain (`pkg/notification`)
 
-- `pkg/notification/doc.go` — Package documentation: notifications written from the outbox, mailed afterwards, read in the application (GLD-102).
+- `pkg/notification/doc.go` — Package documentation: notifications written from the outbox, mailed afterwards, read in the application (GLD-102); subscriptions and digests (GLD-111).
 - `pkg/notification/model.go` — Categories (staff and citizen), mail statuses, the citizen recipient id, the notification, preference and page models with `db` tags.
-- `pkg/notification/sql.go` — Raw SQL: audit facts and recipients (assignee, dispatchers or small unit, requesters, answer recipients, owner), idempotent insert, mail lease, retries and purge, lists, read marks and preferences.
-- `pkg/notification/consumer.go` — The outbox consumer: from a task, share or timeline event of a case, who is told (never the operator, only those who may read the case), once per event and person.
-- `pkg/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer.
+- `pkg/notification/sql.go` — Raw SQL: audit facts, recipients by role and subscribers, idempotent insert (at once or in a digest), mail and digest leases, retries and purge, lists, read marks, preferences, subscriptions and digest periods.
+- `pkg/notification/consumer.go` — The outbox consumer: from a task, share, timeline, document, status, circulation or case creation event, who is told by role and then by subscription (never the operator, only those holding the level needed), once per event and person.
+- `pkg/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer, the digest's subject, intro, overflow, manage link and event names.
 - `pkg/notification/message.go` — The mail of a notification: subject with the case's reference and title, text and escaped HTML bodies, and the stable link (by reference, the id only without one).
 - `pkg/notification/smtp.go` — The SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
 - `pkg/notification/sender.go` — The mail sender: one pass (`RunOnce`, counted in a `Round`) leases the due notifications, sends or skips them, retries with growing delays then gives up, and purges old notifications; `Run` repeats it.
 - `pkg/notification/service.go` — The reader's side: own notifications with the unread count (filtered by the case read right), read marks, preferences by category, the failed mails, and the mail queue's backlog for the metrics.
-- `pkg/notification/mappers.go` — Notification, delivery and preference domain ↔ proto mappers.
-- `pkg/notification/connect_server.go` — `NotificationService` ConnectRPC adapter: one's own notifications and preferences, failed mails for `goeland:admin`.
-- `pkg/notification/notification_test.go` — Unit tests: complete texts, stable links, rendering and escaping, backoff, the SMTP mailer against a fake server and its refusal of clear text.
+- `pkg/notification/mappers.go` — Notification, delivery, preference, subscription and digest domain ↔ proto mappers.
+- `pkg/notification/connect_server.go` — `NotificationService` ConnectRPC adapter: one's own notifications, preferences, subscriptions and digest, failed mails for `goeland:admin`.
+- `pkg/notification/notification_test.go` — Unit tests: complete texts, stable links, rendering and escaping, backoff, the SMTP mailer against a fake server and its refusal of clear text, the digest's grouping, overflow and escaping.
+- `pkg/notification/subscription.go` — Subscriptions (GLD-111): the events, the defaults of a case and of a type, and the service's list, subscribe (READ on a case), unsubscribe and digest period.
+- `pkg/notification/subscribers.go` — The consumer's subscribers: the people following the case or its type for one of the change's events, due at the end of their digest period, at the level the entry's visibility needs.
+- `pkg/notification/digest.go` — The digest period (1 h to a week, 24 h at 07:00 by default) and when it ends, on the Europe/Zurich wall clock (embedded zone data).
+- `pkg/notification/digest_test.go` — Table test of the digest due times: days at the hour, weeks on Mondays, hours on boundaries, the night of the clock change.
+- `pkg/notification/digest_mail.go` — The digest mail: one person's due digest rows claimed together, the events grouped by case with stable links, at most 50 lines, the manage link.
 - `pkg/notification/module/module.go` — Bundleable notification module: dependency validation, its consumer, its sender and their lifecycle.
 - `pkg/notification/module/routes.go` — Notification interceptor chain, Vanguard services and standalone routes.
 
@@ -662,6 +668,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `pkg/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
 - `pkg/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
 - `pkg/integration/notification_test.go` — DB test of the notifications (GLD-102): assignee, dispatcher, small and large unit, operator, read right, old event and redelivery; share, filing acknowledgement and citizen answer; mail sent, skipped, retried and given up; list, read marks and preferences.
+- `pkg/integration/subscription_test.go` — DB test of the subscriptions (GLD-111): defaults, READ to follow a case, a type's new cases, entry visibility, a document linked on the document, the role winning, the period moving the waiting mails, one digest mailed, unsubscription.
 - `pkg/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
 - `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
 - `pkg/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).

@@ -11,6 +11,12 @@
 // relay. The mail carries the kind of notice, the case's reference and title
 // and a stable link, never more of the case's content.
 //
+// An employee also subscribes, for itself only, to one case or to every case
+// of a type (GLD-111): it receives the events it chose as SUBSCRIPTION
+// notifications, listed at once and mailed in a digest at the end of its
+// period (24 h at 07:00 Europe/Zurich by default, from 1 h to a week); the
+// notifications by role stay mailed at once.
+//
 // This service is the employee side; a citizen reads its own notifications
 // through PortalService.
 
@@ -31,7 +37,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file goeland/v1/notification.proto.
  */
 export const file_goeland_v1_notification: GenFile = /*@__PURE__*/
-  fileDesc("Ch1nb2VsYW5kL3YxL25vdGlmaWNhdGlvbi5wcm90bxIKZ29lbGFuZC52MSLrAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEjIKCGNhdGVnb3J5GAIgASgOMiAuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25DYXRlZ29yeRISCgpldmVudF90eXBlGAMgASgJEg8KB2Nhc2VfaWQYBCABKAkSGQoRY2FzZV9idXNpbmVzc19yZWYYBSABKAkSIwobY2FzZV9idXNpbmVzc19yZWZfbmFtZXNwYWNlGAYgASgJEhIKCmNhc2VfdGl0bGUYByABKAkSNAoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSMQoHcmVhZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSOQoMZW1haWxfc3RhdHVzGAogASgOMiMuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25FbWFpbFN0YXR1cyKUAQoUTm90aWZpY2F0aW9uRGVsaXZlcnkSLgoMbm90aWZpY2F0aW9uGAEgASgLMhguZ29lbGFuZC52MS5Ob3RpZmljYXRpb24SFAoMcmVjaXBpZW50X2lkGAIgASgJEhAKCGVtYWlsX3RvGAMgASgJEhAKCGF0dGVtcHRzGAQgASgFEhIKCmxhc3RfZXJyb3IYBSABKAkiZwoWTm90aWZpY2F0aW9uUHJlZmVyZW5jZRI+CghjYXRlZ29yeRgBIAEoDjIgLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uQ2F0ZWdvcnlCCrpIB4IBBBABIAASDQoFZW1haWwYAiABKAgibAoaTGlzdE15Tm90aWZpY2F0aW9uc1JlcXVlc3QSHAoJcGFnZV9zaXplGAEgASgFQgm6SAYaBBhkKAASGwoKcGFnZV90b2tlbhgCIAEoCUIHukgEcgIYZBITCgt1bnJlYWRfb25seRgDIAEoCCJ9ChtMaXN0TXlOb3RpZmljYXRpb25zUmVzcG9uc2USLwoNbm90aWZpY2F0aW9ucxgBIAMoCzIYLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIUCgx1bnJlYWRfY291bnQYAyABKAUiSQocTWFya05vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBIcCgNpZHMYASADKAlCD7pIDJIBCRBkIgVyA7ABARILCgNhbGwYAiABKAgiNQodTWFya05vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USFAoMdW5yZWFkX2NvdW50GAEgASgFIiUKI0dldE15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXF1ZXN0Il8KJEdldE15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXNwb25zZRI3CgtwcmVmZXJlbmNlcxgBIAMoCzIiLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJtCiZVcGRhdGVNeU5vdGlmaWNhdGlvblByZWZlcmVuY2VzUmVxdWVzdBJDCgtwcmVmZXJlbmNlcxgBIAMoCzIiLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZUIKukgHkgEECAEQCiJiCidVcGRhdGVNeU5vdGlmaWNhdGlvblByZWZlcmVuY2VzUmVzcG9uc2USNwoLcHJlZmVyZW5jZXMYASADKAsyIi5nb2VsYW5kLnYxLk5vdGlmaWNhdGlvblByZWZlcmVuY2UiWwoeTGlzdEZhaWxlZE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhwKCXBhZ2Vfc2l6ZRgBIAEoBUIJukgGGgQYZCgAEhsKCnBhZ2VfdG9rZW4YAiABKAlCB7pIBHICGGQicAofTGlzdEZhaWxlZE5vdGlmaWNhdGlvbnNSZXNwb25zZRI0CgpkZWxpdmVyaWVzGAEgAygLMiAuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25EZWxpdmVyeRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkq8wEKFE5vdGlmaWNhdGlvbkNhdGVnb3J5EiUKIU5PVElGSUNBVElPTl9DQVRFR09SWV9VTlNQRUNJRklFRBAAEiMKH05PVElGSUNBVElPTl9DQVRFR09SWV9UQVNLX01JTkUQARIjCh9OT1RJRklDQVRJT05fQ0FURUdPUllfVEFTS19VTklUEAISKAokTk9USUZJQ0FUSU9OX0NBVEVHT1JZX0NJVElaRU5fQU5TV0VSEAMSHwobTk9USUZJQ0FUSU9OX0NBVEVHT1JZX1NIQVJFEAQSHwobTk9USUZJQ0FUSU9OX0NBVEVHT1JZX0ZJTEVEEAUq3AEKF05vdGlmaWNhdGlvbkVtYWlsU3RhdHVzEikKJU5PVElGSUNBVElPTl9FTUFJTF9TVEFUVVNfVU5TUEVDSUZJRUQQABIlCiFOT1RJRklDQVRJT05fRU1BSUxfU1RBVFVTX1BFTkRJTkcQARIiCh5OT1RJRklDQVRJT05fRU1BSUxfU1RBVFVTX1NFTlQQAhIlCiFOT1RJRklDQVRJT05fRU1BSUxfU1RBVFVTX1NLSVBQRUQQAxIkCiBOT1RJRklDQVRJT05fRU1BSUxfU1RBVFVTX0ZBSUxFRBAEMqcGChNOb3RpZmljYXRpb25TZXJ2aWNlEoIBChNMaXN0TXlOb3RpZmljYXRpb25zEiYuZ29lbGFuZC52MS5MaXN0TXlOb3RpZmljYXRpb25zUmVxdWVzdBonLmdvZWxhbmQudjEuTGlzdE15Tm90aWZpY2F0aW9uc1Jlc3BvbnNlIhqC0+STAhQSEi9hcGkvbm90aWZpY2F0aW9ucxKQAQoVTWFya05vdGlmaWNhdGlvbnNSZWFkEiguZ29lbGFuZC52MS5NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0GikuZ29lbGFuZC52MS5NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSIigtPkkwIcOgEqIhcvYXBpL25vdGlmaWNhdGlvbnM6cmVhZBKoAQocR2V0TXlOb3RpZmljYXRpb25QcmVmZXJlbmNlcxIvLmdvZWxhbmQudjEuR2V0TXlOb3RpZmljYXRpb25QcmVmZXJlbmNlc1JlcXVlc3QaMC5nb2VsYW5kLnYxLkdldE15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXNwb25zZSIlgtPkkwIfEh0vYXBpL25vdGlmaWNhdGlvbi1wcmVmZXJlbmNlcxK0AQofVXBkYXRlTXlOb3RpZmljYXRpb25QcmVmZXJlbmNlcxIyLmdvZWxhbmQudjEuVXBkYXRlTXlOb3RpZmljYXRpb25QcmVmZXJlbmNlc1JlcXVlc3QaMy5nb2VsYW5kLnYxLlVwZGF0ZU15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXNwb25zZSIogtPkkwIiOgEqMh0vYXBpL25vdGlmaWNhdGlvbi1wcmVmZXJlbmNlcxKVAQoXTGlzdEZhaWxlZE5vdGlmaWNhdGlvbnMSKi5nb2VsYW5kLnYxLkxpc3RGYWlsZWROb3RpZmljYXRpb25zUmVxdWVzdBorLmdvZWxhbmQudjEuTGlzdEZhaWxlZE5vdGlmaWNhdGlvbnNSZXNwb25zZSIhgtPkkwIbEhkvYXBpL25vdGlmaWNhdGlvbnMvZmFpbGVkQrkBCg5jb20uZ29lbGFuZC52MUIRTm90aWZpY2F0aW9uUHJvdG9QAVpLZ2l0aHViLmNvbS9sYW8tdHNldS1pcy1hbGl2ZS9nby1jbG91ZC1rOHMtcG9jLTIwMjYvZ2VuL2dvZWxhbmQvdjE7Z29lbGFuZHYxogIDR1hYqgIKR29lbGFuZC5WMcoCCkdvZWxhbmRcVjHiAhZHb2VsYW5kXFYxXEdQQk1ldGFkYXRh6gILR29lbGFuZDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
+  fileDesc("Ch1nb2VsYW5kL3YxL25vdGlmaWNhdGlvbi5wcm90bxIKZ29lbGFuZC52MSLrAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEjIKCGNhdGVnb3J5GAIgASgOMiAuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25DYXRlZ29yeRISCgpldmVudF90eXBlGAMgASgJEg8KB2Nhc2VfaWQYBCABKAkSGQoRY2FzZV9idXNpbmVzc19yZWYYBSABKAkSIwobY2FzZV9idXNpbmVzc19yZWZfbmFtZXNwYWNlGAYgASgJEhIKCmNhc2VfdGl0bGUYByABKAkSNAoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSMQoHcmVhZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSOQoMZW1haWxfc3RhdHVzGAogASgOMiMuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25FbWFpbFN0YXR1cyKUAQoUTm90aWZpY2F0aW9uRGVsaXZlcnkSLgoMbm90aWZpY2F0aW9uGAEgASgLMhguZ29lbGFuZC52MS5Ob3RpZmljYXRpb24SFAoMcmVjaXBpZW50X2lkGAIgASgJEhAKCGVtYWlsX3RvGAMgASgJEhAKCGF0dGVtcHRzGAQgASgFEhIKCmxhc3RfZXJyb3IYBSABKAkiZwoWTm90aWZpY2F0aW9uUHJlZmVyZW5jZRI+CghjYXRlZ29yeRgBIAEoDjIgLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uQ2F0ZWdvcnlCCrpIB4IBBBABIAASDQoFZW1haWwYAiABKAgi4wIKGE5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbhIKCgJpZBgBIAEoCRIPCgdjYXNlX2lkGAIgASgJEhkKEWNhc2VfYnVzaW5lc3NfcmVmGAMgASgJEiMKG2Nhc2VfYnVzaW5lc3NfcmVmX25hbWVzcGFjZRgEIAEoCRISCgpjYXNlX3RpdGxlGAUgASgJEhYKDmNhc2VfdHlwZV9jb2RlGAYgASgJEhcKD2Nhc2VfdHlwZV9sYWJlbBgHIAEoCRI5CgZldmVudHMYCCADKA4yKS5nb2VsYW5kLnYxLk5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbkV2ZW50EjQKCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgTiQQEDEjQKCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgTiQQEDIo4BChJOb3RpZmljYXRpb25EaWdlc3QSIAoMcGVyaW9kX2hvdXJzGAEgASgFQgq6SAcaBRioASgBEhwKCXNlbmRfaG91chgCIAEoBUIJukgGGgQYFygAEjgKDm5leHRfZGlnZXN0X2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIE4kEBAyJsChpMaXN0TXlOb3RpZmljYXRpb25zUmVxdWVzdBIcCglwYWdlX3NpemUYASABKAVCCbpIBhoEGGQoABIbCgpwYWdlX3Rva2VuGAIgASgJQge6SARyAhhkEhMKC3VucmVhZF9vbmx5GAMgASgIIn0KG0xpc3RNeU5vdGlmaWNhdGlvbnNSZXNwb25zZRIvCg1ub3RpZmljYXRpb25zGAEgAygLMhguZ29lbGFuZC52MS5Ob3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhQKDHVucmVhZF9jb3VudBgDIAEoBSJJChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhwKA2lkcxgBIAMoCUIPukgMkgEJEGQiBXIDsAEBEgsKA2FsbBgCIAEoCCI1Ch1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZRIUCgx1bnJlYWRfY291bnQYASABKAUiJQojR2V0TXlOb3RpZmljYXRpb25QcmVmZXJlbmNlc1JlcXVlc3QiXwokR2V0TXlOb3RpZmljYXRpb25QcmVmZXJlbmNlc1Jlc3BvbnNlEjcKC3ByZWZlcmVuY2VzGAEgAygLMiIuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25QcmVmZXJlbmNlIm0KJlVwZGF0ZU15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXF1ZXN0EkMKC3ByZWZlcmVuY2VzGAEgAygLMiIuZ29lbGFuZC52MS5Ob3RpZmljYXRpb25QcmVmZXJlbmNlQgq6SAeSAQQIARAKImIKJ1VwZGF0ZU15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXNwb25zZRI3CgtwcmVmZXJlbmNlcxgBIAMoCzIiLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJbCh5MaXN0RmFpbGVkTm90aWZpY2F0aW9uc1JlcXVlc3QSHAoJcGFnZV9zaXplGAEgASgFQgm6SAYaBBhkKAASGwoKcGFnZV90b2tlbhgCIAEoCUIHukgEcgIYZCJwCh9MaXN0RmFpbGVkTm90aWZpY2F0aW9uc1Jlc3BvbnNlEjQKCmRlbGl2ZXJpZXMYASADKAsyIC5nb2VsYW5kLnYxLk5vdGlmaWNhdGlvbkRlbGl2ZXJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJGCiZMaXN0TXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25zUmVxdWVzdBIcCgdjYXNlX2lkGAEgASgJQgu6SAjYAQFyA7ABASKWAQonTGlzdE15Tm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uc1Jlc3BvbnNlEjsKDXN1YnNjcmlwdGlvbnMYASADKAsyJC5nb2VsYW5kLnYxLk5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbhIuCgZkaWdlc3QYAiABKAsyHi5nb2VsYW5kLnYxLk5vdGlmaWNhdGlvbkRpZ2VzdCLJAQokU2V0TXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25SZXF1ZXN0EhsKB2Nhc2VfaWQYASABKAlCCLpIBXIDsAEBSAASIwoOY2FzZV90eXBlX2NvZGUYAiABKAlCCbpIBnIEEAEYZEgAEk4KBmV2ZW50cxgDIAMoDjIpLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uRXZlbnRCE7pIEJIBDRAIGAEiB4IBBBABIABCDwoGdGFyZ2V0EgW6SAIIASJjCiVTZXRNeU5vdGlmaWNhdGlvblN1YnNjcmlwdGlvblJlc3BvbnNlEjoKDHN1YnNjcmlwdGlvbhgBIAEoCzIkLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uIj8KJ0RlbGV0ZU15Tm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uUmVxdWVzdBIUCgJpZBgBIAEoCUIIukgFcgOwAQEiKgooRGVsZXRlTXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25SZXNwb25zZSJbCiFVcGRhdGVNeU5vdGlmaWNhdGlvbkRpZ2VzdFJlcXVlc3QSNgoGZGlnZXN0GAEgASgLMh4uZ29lbGFuZC52MS5Ob3RpZmljYXRpb25EaWdlc3RCBrpIA8gBASJUCiJVcGRhdGVNeU5vdGlmaWNhdGlvbkRpZ2VzdFJlc3BvbnNlEi4KBmRpZ2VzdBgBIAEoCzIeLmdvZWxhbmQudjEuTm90aWZpY2F0aW9uRGlnZXN0KpsCChROb3RpZmljYXRpb25DYXRlZ29yeRIlCiFOT1RJRklDQVRJT05fQ0FURUdPUllfVU5TUEVDSUZJRUQQABIjCh9OT1RJRklDQVRJT05fQ0FURUdPUllfVEFTS19NSU5FEAESIwofTk9USUZJQ0FUSU9OX0NBVEVHT1JZX1RBU0tfVU5JVBACEigKJE5PVElGSUNBVElPTl9DQVRFR09SWV9DSVRJWkVOX0FOU1dFUhADEh8KG05PVElGSUNBVElPTl9DQVRFR09SWV9TSEFSRRAEEh8KG05PVElGSUNBVElPTl9DQVRFR09SWV9GSUxFRBAFEiYKIk5PVElGSUNBVElPTl9DQVRFR09SWV9TVUJTQ1JJUFRJT04QBiriAwodTm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uRXZlbnQSLworTk9USUZJQ0FUSU9OX1NVQlNDUklQVElPTl9FVkVOVF9VTlNQRUNJRklFRBAAEi8KK05PVElGSUNBVElPTl9TVUJTQ1JJUFRJT05fRVZFTlRfRU5UUllfQURERUQQARIzCi9OT1RJRklDQVRJT05fU1VCU0NSSVBUSU9OX0VWRU5UX0VOVFJZX1ZBTElEQVRFRBACEjIKLk5PVElGSUNBVElPTl9TVUJTQ1JJUFRJT05fRVZFTlRfRE9DVU1FTlRfQURERUQQAxIvCitOT1RJRklDQVRJT05fU1VCU0NSSVBUSU9OX0VWRU5UX0NBU0VfU1RBVFVTEAQSKAokTk9USUZJQ0FUSU9OX1NVQlNDUklQVElPTl9FVkVOVF9UQVNLEAUSNgoyTk9USUZJQ0FUSU9OX1NVQlNDUklQVElPTl9FVkVOVF9DSVJDVUxBVElPTl9BTlNXRVIQBhIyCi5OT1RJRklDQVRJT05fU1VCU0NSSVBUSU9OX0VWRU5UX0NJVElaRU5fQU5TV0VSEAcSLworTk9USUZJQ0FUSU9OX1NVQlNDUklQVElPTl9FVkVOVF9DQVNFX09QRU5FRBAIKtwBChdOb3RpZmljYXRpb25FbWFpbFN0YXR1cxIpCiVOT1RJRklDQVRJT05fRU1BSUxfU1RBVFVTX1VOU1BFQ0lGSUVEEAASJQohTk9USUZJQ0FUSU9OX0VNQUlMX1NUQVRVU19QRU5ESU5HEAESIgoeTk9USUZJQ0FUSU9OX0VNQUlMX1NUQVRVU19TRU5UEAISJQohTk9USUZJQ0FUSU9OX0VNQUlMX1NUQVRVU19TS0lQUEVEEAMSJAogTk9USUZJQ0FUSU9OX0VNQUlMX1NUQVRVU19GQUlMRUQQBDLxCwoTTm90aWZpY2F0aW9uU2VydmljZRKCAQoTTGlzdE15Tm90aWZpY2F0aW9ucxImLmdvZWxhbmQudjEuTGlzdE15Tm90aWZpY2F0aW9uc1JlcXVlc3QaJy5nb2VsYW5kLnYxLkxpc3RNeU5vdGlmaWNhdGlvbnNSZXNwb25zZSIagtPkkwIUEhIvYXBpL25vdGlmaWNhdGlvbnMSkAEKFU1hcmtOb3RpZmljYXRpb25zUmVhZBIoLmdvZWxhbmQudjEuTWFya05vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBopLmdvZWxhbmQudjEuTWFya05vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2UiIoLT5JMCHDoBKiIXL2FwaS9ub3RpZmljYXRpb25zOnJlYWQSqAEKHEdldE15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXMSLy5nb2VsYW5kLnYxLkdldE15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXF1ZXN0GjAuZ29lbGFuZC52MS5HZXRNeU5vdGlmaWNhdGlvblByZWZlcmVuY2VzUmVzcG9uc2UiJYLT5JMCHxIdL2FwaS9ub3RpZmljYXRpb24tcHJlZmVyZW5jZXMStAEKH1VwZGF0ZU15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXMSMi5nb2VsYW5kLnYxLlVwZGF0ZU15Tm90aWZpY2F0aW9uUHJlZmVyZW5jZXNSZXF1ZXN0GjMuZ29lbGFuZC52MS5VcGRhdGVNeU5vdGlmaWNhdGlvblByZWZlcmVuY2VzUmVzcG9uc2UiKILT5JMCIjoBKjIdL2FwaS9ub3RpZmljYXRpb24tcHJlZmVyZW5jZXMSswEKH0xpc3RNeU5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbnMSMi5nb2VsYW5kLnYxLkxpc3RNeU5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbnNSZXF1ZXN0GjMuZ29lbGFuZC52MS5MaXN0TXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25zUmVzcG9uc2UiJ4LT5JMCIRIfL2FwaS9ub3RpZmljYXRpb24tc3Vic2NyaXB0aW9ucxKwAQodU2V0TXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb24SMC5nb2VsYW5kLnYxLlNldE15Tm90aWZpY2F0aW9uU3Vic2NyaXB0aW9uUmVxdWVzdBoxLmdvZWxhbmQudjEuU2V0TXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25SZXNwb25zZSIqgtPkkwIkOgEqGh8vYXBpL25vdGlmaWNhdGlvbi1zdWJzY3JpcHRpb25zErsBCiBEZWxldGVNeU5vdGlmaWNhdGlvblN1YnNjcmlwdGlvbhIzLmdvZWxhbmQudjEuRGVsZXRlTXlOb3RpZmljYXRpb25TdWJzY3JpcHRpb25SZXF1ZXN0GjQuZ29lbGFuZC52MS5EZWxldGVNeU5vdGlmaWNhdGlvblN1YnNjcmlwdGlvblJlc3BvbnNlIiyC0+STAiYqJC9hcGkvbm90aWZpY2F0aW9uLXN1YnNjcmlwdGlvbnMve2lkfRKgAQoaVXBkYXRlTXlOb3RpZmljYXRpb25EaWdlc3QSLS5nb2VsYW5kLnYxLlVwZGF0ZU15Tm90aWZpY2F0aW9uRGlnZXN0UmVxdWVzdBouLmdvZWxhbmQudjEuVXBkYXRlTXlOb3RpZmljYXRpb25EaWdlc3RSZXNwb25zZSIjgtPkkwIdOgEqMhgvYXBpL25vdGlmaWNhdGlvbi1kaWdlc3QSlQEKF0xpc3RGYWlsZWROb3RpZmljYXRpb25zEiouZ29lbGFuZC52MS5MaXN0RmFpbGVkTm90aWZpY2F0aW9uc1JlcXVlc3QaKy5nb2VsYW5kLnYxLkxpc3RGYWlsZWROb3RpZmljYXRpb25zUmVzcG9uc2UiIYLT5JMCGxIZL2FwaS9ub3RpZmljYXRpb25zL2ZhaWxlZEK5AQoOY29tLmdvZWxhbmQudjFCEU5vdGlmaWNhdGlvblByb3RvUAFaS2dpdGh1Yi5jb20vbGFvLXRzZXUtaXMtYWxpdmUvZ28tY2xvdWQtazhzLXBvYy0yMDI2L2dlbi9nb2VsYW5kL3YxO2dvZWxhbmR2MaICA0dYWKoCCkdvZWxhbmQuVjHKAgpHb2VsYW5kXFYx4gIWR29lbGFuZFxWMVxHUEJNZXRhZGF0YeoCC0dvZWxhbmQ6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
 
 /**
  * Notification is one notice to one person.
@@ -339,6 +345,234 @@ export const NotificationPreferenceSchema: GenMessage<NotificationPreference, {j
   messageDesc(file_goeland_v1_notification, 2);
 
 /**
+ * NotificationSubscription is a case, or a type, the caller follows.
+ *
+ * @generated from message goeland.v1.NotificationSubscription
+ */
+export type NotificationSubscription = Message<"goeland.v1.NotificationSubscription"> & {
+  /**
+   * id is the subscription UUID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * case_id is the case followed; empty for a type subscription.
+   *
+   * @generated from field: string case_id = 2;
+   */
+  caseId: string;
+
+  /**
+   * case_business_ref is the followed case's business reference.
+   *
+   * @generated from field: string case_business_ref = 3;
+   */
+  caseBusinessRef: string;
+
+  /**
+   * case_business_ref_namespace is the namespace of that reference.
+   *
+   * @generated from field: string case_business_ref_namespace = 4;
+   */
+  caseBusinessRefNamespace: string;
+
+  /**
+   * case_title is the followed case's current title.
+   *
+   * @generated from field: string case_title = 5;
+   */
+  caseTitle: string;
+
+  /**
+   * case_type_code is the type followed; empty for a case subscription.
+   *
+   * @generated from field: string case_type_code = 6;
+   */
+  caseTypeCode: string;
+
+  /**
+   * case_type_label is that type's label.
+   *
+   * @generated from field: string case_type_label = 7;
+   */
+  caseTypeLabel: string;
+
+  /**
+   * events are the events followed.
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscriptionEvent events = 8;
+   */
+  events: NotificationSubscriptionEvent[];
+
+  /**
+   * created_at is when the person subscribed.
+   *
+   * @generated from field: google.protobuf.Timestamp created_at = 9;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * updated_at is when the events last changed.
+   *
+   * @generated from field: google.protobuf.Timestamp updated_at = 10;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * NotificationSubscription is a case, or a type, the caller follows.
+ *
+ * @generated from message goeland.v1.NotificationSubscription
+ */
+export type NotificationSubscriptionJson = {
+  /**
+   * id is the subscription UUID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id?: string;
+
+  /**
+   * case_id is the case followed; empty for a type subscription.
+   *
+   * @generated from field: string case_id = 2;
+   */
+  caseId?: string;
+
+  /**
+   * case_business_ref is the followed case's business reference.
+   *
+   * @generated from field: string case_business_ref = 3;
+   */
+  caseBusinessRef?: string;
+
+  /**
+   * case_business_ref_namespace is the namespace of that reference.
+   *
+   * @generated from field: string case_business_ref_namespace = 4;
+   */
+  caseBusinessRefNamespace?: string;
+
+  /**
+   * case_title is the followed case's current title.
+   *
+   * @generated from field: string case_title = 5;
+   */
+  caseTitle?: string;
+
+  /**
+   * case_type_code is the type followed; empty for a case subscription.
+   *
+   * @generated from field: string case_type_code = 6;
+   */
+  caseTypeCode?: string;
+
+  /**
+   * case_type_label is that type's label.
+   *
+   * @generated from field: string case_type_label = 7;
+   */
+  caseTypeLabel?: string;
+
+  /**
+   * events are the events followed.
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscriptionEvent events = 8;
+   */
+  events?: NotificationSubscriptionEventJson[];
+
+  /**
+   * created_at is when the person subscribed.
+   *
+   * @generated from field: google.protobuf.Timestamp created_at = 9;
+   */
+  createdAt?: TimestampJson;
+
+  /**
+   * updated_at is when the events last changed.
+   *
+   * @generated from field: google.protobuf.Timestamp updated_at = 10;
+   */
+  updatedAt?: TimestampJson;
+};
+
+/**
+ * Describes the message goeland.v1.NotificationSubscription.
+ * Use `create(NotificationSubscriptionSchema)` to create a new message.
+ */
+export const NotificationSubscriptionSchema: GenMessage<NotificationSubscription, {jsonType: NotificationSubscriptionJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 3);
+
+/**
+ * NotificationDigest is when the mails of a person's subscriptions are sent:
+ * one mail per period. A period of whole days is sent at send_hour (a week on
+ * Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+ *
+ * @generated from message goeland.v1.NotificationDigest
+ */
+export type NotificationDigest = Message<"goeland.v1.NotificationDigest"> & {
+  /**
+   * period_hours is the period, from 1 hour to a week (default 24).
+   *
+   * @generated from field: int32 period_hours = 1;
+   */
+  periodHours: number;
+
+  /**
+   * send_hour is the hour the periods start from, 0 to 23 (default 7).
+   *
+   * @generated from field: int32 send_hour = 2;
+   */
+  sendHour: number;
+
+  /**
+   * next_digest_at is when the next digest is due.
+   *
+   * @generated from field: google.protobuf.Timestamp next_digest_at = 3;
+   */
+  nextDigestAt?: Timestamp | undefined;
+};
+
+/**
+ * NotificationDigest is when the mails of a person's subscriptions are sent:
+ * one mail per period. A period of whole days is sent at send_hour (a week on
+ * Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+ *
+ * @generated from message goeland.v1.NotificationDigest
+ */
+export type NotificationDigestJson = {
+  /**
+   * period_hours is the period, from 1 hour to a week (default 24).
+   *
+   * @generated from field: int32 period_hours = 1;
+   */
+  periodHours?: number;
+
+  /**
+   * send_hour is the hour the periods start from, 0 to 23 (default 7).
+   *
+   * @generated from field: int32 send_hour = 2;
+   */
+  sendHour?: number;
+
+  /**
+   * next_digest_at is when the next digest is due.
+   *
+   * @generated from field: google.protobuf.Timestamp next_digest_at = 3;
+   */
+  nextDigestAt?: TimestampJson;
+};
+
+/**
+ * Describes the message goeland.v1.NotificationDigest.
+ * Use `create(NotificationDigestSchema)` to create a new message.
+ */
+export const NotificationDigestSchema: GenMessage<NotificationDigest, {jsonType: NotificationDigestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 4);
+
+/**
  * ListMyNotificationsRequest pages the caller's notifications, newest first.
  *
  * @generated from message goeland.v1.ListMyNotificationsRequest
@@ -399,7 +633,7 @@ export type ListMyNotificationsRequestJson = {
  * Use `create(ListMyNotificationsRequestSchema)` to create a new message.
  */
 export const ListMyNotificationsRequestSchema: GenMessage<ListMyNotificationsRequest, {jsonType: ListMyNotificationsRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 3);
+  messageDesc(file_goeland_v1_notification, 5);
 
 /**
  * ListMyNotificationsResponse returns a page and the unread count.
@@ -462,7 +696,7 @@ export type ListMyNotificationsResponseJson = {
  * Use `create(ListMyNotificationsResponseSchema)` to create a new message.
  */
 export const ListMyNotificationsResponseSchema: GenMessage<ListMyNotificationsResponse, {jsonType: ListMyNotificationsResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 4);
+  messageDesc(file_goeland_v1_notification, 6);
 
 /**
  * MarkNotificationsReadRequest marks some, or all, of the caller's notifications read.
@@ -511,7 +745,7 @@ export type MarkNotificationsReadRequestJson = {
  * Use `create(MarkNotificationsReadRequestSchema)` to create a new message.
  */
 export const MarkNotificationsReadRequestSchema: GenMessage<MarkNotificationsReadRequest, {jsonType: MarkNotificationsReadRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 5);
+  messageDesc(file_goeland_v1_notification, 7);
 
 /**
  * MarkNotificationsReadResponse returns the unread count after the change.
@@ -546,7 +780,7 @@ export type MarkNotificationsReadResponseJson = {
  * Use `create(MarkNotificationsReadResponseSchema)` to create a new message.
  */
 export const MarkNotificationsReadResponseSchema: GenMessage<MarkNotificationsReadResponse, {jsonType: MarkNotificationsReadResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 6);
+  messageDesc(file_goeland_v1_notification, 8);
 
 /**
  * GetMyNotificationPreferencesRequest has no field: the caller's preferences.
@@ -569,7 +803,7 @@ export type GetMyNotificationPreferencesRequestJson = {
  * Use `create(GetMyNotificationPreferencesRequestSchema)` to create a new message.
  */
 export const GetMyNotificationPreferencesRequestSchema: GenMessage<GetMyNotificationPreferencesRequest, {jsonType: GetMyNotificationPreferencesRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 7);
+  messageDesc(file_goeland_v1_notification, 9);
 
 /**
  * GetMyNotificationPreferencesResponse returns one preference per category of
@@ -606,7 +840,7 @@ export type GetMyNotificationPreferencesResponseJson = {
  * Use `create(GetMyNotificationPreferencesResponseSchema)` to create a new message.
  */
 export const GetMyNotificationPreferencesResponseSchema: GenMessage<GetMyNotificationPreferencesResponse, {jsonType: GetMyNotificationPreferencesResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 8);
+  messageDesc(file_goeland_v1_notification, 10);
 
 /**
  * UpdateMyNotificationPreferencesRequest sets the caller's choice for some categories.
@@ -641,7 +875,7 @@ export type UpdateMyNotificationPreferencesRequestJson = {
  * Use `create(UpdateMyNotificationPreferencesRequestSchema)` to create a new message.
  */
 export const UpdateMyNotificationPreferencesRequestSchema: GenMessage<UpdateMyNotificationPreferencesRequest, {jsonType: UpdateMyNotificationPreferencesRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 9);
+  messageDesc(file_goeland_v1_notification, 11);
 
 /**
  * UpdateMyNotificationPreferencesResponse returns every preference after the change.
@@ -676,7 +910,7 @@ export type UpdateMyNotificationPreferencesResponseJson = {
  * Use `create(UpdateMyNotificationPreferencesResponseSchema)` to create a new message.
  */
 export const UpdateMyNotificationPreferencesResponseSchema: GenMessage<UpdateMyNotificationPreferencesResponse, {jsonType: UpdateMyNotificationPreferencesResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 10);
+  messageDesc(file_goeland_v1_notification, 12);
 
 /**
  * ListFailedNotificationsRequest pages the notifications whose e-mail was given up.
@@ -725,7 +959,7 @@ export type ListFailedNotificationsRequestJson = {
  * Use `create(ListFailedNotificationsRequestSchema)` to create a new message.
  */
 export const ListFailedNotificationsRequestSchema: GenMessage<ListFailedNotificationsRequest, {jsonType: ListFailedNotificationsRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 11);
+  messageDesc(file_goeland_v1_notification, 13);
 
 /**
  * ListFailedNotificationsResponse returns a page, newest first.
@@ -774,7 +1008,332 @@ export type ListFailedNotificationsResponseJson = {
  * Use `create(ListFailedNotificationsResponseSchema)` to create a new message.
  */
 export const ListFailedNotificationsResponseSchema: GenMessage<ListFailedNotificationsResponse, {jsonType: ListFailedNotificationsResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_notification, 12);
+  messageDesc(file_goeland_v1_notification, 14);
+
+/**
+ * ListMyNotificationSubscriptionsRequest lists the caller's subscriptions.
+ *
+ * @generated from message goeland.v1.ListMyNotificationSubscriptionsRequest
+ */
+export type ListMyNotificationSubscriptionsRequest = Message<"goeland.v1.ListMyNotificationSubscriptionsRequest"> & {
+  /**
+   * case_id keeps the subscription of that case only (the case page); empty means all.
+   *
+   * @generated from field: string case_id = 1;
+   */
+  caseId: string;
+};
+
+/**
+ * ListMyNotificationSubscriptionsRequest lists the caller's subscriptions.
+ *
+ * @generated from message goeland.v1.ListMyNotificationSubscriptionsRequest
+ */
+export type ListMyNotificationSubscriptionsRequestJson = {
+  /**
+   * case_id keeps the subscription of that case only (the case page); empty means all.
+   *
+   * @generated from field: string case_id = 1;
+   */
+  caseId?: string;
+};
+
+/**
+ * Describes the message goeland.v1.ListMyNotificationSubscriptionsRequest.
+ * Use `create(ListMyNotificationSubscriptionsRequestSchema)` to create a new message.
+ */
+export const ListMyNotificationSubscriptionsRequestSchema: GenMessage<ListMyNotificationSubscriptionsRequest, {jsonType: ListMyNotificationSubscriptionsRequestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 15);
+
+/**
+ * ListMyNotificationSubscriptionsResponse returns the subscriptions (types
+ * first, then cases, newest first) and the caller's digest period.
+ *
+ * @generated from message goeland.v1.ListMyNotificationSubscriptionsResponse
+ */
+export type ListMyNotificationSubscriptionsResponse = Message<"goeland.v1.ListMyNotificationSubscriptionsResponse"> & {
+  /**
+   * subscriptions are the caller's subscriptions.
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscription subscriptions = 1;
+   */
+  subscriptions: NotificationSubscription[];
+
+  /**
+   * digest is the caller's digest period (defaults included).
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 2;
+   */
+  digest?: NotificationDigest | undefined;
+};
+
+/**
+ * ListMyNotificationSubscriptionsResponse returns the subscriptions (types
+ * first, then cases, newest first) and the caller's digest period.
+ *
+ * @generated from message goeland.v1.ListMyNotificationSubscriptionsResponse
+ */
+export type ListMyNotificationSubscriptionsResponseJson = {
+  /**
+   * subscriptions are the caller's subscriptions.
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscription subscriptions = 1;
+   */
+  subscriptions?: NotificationSubscriptionJson[];
+
+  /**
+   * digest is the caller's digest period (defaults included).
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 2;
+   */
+  digest?: NotificationDigestJson;
+};
+
+/**
+ * Describes the message goeland.v1.ListMyNotificationSubscriptionsResponse.
+ * Use `create(ListMyNotificationSubscriptionsResponseSchema)` to create a new message.
+ */
+export const ListMyNotificationSubscriptionsResponseSchema: GenMessage<ListMyNotificationSubscriptionsResponse, {jsonType: ListMyNotificationSubscriptionsResponseJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 16);
+
+/**
+ * SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+ * type, or changes the events of its subscription.
+ *
+ * @generated from message goeland.v1.SetMyNotificationSubscriptionRequest
+ */
+export type SetMyNotificationSubscriptionRequest = Message<"goeland.v1.SetMyNotificationSubscriptionRequest"> & {
+  /**
+   * target is what to follow.
+   *
+   * @generated from oneof goeland.v1.SetMyNotificationSubscriptionRequest.target
+   */
+  target: {
+    /**
+     * case_id is a case the caller may read.
+     *
+     * @generated from field: string case_id = 1;
+     */
+    value: string;
+    case: "caseId";
+  } | {
+    /**
+     * case_type_code is a case type: every case of it.
+     *
+     * @generated from field: string case_type_code = 2;
+     */
+    value: string;
+    case: "caseTypeCode";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * events are the events to follow; empty takes the defaults (a case: entry
+   * added, entry validated, document added; a type: case opened).
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscriptionEvent events = 3;
+   */
+  events: NotificationSubscriptionEvent[];
+};
+
+/**
+ * SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+ * type, or changes the events of its subscription.
+ *
+ * @generated from message goeland.v1.SetMyNotificationSubscriptionRequest
+ */
+export type SetMyNotificationSubscriptionRequestJson = {
+  /**
+   * case_id is a case the caller may read.
+   *
+   * @generated from field: string case_id = 1;
+   */
+  caseId?: string;
+
+  /**
+   * case_type_code is a case type: every case of it.
+   *
+   * @generated from field: string case_type_code = 2;
+   */
+  caseTypeCode?: string;
+
+  /**
+   * events are the events to follow; empty takes the defaults (a case: entry
+   * added, entry validated, document added; a type: case opened).
+   *
+   * @generated from field: repeated goeland.v1.NotificationSubscriptionEvent events = 3;
+   */
+  events?: NotificationSubscriptionEventJson[];
+};
+
+/**
+ * Describes the message goeland.v1.SetMyNotificationSubscriptionRequest.
+ * Use `create(SetMyNotificationSubscriptionRequestSchema)` to create a new message.
+ */
+export const SetMyNotificationSubscriptionRequestSchema: GenMessage<SetMyNotificationSubscriptionRequest, {jsonType: SetMyNotificationSubscriptionRequestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 17);
+
+/**
+ * SetMyNotificationSubscriptionResponse returns the subscription.
+ *
+ * @generated from message goeland.v1.SetMyNotificationSubscriptionResponse
+ */
+export type SetMyNotificationSubscriptionResponse = Message<"goeland.v1.SetMyNotificationSubscriptionResponse"> & {
+  /**
+   * subscription is the subscription after the change.
+   *
+   * @generated from field: goeland.v1.NotificationSubscription subscription = 1;
+   */
+  subscription?: NotificationSubscription | undefined;
+};
+
+/**
+ * SetMyNotificationSubscriptionResponse returns the subscription.
+ *
+ * @generated from message goeland.v1.SetMyNotificationSubscriptionResponse
+ */
+export type SetMyNotificationSubscriptionResponseJson = {
+  /**
+   * subscription is the subscription after the change.
+   *
+   * @generated from field: goeland.v1.NotificationSubscription subscription = 1;
+   */
+  subscription?: NotificationSubscriptionJson;
+};
+
+/**
+ * Describes the message goeland.v1.SetMyNotificationSubscriptionResponse.
+ * Use `create(SetMyNotificationSubscriptionResponseSchema)` to create a new message.
+ */
+export const SetMyNotificationSubscriptionResponseSchema: GenMessage<SetMyNotificationSubscriptionResponse, {jsonType: SetMyNotificationSubscriptionResponseJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 18);
+
+/**
+ * DeleteMyNotificationSubscriptionRequest ends one of the caller's subscriptions.
+ *
+ * @generated from message goeland.v1.DeleteMyNotificationSubscriptionRequest
+ */
+export type DeleteMyNotificationSubscriptionRequest = Message<"goeland.v1.DeleteMyNotificationSubscriptionRequest"> & {
+  /**
+   * id is the subscription.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * DeleteMyNotificationSubscriptionRequest ends one of the caller's subscriptions.
+ *
+ * @generated from message goeland.v1.DeleteMyNotificationSubscriptionRequest
+ */
+export type DeleteMyNotificationSubscriptionRequestJson = {
+  /**
+   * id is the subscription.
+   *
+   * @generated from field: string id = 1;
+   */
+  id?: string;
+};
+
+/**
+ * Describes the message goeland.v1.DeleteMyNotificationSubscriptionRequest.
+ * Use `create(DeleteMyNotificationSubscriptionRequestSchema)` to create a new message.
+ */
+export const DeleteMyNotificationSubscriptionRequestSchema: GenMessage<DeleteMyNotificationSubscriptionRequest, {jsonType: DeleteMyNotificationSubscriptionRequestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 19);
+
+/**
+ * DeleteMyNotificationSubscriptionResponse has no field.
+ *
+ * @generated from message goeland.v1.DeleteMyNotificationSubscriptionResponse
+ */
+export type DeleteMyNotificationSubscriptionResponse = Message<"goeland.v1.DeleteMyNotificationSubscriptionResponse"> & {
+};
+
+/**
+ * DeleteMyNotificationSubscriptionResponse has no field.
+ *
+ * @generated from message goeland.v1.DeleteMyNotificationSubscriptionResponse
+ */
+export type DeleteMyNotificationSubscriptionResponseJson = {
+};
+
+/**
+ * Describes the message goeland.v1.DeleteMyNotificationSubscriptionResponse.
+ * Use `create(DeleteMyNotificationSubscriptionResponseSchema)` to create a new message.
+ */
+export const DeleteMyNotificationSubscriptionResponseSchema: GenMessage<DeleteMyNotificationSubscriptionResponse, {jsonType: DeleteMyNotificationSubscriptionResponseJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 20);
+
+/**
+ * UpdateMyNotificationDigestRequest sets the caller's digest period.
+ *
+ * @generated from message goeland.v1.UpdateMyNotificationDigestRequest
+ */
+export type UpdateMyNotificationDigestRequest = Message<"goeland.v1.UpdateMyNotificationDigestRequest"> & {
+  /**
+   * digest is the period and its hour (next_digest_at is ignored).
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 1;
+   */
+  digest?: NotificationDigest | undefined;
+};
+
+/**
+ * UpdateMyNotificationDigestRequest sets the caller's digest period.
+ *
+ * @generated from message goeland.v1.UpdateMyNotificationDigestRequest
+ */
+export type UpdateMyNotificationDigestRequestJson = {
+  /**
+   * digest is the period and its hour (next_digest_at is ignored).
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 1;
+   */
+  digest?: NotificationDigestJson;
+};
+
+/**
+ * Describes the message goeland.v1.UpdateMyNotificationDigestRequest.
+ * Use `create(UpdateMyNotificationDigestRequestSchema)` to create a new message.
+ */
+export const UpdateMyNotificationDigestRequestSchema: GenMessage<UpdateMyNotificationDigestRequest, {jsonType: UpdateMyNotificationDigestRequestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 21);
+
+/**
+ * UpdateMyNotificationDigestResponse returns the digest after the change.
+ *
+ * @generated from message goeland.v1.UpdateMyNotificationDigestResponse
+ */
+export type UpdateMyNotificationDigestResponse = Message<"goeland.v1.UpdateMyNotificationDigestResponse"> & {
+  /**
+   * digest is the period, its hour and the next digest.
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 1;
+   */
+  digest?: NotificationDigest | undefined;
+};
+
+/**
+ * UpdateMyNotificationDigestResponse returns the digest after the change.
+ *
+ * @generated from message goeland.v1.UpdateMyNotificationDigestResponse
+ */
+export type UpdateMyNotificationDigestResponseJson = {
+  /**
+   * digest is the period, its hour and the next digest.
+   *
+   * @generated from field: goeland.v1.NotificationDigest digest = 1;
+   */
+  digest?: NotificationDigestJson;
+};
+
+/**
+ * Describes the message goeland.v1.UpdateMyNotificationDigestResponse.
+ * Use `create(UpdateMyNotificationDigestResponseSchema)` to create a new message.
+ */
+export const UpdateMyNotificationDigestResponseSchema: GenMessage<UpdateMyNotificationDigestResponse, {jsonType: UpdateMyNotificationDigestResponseJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_notification, 22);
 
 /**
  * NotificationCategory is why a person is notified; preferences are per category.
@@ -825,6 +1384,14 @@ export enum NotificationCategory {
    * @generated from enum value: NOTIFICATION_CATEGORY_FILED = 5;
    */
   FILED = 5,
+
+  /**
+   * NOTIFICATION_CATEGORY_SUBSCRIPTION is an event of a case or a type the
+   * person subscribed to (GLD-111), mailed in its digest.
+   *
+   * @generated from enum value: NOTIFICATION_CATEGORY_SUBSCRIPTION = 6;
+   */
+  SUBSCRIPTION = 6,
 }
 
 /**
@@ -832,13 +1399,99 @@ export enum NotificationCategory {
  *
  * @generated from enum goeland.v1.NotificationCategory
  */
-export type NotificationCategoryJson = "NOTIFICATION_CATEGORY_UNSPECIFIED" | "NOTIFICATION_CATEGORY_TASK_MINE" | "NOTIFICATION_CATEGORY_TASK_UNIT" | "NOTIFICATION_CATEGORY_CITIZEN_ANSWER" | "NOTIFICATION_CATEGORY_SHARE" | "NOTIFICATION_CATEGORY_FILED";
+export type NotificationCategoryJson = "NOTIFICATION_CATEGORY_UNSPECIFIED" | "NOTIFICATION_CATEGORY_TASK_MINE" | "NOTIFICATION_CATEGORY_TASK_UNIT" | "NOTIFICATION_CATEGORY_CITIZEN_ANSWER" | "NOTIFICATION_CATEGORY_SHARE" | "NOTIFICATION_CATEGORY_FILED" | "NOTIFICATION_CATEGORY_SUBSCRIPTION";
 
 /**
  * Describes the enum goeland.v1.NotificationCategory.
  */
 export const NotificationCategorySchema: GenEnum<NotificationCategory, NotificationCategoryJson> = /*@__PURE__*/
   enumDesc(file_goeland_v1_notification, 0);
+
+/**
+ * NotificationSubscriptionEvent is an event a subscription can follow.
+ *
+ * @generated from enum goeland.v1.NotificationSubscriptionEvent
+ */
+export enum NotificationSubscriptionEvent {
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED is the zero value; never stored.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED is a new timeline entry (not
+   * the server's SYSTEM entries), within the entry's visibility.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED = 1;
+   */
+  ENTRY_ADDED = 1,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED is a timeline entry validated.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED = 2;
+   */
+  ENTRY_VALIDATED = 2,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED is a document linked to the case.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED = 3;
+   */
+  DOCUMENT_ADDED = 3,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS is the case's status changed
+   * (suspended, closed, reopened...).
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS = 4;
+   */
+  CASE_STATUS = 4,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_TASK is a task created or completed.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_TASK = 5;
+   */
+  TASK = 5,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER is a circulation recipient's answer.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER = 6;
+   */
+  CIRCULATION_ANSWER = 6,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER is a citizen's answer from the portal.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER = 7;
+   */
+  CITIZEN_ANSWER = 7,
+
+  /**
+   * NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED is a new case of the type;
+   * for a type subscription only.
+   *
+   * @generated from enum value: NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED = 8;
+   */
+  CASE_OPENED = 8,
+}
+
+/**
+ * NotificationSubscriptionEvent is an event a subscription can follow.
+ *
+ * @generated from enum goeland.v1.NotificationSubscriptionEvent
+ */
+export type NotificationSubscriptionEventJson = "NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED" | "NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED" | "NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED" | "NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED" | "NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS" | "NOTIFICATION_SUBSCRIPTION_EVENT_TASK" | "NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER" | "NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER" | "NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED";
+
+/**
+ * Describes the enum goeland.v1.NotificationSubscriptionEvent.
+ */
+export const NotificationSubscriptionEventSchema: GenEnum<NotificationSubscriptionEvent, NotificationSubscriptionEventJson> = /*@__PURE__*/
+  enumDesc(file_goeland_v1_notification, 1);
 
 /**
  * NotificationEmailStatus is what became of a notification's e-mail.
@@ -894,7 +1547,7 @@ export type NotificationEmailStatusJson = "NOTIFICATION_EMAIL_STATUS_UNSPECIFIED
  * Describes the enum goeland.v1.NotificationEmailStatus.
  */
 export const NotificationEmailStatusSchema: GenEnum<NotificationEmailStatus, NotificationEmailStatusJson> = /*@__PURE__*/
-  enumDesc(file_goeland_v1_notification, 1);
+  enumDesc(file_goeland_v1_notification, 2);
 
 /**
  * NotificationService lists an employee's notifications and preferences, and
@@ -947,6 +1600,51 @@ export const NotificationService: GenService<{
     methodKind: "unary";
     input: typeof UpdateMyNotificationPreferencesRequestSchema;
     output: typeof UpdateMyNotificationPreferencesResponseSchema;
+  },
+  /**
+   * The caller's subscriptions and digest period. Requires goeland:read (a
+   * personal setting).
+   *
+   * @generated from rpc goeland.v1.NotificationService.ListMyNotificationSubscriptions
+   */
+  listMyNotificationSubscriptions: {
+    methodKind: "unary";
+    input: typeof ListMyNotificationSubscriptionsRequestSchema;
+    output: typeof ListMyNotificationSubscriptionsResponseSchema;
+  },
+  /**
+   * Subscribe the caller to a case (READ on it required, NOT_FOUND otherwise)
+   * or to a case type, or change the events of its subscription; only for
+   * oneself. CASE_OPENED on a case answers INVALID_ARGUMENT. Requires goeland:read.
+   *
+   * @generated from rpc goeland.v1.NotificationService.SetMyNotificationSubscription
+   */
+  setMyNotificationSubscription: {
+    methodKind: "unary";
+    input: typeof SetMyNotificationSubscriptionRequestSchema;
+    output: typeof SetMyNotificationSubscriptionResponseSchema;
+  },
+  /**
+   * End one of the caller's subscriptions (another person's answers
+   * NOT_FOUND); the notifications already written stay. Requires goeland:read.
+   *
+   * @generated from rpc goeland.v1.NotificationService.DeleteMyNotificationSubscription
+   */
+  deleteMyNotificationSubscription: {
+    methodKind: "unary";
+    input: typeof DeleteMyNotificationSubscriptionRequestSchema;
+    output: typeof DeleteMyNotificationSubscriptionResponseSchema;
+  },
+  /**
+   * Set the caller's digest period; the mails already waiting move to the
+   * new period's end. Requires goeland:read.
+   *
+   * @generated from rpc goeland.v1.NotificationService.UpdateMyNotificationDigest
+   */
+  updateMyNotificationDigest: {
+    methodKind: "unary";
+    input: typeof UpdateMyNotificationDigestRequestSchema;
+    output: typeof UpdateMyNotificationDigestResponseSchema;
   },
   /**
    * Page the notifications whose e-mail was given up. Requires goeland:admin.

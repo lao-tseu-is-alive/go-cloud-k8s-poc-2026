@@ -24,7 +24,7 @@ const (
 )
 
 // StaffCategories are the categories of an employee, in display order.
-var StaffCategories = []Category{CategoryTaskMine, CategoryTaskUnit, CategoryCitizenAnswer}
+var StaffCategories = []Category{CategoryTaskMine, CategoryTaskUnit, CategoryCitizenAnswer, CategorySubscription}
 
 // CitizenCategories are the categories of a citizen, in display order.
 var CitizenCategories = []Category{CategoryShare, CategoryFiled}

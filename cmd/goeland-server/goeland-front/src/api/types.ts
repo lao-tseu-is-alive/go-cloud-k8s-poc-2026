@@ -1940,6 +1940,7 @@ export type NotificationCategory
     | 'NOTIFICATION_CATEGORY_CITIZEN_ANSWER'
     | 'NOTIFICATION_CATEGORY_SHARE'
     | 'NOTIFICATION_CATEGORY_FILED'
+    | 'NOTIFICATION_CATEGORY_SUBSCRIPTION'
 
 /** What became of a notification's e-mail. */
 export type NotificationEmailStatus

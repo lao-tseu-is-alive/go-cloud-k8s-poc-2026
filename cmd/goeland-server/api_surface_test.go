@@ -43,13 +43,13 @@ func (s *surface) notifications() {
 	s.ok("POST", "/api/notifications:read", map[string]any{"all": true})
 	s.fails(codeInvalidArgument, "POST", "/api/notifications:read", map[string]any{"ids": []string{"not-a-uuid"}})
 	prefs := list(s.ok("GET", "/api/notification-preferences", nil), "preferences")
-	if len(prefs) != 3 {
-		s.t.Fatalf("an employee has three categories: %v", prefs)
+	if len(prefs) != 4 {
+		s.t.Fatalf("an employee has four categories: %v", prefs)
 	}
 	updated := list(s.ok("PATCH", "/api/notification-preferences", map[string]any{
 		"preferences": []map[string]any{{"category": "NOTIFICATION_CATEGORY_TASK_UNIT", "email": false}},
 	}), "preferences")
-	if len(updated) != 3 {
+	if len(updated) != 4 {
 		s.t.Fatalf("update preferences: %v", updated)
 	}
 	s.fails(codeInvalidArgument, "PATCH", "/api/notification-preferences", map[string]any{
@@ -57,6 +57,34 @@ func (s *surface) notifications() {
 	})
 	s.ok("GET", "/api/notifications/failed", nil)
 	s.expect(s.call(s.writer, writerToken, "GET", "/api/notifications/failed", nil), codePermissionDenied, "the failed mails are the administrators'")
+	s.subscriptions()
+}
+
+// subscriptions covers one's subscriptions and digest (GLD-111); what they
+// notify is tested in pkg/integration.
+func (s *surface) subscriptions() {
+	sub := s.ok("PUT", "/api/notification-subscriptions", map[string]any{"caseId": s.caseID})
+	if events := list(sub, "subscription", "events"); len(events) != 3 {
+		s.t.Fatalf("a case subscription takes the default events: %v", sub)
+	}
+	s.ok("PUT", "/api/notification-subscriptions", map[string]any{"caseTypeCode": "GENERIC_REQUEST", "events": []string{"NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED", "NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS"}})
+	s.fails(codeInvalidArgument, "PUT", "/api/notification-subscriptions", map[string]any{"caseId": s.caseID, "events": []string{"NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED"}})
+	s.fails(codeInvalidArgument, "PUT", "/api/notification-subscriptions", map[string]any{"events": []string{"NOTIFICATION_SUBSCRIPTION_EVENT_TASK"}})
+	s.fails(codeNotFound, "PUT", "/api/notification-subscriptions", map[string]any{"caseId": uuid.NewString()})
+	s.fails(codeNotFound, "PUT", "/api/notification-subscriptions", map[string]any{"caseTypeCode": s.code("NO_TYPE")})
+	mine := s.ok("GET", "/api/notification-subscriptions?caseId="+s.caseID, nil)
+	if digest, _ := mine["digest"].(map[string]any); len(list(mine, "subscriptions")) != 1 || digest["periodHours"] == nil {
+		s.t.Fatalf("the case's subscription and the digest: %v", mine)
+	}
+	digest := s.ok("PATCH", "/api/notification-digest", map[string]any{"digest": map[string]any{"periodHours": 48, "sendHour": 8}})
+	if str(digest, "digest", "nextDigestAt") == "" {
+		s.t.Fatalf("the digest tells when it is due: %v", digest)
+	}
+	s.fails(codeInvalidArgument, "PATCH", "/api/notification-digest", map[string]any{"digest": map[string]any{"periodHours": 0, "sendHour": 8}})
+	id := str(sub, "subscription", "id")
+	s.expect(s.call(s.writer, writerToken, "DELETE", "/api/notification-subscriptions/"+id, nil), codeNotFound, "another person's subscription")
+	s.ok("DELETE", "/api/notification-subscriptions/"+id, nil)
+	s.fails(codeNotFound, "DELETE", "/api/notification-subscriptions/"+id, nil)
 }
 
 // gRPC status codes asserted by the surface test.

@@ -646,6 +646,11 @@
         "label": "Acknowledgements",
         "hint": "Your request filed online is registered."
       },
+      "subscription": {
+        "notice": "An update in a case you follow",
+        "label": "My subscriptions",
+        "hint": "The updates of the cases and types you follow, sent in one digest at the end of your period (24 h by default)."
+      },
       "unspecified": {
         "notice": "Notification",
         "label": "Other",

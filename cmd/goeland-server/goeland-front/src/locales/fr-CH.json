@@ -646,6 +646,11 @@
         "label": "Accusés de réception",
         "hint": "Votre demande déposée en ligne est enregistrée."
       },
+      "subscription": {
+        "notice": "Une nouveauté dans une affaire suivie",
+        "label": "Mes abonnements",
+        "hint": "Les nouveautés des affaires et des types que vous suivez, envoyées en un seul récapitulatif à la fin de votre période (24 h par défaut)."
+      },
       "unspecified": {
         "notice": "Notification",
         "label": "Autre",

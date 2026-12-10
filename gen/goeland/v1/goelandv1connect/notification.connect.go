@@ -11,6 +11,12 @@
 // relay. The mail carries the kind of notice, the case's reference and title
 // and a stable link, never more of the case's content.
 //
+// An employee also subscribes, for itself only, to one case or to every case
+// of a type (GLD-111): it receives the events it chose as SUBSCRIPTION
+// notifications, listed at once and mailed in a digest at the end of its
+// period (24 h at 07:00 Europe/Zurich by default, from 1 h to a week); the
+// notifications by role stay mailed at once.
+//
 // This service is the employee side; a citizen reads its own notifications
 // through PortalService.
 
@@ -61,6 +67,18 @@ const (
 	// NotificationServiceUpdateMyNotificationPreferencesProcedure is the fully-qualified name of the
 	// NotificationService's UpdateMyNotificationPreferences RPC.
 	NotificationServiceUpdateMyNotificationPreferencesProcedure = "/goeland.v1.NotificationService/UpdateMyNotificationPreferences"
+	// NotificationServiceListMyNotificationSubscriptionsProcedure is the fully-qualified name of the
+	// NotificationService's ListMyNotificationSubscriptions RPC.
+	NotificationServiceListMyNotificationSubscriptionsProcedure = "/goeland.v1.NotificationService/ListMyNotificationSubscriptions"
+	// NotificationServiceSetMyNotificationSubscriptionProcedure is the fully-qualified name of the
+	// NotificationService's SetMyNotificationSubscription RPC.
+	NotificationServiceSetMyNotificationSubscriptionProcedure = "/goeland.v1.NotificationService/SetMyNotificationSubscription"
+	// NotificationServiceDeleteMyNotificationSubscriptionProcedure is the fully-qualified name of the
+	// NotificationService's DeleteMyNotificationSubscription RPC.
+	NotificationServiceDeleteMyNotificationSubscriptionProcedure = "/goeland.v1.NotificationService/DeleteMyNotificationSubscription"
+	// NotificationServiceUpdateMyNotificationDigestProcedure is the fully-qualified name of the
+	// NotificationService's UpdateMyNotificationDigest RPC.
+	NotificationServiceUpdateMyNotificationDigestProcedure = "/goeland.v1.NotificationService/UpdateMyNotificationDigest"
 	// NotificationServiceListFailedNotificationsProcedure is the fully-qualified name of the
 	// NotificationService's ListFailedNotifications RPC.
 	NotificationServiceListFailedNotificationsProcedure = "/goeland.v1.NotificationService/ListFailedNotifications"
@@ -81,6 +99,19 @@ type NotificationServiceClient interface {
 	// Record the caller's preference for some categories. Requires goeland:read
 	// (a personal setting); a citizen's category answers INVALID_ARGUMENT.
 	UpdateMyNotificationPreferences(context.Context, *connect.Request[v1.UpdateMyNotificationPreferencesRequest]) (*connect.Response[v1.UpdateMyNotificationPreferencesResponse], error)
+	// The caller's subscriptions and digest period. Requires goeland:read (a
+	// personal setting).
+	ListMyNotificationSubscriptions(context.Context, *connect.Request[v1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[v1.ListMyNotificationSubscriptionsResponse], error)
+	// Subscribe the caller to a case (READ on it required, NOT_FOUND otherwise)
+	// or to a case type, or change the events of its subscription; only for
+	// oneself. CASE_OPENED on a case answers INVALID_ARGUMENT. Requires goeland:read.
+	SetMyNotificationSubscription(context.Context, *connect.Request[v1.SetMyNotificationSubscriptionRequest]) (*connect.Response[v1.SetMyNotificationSubscriptionResponse], error)
+	// End one of the caller's subscriptions (another person's answers
+	// NOT_FOUND); the notifications already written stay. Requires goeland:read.
+	DeleteMyNotificationSubscription(context.Context, *connect.Request[v1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[v1.DeleteMyNotificationSubscriptionResponse], error)
+	// Set the caller's digest period; the mails already waiting move to the
+	// new period's end. Requires goeland:read.
+	UpdateMyNotificationDigest(context.Context, *connect.Request[v1.UpdateMyNotificationDigestRequest]) (*connect.Response[v1.UpdateMyNotificationDigestResponse], error)
 	// Page the notifications whose e-mail was given up. Requires goeland:admin.
 	ListFailedNotifications(context.Context, *connect.Request[v1.ListFailedNotificationsRequest]) (*connect.Response[v1.ListFailedNotificationsResponse], error)
 }
@@ -120,6 +151,30 @@ func NewNotificationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(notificationServiceMethods.ByName("UpdateMyNotificationPreferences")),
 			connect.WithClientOptions(opts...),
 		),
+		listMyNotificationSubscriptions: connect.NewClient[v1.ListMyNotificationSubscriptionsRequest, v1.ListMyNotificationSubscriptionsResponse](
+			httpClient,
+			baseURL+NotificationServiceListMyNotificationSubscriptionsProcedure,
+			connect.WithSchema(notificationServiceMethods.ByName("ListMyNotificationSubscriptions")),
+			connect.WithClientOptions(opts...),
+		),
+		setMyNotificationSubscription: connect.NewClient[v1.SetMyNotificationSubscriptionRequest, v1.SetMyNotificationSubscriptionResponse](
+			httpClient,
+			baseURL+NotificationServiceSetMyNotificationSubscriptionProcedure,
+			connect.WithSchema(notificationServiceMethods.ByName("SetMyNotificationSubscription")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteMyNotificationSubscription: connect.NewClient[v1.DeleteMyNotificationSubscriptionRequest, v1.DeleteMyNotificationSubscriptionResponse](
+			httpClient,
+			baseURL+NotificationServiceDeleteMyNotificationSubscriptionProcedure,
+			connect.WithSchema(notificationServiceMethods.ByName("DeleteMyNotificationSubscription")),
+			connect.WithClientOptions(opts...),
+		),
+		updateMyNotificationDigest: connect.NewClient[v1.UpdateMyNotificationDigestRequest, v1.UpdateMyNotificationDigestResponse](
+			httpClient,
+			baseURL+NotificationServiceUpdateMyNotificationDigestProcedure,
+			connect.WithSchema(notificationServiceMethods.ByName("UpdateMyNotificationDigest")),
+			connect.WithClientOptions(opts...),
+		),
 		listFailedNotifications: connect.NewClient[v1.ListFailedNotificationsRequest, v1.ListFailedNotificationsResponse](
 			httpClient,
 			baseURL+NotificationServiceListFailedNotificationsProcedure,
@@ -131,11 +186,15 @@ func NewNotificationServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // notificationServiceClient implements NotificationServiceClient.
 type notificationServiceClient struct {
-	listMyNotifications             *connect.Client[v1.ListMyNotificationsRequest, v1.ListMyNotificationsResponse]
-	markNotificationsRead           *connect.Client[v1.MarkNotificationsReadRequest, v1.MarkNotificationsReadResponse]
-	getMyNotificationPreferences    *connect.Client[v1.GetMyNotificationPreferencesRequest, v1.GetMyNotificationPreferencesResponse]
-	updateMyNotificationPreferences *connect.Client[v1.UpdateMyNotificationPreferencesRequest, v1.UpdateMyNotificationPreferencesResponse]
-	listFailedNotifications         *connect.Client[v1.ListFailedNotificationsRequest, v1.ListFailedNotificationsResponse]
+	listMyNotifications              *connect.Client[v1.ListMyNotificationsRequest, v1.ListMyNotificationsResponse]
+	markNotificationsRead            *connect.Client[v1.MarkNotificationsReadRequest, v1.MarkNotificationsReadResponse]
+	getMyNotificationPreferences     *connect.Client[v1.GetMyNotificationPreferencesRequest, v1.GetMyNotificationPreferencesResponse]
+	updateMyNotificationPreferences  *connect.Client[v1.UpdateMyNotificationPreferencesRequest, v1.UpdateMyNotificationPreferencesResponse]
+	listMyNotificationSubscriptions  *connect.Client[v1.ListMyNotificationSubscriptionsRequest, v1.ListMyNotificationSubscriptionsResponse]
+	setMyNotificationSubscription    *connect.Client[v1.SetMyNotificationSubscriptionRequest, v1.SetMyNotificationSubscriptionResponse]
+	deleteMyNotificationSubscription *connect.Client[v1.DeleteMyNotificationSubscriptionRequest, v1.DeleteMyNotificationSubscriptionResponse]
+	updateMyNotificationDigest       *connect.Client[v1.UpdateMyNotificationDigestRequest, v1.UpdateMyNotificationDigestResponse]
+	listFailedNotifications          *connect.Client[v1.ListFailedNotificationsRequest, v1.ListFailedNotificationsResponse]
 }
 
 // ListMyNotifications calls goeland.v1.NotificationService.ListMyNotifications.
@@ -159,6 +218,28 @@ func (c *notificationServiceClient) UpdateMyNotificationPreferences(ctx context.
 	return c.updateMyNotificationPreferences.CallUnary(ctx, req)
 }
 
+// ListMyNotificationSubscriptions calls
+// goeland.v1.NotificationService.ListMyNotificationSubscriptions.
+func (c *notificationServiceClient) ListMyNotificationSubscriptions(ctx context.Context, req *connect.Request[v1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[v1.ListMyNotificationSubscriptionsResponse], error) {
+	return c.listMyNotificationSubscriptions.CallUnary(ctx, req)
+}
+
+// SetMyNotificationSubscription calls goeland.v1.NotificationService.SetMyNotificationSubscription.
+func (c *notificationServiceClient) SetMyNotificationSubscription(ctx context.Context, req *connect.Request[v1.SetMyNotificationSubscriptionRequest]) (*connect.Response[v1.SetMyNotificationSubscriptionResponse], error) {
+	return c.setMyNotificationSubscription.CallUnary(ctx, req)
+}
+
+// DeleteMyNotificationSubscription calls
+// goeland.v1.NotificationService.DeleteMyNotificationSubscription.
+func (c *notificationServiceClient) DeleteMyNotificationSubscription(ctx context.Context, req *connect.Request[v1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[v1.DeleteMyNotificationSubscriptionResponse], error) {
+	return c.deleteMyNotificationSubscription.CallUnary(ctx, req)
+}
+
+// UpdateMyNotificationDigest calls goeland.v1.NotificationService.UpdateMyNotificationDigest.
+func (c *notificationServiceClient) UpdateMyNotificationDigest(ctx context.Context, req *connect.Request[v1.UpdateMyNotificationDigestRequest]) (*connect.Response[v1.UpdateMyNotificationDigestResponse], error) {
+	return c.updateMyNotificationDigest.CallUnary(ctx, req)
+}
+
 // ListFailedNotifications calls goeland.v1.NotificationService.ListFailedNotifications.
 func (c *notificationServiceClient) ListFailedNotifications(ctx context.Context, req *connect.Request[v1.ListFailedNotificationsRequest]) (*connect.Response[v1.ListFailedNotificationsResponse], error) {
 	return c.listFailedNotifications.CallUnary(ctx, req)
@@ -179,6 +260,19 @@ type NotificationServiceHandler interface {
 	// Record the caller's preference for some categories. Requires goeland:read
 	// (a personal setting); a citizen's category answers INVALID_ARGUMENT.
 	UpdateMyNotificationPreferences(context.Context, *connect.Request[v1.UpdateMyNotificationPreferencesRequest]) (*connect.Response[v1.UpdateMyNotificationPreferencesResponse], error)
+	// The caller's subscriptions and digest period. Requires goeland:read (a
+	// personal setting).
+	ListMyNotificationSubscriptions(context.Context, *connect.Request[v1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[v1.ListMyNotificationSubscriptionsResponse], error)
+	// Subscribe the caller to a case (READ on it required, NOT_FOUND otherwise)
+	// or to a case type, or change the events of its subscription; only for
+	// oneself. CASE_OPENED on a case answers INVALID_ARGUMENT. Requires goeland:read.
+	SetMyNotificationSubscription(context.Context, *connect.Request[v1.SetMyNotificationSubscriptionRequest]) (*connect.Response[v1.SetMyNotificationSubscriptionResponse], error)
+	// End one of the caller's subscriptions (another person's answers
+	// NOT_FOUND); the notifications already written stay. Requires goeland:read.
+	DeleteMyNotificationSubscription(context.Context, *connect.Request[v1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[v1.DeleteMyNotificationSubscriptionResponse], error)
+	// Set the caller's digest period; the mails already waiting move to the
+	// new period's end. Requires goeland:read.
+	UpdateMyNotificationDigest(context.Context, *connect.Request[v1.UpdateMyNotificationDigestRequest]) (*connect.Response[v1.UpdateMyNotificationDigestResponse], error)
 	// Page the notifications whose e-mail was given up. Requires goeland:admin.
 	ListFailedNotifications(context.Context, *connect.Request[v1.ListFailedNotificationsRequest]) (*connect.Response[v1.ListFailedNotificationsResponse], error)
 }
@@ -214,6 +308,30 @@ func NewNotificationServiceHandler(svc NotificationServiceHandler, opts ...conne
 		connect.WithSchema(notificationServiceMethods.ByName("UpdateMyNotificationPreferences")),
 		connect.WithHandlerOptions(opts...),
 	)
+	notificationServiceListMyNotificationSubscriptionsHandler := connect.NewUnaryHandler(
+		NotificationServiceListMyNotificationSubscriptionsProcedure,
+		svc.ListMyNotificationSubscriptions,
+		connect.WithSchema(notificationServiceMethods.ByName("ListMyNotificationSubscriptions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notificationServiceSetMyNotificationSubscriptionHandler := connect.NewUnaryHandler(
+		NotificationServiceSetMyNotificationSubscriptionProcedure,
+		svc.SetMyNotificationSubscription,
+		connect.WithSchema(notificationServiceMethods.ByName("SetMyNotificationSubscription")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notificationServiceDeleteMyNotificationSubscriptionHandler := connect.NewUnaryHandler(
+		NotificationServiceDeleteMyNotificationSubscriptionProcedure,
+		svc.DeleteMyNotificationSubscription,
+		connect.WithSchema(notificationServiceMethods.ByName("DeleteMyNotificationSubscription")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notificationServiceUpdateMyNotificationDigestHandler := connect.NewUnaryHandler(
+		NotificationServiceUpdateMyNotificationDigestProcedure,
+		svc.UpdateMyNotificationDigest,
+		connect.WithSchema(notificationServiceMethods.ByName("UpdateMyNotificationDigest")),
+		connect.WithHandlerOptions(opts...),
+	)
 	notificationServiceListFailedNotificationsHandler := connect.NewUnaryHandler(
 		NotificationServiceListFailedNotificationsProcedure,
 		svc.ListFailedNotifications,
@@ -230,6 +348,14 @@ func NewNotificationServiceHandler(svc NotificationServiceHandler, opts ...conne
 			notificationServiceGetMyNotificationPreferencesHandler.ServeHTTP(w, r)
 		case NotificationServiceUpdateMyNotificationPreferencesProcedure:
 			notificationServiceUpdateMyNotificationPreferencesHandler.ServeHTTP(w, r)
+		case NotificationServiceListMyNotificationSubscriptionsProcedure:
+			notificationServiceListMyNotificationSubscriptionsHandler.ServeHTTP(w, r)
+		case NotificationServiceSetMyNotificationSubscriptionProcedure:
+			notificationServiceSetMyNotificationSubscriptionHandler.ServeHTTP(w, r)
+		case NotificationServiceDeleteMyNotificationSubscriptionProcedure:
+			notificationServiceDeleteMyNotificationSubscriptionHandler.ServeHTTP(w, r)
+		case NotificationServiceUpdateMyNotificationDigestProcedure:
+			notificationServiceUpdateMyNotificationDigestHandler.ServeHTTP(w, r)
 		case NotificationServiceListFailedNotificationsProcedure:
 			notificationServiceListFailedNotificationsHandler.ServeHTTP(w, r)
 		default:
@@ -255,6 +381,22 @@ func (UnimplementedNotificationServiceHandler) GetMyNotificationPreferences(cont
 
 func (UnimplementedNotificationServiceHandler) UpdateMyNotificationPreferences(context.Context, *connect.Request[v1.UpdateMyNotificationPreferencesRequest]) (*connect.Response[v1.UpdateMyNotificationPreferencesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.NotificationService.UpdateMyNotificationPreferences is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) ListMyNotificationSubscriptions(context.Context, *connect.Request[v1.ListMyNotificationSubscriptionsRequest]) (*connect.Response[v1.ListMyNotificationSubscriptionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.NotificationService.ListMyNotificationSubscriptions is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) SetMyNotificationSubscription(context.Context, *connect.Request[v1.SetMyNotificationSubscriptionRequest]) (*connect.Response[v1.SetMyNotificationSubscriptionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.NotificationService.SetMyNotificationSubscription is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) DeleteMyNotificationSubscription(context.Context, *connect.Request[v1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[v1.DeleteMyNotificationSubscriptionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.NotificationService.DeleteMyNotificationSubscription is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) UpdateMyNotificationDigest(context.Context, *connect.Request[v1.UpdateMyNotificationDigestRequest]) (*connect.Response[v1.UpdateMyNotificationDigestResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.NotificationService.UpdateMyNotificationDigest is not implemented"))
 }
 
 func (UnimplementedNotificationServiceHandler) ListFailedNotifications(context.Context, *connect.Request[v1.ListFailedNotificationsRequest]) (*connect.Response[v1.ListFailedNotificationsResponse], error) {

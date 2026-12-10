@@ -366,7 +366,7 @@ func TestNotificationSenderAndService(t *testing.T) {
 		t.Fatalf("mark all read: %d (%v)", unread, err)
 	}
 	prefs, err := svc.Preferences(ctx, quiet.UserID, notification.StaffCategories)
-	if err != nil || len(prefs) != 3 || prefs[0].Email || !prefs[1].Email {
+	if err != nil || len(prefs) != len(notification.StaffCategories) || prefs[0].Email || !prefs[1].Email {
 		t.Fatalf("the recorded choice and the defaults: %+v (%v)", prefs, err)
 	}
 }

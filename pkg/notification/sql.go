@@ -8,7 +8,7 @@ var readableCase = core.ReadableSQL("n.case_id", "")
 // --- consumer: the event and its recipients ---------------------------------------
 
 // auditEventSQL reads the operator and the metadata of the audited change.
-const auditEventSQL = `SELECT actor_user_id, metadata FROM audit_event WHERE id = @id`
+const auditEventSQL = `SELECT actor_user_id, metadata, after_state FROM audit_event WHERE id = @id`
 
 // openTaskAssigneeSQL reads the assignee of a task still open or in progress.
 const openTaskAssigneeSQL = `
@@ -34,11 +34,23 @@ JOIN relationship_type rt ON rt.id = r.relationship_type_id AND rt.code = 'CASE_
 JOIN portal_account pa ON pa.actor_id = r.target_subject_id AND pa.disabled_at IS NULL
 WHERE r.source_subject_id = @case_id AND r.deleted_at IS NULL AND r.valid_to IS NULL`
 
-// timelineEntrySQL reads who wrote an entry of the case, its type and the
-// event its metadata names (PORTAL_REQUEST_FILED for a filing acknowledgement).
+// timelineEntrySQL reads who wrote an entry of the case, its type, its
+// visibility and the event its metadata names (PORTAL_REQUEST_FILED for a
+// filing acknowledgement).
 const timelineEntrySQL = `
-SELECT created_by, entry_type, COALESCE(metadata->>'event', '') AS event
+SELECT created_by, entry_type, visibility, COALESCE(metadata->>'event', '') AS event
 FROM case_timeline_entry WHERE id = @id AND case_id = @case_id`
+
+// subscribersSQL lists the people following the case, or its type, for one
+// of @events, with their digest period.
+const subscribersSQL = `
+SELECT DISTINCT ns.user_id, COALESCE(d.period_hours, @default_period) AS period_hours,
+       COALESCE(d.send_hour, @default_hour) AS send_hour
+FROM notification_subscription ns
+LEFT JOIN notification_digest d ON d.recipient_id = ns.user_id
+WHERE ns.events && @events::text[]
+  AND (ns.case_id = @case_id OR ns.case_type_id = (SELECT case_type_id FROM case_file WHERE id = @case_id))
+ORDER BY ns.user_id`
 
 // answerRecipientsSQL lists the people assigned to the case's open tasks.
 const answerRecipientsSQL = `
@@ -53,13 +65,15 @@ JOIN app_user u ON u.user_id = rm.owner_user_id
 WHERE rm.subject_id = @case_id`
 
 // insertNotificationSQL writes one notification, once per (event, recipient);
-// it is mailed unless the relay is off or the person turned the category off.
+// it is mailed unless the relay is off or the person turned the category off,
+// at once, or with the person's digest at @due.
 const insertNotificationSQL = `
-INSERT INTO notification (audit_event_id, recipient_id, category, case_id, email_status)
+INSERT INTO notification (audit_event_id, recipient_id, category, case_id, email_status, digest, next_attempt_at)
 VALUES (@audit_event_id, @recipient_id, @category, @case_id,
         CASE WHEN @mail_enabled::boolean AND COALESCE(
             (SELECT p.email FROM notification_preference p WHERE p.recipient_id = @recipient_id AND p.category = @category), true)
-             THEN 'PENDING' ELSE 'SKIPPED' END)
+             THEN 'PENDING' ELSE 'SKIPPED' END,
+        @digest, COALESCE(@due::timestamptz, now()))
 ON CONFLICT (audit_event_id, recipient_id) DO NOTHING`
 
 // --- sender ---------------------------------------------------------------------
@@ -70,7 +84,7 @@ const claimToSendSQL = `
 UPDATE notification n SET attempts = n.attempts + 1, next_attempt_at = now() + @lease::interval
 WHERE n.id IN (
     SELECT id FROM notification
-    WHERE email_status = 'PENDING' AND next_attempt_at <= now()
+    WHERE email_status = 'PENDING' AND NOT digest AND next_attempt_at <= now()
     ORDER BY next_attempt_at, id
     LIMIT @batch
     FOR UPDATE SKIP LOCKED)
@@ -93,13 +107,45 @@ SELECT s.business_ref, s.business_ref_namespace, c.title AS case_title,
 FROM case_file c JOIN subject_ref s ON s.id = c.id
 WHERE c.id = @case_id`
 
-// markSentSQL records an accepted e-mail.
+// claimDigestSQL leases the due digest notifications of one person, the one
+// whose oldest is the most overdue, for one mail; none when nobody's is due.
+const claimDigestSQL = `
+UPDATE notification n SET attempts = n.attempts + 1, next_attempt_at = now() + @lease::interval
+WHERE n.id IN (
+    SELECT id FROM notification
+    WHERE email_status = 'PENDING' AND digest AND next_attempt_at <= now()
+      AND recipient_id = (
+          SELECT recipient_id FROM notification
+          WHERE email_status = 'PENDING' AND digest AND next_attempt_at <= now()
+          ORDER BY next_attempt_at, id
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED)
+    FOR UPDATE SKIP LOCKED)
+RETURNING n.id, n.recipient_id, n.category, n.case_id, n.attempts`
+
+// digestLinesSQL reads the lines of a digest: the event and the case of each
+// notification, by case then in order.
+const digestLinesSQL = `
+SELECT n.case_id, ae.event_type, s.business_ref, s.business_ref_namespace, c.title AS case_title
+FROM notification n
+JOIN audit_event ae ON ae.id = n.audit_event_id
+JOIN case_file c ON c.id = n.case_id
+JOIN subject_ref s ON s.id = n.case_id
+WHERE n.id = ANY(@ids::uuid[])
+ORDER BY s.business_ref_namespace, s.business_ref, c.title, n.case_id, n.created_at, n.id`
+
+// recipientSQL reads an employee's name and current address.
+const recipientSQL = `
+SELECT COALESCE(u.email, '') AS email_to, COALESCE(u.display_name, '') AS recipient_name
+FROM app_user u WHERE u.user_id = @recipient_id`
+
+// markSentSQL records accepted e-mails.
 const markSentSQL = `
 UPDATE notification SET email_status = 'SENT', sent_at = now(), email_to = @email_to, last_error = ''
-WHERE id = @id`
+WHERE id = ANY(@ids::uuid[])`
 
-// markSkippedSQL records a notification that cannot be mailed (no address).
-const markSkippedSQL = `UPDATE notification SET email_status = 'SKIPPED', email_to = '' WHERE id = @id`
+// markSkippedSQL records notifications that cannot be mailed (no address).
+const markSkippedSQL = `UPDATE notification SET email_status = 'SKIPPED', email_to = '' WHERE id = ANY(@ids::uuid[])`
 
 // markRetrySQL records a failed attempt: retried at @next_attempt_at, or given
 // up when @give_up.
@@ -107,7 +153,7 @@ const markRetrySQL = `
 UPDATE notification
 SET email_status = CASE WHEN @give_up::boolean THEN 'FAILED' ELSE 'PENDING' END,
     next_attempt_at = @next_attempt_at, email_to = @email_to, last_error = left(@last_error, 2000)
-WHERE id = @id`
+WHERE id = ANY(@ids::uuid[])`
 
 // backlogSQL measures the mails to send and the given-up ones through the
 // partial indexes idx_notification_to_send and idx_notification_failed:
@@ -182,3 +228,68 @@ JOIN subject_ref s ON s.id = n.case_id
 WHERE n.email_status = 'FAILED'
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT @limit OFFSET @offset`
+
+// --- subscriptions (GLD-111) --------------------------------------------------------
+
+// subscriptionColumns is the projection of a subscription (ns) with its case
+// (c, s) or its type (ct).
+const subscriptionColumns = `
+ns.id, ns.case_id, COALESCE(s.business_ref, '') AS business_ref,
+COALESCE(s.business_ref_namespace, '') AS business_ref_namespace, COALESCE(c.title, '') AS case_title,
+COALESCE(ct.code, '') AS case_type_code, COALESCE(ct.label, '') AS case_type_label,
+ns.events, ns.created_at, ns.updated_at`
+
+// subscriptionJoins joins a subscription to its case or its type.
+const subscriptionJoins = `
+FROM notification_subscription ns
+LEFT JOIN case_file c ON c.id = ns.case_id
+LEFT JOIN subject_ref s ON s.id = ns.case_id
+LEFT JOIN case_type ct ON ct.id = ns.case_type_id`
+
+// listSubscriptionsSQL lists a person's subscriptions, types first, then
+// cases, newest first; @case_id keeps one case's.
+const listSubscriptionsSQL = `
+SELECT ` + subscriptionColumns + subscriptionJoins + `
+WHERE ns.user_id = @user_id AND (@case_id::uuid IS NULL OR ns.case_id = @case_id::uuid)
+ORDER BY ns.case_id IS NOT NULL, ns.created_at DESC, ns.id`
+
+// getSubscriptionSQL reads one subscription.
+const getSubscriptionSQL = `SELECT ` + subscriptionColumns + subscriptionJoins + ` WHERE ns.id = @id`
+
+// upsertSubscriptionSQL subscribes a person to an existing case or case type,
+// or replaces the events of its subscription; no row when neither exists.
+const upsertSubscriptionSQL = `
+WITH target AS (
+    SELECT c.id AS case_id, NULL::uuid AS case_type_id FROM case_file c WHERE c.id = @case_id::uuid
+    UNION ALL
+    SELECT NULL::uuid, ct.id FROM case_type ct WHERE @case_id::uuid IS NULL AND ct.code = @case_type_code
+), updated AS (
+    UPDATE notification_subscription ns SET events = @events::text[], updated_at = now()
+    FROM target t
+    WHERE ns.user_id = @user_id AND (ns.case_id = t.case_id OR ns.case_type_id = t.case_type_id)
+    RETURNING ns.id
+), inserted AS (
+    INSERT INTO notification_subscription (user_id, case_id, case_type_id, events)
+    SELECT @user_id, t.case_id, t.case_type_id, @events::text[] FROM target t
+    WHERE NOT EXISTS (SELECT 1 FROM updated)
+    ON CONFLICT DO NOTHING
+    RETURNING id
+)
+SELECT id FROM updated UNION ALL SELECT id FROM inserted`
+
+// deleteSubscriptionSQL ends one of a person's subscriptions.
+const deleteSubscriptionSQL = `DELETE FROM notification_subscription WHERE id = @id AND user_id = @user_id`
+
+// digestSQL reads a person's digest period.
+const digestSQL = `SELECT period_hours, send_hour FROM notification_digest WHERE recipient_id = @recipient_id`
+
+// upsertDigestSQL records a person's digest period.
+const upsertDigestSQL = `
+INSERT INTO notification_digest (recipient_id, period_hours, send_hour) VALUES (@recipient_id, @period_hours, @send_hour)
+ON CONFLICT (recipient_id) DO UPDATE SET period_hours = EXCLUDED.period_hours, send_hour = EXCLUDED.send_hour, updated_at = now()`
+
+// rescheduleDigestSQL moves a person's mails waiting for its digest, not yet
+// tried, to the new period's end.
+const rescheduleDigestSQL = `
+UPDATE notification SET next_attempt_at = @due
+WHERE recipient_id = @recipient_id AND digest AND email_status = 'PENDING' AND attempts = 0`

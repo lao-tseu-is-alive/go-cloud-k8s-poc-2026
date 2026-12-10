@@ -11,6 +11,12 @@
 // relay. The mail carries the kind of notice, the case's reference and title
 // and a stable link, never more of the case's content.
 //
+// An employee also subscribes, for itself only, to one case or to every case
+// of a type (GLD-111): it receives the events it chose as SUBSCRIPTION
+// notifications, listed at once and mailed in a digest at the end of its
+// period (24 h at 07:00 Europe/Zurich by default, from 1 h to a week); the
+// notifications by role stay mailed at once.
+//
 // This service is the employee side; a citizen reads its own notifications
 // through PortalService.
 
@@ -45,6 +51,34 @@ enum NotificationCategory {
   NOTIFICATION_CATEGORY_SHARE = 4;
   // NOTIFICATION_CATEGORY_FILED is, for a citizen, the acknowledgement of its filing.
   NOTIFICATION_CATEGORY_FILED = 5;
+  // NOTIFICATION_CATEGORY_SUBSCRIPTION is an event of a case or a type the
+  // person subscribed to (GLD-111), mailed in its digest.
+  NOTIFICATION_CATEGORY_SUBSCRIPTION = 6;
+}
+
+// NotificationSubscriptionEvent is an event a subscription can follow.
+enum NotificationSubscriptionEvent {
+  // NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED is the zero value; never stored.
+  NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED = 0;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED is a new timeline entry (not
+  // the server's SYSTEM entries), within the entry's visibility.
+  NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED = 1;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED is a timeline entry validated.
+  NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED = 2;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED is a document linked to the case.
+  NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED = 3;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS is the case's status changed
+  // (suspended, closed, reopened...).
+  NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS = 4;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_TASK is a task created or completed.
+  NOTIFICATION_SUBSCRIPTION_EVENT_TASK = 5;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER is a circulation recipient's answer.
+  NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER = 6;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER is a citizen's answer from the portal.
+  NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER = 7;
+  // NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED is a new case of the type;
+  // for a type subscription only.
+  NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED = 8;
 }
 
 // NotificationEmailStatus is what became of a notification's e-mail.
@@ -111,6 +145,48 @@ message NotificationPreference {
   // email reports whether its notifications are also mailed (default true);
   // they are listed in the application in any case.
   bool email = 2;
+}
+
+// NotificationSubscription is a case, or a type, the caller follows.
+message NotificationSubscription {
+  // id is the subscription UUID.
+  string id = 1;
+  // case_id is the case followed; empty for a type subscription.
+  string case_id = 2;
+  // case_business_ref is the followed case's business reference.
+  string case_business_ref = 3;
+  // case_business_ref_namespace is the namespace of that reference.
+  string case_business_ref_namespace = 4;
+  // case_title is the followed case's current title.
+  string case_title = 5;
+  // case_type_code is the type followed; empty for a case subscription.
+  string case_type_code = 6;
+  // case_type_label is that type's label.
+  string case_type_label = 7;
+  // events are the events followed.
+  repeated NotificationSubscriptionEvent events = 8;
+  // created_at is when the person subscribed.
+  google.protobuf.Timestamp created_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // updated_at is when the events last changed.
+  google.protobuf.Timestamp updated_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// NotificationDigest is when the mails of a person's subscriptions are sent:
+// one mail per period. A period of whole days is sent at send_hour (a week on
+// Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+message NotificationDigest {
+  // period_hours is the period, from 1 hour to a week (default 24).
+  int32 period_hours = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 168
+  }];
+  // send_hour is the hour the periods start from, 0 to 23 (default 7).
+  int32 send_hour = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 23
+  }];
+  // next_digest_at is when the next digest is due.
+  google.protobuf.Timestamp next_digest_at = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // =============================================
@@ -203,6 +279,79 @@ message ListFailedNotificationsResponse {
   string next_page_token = 2;
 }
 
+// ListMyNotificationSubscriptionsRequest lists the caller's subscriptions.
+message ListMyNotificationSubscriptionsRequest {
+  // case_id keeps the subscription of that case only (the case page); empty means all.
+  string case_id = 1 [(buf.validate.field) = {
+    string: {uuid: true}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+}
+
+// ListMyNotificationSubscriptionsResponse returns the subscriptions (types
+// first, then cases, newest first) and the caller's digest period.
+message ListMyNotificationSubscriptionsResponse {
+  // subscriptions are the caller's subscriptions.
+  repeated NotificationSubscription subscriptions = 1;
+  // digest is the caller's digest period (defaults included).
+  NotificationDigest digest = 2;
+}
+
+// SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+// type, or changes the events of its subscription.
+message SetMyNotificationSubscriptionRequest {
+  // target is what to follow.
+  oneof target {
+    option (buf.validate.oneof).required = true;
+    // case_id is a case the caller may read.
+    string case_id = 1 [(buf.validate.field).string.uuid = true];
+    // case_type_code is a case type: every case of it.
+    string case_type_code = 2 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 100
+    }];
+  }
+  // events are the events to follow; empty takes the defaults (a case: entry
+  // added, entry validated, document added; a type: case opened).
+  repeated NotificationSubscriptionEvent events = 3 [(buf.validate.field).repeated = {
+    max_items: 8
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+// SetMyNotificationSubscriptionResponse returns the subscription.
+message SetMyNotificationSubscriptionResponse {
+  // subscription is the subscription after the change.
+  NotificationSubscription subscription = 1;
+}
+
+// DeleteMyNotificationSubscriptionRequest ends one of the caller's subscriptions.
+message DeleteMyNotificationSubscriptionRequest {
+  // id is the subscription.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// DeleteMyNotificationSubscriptionResponse has no field.
+message DeleteMyNotificationSubscriptionResponse {}
+
+// UpdateMyNotificationDigestRequest sets the caller's digest period.
+message UpdateMyNotificationDigestRequest {
+  // digest is the period and its hour (next_digest_at is ignored).
+  NotificationDigest digest = 1 [(buf.validate.field).required = true];
+}
+
+// UpdateMyNotificationDigestResponse returns the digest after the change.
+message UpdateMyNotificationDigestResponse {
+  // digest is the period, its hour and the next digest.
+  NotificationDigest digest = 1;
+}
+
 // =============================================
 // SERVICE
 // =============================================
@@ -237,6 +386,37 @@ service NotificationService {
   rpc UpdateMyNotificationPreferences(UpdateMyNotificationPreferencesRequest) returns (UpdateMyNotificationPreferencesResponse) {
     option (google.api.http) = {
       patch: "/api/notification-preferences"
+      body: "*"
+    };
+  }
+
+  // The caller's subscriptions and digest period. Requires goeland:read (a
+  // personal setting).
+  rpc ListMyNotificationSubscriptions(ListMyNotificationSubscriptionsRequest) returns (ListMyNotificationSubscriptionsResponse) {
+    option (google.api.http) = {get: "/api/notification-subscriptions"};
+  }
+
+  // Subscribe the caller to a case (READ on it required, NOT_FOUND otherwise)
+  // or to a case type, or change the events of its subscription; only for
+  // oneself. CASE_OPENED on a case answers INVALID_ARGUMENT. Requires goeland:read.
+  rpc SetMyNotificationSubscription(SetMyNotificationSubscriptionRequest) returns (SetMyNotificationSubscriptionResponse) {
+    option (google.api.http) = {
+      put: "/api/notification-subscriptions"
+      body: "*"
+    };
+  }
+
+  // End one of the caller's subscriptions (another person's answers
+  // NOT_FOUND); the notifications already written stay. Requires goeland:read.
+  rpc DeleteMyNotificationSubscription(DeleteMyNotificationSubscriptionRequest) returns (DeleteMyNotificationSubscriptionResponse) {
+    option (google.api.http) = {delete: "/api/notification-subscriptions/{id}"};
+  }
+
+  // Set the caller's digest period; the mails already waiting move to the
+  // new period's end. Requires goeland:read.
+  rpc UpdateMyNotificationDigest(UpdateMyNotificationDigestRequest) returns (UpdateMyNotificationDigestResponse) {
+    option (google.api.http) = {
+      patch: "/api/notification-digest"
       body: "*"
     };
   }

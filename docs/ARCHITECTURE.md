@@ -147,6 +147,14 @@ request ──► one PostgreSQL transaction ───────────�
   (`cmd/goeland-notify`, one pass for cron or a timer, or `-watch`) sends them, the only process
   holding the relay's credentials; it shares its settings and database startup with the server
   through `pkg/runtimekit` (GLD-112, PRODUCTION_READINESS §7).
+- **Subscriptions and digests** (GLD-111). An employee follows, for itself only, a case (READ on
+  it) or every case of a type, for the events it ticks (new or validated timeline entry,
+  document added, status, task, circulation or citizen answer, new case of the type). The same
+  consumer adds a `SUBSCRIPTION` row per subscriber after the rows by role (one per event and
+  person, the role's winning), checking READ, or the level a timeline entry's visibility needs.
+  The bell shows it at once; its mail is a digest row, due at the end of the person's period
+  (`notification_digest`, 24 h at 07:00 Europe/Zurich by default, 1 h to a week), and the sender
+  claims a person's due digest rows together and mails them as one message grouped by case.
 - **Short-lived.** Delivered events are purged after `GOELAND_OUTBOX_RETENTION_DAYS` (default 7);
   the audit, not the outbox, is the permanent history. This is not event sourcing: the tables
   remain the truth.
@@ -170,7 +178,7 @@ pkg/version/             build/version metadata
 pkg/authadapter/         JWT + PAT + dev token verification (shared)
 pkg/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
-      └── db/migrations/  0001..0050 (dbmate format)
+      └── db/migrations/  0001..0051 (dbmate format)
 pkg/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 pkg/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,

@@ -149,6 +149,7 @@ PortalService: `/api/portal/me`, `/api/portal/case-types`, `/api/portal/requests
 the plain `POST /api/portal/uploads` and `GET /api/portal/documents/{version_id}/content`;
 PortalStaffService: `/api/cases/{case_id}/requester-shares`, `/api/portal-accounts` (+ `/{id}/disable`),
 `/api/actors/{actor_id}/portal-accounts`;
-NotificationService: `/api/notifications` (+ `:read`, `/failed`), `/api/notification-preferences`;
+NotificationService: `/api/notifications` (+ `:read`, `/failed`), `/api/notification-preferences`,
+`/api/notification-subscriptions` (+ `/{id}`, GLD-111), `/api/notification-digest`;
 TimelineService: `/api/cases/{case_id}/timeline`, `/api/timeline-entries/{id}` with
 `/validate`, `/lock`, `/withdraw` and `/documents[/{document_id}]`).

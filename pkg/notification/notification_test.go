@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net"
 	"net/mail"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -24,12 +25,21 @@ func TestTextsAreComplete(t *testing.T) {
 		if !ok {
 			t.Fatalf("language %s has no texts", lang)
 		}
-		for _, field := range []string{tx.greeting, tx.caseLabel, tx.linkLabel, tx.open, tx.footer} {
+		for _, field := range []string{tx.greeting, tx.caseLabel, tx.linkLabel, tx.open, tx.footer,
+			tx.digestSubject, tx.digestIntro, tx.digestMore, tx.manage, tx.otherEvent} {
 			if strings.TrimSpace(field) == "" {
 				t.Errorf("%s: a common text is empty", lang)
 			}
 		}
+		for _, event := range notifiedEvents {
+			if tx.events[event] == "" && !slices.Contains([]string{"TASK_ASSIGNED", "SHARED_WITH_REQUESTER"}, event) {
+				t.Errorf("%s: the digest does not name %s", lang, event)
+			}
+		}
 		for _, c := range all {
+			if c == CategorySubscription { // mailed in a digest only
+				continue
+			}
 			if tx.subjects[c] == "" || tx.sentences[c] == "" {
 				t.Errorf("%s: category %s has no subject or sentence", lang, c)
 			}
@@ -235,5 +245,41 @@ func TestSMTPMailerRefusesClearText(t *testing.T) {
 	}
 	if _, err := NewSMTPMailer(SMTPConfig{Host: "h", Port: 70000, From: "a@b.c"}); err == nil || !strings.Contains(err.Error(), strconv.Itoa(70000)) {
 		t.Errorf("an out-of-range port is named: %v", err)
+	}
+}
+
+// TestRenderDigest checks a digest: events grouped by case with the case's
+// stable link, the manage link, a single event in the subject, the overflow
+// counted, the HTML escaped.
+func TestRenderDigest(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	who := recipientFacts{EmailTo: "anna@example.org", RecipientName: "Anna"}
+	lines := []digestLine{
+		{CaseID: a, EventType: "TIMELINE_ENTRY_ADDED", BusinessRef: "2026-000001", BusinessRefNamespace: "PC", CaseTitle: "Villa <b>"},
+		{CaseID: a, EventType: "RELATIONSHIP_LINKED", BusinessRef: "2026-000001", BusinessRefNamespace: "PC", CaseTitle: "Villa <b>"},
+		{CaseID: b, EventType: "CASE_CREATED", CaseTitle: "Sans référence"},
+	}
+	m := renderDigest("fr", "https://goeland.example/", who, lines)
+	for _, want := range []string{"Bonjour Anna", "PC 2026-000001 — Villa <b>", "https://goeland.example/cases/ref/PC/2026-000001",
+		"  - Nouvelle entrée de suivi\n  - Document ajouté", "https://goeland.example/cases/" + b.String(), "Nouvelle affaire ouverte",
+		"https://goeland.example/subscriptions"} {
+		if !strings.Contains(m.Text, want) {
+			t.Errorf("the text lacks %q:\n%s", want, m.Text)
+		}
+	}
+	if m.To != who.EmailTo || m.Subject != "Goéland : 3 nouveautés dans les affaires que vous suivez" ||
+		strings.Contains(m.HTML, "<b>") || strings.Count(m.HTML, "<ul>") != 2 || strings.Count(m.HTML, "</ul>") != 2 {
+		t.Errorf("subject, address, grouping or escaping: %q %q\n%s", m.To, m.Subject, m.HTML)
+	}
+	if one := renderDigest("en", "https://goeland.example", who, lines[2:]); one.Subject != "New case opened — Sans référence" {
+		t.Errorf("a single event names it in the subject: %q", one.Subject)
+	}
+	many := make([]digestLine, digestMaxLines+7)
+	for i := range many {
+		many[i] = digestLine{CaseID: a, EventType: "TASK_CREATED", CaseTitle: "Beaucoup"}
+	}
+	if m := renderDigest("de", "https://goeland.example", who, many); strings.Count(m.Text, "  - ") != digestMaxLines ||
+		!strings.Contains(m.Text, "und 7 weitere") {
+		t.Errorf("at most %d lines, the rest counted:\n%s", digestMaxLines, m.Text)
 	}
 }

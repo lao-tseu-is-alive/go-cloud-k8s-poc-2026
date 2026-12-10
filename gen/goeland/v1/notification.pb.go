@@ -11,6 +11,12 @@
 // relay. The mail carries the kind of notice, the case's reference and title
 // and a stable link, never more of the case's content.
 //
+// An employee also subscribes, for itself only, to one case or to every case
+// of a type (GLD-111): it receives the events it chose as SUBSCRIPTION
+// notifications, listed at once and mailed in a digest at the end of its
+// period (24 h at 07:00 Europe/Zurich by default, from 1 h to a week); the
+// notifications by role stay mailed at once.
+//
 // This service is the employee side; a citizen reads its own notifications
 // through PortalService.
 
@@ -58,6 +64,9 @@ const (
 	NotificationCategory_NOTIFICATION_CATEGORY_SHARE NotificationCategory = 4
 	// NOTIFICATION_CATEGORY_FILED is, for a citizen, the acknowledgement of its filing.
 	NotificationCategory_NOTIFICATION_CATEGORY_FILED NotificationCategory = 5
+	// NOTIFICATION_CATEGORY_SUBSCRIPTION is an event of a case or a type the
+	// person subscribed to (GLD-111), mailed in its digest.
+	NotificationCategory_NOTIFICATION_CATEGORY_SUBSCRIPTION NotificationCategory = 6
 )
 
 // Enum value maps for NotificationCategory.
@@ -69,6 +78,7 @@ var (
 		3: "NOTIFICATION_CATEGORY_CITIZEN_ANSWER",
 		4: "NOTIFICATION_CATEGORY_SHARE",
 		5: "NOTIFICATION_CATEGORY_FILED",
+		6: "NOTIFICATION_CATEGORY_SUBSCRIPTION",
 	}
 	NotificationCategory_value = map[string]int32{
 		"NOTIFICATION_CATEGORY_UNSPECIFIED":    0,
@@ -77,6 +87,7 @@ var (
 		"NOTIFICATION_CATEGORY_CITIZEN_ANSWER": 3,
 		"NOTIFICATION_CATEGORY_SHARE":          4,
 		"NOTIFICATION_CATEGORY_FILED":          5,
+		"NOTIFICATION_CATEGORY_SUBSCRIPTION":   6,
 	}
 )
 
@@ -105,6 +116,86 @@ func (x NotificationCategory) Number() protoreflect.EnumNumber {
 // Deprecated: Use NotificationCategory.Descriptor instead.
 func (NotificationCategory) EnumDescriptor() ([]byte, []int) {
 	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{0}
+}
+
+// NotificationSubscriptionEvent is an event a subscription can follow.
+type NotificationSubscriptionEvent int32
+
+const (
+	// NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED is the zero value; never stored.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED NotificationSubscriptionEvent = 0
+	// NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED is a new timeline entry (not
+	// the server's SYSTEM entries), within the entry's visibility.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED NotificationSubscriptionEvent = 1
+	// NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED is a timeline entry validated.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED NotificationSubscriptionEvent = 2
+	// NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED is a document linked to the case.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED NotificationSubscriptionEvent = 3
+	// NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS is the case's status changed
+	// (suspended, closed, reopened...).
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS NotificationSubscriptionEvent = 4
+	// NOTIFICATION_SUBSCRIPTION_EVENT_TASK is a task created or completed.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_TASK NotificationSubscriptionEvent = 5
+	// NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER is a circulation recipient's answer.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER NotificationSubscriptionEvent = 6
+	// NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER is a citizen's answer from the portal.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER NotificationSubscriptionEvent = 7
+	// NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED is a new case of the type;
+	// for a type subscription only.
+	NotificationSubscriptionEvent_NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED NotificationSubscriptionEvent = 8
+)
+
+// Enum value maps for NotificationSubscriptionEvent.
+var (
+	NotificationSubscriptionEvent_name = map[int32]string{
+		0: "NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED",
+		1: "NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED",
+		2: "NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED",
+		3: "NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED",
+		4: "NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS",
+		5: "NOTIFICATION_SUBSCRIPTION_EVENT_TASK",
+		6: "NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER",
+		7: "NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER",
+		8: "NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED",
+	}
+	NotificationSubscriptionEvent_value = map[string]int32{
+		"NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED":        0,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED":        1,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED":    2,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED":     3,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS":        4,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_TASK":               5,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER": 6,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER":     7,
+		"NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED":        8,
+	}
+)
+
+func (x NotificationSubscriptionEvent) Enum() *NotificationSubscriptionEvent {
+	p := new(NotificationSubscriptionEvent)
+	*p = x
+	return p
+}
+
+func (x NotificationSubscriptionEvent) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NotificationSubscriptionEvent) Descriptor() protoreflect.EnumDescriptor {
+	return file_goeland_v1_notification_proto_enumTypes[1].Descriptor()
+}
+
+func (NotificationSubscriptionEvent) Type() protoreflect.EnumType {
+	return &file_goeland_v1_notification_proto_enumTypes[1]
+}
+
+func (x NotificationSubscriptionEvent) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NotificationSubscriptionEvent.Descriptor instead.
+func (NotificationSubscriptionEvent) EnumDescriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{1}
 }
 
 // NotificationEmailStatus is what became of a notification's e-mail.
@@ -153,11 +244,11 @@ func (x NotificationEmailStatus) String() string {
 }
 
 func (NotificationEmailStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_goeland_v1_notification_proto_enumTypes[1].Descriptor()
+	return file_goeland_v1_notification_proto_enumTypes[2].Descriptor()
 }
 
 func (NotificationEmailStatus) Type() protoreflect.EnumType {
-	return &file_goeland_v1_notification_proto_enumTypes[1]
+	return &file_goeland_v1_notification_proto_enumTypes[2]
 }
 
 func (x NotificationEmailStatus) Number() protoreflect.EnumNumber {
@@ -166,7 +257,7 @@ func (x NotificationEmailStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NotificationEmailStatus.Descriptor instead.
 func (NotificationEmailStatus) EnumDescriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{1}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{2}
 }
 
 // Notification is one notice to one person.
@@ -435,6 +526,199 @@ func (x *NotificationPreference) GetEmail() bool {
 	return false
 }
 
+// NotificationSubscription is a case, or a type, the caller follows.
+type NotificationSubscription struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the subscription UUID.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// case_id is the case followed; empty for a type subscription.
+	CaseId string `protobuf:"bytes,2,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	// case_business_ref is the followed case's business reference.
+	CaseBusinessRef string `protobuf:"bytes,3,opt,name=case_business_ref,json=caseBusinessRef,proto3" json:"case_business_ref,omitempty"`
+	// case_business_ref_namespace is the namespace of that reference.
+	CaseBusinessRefNamespace string `protobuf:"bytes,4,opt,name=case_business_ref_namespace,json=caseBusinessRefNamespace,proto3" json:"case_business_ref_namespace,omitempty"`
+	// case_title is the followed case's current title.
+	CaseTitle string `protobuf:"bytes,5,opt,name=case_title,json=caseTitle,proto3" json:"case_title,omitempty"`
+	// case_type_code is the type followed; empty for a case subscription.
+	CaseTypeCode string `protobuf:"bytes,6,opt,name=case_type_code,json=caseTypeCode,proto3" json:"case_type_code,omitempty"`
+	// case_type_label is that type's label.
+	CaseTypeLabel string `protobuf:"bytes,7,opt,name=case_type_label,json=caseTypeLabel,proto3" json:"case_type_label,omitempty"`
+	// events are the events followed.
+	Events []NotificationSubscriptionEvent `protobuf:"varint,8,rep,packed,name=events,proto3,enum=goeland.v1.NotificationSubscriptionEvent" json:"events,omitempty"`
+	// created_at is when the person subscribed.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// updated_at is when the events last changed.
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationSubscription) Reset() {
+	*x = NotificationSubscription{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationSubscription) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationSubscription) ProtoMessage() {}
+
+func (x *NotificationSubscription) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationSubscription.ProtoReflect.Descriptor instead.
+func (*NotificationSubscription) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *NotificationSubscription) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseId() string {
+	if x != nil {
+		return x.CaseId
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseBusinessRef() string {
+	if x != nil {
+		return x.CaseBusinessRef
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseBusinessRefNamespace() string {
+	if x != nil {
+		return x.CaseBusinessRefNamespace
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseTitle() string {
+	if x != nil {
+		return x.CaseTitle
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseTypeCode() string {
+	if x != nil {
+		return x.CaseTypeCode
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetCaseTypeLabel() string {
+	if x != nil {
+		return x.CaseTypeLabel
+	}
+	return ""
+}
+
+func (x *NotificationSubscription) GetEvents() []NotificationSubscriptionEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *NotificationSubscription) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *NotificationSubscription) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+// NotificationDigest is when the mails of a person's subscriptions are sent:
+// one mail per period. A period of whole days is sent at send_hour (a week on
+// Mondays); a shorter one on the hour boundaries from send_hour, Europe/Zurich.
+type NotificationDigest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// period_hours is the period, from 1 hour to a week (default 24).
+	PeriodHours int32 `protobuf:"varint,1,opt,name=period_hours,json=periodHours,proto3" json:"period_hours,omitempty"`
+	// send_hour is the hour the periods start from, 0 to 23 (default 7).
+	SendHour int32 `protobuf:"varint,2,opt,name=send_hour,json=sendHour,proto3" json:"send_hour,omitempty"`
+	// next_digest_at is when the next digest is due.
+	NextDigestAt  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=next_digest_at,json=nextDigestAt,proto3" json:"next_digest_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationDigest) Reset() {
+	*x = NotificationDigest{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationDigest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationDigest) ProtoMessage() {}
+
+func (x *NotificationDigest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationDigest.ProtoReflect.Descriptor instead.
+func (*NotificationDigest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NotificationDigest) GetPeriodHours() int32 {
+	if x != nil {
+		return x.PeriodHours
+	}
+	return 0
+}
+
+func (x *NotificationDigest) GetSendHour() int32 {
+	if x != nil {
+		return x.SendHour
+	}
+	return 0
+}
+
+func (x *NotificationDigest) GetNextDigestAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextDigestAt
+	}
+	return nil
+}
+
 // ListMyNotificationsRequest pages the caller's notifications, newest first.
 type ListMyNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -450,7 +734,7 @@ type ListMyNotificationsRequest struct {
 
 func (x *ListMyNotificationsRequest) Reset() {
 	*x = ListMyNotificationsRequest{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[3]
+	mi := &file_goeland_v1_notification_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -462,7 +746,7 @@ func (x *ListMyNotificationsRequest) String() string {
 func (*ListMyNotificationsRequest) ProtoMessage() {}
 
 func (x *ListMyNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[3]
+	mi := &file_goeland_v1_notification_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -475,7 +759,7 @@ func (x *ListMyNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{3}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListMyNotificationsRequest) GetPageSize() int32 {
@@ -514,7 +798,7 @@ type ListMyNotificationsResponse struct {
 
 func (x *ListMyNotificationsResponse) Reset() {
 	*x = ListMyNotificationsResponse{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[4]
+	mi := &file_goeland_v1_notification_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -526,7 +810,7 @@ func (x *ListMyNotificationsResponse) String() string {
 func (*ListMyNotificationsResponse) ProtoMessage() {}
 
 func (x *ListMyNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[4]
+	mi := &file_goeland_v1_notification_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -539,7 +823,7 @@ func (x *ListMyNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{4}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListMyNotificationsResponse) GetNotifications() []*Notification {
@@ -576,7 +860,7 @@ type MarkNotificationsReadRequest struct {
 
 func (x *MarkNotificationsReadRequest) Reset() {
 	*x = MarkNotificationsReadRequest{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[5]
+	mi := &file_goeland_v1_notification_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +872,7 @@ func (x *MarkNotificationsReadRequest) String() string {
 func (*MarkNotificationsReadRequest) ProtoMessage() {}
 
 func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[5]
+	mi := &file_goeland_v1_notification_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +885,7 @@ func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{5}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MarkNotificationsReadRequest) GetIds() []string {
@@ -629,7 +913,7 @@ type MarkNotificationsReadResponse struct {
 
 func (x *MarkNotificationsReadResponse) Reset() {
 	*x = MarkNotificationsReadResponse{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[6]
+	mi := &file_goeland_v1_notification_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -641,7 +925,7 @@ func (x *MarkNotificationsReadResponse) String() string {
 func (*MarkNotificationsReadResponse) ProtoMessage() {}
 
 func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[6]
+	mi := &file_goeland_v1_notification_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -654,7 +938,7 @@ func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{6}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MarkNotificationsReadResponse) GetUnreadCount() int32 {
@@ -673,7 +957,7 @@ type GetMyNotificationPreferencesRequest struct {
 
 func (x *GetMyNotificationPreferencesRequest) Reset() {
 	*x = GetMyNotificationPreferencesRequest{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[7]
+	mi := &file_goeland_v1_notification_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -685,7 +969,7 @@ func (x *GetMyNotificationPreferencesRequest) String() string {
 func (*GetMyNotificationPreferencesRequest) ProtoMessage() {}
 
 func (x *GetMyNotificationPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[7]
+	mi := &file_goeland_v1_notification_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -698,7 +982,7 @@ func (x *GetMyNotificationPreferencesRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetMyNotificationPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*GetMyNotificationPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{7}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{9}
 }
 
 // GetMyNotificationPreferencesResponse returns one preference per category of
@@ -713,7 +997,7 @@ type GetMyNotificationPreferencesResponse struct {
 
 func (x *GetMyNotificationPreferencesResponse) Reset() {
 	*x = GetMyNotificationPreferencesResponse{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[8]
+	mi := &file_goeland_v1_notification_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -725,7 +1009,7 @@ func (x *GetMyNotificationPreferencesResponse) String() string {
 func (*GetMyNotificationPreferencesResponse) ProtoMessage() {}
 
 func (x *GetMyNotificationPreferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[8]
+	mi := &file_goeland_v1_notification_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -738,7 +1022,7 @@ func (x *GetMyNotificationPreferencesResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetMyNotificationPreferencesResponse.ProtoReflect.Descriptor instead.
 func (*GetMyNotificationPreferencesResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{8}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetMyNotificationPreferencesResponse) GetPreferences() []*NotificationPreference {
@@ -759,7 +1043,7 @@ type UpdateMyNotificationPreferencesRequest struct {
 
 func (x *UpdateMyNotificationPreferencesRequest) Reset() {
 	*x = UpdateMyNotificationPreferencesRequest{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[9]
+	mi := &file_goeland_v1_notification_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -771,7 +1055,7 @@ func (x *UpdateMyNotificationPreferencesRequest) String() string {
 func (*UpdateMyNotificationPreferencesRequest) ProtoMessage() {}
 
 func (x *UpdateMyNotificationPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[9]
+	mi := &file_goeland_v1_notification_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -784,7 +1068,7 @@ func (x *UpdateMyNotificationPreferencesRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use UpdateMyNotificationPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMyNotificationPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{9}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateMyNotificationPreferencesRequest) GetPreferences() []*NotificationPreference {
@@ -805,7 +1089,7 @@ type UpdateMyNotificationPreferencesResponse struct {
 
 func (x *UpdateMyNotificationPreferencesResponse) Reset() {
 	*x = UpdateMyNotificationPreferencesResponse{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[10]
+	mi := &file_goeland_v1_notification_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -817,7 +1101,7 @@ func (x *UpdateMyNotificationPreferencesResponse) String() string {
 func (*UpdateMyNotificationPreferencesResponse) ProtoMessage() {}
 
 func (x *UpdateMyNotificationPreferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[10]
+	mi := &file_goeland_v1_notification_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -830,7 +1114,7 @@ func (x *UpdateMyNotificationPreferencesResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use UpdateMyNotificationPreferencesResponse.ProtoReflect.Descriptor instead.
 func (*UpdateMyNotificationPreferencesResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{10}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateMyNotificationPreferencesResponse) GetPreferences() []*NotificationPreference {
@@ -853,7 +1137,7 @@ type ListFailedNotificationsRequest struct {
 
 func (x *ListFailedNotificationsRequest) Reset() {
 	*x = ListFailedNotificationsRequest{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[11]
+	mi := &file_goeland_v1_notification_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -865,7 +1149,7 @@ func (x *ListFailedNotificationsRequest) String() string {
 func (*ListFailedNotificationsRequest) ProtoMessage() {}
 
 func (x *ListFailedNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[11]
+	mi := &file_goeland_v1_notification_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -878,7 +1162,7 @@ func (x *ListFailedNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFailedNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListFailedNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{11}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListFailedNotificationsRequest) GetPageSize() int32 {
@@ -908,7 +1192,7 @@ type ListFailedNotificationsResponse struct {
 
 func (x *ListFailedNotificationsResponse) Reset() {
 	*x = ListFailedNotificationsResponse{}
-	mi := &file_goeland_v1_notification_proto_msgTypes[12]
+	mi := &file_goeland_v1_notification_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +1204,7 @@ func (x *ListFailedNotificationsResponse) String() string {
 func (*ListFailedNotificationsResponse) ProtoMessage() {}
 
 func (x *ListFailedNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_notification_proto_msgTypes[12]
+	mi := &file_goeland_v1_notification_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +1217,7 @@ func (x *ListFailedNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFailedNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListFailedNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{12}
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListFailedNotificationsResponse) GetDeliveries() []*NotificationDelivery {
@@ -948,6 +1232,428 @@ func (x *ListFailedNotificationsResponse) GetNextPageToken() string {
 		return x.NextPageToken
 	}
 	return ""
+}
+
+// ListMyNotificationSubscriptionsRequest lists the caller's subscriptions.
+type ListMyNotificationSubscriptionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// case_id keeps the subscription of that case only (the case page); empty means all.
+	CaseId        string `protobuf:"bytes,1,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyNotificationSubscriptionsRequest) Reset() {
+	*x = ListMyNotificationSubscriptionsRequest{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyNotificationSubscriptionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyNotificationSubscriptionsRequest) ProtoMessage() {}
+
+func (x *ListMyNotificationSubscriptionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyNotificationSubscriptionsRequest.ProtoReflect.Descriptor instead.
+func (*ListMyNotificationSubscriptionsRequest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListMyNotificationSubscriptionsRequest) GetCaseId() string {
+	if x != nil {
+		return x.CaseId
+	}
+	return ""
+}
+
+// ListMyNotificationSubscriptionsResponse returns the subscriptions (types
+// first, then cases, newest first) and the caller's digest period.
+type ListMyNotificationSubscriptionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// subscriptions are the caller's subscriptions.
+	Subscriptions []*NotificationSubscription `protobuf:"bytes,1,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
+	// digest is the caller's digest period (defaults included).
+	Digest        *NotificationDigest `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyNotificationSubscriptionsResponse) Reset() {
+	*x = ListMyNotificationSubscriptionsResponse{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyNotificationSubscriptionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyNotificationSubscriptionsResponse) ProtoMessage() {}
+
+func (x *ListMyNotificationSubscriptionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyNotificationSubscriptionsResponse.ProtoReflect.Descriptor instead.
+func (*ListMyNotificationSubscriptionsResponse) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListMyNotificationSubscriptionsResponse) GetSubscriptions() []*NotificationSubscription {
+	if x != nil {
+		return x.Subscriptions
+	}
+	return nil
+}
+
+func (x *ListMyNotificationSubscriptionsResponse) GetDigest() *NotificationDigest {
+	if x != nil {
+		return x.Digest
+	}
+	return nil
+}
+
+// SetMyNotificationSubscriptionRequest subscribes the caller to a case or a
+// type, or changes the events of its subscription.
+type SetMyNotificationSubscriptionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// target is what to follow.
+	//
+	// Types that are valid to be assigned to Target:
+	//
+	//	*SetMyNotificationSubscriptionRequest_CaseId
+	//	*SetMyNotificationSubscriptionRequest_CaseTypeCode
+	Target isSetMyNotificationSubscriptionRequest_Target `protobuf_oneof:"target"`
+	// events are the events to follow; empty takes the defaults (a case: entry
+	// added, entry validated, document added; a type: case opened).
+	Events        []NotificationSubscriptionEvent `protobuf:"varint,3,rep,packed,name=events,proto3,enum=goeland.v1.NotificationSubscriptionEvent" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMyNotificationSubscriptionRequest) Reset() {
+	*x = SetMyNotificationSubscriptionRequest{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMyNotificationSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMyNotificationSubscriptionRequest) ProtoMessage() {}
+
+func (x *SetMyNotificationSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMyNotificationSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*SetMyNotificationSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SetMyNotificationSubscriptionRequest) GetTarget() isSetMyNotificationSubscriptionRequest_Target {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *SetMyNotificationSubscriptionRequest) GetCaseId() string {
+	if x != nil {
+		if x, ok := x.Target.(*SetMyNotificationSubscriptionRequest_CaseId); ok {
+			return x.CaseId
+		}
+	}
+	return ""
+}
+
+func (x *SetMyNotificationSubscriptionRequest) GetCaseTypeCode() string {
+	if x != nil {
+		if x, ok := x.Target.(*SetMyNotificationSubscriptionRequest_CaseTypeCode); ok {
+			return x.CaseTypeCode
+		}
+	}
+	return ""
+}
+
+func (x *SetMyNotificationSubscriptionRequest) GetEvents() []NotificationSubscriptionEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+type isSetMyNotificationSubscriptionRequest_Target interface {
+	isSetMyNotificationSubscriptionRequest_Target()
+}
+
+type SetMyNotificationSubscriptionRequest_CaseId struct {
+	// case_id is a case the caller may read.
+	CaseId string `protobuf:"bytes,1,opt,name=case_id,json=caseId,proto3,oneof"`
+}
+
+type SetMyNotificationSubscriptionRequest_CaseTypeCode struct {
+	// case_type_code is a case type: every case of it.
+	CaseTypeCode string `protobuf:"bytes,2,opt,name=case_type_code,json=caseTypeCode,proto3,oneof"`
+}
+
+func (*SetMyNotificationSubscriptionRequest_CaseId) isSetMyNotificationSubscriptionRequest_Target() {}
+
+func (*SetMyNotificationSubscriptionRequest_CaseTypeCode) isSetMyNotificationSubscriptionRequest_Target() {
+}
+
+// SetMyNotificationSubscriptionResponse returns the subscription.
+type SetMyNotificationSubscriptionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// subscription is the subscription after the change.
+	Subscription  *NotificationSubscription `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMyNotificationSubscriptionResponse) Reset() {
+	*x = SetMyNotificationSubscriptionResponse{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMyNotificationSubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMyNotificationSubscriptionResponse) ProtoMessage() {}
+
+func (x *SetMyNotificationSubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMyNotificationSubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*SetMyNotificationSubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SetMyNotificationSubscriptionResponse) GetSubscription() *NotificationSubscription {
+	if x != nil {
+		return x.Subscription
+	}
+	return nil
+}
+
+// DeleteMyNotificationSubscriptionRequest ends one of the caller's subscriptions.
+type DeleteMyNotificationSubscriptionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the subscription.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMyNotificationSubscriptionRequest) Reset() {
+	*x = DeleteMyNotificationSubscriptionRequest{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMyNotificationSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMyNotificationSubscriptionRequest) ProtoMessage() {}
+
+func (x *DeleteMyNotificationSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMyNotificationSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*DeleteMyNotificationSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *DeleteMyNotificationSubscriptionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// DeleteMyNotificationSubscriptionResponse has no field.
+type DeleteMyNotificationSubscriptionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMyNotificationSubscriptionResponse) Reset() {
+	*x = DeleteMyNotificationSubscriptionResponse{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMyNotificationSubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMyNotificationSubscriptionResponse) ProtoMessage() {}
+
+func (x *DeleteMyNotificationSubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMyNotificationSubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*DeleteMyNotificationSubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{20}
+}
+
+// UpdateMyNotificationDigestRequest sets the caller's digest period.
+type UpdateMyNotificationDigestRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// digest is the period and its hour (next_digest_at is ignored).
+	Digest        *NotificationDigest `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMyNotificationDigestRequest) Reset() {
+	*x = UpdateMyNotificationDigestRequest{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMyNotificationDigestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMyNotificationDigestRequest) ProtoMessage() {}
+
+func (x *UpdateMyNotificationDigestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMyNotificationDigestRequest.ProtoReflect.Descriptor instead.
+func (*UpdateMyNotificationDigestRequest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UpdateMyNotificationDigestRequest) GetDigest() *NotificationDigest {
+	if x != nil {
+		return x.Digest
+	}
+	return nil
+}
+
+// UpdateMyNotificationDigestResponse returns the digest after the change.
+type UpdateMyNotificationDigestResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// digest is the period, its hour and the next digest.
+	Digest        *NotificationDigest `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMyNotificationDigestResponse) Reset() {
+	*x = UpdateMyNotificationDigestResponse{}
+	mi := &file_goeland_v1_notification_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMyNotificationDigestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMyNotificationDigestResponse) ProtoMessage() {}
+
+func (x *UpdateMyNotificationDigestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_notification_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMyNotificationDigestResponse.ProtoReflect.Descriptor instead.
+func (*UpdateMyNotificationDigestResponse) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_notification_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *UpdateMyNotificationDigestResponse) GetDigest() *NotificationDigest {
+	if x != nil {
+		return x.Digest
+	}
+	return nil
 }
 
 var File_goeland_v1_notification_proto protoreflect.FileDescriptor
@@ -981,7 +1687,27 @@ const file_goeland_v1_notification_proto_rawDesc = "" +
 	"\x16NotificationPreference\x12H\n" +
 	"\bcategory\x18\x01 \x01(\x0e2 .goeland.v1.NotificationCategoryB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\bcategory\x12\x14\n" +
-	"\x05email\x18\x02 \x01(\bR\x05email\"\x8d\x01\n" +
+	"\x05email\x18\x02 \x01(\bR\x05email\"\xe0\x03\n" +
+	"\x18NotificationSubscription\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\acase_id\x18\x02 \x01(\tR\x06caseId\x12*\n" +
+	"\x11case_business_ref\x18\x03 \x01(\tR\x0fcaseBusinessRef\x12=\n" +
+	"\x1bcase_business_ref_namespace\x18\x04 \x01(\tR\x18caseBusinessRefNamespace\x12\x1d\n" +
+	"\n" +
+	"case_title\x18\x05 \x01(\tR\tcaseTitle\x12$\n" +
+	"\x0ecase_type_code\x18\x06 \x01(\tR\fcaseTypeCode\x12&\n" +
+	"\x0fcase_type_label\x18\a \x01(\tR\rcaseTypeLabel\x12A\n" +
+	"\x06events\x18\b \x03(\x0e2).goeland.v1.NotificationSubscriptionEventR\x06events\x12?\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tcreatedAt\x12?\n" +
+	"\n" +
+	"updated_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tupdatedAt\"\xb3\x01\n" +
+	"\x12NotificationDigest\x12-\n" +
+	"\fperiod_hours\x18\x01 \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\xa8\x01(\x01R\vperiodHours\x12&\n" +
+	"\tsend_hour\x18\x02 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\x17(\x00R\bsendHour\x12F\n" +
+	"\x0enext_digest_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\fnextDigestAt\"\x8d\x01\n" +
 	"\x1aListMyNotificationsRequest\x12&\n" +
 	"\tpage_size\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12&\n" +
 	"\n" +
@@ -1014,25 +1740,59 @@ const file_goeland_v1_notification_proto_rawDesc = "" +
 	"\n" +
 	"deliveries\x18\x01 \x03(\v2 .goeland.v1.NotificationDeliveryR\n" +
 	"deliveries\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\xf3\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"N\n" +
+	"&ListMyNotificationSubscriptionsRequest\x12$\n" +
+	"\acase_id\x18\x01 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\x06caseId\"\xad\x01\n" +
+	"'ListMyNotificationSubscriptionsResponse\x12J\n" +
+	"\rsubscriptions\x18\x01 \x03(\v2$.goeland.v1.NotificationSubscriptionR\rsubscriptions\x126\n" +
+	"\x06digest\x18\x02 \x01(\v2\x1e.goeland.v1.NotificationDigestR\x06digest\"\xe7\x01\n" +
+	"$SetMyNotificationSubscriptionRequest\x12#\n" +
+	"\acase_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01H\x00R\x06caseId\x121\n" +
+	"\x0ecase_type_code\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dH\x00R\fcaseTypeCode\x12V\n" +
+	"\x06events\x18\x03 \x03(\x0e2).goeland.v1.NotificationSubscriptionEventB\x13\xbaH\x10\x92\x01\r\x10\b\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x06eventsB\x0f\n" +
+	"\x06target\x12\x05\xbaH\x02\b\x01\"q\n" +
+	"%SetMyNotificationSubscriptionResponse\x12H\n" +
+	"\fsubscription\x18\x01 \x01(\v2$.goeland.v1.NotificationSubscriptionR\fsubscription\"C\n" +
+	"'DeleteMyNotificationSubscriptionRequest\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\"*\n" +
+	"(DeleteMyNotificationSubscriptionResponse\"c\n" +
+	"!UpdateMyNotificationDigestRequest\x12>\n" +
+	"\x06digest\x18\x01 \x01(\v2\x1e.goeland.v1.NotificationDigestB\x06\xbaH\x03\xc8\x01\x01R\x06digest\"\\\n" +
+	"\"UpdateMyNotificationDigestResponse\x126\n" +
+	"\x06digest\x18\x01 \x01(\v2\x1e.goeland.v1.NotificationDigestR\x06digest*\x9b\x02\n" +
 	"\x14NotificationCategory\x12%\n" +
 	"!NOTIFICATION_CATEGORY_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fNOTIFICATION_CATEGORY_TASK_MINE\x10\x01\x12#\n" +
 	"\x1fNOTIFICATION_CATEGORY_TASK_UNIT\x10\x02\x12(\n" +
 	"$NOTIFICATION_CATEGORY_CITIZEN_ANSWER\x10\x03\x12\x1f\n" +
 	"\x1bNOTIFICATION_CATEGORY_SHARE\x10\x04\x12\x1f\n" +
-	"\x1bNOTIFICATION_CATEGORY_FILED\x10\x05*\xdc\x01\n" +
+	"\x1bNOTIFICATION_CATEGORY_FILED\x10\x05\x12&\n" +
+	"\"NOTIFICATION_CATEGORY_SUBSCRIPTION\x10\x06*\xe2\x03\n" +
+	"\x1dNotificationSubscriptionEvent\x12/\n" +
+	"+NOTIFICATION_SUBSCRIPTION_EVENT_UNSPECIFIED\x10\x00\x12/\n" +
+	"+NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_ADDED\x10\x01\x123\n" +
+	"/NOTIFICATION_SUBSCRIPTION_EVENT_ENTRY_VALIDATED\x10\x02\x122\n" +
+	".NOTIFICATION_SUBSCRIPTION_EVENT_DOCUMENT_ADDED\x10\x03\x12/\n" +
+	"+NOTIFICATION_SUBSCRIPTION_EVENT_CASE_STATUS\x10\x04\x12(\n" +
+	"$NOTIFICATION_SUBSCRIPTION_EVENT_TASK\x10\x05\x126\n" +
+	"2NOTIFICATION_SUBSCRIPTION_EVENT_CIRCULATION_ANSWER\x10\x06\x122\n" +
+	".NOTIFICATION_SUBSCRIPTION_EVENT_CITIZEN_ANSWER\x10\a\x12/\n" +
+	"+NOTIFICATION_SUBSCRIPTION_EVENT_CASE_OPENED\x10\b*\xdc\x01\n" +
 	"\x17NotificationEmailStatus\x12)\n" +
 	"%NOTIFICATION_EMAIL_STATUS_UNSPECIFIED\x10\x00\x12%\n" +
 	"!NOTIFICATION_EMAIL_STATUS_PENDING\x10\x01\x12\"\n" +
 	"\x1eNOTIFICATION_EMAIL_STATUS_SENT\x10\x02\x12%\n" +
 	"!NOTIFICATION_EMAIL_STATUS_SKIPPED\x10\x03\x12$\n" +
-	" NOTIFICATION_EMAIL_STATUS_FAILED\x10\x042\xa7\x06\n" +
+	" NOTIFICATION_EMAIL_STATUS_FAILED\x10\x042\xf1\v\n" +
 	"\x13NotificationService\x12\x82\x01\n" +
 	"\x13ListMyNotifications\x12&.goeland.v1.ListMyNotificationsRequest\x1a'.goeland.v1.ListMyNotificationsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/notifications\x12\x90\x01\n" +
 	"\x15MarkNotificationsRead\x12(.goeland.v1.MarkNotificationsReadRequest\x1a).goeland.v1.MarkNotificationsReadResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/api/notifications:read\x12\xa8\x01\n" +
 	"\x1cGetMyNotificationPreferences\x12/.goeland.v1.GetMyNotificationPreferencesRequest\x1a0.goeland.v1.GetMyNotificationPreferencesResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/notification-preferences\x12\xb4\x01\n" +
-	"\x1fUpdateMyNotificationPreferences\x122.goeland.v1.UpdateMyNotificationPreferencesRequest\x1a3.goeland.v1.UpdateMyNotificationPreferencesResponse\"(\x82\xd3\xe4\x93\x02\":\x01*2\x1d/api/notification-preferences\x12\x95\x01\n" +
+	"\x1fUpdateMyNotificationPreferences\x122.goeland.v1.UpdateMyNotificationPreferencesRequest\x1a3.goeland.v1.UpdateMyNotificationPreferencesResponse\"(\x82\xd3\xe4\x93\x02\":\x01*2\x1d/api/notification-preferences\x12\xb3\x01\n" +
+	"\x1fListMyNotificationSubscriptions\x122.goeland.v1.ListMyNotificationSubscriptionsRequest\x1a3.goeland.v1.ListMyNotificationSubscriptionsResponse\"'\x82\xd3\xe4\x93\x02!\x12\x1f/api/notification-subscriptions\x12\xb0\x01\n" +
+	"\x1dSetMyNotificationSubscription\x120.goeland.v1.SetMyNotificationSubscriptionRequest\x1a1.goeland.v1.SetMyNotificationSubscriptionResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\x1a\x1f/api/notification-subscriptions\x12\xbb\x01\n" +
+	" DeleteMyNotificationSubscription\x123.goeland.v1.DeleteMyNotificationSubscriptionRequest\x1a4.goeland.v1.DeleteMyNotificationSubscriptionResponse\",\x82\xd3\xe4\x93\x02&*$/api/notification-subscriptions/{id}\x12\xa0\x01\n" +
+	"\x1aUpdateMyNotificationDigest\x12-.goeland.v1.UpdateMyNotificationDigestRequest\x1a..goeland.v1.UpdateMyNotificationDigestResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*2\x18/api/notification-digest\x12\x95\x01\n" +
 	"\x17ListFailedNotifications\x12*.goeland.v1.ListFailedNotificationsRequest\x1a+.goeland.v1.ListFailedNotificationsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/api/notifications/failedB\xb9\x01\n" +
 	"\x0ecom.goeland.v1B\x11NotificationProtoP\x01ZKgithub.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1;goelandv1\xa2\x02\x03GXX\xaa\x02\n" +
 	"Goeland.V1\xca\x02\n" +
@@ -1050,53 +1810,82 @@ func file_goeland_v1_notification_proto_rawDescGZIP() []byte {
 	return file_goeland_v1_notification_proto_rawDescData
 }
 
-var file_goeland_v1_notification_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_goeland_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_goeland_v1_notification_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_goeland_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_goeland_v1_notification_proto_goTypes = []any{
-	(NotificationCategory)(0),                       // 0: goeland.v1.NotificationCategory
-	(NotificationEmailStatus)(0),                    // 1: goeland.v1.NotificationEmailStatus
-	(*Notification)(nil),                            // 2: goeland.v1.Notification
-	(*NotificationDelivery)(nil),                    // 3: goeland.v1.NotificationDelivery
-	(*NotificationPreference)(nil),                  // 4: goeland.v1.NotificationPreference
-	(*ListMyNotificationsRequest)(nil),              // 5: goeland.v1.ListMyNotificationsRequest
-	(*ListMyNotificationsResponse)(nil),             // 6: goeland.v1.ListMyNotificationsResponse
-	(*MarkNotificationsReadRequest)(nil),            // 7: goeland.v1.MarkNotificationsReadRequest
-	(*MarkNotificationsReadResponse)(nil),           // 8: goeland.v1.MarkNotificationsReadResponse
-	(*GetMyNotificationPreferencesRequest)(nil),     // 9: goeland.v1.GetMyNotificationPreferencesRequest
-	(*GetMyNotificationPreferencesResponse)(nil),    // 10: goeland.v1.GetMyNotificationPreferencesResponse
-	(*UpdateMyNotificationPreferencesRequest)(nil),  // 11: goeland.v1.UpdateMyNotificationPreferencesRequest
-	(*UpdateMyNotificationPreferencesResponse)(nil), // 12: goeland.v1.UpdateMyNotificationPreferencesResponse
-	(*ListFailedNotificationsRequest)(nil),          // 13: goeland.v1.ListFailedNotificationsRequest
-	(*ListFailedNotificationsResponse)(nil),         // 14: goeland.v1.ListFailedNotificationsResponse
-	(*timestamppb.Timestamp)(nil),                   // 15: google.protobuf.Timestamp
+	(NotificationCategory)(0),                        // 0: goeland.v1.NotificationCategory
+	(NotificationSubscriptionEvent)(0),               // 1: goeland.v1.NotificationSubscriptionEvent
+	(NotificationEmailStatus)(0),                     // 2: goeland.v1.NotificationEmailStatus
+	(*Notification)(nil),                             // 3: goeland.v1.Notification
+	(*NotificationDelivery)(nil),                     // 4: goeland.v1.NotificationDelivery
+	(*NotificationPreference)(nil),                   // 5: goeland.v1.NotificationPreference
+	(*NotificationSubscription)(nil),                 // 6: goeland.v1.NotificationSubscription
+	(*NotificationDigest)(nil),                       // 7: goeland.v1.NotificationDigest
+	(*ListMyNotificationsRequest)(nil),               // 8: goeland.v1.ListMyNotificationsRequest
+	(*ListMyNotificationsResponse)(nil),              // 9: goeland.v1.ListMyNotificationsResponse
+	(*MarkNotificationsReadRequest)(nil),             // 10: goeland.v1.MarkNotificationsReadRequest
+	(*MarkNotificationsReadResponse)(nil),            // 11: goeland.v1.MarkNotificationsReadResponse
+	(*GetMyNotificationPreferencesRequest)(nil),      // 12: goeland.v1.GetMyNotificationPreferencesRequest
+	(*GetMyNotificationPreferencesResponse)(nil),     // 13: goeland.v1.GetMyNotificationPreferencesResponse
+	(*UpdateMyNotificationPreferencesRequest)(nil),   // 14: goeland.v1.UpdateMyNotificationPreferencesRequest
+	(*UpdateMyNotificationPreferencesResponse)(nil),  // 15: goeland.v1.UpdateMyNotificationPreferencesResponse
+	(*ListFailedNotificationsRequest)(nil),           // 16: goeland.v1.ListFailedNotificationsRequest
+	(*ListFailedNotificationsResponse)(nil),          // 17: goeland.v1.ListFailedNotificationsResponse
+	(*ListMyNotificationSubscriptionsRequest)(nil),   // 18: goeland.v1.ListMyNotificationSubscriptionsRequest
+	(*ListMyNotificationSubscriptionsResponse)(nil),  // 19: goeland.v1.ListMyNotificationSubscriptionsResponse
+	(*SetMyNotificationSubscriptionRequest)(nil),     // 20: goeland.v1.SetMyNotificationSubscriptionRequest
+	(*SetMyNotificationSubscriptionResponse)(nil),    // 21: goeland.v1.SetMyNotificationSubscriptionResponse
+	(*DeleteMyNotificationSubscriptionRequest)(nil),  // 22: goeland.v1.DeleteMyNotificationSubscriptionRequest
+	(*DeleteMyNotificationSubscriptionResponse)(nil), // 23: goeland.v1.DeleteMyNotificationSubscriptionResponse
+	(*UpdateMyNotificationDigestRequest)(nil),        // 24: goeland.v1.UpdateMyNotificationDigestRequest
+	(*UpdateMyNotificationDigestResponse)(nil),       // 25: goeland.v1.UpdateMyNotificationDigestResponse
+	(*timestamppb.Timestamp)(nil),                    // 26: google.protobuf.Timestamp
 }
 var file_goeland_v1_notification_proto_depIdxs = []int32{
 	0,  // 0: goeland.v1.Notification.category:type_name -> goeland.v1.NotificationCategory
-	15, // 1: goeland.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
-	15, // 2: goeland.v1.Notification.read_at:type_name -> google.protobuf.Timestamp
-	1,  // 3: goeland.v1.Notification.email_status:type_name -> goeland.v1.NotificationEmailStatus
-	2,  // 4: goeland.v1.NotificationDelivery.notification:type_name -> goeland.v1.Notification
+	26, // 1: goeland.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
+	26, // 2: goeland.v1.Notification.read_at:type_name -> google.protobuf.Timestamp
+	2,  // 3: goeland.v1.Notification.email_status:type_name -> goeland.v1.NotificationEmailStatus
+	3,  // 4: goeland.v1.NotificationDelivery.notification:type_name -> goeland.v1.Notification
 	0,  // 5: goeland.v1.NotificationPreference.category:type_name -> goeland.v1.NotificationCategory
-	2,  // 6: goeland.v1.ListMyNotificationsResponse.notifications:type_name -> goeland.v1.Notification
-	4,  // 7: goeland.v1.GetMyNotificationPreferencesResponse.preferences:type_name -> goeland.v1.NotificationPreference
-	4,  // 8: goeland.v1.UpdateMyNotificationPreferencesRequest.preferences:type_name -> goeland.v1.NotificationPreference
-	4,  // 9: goeland.v1.UpdateMyNotificationPreferencesResponse.preferences:type_name -> goeland.v1.NotificationPreference
-	3,  // 10: goeland.v1.ListFailedNotificationsResponse.deliveries:type_name -> goeland.v1.NotificationDelivery
-	5,  // 11: goeland.v1.NotificationService.ListMyNotifications:input_type -> goeland.v1.ListMyNotificationsRequest
-	7,  // 12: goeland.v1.NotificationService.MarkNotificationsRead:input_type -> goeland.v1.MarkNotificationsReadRequest
-	9,  // 13: goeland.v1.NotificationService.GetMyNotificationPreferences:input_type -> goeland.v1.GetMyNotificationPreferencesRequest
-	11, // 14: goeland.v1.NotificationService.UpdateMyNotificationPreferences:input_type -> goeland.v1.UpdateMyNotificationPreferencesRequest
-	13, // 15: goeland.v1.NotificationService.ListFailedNotifications:input_type -> goeland.v1.ListFailedNotificationsRequest
-	6,  // 16: goeland.v1.NotificationService.ListMyNotifications:output_type -> goeland.v1.ListMyNotificationsResponse
-	8,  // 17: goeland.v1.NotificationService.MarkNotificationsRead:output_type -> goeland.v1.MarkNotificationsReadResponse
-	10, // 18: goeland.v1.NotificationService.GetMyNotificationPreferences:output_type -> goeland.v1.GetMyNotificationPreferencesResponse
-	12, // 19: goeland.v1.NotificationService.UpdateMyNotificationPreferences:output_type -> goeland.v1.UpdateMyNotificationPreferencesResponse
-	14, // 20: goeland.v1.NotificationService.ListFailedNotifications:output_type -> goeland.v1.ListFailedNotificationsResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	1,  // 6: goeland.v1.NotificationSubscription.events:type_name -> goeland.v1.NotificationSubscriptionEvent
+	26, // 7: goeland.v1.NotificationSubscription.created_at:type_name -> google.protobuf.Timestamp
+	26, // 8: goeland.v1.NotificationSubscription.updated_at:type_name -> google.protobuf.Timestamp
+	26, // 9: goeland.v1.NotificationDigest.next_digest_at:type_name -> google.protobuf.Timestamp
+	3,  // 10: goeland.v1.ListMyNotificationsResponse.notifications:type_name -> goeland.v1.Notification
+	5,  // 11: goeland.v1.GetMyNotificationPreferencesResponse.preferences:type_name -> goeland.v1.NotificationPreference
+	5,  // 12: goeland.v1.UpdateMyNotificationPreferencesRequest.preferences:type_name -> goeland.v1.NotificationPreference
+	5,  // 13: goeland.v1.UpdateMyNotificationPreferencesResponse.preferences:type_name -> goeland.v1.NotificationPreference
+	4,  // 14: goeland.v1.ListFailedNotificationsResponse.deliveries:type_name -> goeland.v1.NotificationDelivery
+	6,  // 15: goeland.v1.ListMyNotificationSubscriptionsResponse.subscriptions:type_name -> goeland.v1.NotificationSubscription
+	7,  // 16: goeland.v1.ListMyNotificationSubscriptionsResponse.digest:type_name -> goeland.v1.NotificationDigest
+	1,  // 17: goeland.v1.SetMyNotificationSubscriptionRequest.events:type_name -> goeland.v1.NotificationSubscriptionEvent
+	6,  // 18: goeland.v1.SetMyNotificationSubscriptionResponse.subscription:type_name -> goeland.v1.NotificationSubscription
+	7,  // 19: goeland.v1.UpdateMyNotificationDigestRequest.digest:type_name -> goeland.v1.NotificationDigest
+	7,  // 20: goeland.v1.UpdateMyNotificationDigestResponse.digest:type_name -> goeland.v1.NotificationDigest
+	8,  // 21: goeland.v1.NotificationService.ListMyNotifications:input_type -> goeland.v1.ListMyNotificationsRequest
+	10, // 22: goeland.v1.NotificationService.MarkNotificationsRead:input_type -> goeland.v1.MarkNotificationsReadRequest
+	12, // 23: goeland.v1.NotificationService.GetMyNotificationPreferences:input_type -> goeland.v1.GetMyNotificationPreferencesRequest
+	14, // 24: goeland.v1.NotificationService.UpdateMyNotificationPreferences:input_type -> goeland.v1.UpdateMyNotificationPreferencesRequest
+	18, // 25: goeland.v1.NotificationService.ListMyNotificationSubscriptions:input_type -> goeland.v1.ListMyNotificationSubscriptionsRequest
+	20, // 26: goeland.v1.NotificationService.SetMyNotificationSubscription:input_type -> goeland.v1.SetMyNotificationSubscriptionRequest
+	22, // 27: goeland.v1.NotificationService.DeleteMyNotificationSubscription:input_type -> goeland.v1.DeleteMyNotificationSubscriptionRequest
+	24, // 28: goeland.v1.NotificationService.UpdateMyNotificationDigest:input_type -> goeland.v1.UpdateMyNotificationDigestRequest
+	16, // 29: goeland.v1.NotificationService.ListFailedNotifications:input_type -> goeland.v1.ListFailedNotificationsRequest
+	9,  // 30: goeland.v1.NotificationService.ListMyNotifications:output_type -> goeland.v1.ListMyNotificationsResponse
+	11, // 31: goeland.v1.NotificationService.MarkNotificationsRead:output_type -> goeland.v1.MarkNotificationsReadResponse
+	13, // 32: goeland.v1.NotificationService.GetMyNotificationPreferences:output_type -> goeland.v1.GetMyNotificationPreferencesResponse
+	15, // 33: goeland.v1.NotificationService.UpdateMyNotificationPreferences:output_type -> goeland.v1.UpdateMyNotificationPreferencesResponse
+	19, // 34: goeland.v1.NotificationService.ListMyNotificationSubscriptions:output_type -> goeland.v1.ListMyNotificationSubscriptionsResponse
+	21, // 35: goeland.v1.NotificationService.SetMyNotificationSubscription:output_type -> goeland.v1.SetMyNotificationSubscriptionResponse
+	23, // 36: goeland.v1.NotificationService.DeleteMyNotificationSubscription:output_type -> goeland.v1.DeleteMyNotificationSubscriptionResponse
+	25, // 37: goeland.v1.NotificationService.UpdateMyNotificationDigest:output_type -> goeland.v1.UpdateMyNotificationDigestResponse
+	17, // 38: goeland.v1.NotificationService.ListFailedNotifications:output_type -> goeland.v1.ListFailedNotificationsResponse
+	30, // [30:39] is the sub-list for method output_type
+	21, // [21:30] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_goeland_v1_notification_proto_init() }
@@ -1104,13 +1893,17 @@ func file_goeland_v1_notification_proto_init() {
 	if File_goeland_v1_notification_proto != nil {
 		return
 	}
+	file_goeland_v1_notification_proto_msgTypes[17].OneofWrappers = []any{
+		(*SetMyNotificationSubscriptionRequest_CaseId)(nil),
+		(*SetMyNotificationSubscriptionRequest_CaseTypeCode)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_goeland_v1_notification_proto_rawDesc), len(file_goeland_v1_notification_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   13,
+			NumEnums:      3,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

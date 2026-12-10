@@ -106,7 +106,7 @@ The notifications (GLD-102) shipped in v0.33.0 and the mail sender apart (GLD-11
 assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorded in
 `requirements/IMPLEMENTATION_STATUS.md` §3k).
 
-- [ ] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
+- [~] **GLD-111 — Subscriptions** (proposed 2026-12-10, after GLD-102): a person subscribes to the
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;
   the same rows, preferences and READ filter.
   Design decided 2026-12-10:
@@ -142,6 +142,11 @@ assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorde
     and the server (the consumer adds subscribers, the sender groups digests, RPCs to subscribe,
     list, change and unsubscribe, rights and `rpcMatrix`, DB tests). 2: SPA (the case page button,
     « Mes abonnements », the digest settings). 3: demo (a subscriber in the story), documentation.
+  Progress 2026-12-10: step 1 done (unreleased): migration `0051`, `pkg/notification`
+  (`subscription.go`, `subscribers.go`, `digest.go`, `digest_mail.go`; the consumer reads the
+  document, status, task, circulation and case creation events too), the four RPCs in `rpcMatrix`
+  and the API surface test, DB test `TestNotificationSubscriptions`; the SPA knows the new
+  category. Next: step 2, the SPA.
 
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country

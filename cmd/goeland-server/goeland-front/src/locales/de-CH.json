@@ -646,6 +646,11 @@
         "label": "Eingangsbestätigungen",
         "hint": "Ihr online eingereichtes Gesuch ist registriert."
       },
+      "subscription": {
+        "notice": "Eine Neuigkeit in einem verfolgten Geschäft",
+        "label": "Meine Abonnemente",
+        "hint": "Die Neuigkeiten der Geschäfte und Typen, denen Sie folgen, in einer Zusammenfassung am Ende Ihres Zeitraums (standardmässig 24 h)."
+      },
       "unspecified": {
         "notice": "Benachrichtigung",
         "label": "Andere",

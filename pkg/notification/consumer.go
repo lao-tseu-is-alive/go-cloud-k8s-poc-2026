@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline"
 )
 
 // ConsumerName names the outbox consumer.
@@ -26,8 +28,6 @@ const (
 	DefaultSmallUnit = 3
 	// filedEvent marks the timeline entry acknowledging a citizen's filing.
 	filedEvent = "PORTAL_REQUEST_FILED"
-	// responseEntryType is the timeline type of a citizen's answer (RESPONSE).
-	responseEntryType = 5
 )
 
 // ConsumerConfig tunes the consumer; zero values take the defaults.
@@ -78,6 +78,11 @@ type recipient struct {
 	// self allows notifying the operator of the change (a citizen's own
 	// filing acknowledgement).
 	self bool
+	// level is the level on the case the person needs (READ, or what the
+	// timeline entry's visibility needs).
+	level core.Level
+	// due, set for a subscriber, is the end of its digest period.
+	due *time.Time
 }
 
 // auditFacts are what the audit event says about the change.
@@ -86,51 +91,112 @@ type auditFacts struct {
 	Operator string `db:"actor_user_id"`
 	// Metadata are the event's details (task_id, timeline_entry_id).
 	Metadata map[string]any `db:"metadata"`
+	// AfterState names a linked document's relationship type and case.
+	AfterState map[string]any `db:"after_state"`
 }
 
-// Handle writes the notifications of one event; other events are ignored.
-// It is idempotent: a redelivered event finds its rows already written.
+// change is an event being notified: the case it concerns, who made it and,
+// for a timeline event, the entry.
+type change struct {
+	ev     *core.OutboxEvent
+	caseID uuid.UUID
+	facts  auditFacts
+	entry  *entryFacts
+}
+
+// roleEvents are notified by role (GLD-102); every event below is offered to
+// the subscriptions (GLD-111).
+var roleEvents = []string{"TASK_CREATED", "TASK_ASSIGNED", "SHARED_WITH_REQUESTER", "TIMELINE_ENTRY_ADDED"}
+
+// notifiedEvents are the events the consumer reads.
+var notifiedEvents = append([]string{"TIMELINE_ENTRY_VALIDATED", "RELATIONSHIP_LINKED", "CASE_STATUS_CHANGED",
+	"CASE_CREATED", "TASK_COMPLETED", "CIRCULATION_RESPONDED"}, roleEvents...)
+
+// Handle writes the notifications of one event: by role first (immediate),
+// then to the subscribers (in their digest), one per person; other events
+// are ignored. It is idempotent: a redelivered event finds its rows already written.
 func (c *Consumer) Handle(ctx context.Context, ev *core.OutboxEvent) error {
-	if ev.SubjectKind != core.SubjectKindCase || c.now().Sub(ev.OccurredAt) > c.cfg.MaxAge {
+	if c.now().Sub(ev.OccurredAt) > c.cfg.MaxAge || !slices.Contains(notifiedEvents, ev.EventType) {
 		return nil
 	}
-	switch ev.EventType {
-	case "TASK_CREATED", "TASK_ASSIGNED", "SHARED_WITH_REQUESTER", "TIMELINE_ENTRY_ADDED":
-	default:
-		return nil
+	ch, ok, err := c.read(ctx, ev)
+	if err != nil || !ok {
+		return err
 	}
-	rows, err := c.pool.Query(ctx, auditEventSQL, pgx.NamedArgs{"id": ev.AuditEventID})
-	if err != nil {
-		return fmt.Errorf("notification: read audit event %s: %w", ev.AuditEventID, err)
-	}
-	facts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByNameLax[auditFacts])
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("notification: read audit event %s: %w", ev.AuditEventID, err)
-	}
-	recipients, err := c.recipients(ctx, ev, facts)
+	recipients, err := c.recipients(ctx, ch)
 	if err != nil {
 		return fmt.Errorf("notification: recipients of %s: %w", ev.ID, err)
 	}
-	for _, r := range recipients {
-		if err := c.write(ctx, ev, facts.Operator, r); err != nil {
+	subscribers, err := c.subscribers(ctx, ch)
+	if err != nil {
+		return fmt.Errorf("notification: subscribers of %s: %w", ev.ID, err)
+	}
+	for _, r := range append(recipients, subscribers...) {
+		if err := c.write(ctx, ch, r); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// recipients lists who an event notifies, before the operator and READ filters.
-func (c *Consumer) recipients(ctx context.Context, ev *core.OutboxEvent, facts auditFacts) ([]recipient, error) {
-	switch ev.EventType {
+// read gathers what the event says: its audit facts, its case (false for a
+// change outside a case, such as a link that is not a case's document) and
+// the timeline entry it names.
+func (c *Consumer) read(ctx context.Context, ev *core.OutboxEvent) (*change, bool, error) {
+	rows, err := c.pool.Query(ctx, auditEventSQL, pgx.NamedArgs{"id": ev.AuditEventID})
+	if err != nil {
+		return nil, false, fmt.Errorf("notification: read audit event %s: %w", ev.AuditEventID, err)
+	}
+	facts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByNameLax[auditFacts])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("notification: read audit event %s: %w", ev.AuditEventID, err)
+	}
+	ch := &change{ev: ev, facts: facts}
+	if ch.caseID = caseOf(ev, facts); ch.caseID == uuid.Nil {
+		return nil, false, nil
+	}
+	if strings.HasPrefix(ev.EventType, "TIMELINE_ENTRY_") {
+		if ch.entry, err = c.entry(ctx, ch.caseID, metadataID(facts.Metadata, "timeline_entry_id")); err != nil || ch.entry == nil {
+			return nil, false, err
+		}
+	}
+	return ch, true, nil
+}
+
+// caseOf is the case an event concerns: its subject, or for a document linked
+// to a case (CASE_HAS_DOCUMENT, audited on the case or on the document) that
+// case; uuid.Nil otherwise.
+func caseOf(ev *core.OutboxEvent, facts auditFacts) uuid.UUID {
+	if ev.EventType != "RELATIONSHIP_LINKED" {
+		if ev.SubjectKind == core.SubjectKindCase {
+			return ev.SubjectID
+		}
+		return uuid.Nil
+	}
+	if kind, _ := facts.AfterState["type"].(string); kind != "CASE_HAS_DOCUMENT" {
+		return uuid.Nil
+	}
+	if ev.SubjectKind == core.SubjectKindCase {
+		return ev.SubjectID
+	}
+	return metadataID(facts.AfterState, "case")
+}
+
+// recipients lists who an event notifies by role, before the operator and
+// READ filters.
+func (c *Consumer) recipients(ctx context.Context, ch *change) ([]recipient, error) {
+	switch ch.ev.EventType {
 	case "TASK_CREATED", "TASK_ASSIGNED":
-		return c.taskRecipients(ctx, ev.SubjectID, metadataID(facts.Metadata, "task_id"))
+		return c.taskRecipients(ctx, ch.caseID, metadataID(ch.facts.Metadata, "task_id"))
 	case "SHARED_WITH_REQUESTER":
-		return c.citizens(ctx, ev.SubjectID)
+		return c.citizens(ctx, ch.caseID)
+	case "TIMELINE_ENTRY_ADDED":
+		return c.entryRecipients(ctx, ch.caseID, ch.entry)
 	default:
-		return c.entryRecipients(ctx, ev.SubjectID, metadataID(facts.Metadata, "timeline_entry_id"))
+		return nil, nil
 	}
 }
 
@@ -184,23 +250,46 @@ func (c *Consumer) citizens(ctx context.Context, caseID uuid.UUID) ([]recipient,
 	return out, nil
 }
 
-// entryRecipients handles a timeline entry written by a citizen: its filing
-// acknowledgement notifies the citizen, its answer the people working on the
-// case (the assignees of its open tasks, else its owner).
-func (c *Consumer) entryRecipients(ctx context.Context, caseID, entryID uuid.UUID) ([]recipient, error) {
-	var author, event string
-	var entryType int16
-	err := c.pool.QueryRow(ctx, timelineEntrySQL, pgx.NamedArgs{"id": entryID, "case_id": caseID}).Scan(&author, &entryType, &event)
-	if errors.Is(err, pgx.ErrNoRows) || !strings.HasPrefix(author, CitizenPrefix) {
-		return nil, nil
-	}
+// entryFacts are what a timeline event's entry says.
+type entryFacts struct {
+	// Author wrote the entry (a citizen's portal: id for its answers).
+	Author string `db:"created_by"`
+	// Type is the entry type (timeline.EntryType).
+	Type int16 `db:"entry_type"`
+	// Visibility is the entry's audience (timeline.Visibility).
+	Visibility int16 `db:"visibility"`
+	// Event is the event its metadata names (PORTAL_REQUEST_FILED).
+	Event string `db:"event"`
+}
+
+// citizenAnswer reports whether the entry is a citizen's answer.
+func (e *entryFacts) citizenAnswer() bool {
+	return strings.HasPrefix(e.Author, CitizenPrefix) && timeline.EntryType(e.Type) == timeline.TypeResponse
+}
+
+// entry reads a timeline entry of the case; nil when it does not exist.
+func (c *Consumer) entry(ctx context.Context, caseID, entryID uuid.UUID) (*entryFacts, error) {
+	rows, err := c.pool.Query(ctx, timelineEntrySQL, pgx.NamedArgs{"id": entryID, "case_id": caseID})
 	if err != nil {
 		return nil, err
 	}
+	e, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByName[entryFacts])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return e, err
+}
+
+// entryRecipients handles a timeline entry written by a citizen: its filing
+// acknowledgement notifies the citizen, its answer the people working on the
+// case (the assignees of its open tasks, else its owner).
+func (c *Consumer) entryRecipients(ctx context.Context, caseID uuid.UUID, e *entryFacts) ([]recipient, error) {
 	switch {
-	case event == filedEvent:
-		return []recipient{{id: author, category: CategoryFiled, self: true}}, nil
-	case entryType != responseEntryType:
+	case !strings.HasPrefix(e.Author, CitizenPrefix):
+		return nil, nil
+	case e.Event == filedEvent:
+		return []recipient{{id: e.Author, category: CategoryFiled, self: true}}, nil
+	case !e.citizenAnswer():
 		return nil, nil
 	}
 	people, err := c.strings(ctx, answerRecipientsSQL, pgx.NamedArgs{"case_id": caseID})
@@ -212,23 +301,23 @@ func (c *Consumer) entryRecipients(ctx context.Context, caseID, entryID uuid.UUI
 }
 
 // write records one notification unless the recipient is the operator or an
-// employee who may not read the case.
-func (c *Consumer) write(ctx context.Context, ev *core.OutboxEvent, operator string, r recipient) error {
-	if r.id == "" || (r.id == operator && !r.self) {
+// employee whose level on the case is below the one it needs.
+func (c *Consumer) write(ctx context.Context, ch *change, r recipient) error {
+	if r.id == "" || (r.id == ch.facts.Operator && !r.self) {
 		return nil
 	}
 	if !strings.HasPrefix(r.id, CitizenPrefix) {
-		access, err := core.EffectiveAccessTx(ctx, c.pool, r.id, ev.SubjectID)
+		access, err := core.EffectiveAccessTx(ctx, c.pool, r.id, ch.caseID)
 		if err != nil {
 			return fmt.Errorf("notification: access of %s: %w", r.id, err)
 		}
-		if access.Level < core.LevelRead {
+		if access.Level < max(r.level, core.LevelRead) {
 			return nil
 		}
 	}
 	_, err := c.pool.Exec(ctx, insertNotificationSQL, pgx.NamedArgs{
-		"audit_event_id": ev.AuditEventID, "recipient_id": r.id, "category": string(r.category),
-		"case_id": ev.SubjectID, "mail_enabled": c.cfg.MailEnabled,
+		"audit_event_id": ch.ev.AuditEventID, "recipient_id": r.id, "category": string(r.category),
+		"case_id": ch.caseID, "mail_enabled": c.cfg.MailEnabled, "digest": r.due != nil, "due": r.due,
 	})
 	if err != nil {
 		return fmt.Errorf("notification: write for %s: %w", r.id, err)
