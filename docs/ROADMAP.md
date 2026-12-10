@@ -154,6 +154,13 @@ archive; rejected or outdated findings are recorded in `requirements/IMPLEMENTAT
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;
   the same rows, preferences and READ filter.
 
+- [ ] **GLD-112 — Mail sender apart from the web server** (proposed 2026-12-10, after GLD-102):
+  a sub-command `goeland-server notify-worker` (same binary and configuration, like `migrate`)
+  runs only the notification sender, and a setting turns the sender off in `serve`; then only the
+  worker holds the SMTP credentials and may reach the relay (a Kubernetes NetworkPolicy), and it
+  scales on its own. Today the sender runs in every replica and is already safe there (leases
+  with `SKIP LOCKED`); worth it once a real relay with credentials is used.
+
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country
   profile (coordinate system, identifiers, phone numbers and addresses) first.

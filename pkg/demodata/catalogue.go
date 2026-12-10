@@ -37,6 +37,14 @@ var orgChart = []orgUnit{
 	{unitArchives, "SERVICE", unitMunicipality},
 }
 
+// dispatchers are the demo's dispatchers (GLD-102): Chloé shares out the work
+// of Voirie and of its unit Éclairage public, which has no member of its own,
+// so the tasks given to either notify her.
+var dispatchers = []struct{ user, unit string }{
+	{userChloe, unitRoads},
+	{userChloe, unitLighting},
+}
+
 // Case type codes (docs/DEMO_SCRIPT.md §2); the building permit and the
 // generic request are seeded by the migrations.
 const (
@@ -160,7 +168,8 @@ func (r *run) setupUsers() {
 	})
 }
 
-// setupOrgChart creates the org units and the memberships of the demo users.
+// setupOrgChart creates the org units, the memberships of the demo users and
+// the dispatchers.
 func (r *run) setupOrgChart() {
 	for _, u := range orgChart {
 		text := r.t.Units[u.key]
@@ -173,6 +182,9 @@ func (r *run) setupOrgChart() {
 		if u.Unit != "" {
 			r.link(userAlice, r.users[u.Key].GetSubjectId(), r.units[u.Unit], "USER_MEMBER_OF_ORG_UNIT")
 		}
+	}
+	for _, d := range dispatchers {
+		r.link(userAlice, r.users[d.user].GetSubjectId(), r.units[d.unit], "USER_DISPATCHES_ORG_UNIT")
 	}
 	r.count["org units"] = len(orgChart)
 }

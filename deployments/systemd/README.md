@@ -157,35 +157,162 @@ To use it: in claude.ai, Settings › Connectors › add a custom connector with
 authentication); in Claude Code, `claude mcp add --transport http goeland-bruno
 https://demo.example.org/mcp/bruno`.
 
-## Notification e-mails
+## Notification e-mails (Mailpit)
 
-The demo notifies its users (GLD-102): an employee of a task given to them or to the unit they
-dispatch and of a citizen's answer, a citizen of what is shared with them and of their filing. A
-visitor sees them under the bell of the app bar. The e-mails are optional and, in demo mode, never
-leave the machine: the server accepts only a relay on the loopback interface, such as
-[Mailpit](https://mailpit.axllent.org), which catches them all and shows them in its own page.
+The demo notifies its users (GLD-102): an employee of a task given to them or to a unit they
+dispatch (Chloé for Voirie and Éclairage public) and of a citizen's answer, a citizen of what is
+shared with them and of the acknowledgement of their filing. A visitor always sees them under the
+bell of the app bar. The e-mails are optional and, in demo mode, **never leave the machine**: the
+server refuses any SMTP relay that is not on the loopback interface (`127.0.0.1`, `::1`,
+`localhost`).
+
+**[Mailpit](https://mailpit.axllent.org)** (MIT licence, one static binary) is the relay to put
+there: an SMTP server that accepts every message and delivers none, and a web page that shows what
+it caught. With it, the demo's e-mails (the demo users and citizens all have invented addresses in
+`example.ch`) can be read without any risk of reaching a real mailbox.
+
+### 1. Install the binary
+
+Take the latest release from <https://github.com/axllent/mailpit/releases> (v1.34.1 when this was
+written) and check the archive against the SHA-256 GitHub shows beside each asset of the release
+(or `curl -s https://api.github.com/repos/axllent/mailpit/releases/latest`, field `digest`):
 
 ```bash
-# Mailpit, from its release page (check the published checksum), as a service on loopback only
-install -m 755 mailpit /usr/local/bin/mailpit
+MAILPIT_VERSION=v1.34.1
+MAILPIT_SHA256=<sha256 of mailpit-linux-amd64.tar.gz, from the release page>
+cd "$(mktemp -d)"
+curl -fLO "https://github.com/axllent/mailpit/releases/download/${MAILPIT_VERSION}/mailpit-linux-amd64.tar.gz"
+echo "${MAILPIT_SHA256}  mailpit-linux-amd64.tar.gz" | sha256sum -c -   # must print: OK
+tar -xzf mailpit-linux-amd64.tar.gz mailpit
+install -o root -g root -m 755 mailpit /usr/local/bin/mailpit
+mailpit version
+```
+
+(`mailpit-linux-arm64.tar.gz` on an ARM server.) Never pipe an install script from the Internet
+into a shell as root: the checked archive is enough.
+
+### 2. Run it as a service, on loopback only
+
+A dedicated system user, its messages kept in a small database under `/var/lib/mailpit` (the
+newest 2,000; older ones are dropped):
+
+```bash
+useradd --system --home-dir /var/lib/mailpit --shell /usr/sbin/nologin mailpit
+install -d -o mailpit -g mailpit -m 750 /var/lib/mailpit
+
 cat > /etc/systemd/system/mailpit.service <<'EOF'
 [Unit]
-Description=Mailpit, catches the demo's e-mails
+Description=Mailpit, catches the e-mails of the Goéland demo
+After=network.target
+
 [Service]
-User=goeland
-ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 --max 2000
+User=mailpit
+Group=mailpit
+ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 \
+  --database /var/lib/mailpit/mailpit.db --max 2000
 Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/mailpit
+
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl daemon-reload && systemctl enable --now mailpit
+
+systemctl daemon-reload
+systemctl enable --now mailpit
+ss -ltnp | grep mailpit      # both ports on 127.0.0.1 only: 1025 (SMTP) and 8025 (web page)
 ```
 
-Then in `config.env` set `GOELAND_SMTP_HOST=127.0.0.1`, `GOELAND_SMTP_PORT=1025` and
-`GOELAND_SMTP_FROM`, keep `GOELAND_PUBLIC_URL` (the e-mails link to it), and restart `goeland`.
-Read the caught e-mails through an SSH tunnel, never a public port:
-`ssh -L 8025:127.0.0.1:8025 <server>`, then <http://localhost:8025>. The e-mails carry the case's
-reference, title and a link by reference, which still works after the nightly reset.
+Both addresses must stay on `127.0.0.1`: SMTP on a public address would let anyone fill the
+catcher, and the page shows every caught e-mail.
+
+### 3. Point the server at it
+
+In `/etc/goeland/config.env` (the sample has these lines commented out):
+
+```bash
+GOELAND_SMTP_HOST=127.0.0.1
+GOELAND_SMTP_PORT=1025
+GOELAND_SMTP_FROM=Goeland demo <noreply@demo.example.org>
+GOELAND_NOTIFY_LANG=fr
+# The e-mails link to the public address, by the case's reference (they survive the nightly reset).
+GOELAND_PUBLIC_URL=https://demo.example.org
+```
+
+No `GOELAND_SMTP_USER` nor `_PASSWORD`: Mailpit asks for none, and the server speaks plain SMTP
+to it only because it is on loopback (it requires STARTTLS from any other relay). Then:
+
+```bash
+systemctl restart goeland
+journalctl -u goeland -n 20   # no error about GOELAND_SMTP_*
+```
+
+### 4. Try it
+
+1. In the demo, sign in as **M. Tutu** (citizen) and file a request « Signaler un problème sur la
+   voie publique ».
+2. Within 15 seconds Mailpit holds two e-mails: the acknowledgement to `jean.tutu@example.ch`, and
+   « Une tâche a été confiée à votre unité » to `chloe.bonvin@example.ch` (dispatcher of Voirie).
+   Their subject carries the reference and the title of the request; their link opens the request
+   (`/portail/demandes/ref/SIG/...`) or the case (`/cases/ref/SIG/...`).
+3. The same notices are under the bells of M. Tutu and of Chloé.
+
+To read the page, open an SSH tunnel from your own computer and browse it locally:
+
+```bash
+ssh -L 8025:127.0.0.1:8025 <user>@<demo-server>
+# then http://localhost:8025
+```
+
+### 5. Show it publicly (optional)
+
+To let an audience watch the e-mails arrive, publish the page behind nginx **with a password**,
+under a path of the demo's site. Add `--webroot mailpit` to `ExecStart` (the page then answers
+under `/mailpit/`), create the password file and the location:
+
+```bash
+apt install apache2-utils                       # for htpasswd
+htpasswd -c /etc/nginx/mailpit.htpasswd demo    # asks for the password
+```
+
+```nginx
+# in the server block of the demo, beside location /
+location /mailpit/ {
+    auth_basic           "Mailpit";
+    auth_basic_user_file /etc/nginx/mailpit.htpasswd;
+    proxy_pass           http://127.0.0.1:8025;
+    proxy_http_version   1.1;
+    proxy_set_header     Upgrade $http_upgrade;    # the page updates over a websocket
+    proxy_set_header     Connection "upgrade";
+}
+```
+
+Whoever has the password can read and delete the caught e-mails; they hold nothing but invented
+data.
+
+### Daily use, upgrade, removal
+
+- **The nightly reset** erases the demo, not Mailpit: old e-mails stay until the newest 2,000
+  push them out. To empty it with the demo, add to `goeland-demo-reset.service` the line
+  `ExecStartPost=/usr/bin/curl -fsS -X DELETE http://127.0.0.1:8025/api/v1/messages` (prefix
+  the path with `/mailpit` when `--webroot mailpit` is set).
+- **Upgrade:** repeat step 1 with the new version, then `systemctl restart mailpit`.
+- **Turn the e-mails off:** empty `GOELAND_SMTP_HOST` and restart `goeland`; the notifications
+  stay in the application. Remove Mailpit with `systemctl disable --now mailpit`, then delete
+  `/etc/systemd/system/mailpit.service`, `/usr/local/bin/mailpit`, `/var/lib/mailpit` and the
+  user.
+- **An e-mail did not arrive:** the person has no e-mail address, or turned that kind of notice
+  off in their notification preferences (the bell, « Préférences de notification »); a notice
+  written while `GOELAND_SMTP_HOST` was empty is never mailed afterwards. When the relay refuses
+  (Mailpit stopped, wrong port) the server retries with growing delays for about six hours, then
+  gives up: the e-mail appears in Administration › E-mails en échec with the relay's error. The
+  server refuses to start when `GOELAND_SMTP_HOST` is not a loopback host in demo mode, or when
+  `GOELAND_PUBLIC_URL` is missing.
+- Only changes made less than an hour ago are notified: the demo's generated history sends
+  nothing.
 
 ## Daily use
 
