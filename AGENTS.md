@@ -160,6 +160,8 @@ cmd/goeland-server/          server: pool → migrate → wire the modules → o
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (pkg/legacyimport) into a brand-new local database
+cmd/goeland-notify/          notification mail sender apart from the server (GLD-112): one pass for cron/timer, or -watch
+pkg/runtimekit/              settings readers, DB startup/schema check, probes, process metrics shared by both binaries
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```

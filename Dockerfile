@@ -35,7 +35,10 @@ ARG APP_REVISION=unknown
 ARG BUILD_STAMP=unknown
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
     -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.BuildStamp=${BUILD_STAMP}" \
-    -o bin/goeland-server ./cmd/goeland-server
+    -o bin/goeland-server ./cmd/goeland-server \
+ && CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
+    -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.BuildStamp=${BUILD_STAMP}" \
+    -o bin/goeland-notify ./cmd/goeland-notify
 
 # Stage 3 – Minimal runtime image
 FROM scratch
@@ -44,6 +47,8 @@ COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifi
 USER 1221:1221
 WORKDIR /goapp
 COPY --from=builder /app/bin/goeland-server .
+# The notification mail sender apart (GLD-112): command ["./goeland-notify", "-watch"].
+COPY --from=builder /app/bin/goeland-notify .
 
 # --- Database ---------------------------------------------------------------
 # Provide either DATABASE_URL (full DSN, takes precedence) or the individual

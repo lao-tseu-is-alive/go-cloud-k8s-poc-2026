@@ -243,6 +243,8 @@ so a pod started before its database does not crash-loop.
 | `GOELAND_SMTP_USER` / `GOELAND_SMTP_PASSWORD` | *(empty)* | Relay credentials (PLAIN, only over TLS, or in clear to `localhost`, `127.0.0.1` or `::1`); keep the password in a secret, never in the repository. |
 | `GOELAND_SMTP_FROM`                 | *(empty)*        | Sender address (`Name <address>`), required with a host. |
 | `GOELAND_NOTIFY_LANG`               | `fr`             | Language of the mails: `fr`, `de` or `en`. |
+| `GOELAND_NOTIFY_SENDER`             | `serve`          | Who mails the notifications (GLD-112): `serve` itself, or `worker`, then `goeland-notify` mails them and the server refuses to start with any `GOELAND_SMTP_*` (§7). |
+| `GOELAND_NOTIFY_WORKER_ADDRESS`     | `127.0.0.1:8090` | Read by `goeland-notify -watch` only: `/health`, `/readiness` and `/metrics` for its probes (`0.0.0.0:8090` in a container). |
 | `GOELAND_MAP_SOURCE`                | `lausanne`       | Base map of the object pages (GLD-080): `lausanne` (the City's plan, cadastre and orthophotos, covering the City only) or `swisstopo` (national maps, SWISSIMAGE, CadastralWebMap, the whole country; free open data shown with « © swisstopo »). The CSP follows it (§4); any other value stops the server. |
 | `GOELAND_SHUTDOWN_TIMEOUT_SECONDS`  | `10`             | Graceful drain window (1–300).     |
 | `GOELAND_DB_CONNECT_TIMEOUT_SECONDS` | `60`            | Startup retries an unreachable database this long (0–600; 0 = one attempt); migrations and wiring then get 60 s more. SIGTERM stops a waiting startup. |
@@ -279,9 +281,35 @@ your secret manager):
 - `JWT_SECRET`
 - `GOELAND_DEV_TOKEN` (dev mode only)
 
+- `GOELAND_SMTP_PASSWORD` (and the relay's other settings, see below)
+
 Non-secret settings can go in a ConfigMap. `scripts/create_k8s_configmap_from_env.sh`
 renders only non-secret keys and never prints secret values; Secret creation is handled
 separately.
+
+**The mail sender apart (GLD-112).** By default every server replica mails the notifications, so
+each holds the SMTP credentials and may reach the relay. With `GOELAND_NOTIFY_SENDER=worker` the
+servers only write the mails to send (and refuse to start if a `GOELAND_SMTP_*` reaches them),
+and **`goeland-notify`** (`cmd/goeland-notify`, a binary of its own without SPA or API, in the
+same image and release) sends them: only it holds the relay's secret, and a NetworkPolicy or
+systemd's `IPAddressAllow=` can keep every other process from the relay. It reads the database
+settings, `GOELAND_SMTP_*`, `GOELAND_PUBLIC_URL` and `GOELAND_NOTIFY_LANG`, runs as the runtime
+role and only checks the schema (run `goeland-server migrate` first). Two ways to run it:
+
+- **One pass and exit** (`goeland-notify`): send the due mails, purge the old notifications;
+  for cron or a systemd timer, at the interval the deployment chooses. Every state of a mail
+  lives in the table, so passes may overlap. Exit status 1 on a configuration or database error,
+  2 when the relay refused every mail of the pass.
+- **`goeland-notify -watch`**: a pass every 15 s until SIGTERM, with `/health`, `/readiness` and
+  `/metrics` on `GOELAND_NOTIFY_WORKER_ADDRESS`; for a Kubernetes Deployment (several replicas
+  lease distinct rows).
+
+Without a daemon, watch the queue in the server's metrics (§9):
+`notification_mail_oldest_due_age_seconds` grows when no pass runs. Examples:
+[`deployments/k8s/30-goeland-notify.yaml`](../deployments/k8s/30-goeland-notify.yaml)
+(Deployment, `goeland-smtp` Secret, egress policy) and the systemd timer
+[`goeland-notify.timer`](../deployments/systemd/goeland-notify.timer) with its
+[service](../deployments/systemd/goeland-notify.service) (README « Mail sender apart », cron too).
 
 ## 8. Supply chain
 
@@ -314,8 +342,10 @@ Service). Series, all prefixed `goeland_`:
   `code`: the labels never carry a URL, an id or a user;
 - `db_pool_*`: connections in use, idle, open and maximum, acquire counts and time;
 - `outbox_events{state}`, `outbox_oldest_pending_age_seconds`, `outbox_consumer_failed_events`,
-  `case_export_jobs{status}`: read from the database at scrape time (2 s bound), the same on
-  every replica; `backlog_scrape_error` turns 1 when such a read fails;
+  `case_export_jobs{status}`, `notification_mails{state}` (mails pending or given up) and
+  `notification_mail_oldest_due_age_seconds` (how long the oldest mail due has waited: alert when
+  it keeps growing, no sender runs, GLD-112): read from the database at scrape time (2 s bound),
+  the same on every replica; `backlog_scrape_error{backlog}` turns 1 when such a read fails;
 - `build_info{version,revision}`, plus the Go runtime and process collectors.
 
 ## 10. Traces (OpenTelemetry)

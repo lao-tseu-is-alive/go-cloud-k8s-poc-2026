@@ -110,12 +110,26 @@ assessments (GLD-103..108) in v0.32.0 (rejected or outdated findings are recorde
   notifications of one case, or of every case of a type, on top of those GLD-102 sends by role;
   the same rows, preferences and READ filter.
 
-- [ ] **GLD-112 — Mail sender apart from the web server** (proposed 2026-12-10, after GLD-102):
-  a sub-command `goeland-server notify-worker` (same binary and configuration, like `migrate`)
-  runs only the notification sender, and a setting turns the sender off in `serve`; then only the
-  worker holds the SMTP credentials and may reach the relay (a Kubernetes NetworkPolicy), and it
-  scales on its own. Today the sender runs in every replica and is already safe there (leases
-  with `SKIP LOCKED`); worth it once a real relay with credentials is used.
+- [~] **GLD-112 — Mail sender apart from the web server** (proposed 2026-12-10, after GLD-102):
+  only the process that mails holds the SMTP credentials and may reach the relay (a Kubernetes
+  NetworkPolicy, systemd's `IPAddressAllow=`), and it scales or is scheduled on its own. Today the
+  sender runs in every replica and is already safe there (leases with `SKIP LOCKED`); worth it once
+  a real relay with credentials is used.
+  Decided 2026-12-10: `GOELAND_NOTIFY_SENDER=serve|worker` (default `serve`, the demo unchanged);
+  in `worker` mode the server marks the rows to mail without a relay, runs no sender, and refuses
+  to start when any `GOELAND_SMTP_*` is set. First as a sub-command of `goeland-server`; then, the
+  user's decision, a binary of its own, **`goeland-notify`** (`cmd/goeland-notify`, no SPA nor
+  API), whose default is one pass and exit (cron or a systemd timer at the interval the
+  deployment chooses: every state of a mail is in the table) and `-watch` a loop with probes for
+  Kubernetes; the shared settings, database startup, probes and process metrics move to
+  `pkg/runtimekit`; the server's metrics show the mail queue (`notification_mails`,
+  `notification_mail_oldest_due_age_seconds`) so a stopped cron is noticed.
+  Done (unreleased) 2026-12-10: `cmd/goeland-notify` (tests: settings, exit status, both modes on
+  a database), `pkg/runtimekit` (the readers moved from `cmd/goeland-server` with their tests),
+  `notification.Sender.RunOnce` and its `Round`, `notification.Service.Backlog` and the metrics,
+  the server's worker mode (`TestNotifySenderWorkerMode`), both binaries in the image and the
+  release, `deployments/k8s/30-goeland-notify.yaml`, `deployments/systemd/goeland-notify.timer`
+  and its service (`DynamicUser=yes`), the cron recipe.
 
 - [ ] **GLD-084 — Spanish demo** (after GLD-082): the SPA in `es` and the `es` catalogue of the
   generator. A Spanish-speaking audience is outside Switzerland, so it needs a non-Swiss country

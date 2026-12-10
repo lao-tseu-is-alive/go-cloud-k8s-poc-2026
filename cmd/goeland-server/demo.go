@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version"
 )
 
@@ -29,8 +30,7 @@ const demoSeedTimeout = 30 * time.Minute
 // on it, the transport hands each request to the handler directly.
 const demoSeedBaseURL = "http://demo-seed.invalid"
 
-// authModeDemo is the demo authentication mode (GOELAND_AUTH_MODE=demo, GLD-085).
-const authModeDemo = "demo"
+// runtimekit.AuthModeDemo is the demo authentication mode (GOELAND_AUTH_MODE=demo, GLD-085).
 
 // authModeSeed is the auth mode of the in-process server of demo-seed: the
 // demo users of a Session, never read from the environment.
@@ -159,7 +159,7 @@ func prepareDatabase(ctx context.Context, config *serverConfig, pool *pgxpool.Po
 	if err := prepareSchema(ctx, config.DBMigrate, pool, log); err != nil {
 		return err
 	}
-	if config.AuthMode != authModeDemo {
+	if config.AuthMode != runtimekit.AuthModeDemo {
 		return nil
 	}
 	demo, err := requireDemoDataset(ctx, pool)

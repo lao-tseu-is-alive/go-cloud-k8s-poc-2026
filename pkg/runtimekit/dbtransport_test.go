@@ -1,4 +1,4 @@
-package main
+package runtimekit
 
 import (
 	"strings"
@@ -25,15 +25,15 @@ func TestCheckDatabaseTransport(t *testing.T) {
 		{"unix socket", "postgres://app@/goeland?host=/var/run/postgresql", "jwt", "", true},
 		{"a remote fallback host", "postgres://app:<db-password>@127.0.0.1:5432,db.example.ch:5432/goeland?sslmode=disable", "jwt", "", false},
 		{"dev mode", remote + "?sslmode=disable", "dev", "", true},
-		{"demo mode", remote + "?sslmode=disable", authModeDemo, "", true},
+		{"demo mode", remote + "?sslmode=disable", AuthModeDemo, "", true},
 		{"explicit opt-out", remote + "?sslmode=require", "jwt", "true", true},
 		{"opt-out false", remote + "?sslmode=require", "jwt", "false", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("PGSSLMODE", "")
-			t.Setenv(dbInsecureTransportEnv, tc.optOut)
-			err := checkDatabaseTransport(tc.url, tc.mode)
+			t.Setenv(DBInsecureTransportEnv, tc.optOut)
+			err := CheckDatabaseTransport(tc.url, tc.mode)
 			if (err == nil) != tc.ok {
 				t.Fatalf("want ok=%v, got %v", tc.ok, err)
 			}
@@ -42,8 +42,8 @@ func TestCheckDatabaseTransport(t *testing.T) {
 			}
 		})
 	}
-	t.Setenv(dbInsecureTransportEnv, "maybe")
-	if err := checkDatabaseTransport(remote+"?sslmode=require", "jwt"); err == nil {
+	t.Setenv(DBInsecureTransportEnv, "maybe")
+	if err := CheckDatabaseTransport(remote+"?sslmode=require", "jwt"); err == nil {
 		t.Fatal("an opt-out that is not a boolean is refused")
 	}
 }

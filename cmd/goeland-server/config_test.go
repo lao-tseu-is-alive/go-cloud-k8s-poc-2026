@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 // configEnv lists every variable loadConfig reads. setConfigEnv blanks them all
@@ -23,6 +25,7 @@ var configEnv = []string{
 	"GOELAND_PORTAL_MAX_FILINGS_PER_DAY", "GOELAND_OUTBOX_RETENTION_DAYS", "GOELAND_OUTBOX_POLL_SECONDS", "GOELAND_OUTBOX_LOG",
 	"GOELAND_EXPORT_TTL_HOURS", "GOELAND_EXPORT_POLL_SECONDS",
 	"GOELAND_SMTP_HOST", "GOELAND_SMTP_PORT", "GOELAND_SMTP_USER", "GOELAND_SMTP_PASSWORD", "GOELAND_SMTP_FROM", "GOELAND_NOTIFY_LANG",
+	"GOELAND_NOTIFY_SENDER", "GOELAND_NOTIFY_WORKER_ADDRESS",
 }
 
 // setConfigEnv blanks the configuration environment, then sets values; a
@@ -49,7 +52,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 	if cfg.ListenAddress != defaultListenAddress || cfg.AuthMode != "jwt" || cfg.AuthServerURL != defaultAuthServerURL ||
 		cfg.MaxConnections != defaultMaxConnections || cfg.RequestTimeout != defaultRequestTimeout ||
-		cfg.ShutdownPeriod != defaultShutdownPeriod || cfg.DBConnectTimeout != defaultDBConnectTimeout ||
+		cfg.ShutdownPeriod != defaultShutdownPeriod || cfg.DBConnectTimeout != runtimekit.DefaultDBConnectTimeout ||
 		cfg.MaxUploadBytes != defaultMaxUploadBytes || cfg.DocumentPath != defaultDocumentPath ||
 		cfg.LogLevel != slog.LevelInfo || cfg.DevUserID != 1 || cfg.DevUserAdmin || cfg.MetricsAddress != "" || cfg.DisposalEnabled ||
 		cfg.JWT.Issuer != "<jwt-issuer-placeholder>" || cfg.JWT.Secret == "" || cfg.DBMigrate != "auto" ||
@@ -136,6 +139,8 @@ func TestLoadConfigRejectsInvalidSettings(t *testing.T) {
 		{"smtp without public url", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_FROM": "noreply@example.ch"}, "GOELAND_SMTP_HOST needs GOELAND_PUBLIC_URL"},
 		{"smtp without sender", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_PUBLIC_URL": "https://g.example.ch"}, "GOELAND_SMTP_*: smtp: sender"},
 		{"smtp port out of range", map[string]string{"GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_PORT": "70000"}, "GOELAND_SMTP_PORT must be between 1 and 65535"},
+		{"unknown notification sender", map[string]string{"GOELAND_NOTIFY_SENDER": "cron"}, "GOELAND_NOTIFY_SENDER must be serve or worker"},
+		{"smtp password left in serve", map[string]string{"GOELAND_NOTIFY_SENDER": "worker", "GOELAND_SMTP_PASSWORD": "<smtp-password>"}, "GOELAND_SMTP_PASSWORD must not be set when GOELAND_NOTIFY_SENDER=worker"},
 		{"too many bootstrap admins", map[string]string{"GOELAND_BOOTSTRAP_ADMINS": strings.Repeat("1,", maxBootstrapAdmins+1)}, "more than 20 user ids"},
 	}
 	for _, c := range cases {
@@ -191,7 +196,7 @@ func TestBootstrapAdmins(t *testing.T) {
 func TestLoadConfigDemoMode(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "Demo", "JWT_SECRET": "", "JWT_ISSUER_ID": ""})
 	cfg, err := loadConfig()
-	if err != nil || cfg.AuthMode != authModeDemo {
+	if err != nil || cfg.AuthMode != runtimekit.AuthModeDemo {
 		t.Fatalf("demo mode: %q %v", cfg.AuthMode, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/", "GOELAND_DEMO_RESET_AT": "3:30"})
@@ -215,7 +220,7 @@ func TestLoadConfigDemoMode(t *testing.T) {
 func TestLoadMigrateConfig(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "goeland_app", "GOELAND_AUTH_MODE": "dev"})
 	cfg, err := loadMigrateConfig()
-	if err != nil || cfg.AppRole != "goeland_app" || cfg.DatabaseURL == "" || cfg.limits.DBConnectTimeout != defaultDBConnectTimeout {
+	if err != nil || cfg.AppRole != "goeland_app" || cfg.DatabaseURL == "" || cfg.limits.DBConnectTimeout != runtimekit.DefaultDBConnectTimeout {
 		t.Fatalf("migrate config: %+v (%v)", cfg.AppRole, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "App-Role"})
@@ -252,4 +257,20 @@ func TestLoadConfigS3Backend(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestNotifySenderWorker checks GLD-112: with GOELAND_NOTIFY_SENDER=worker,
+// serve holds no relay but announces mailed notifications (goeland-notify
+// sends them).
+func TestNotifySenderWorker(t *testing.T) {
+	setConfigEnv(t, map[string]string{"GOELAND_NOTIFY_SENDER": "WORKER"})
+	cfg, err := loadConfig()
+	if err != nil || cfg.NotifySender != notifySenderWorker || cfg.SMTP.Host != "" || !cfg.notificationsMailed() {
+		t.Fatalf("serve leaves the mails to the worker: %+v %v", cfg, err)
+	}
+	setConfigEnv(t, nil)
+	if cfg, err = loadConfig(); err != nil || cfg.NotifySender != notifySenderServe || cfg.notificationsMailed() {
+		t.Fatalf("by default serve mails, here without a relay: %q %v", cfg.NotifySender, err)
+	}
+
 }

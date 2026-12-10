@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -188,7 +189,7 @@ func unknownQueryParamsMiddleware(routes []restRoute, next http.Handler) http.Ha
 		if route := routeFor(routes, request.Method, splitPath(request.URL.Path)); route != nil {
 			for name := range query {
 				if !knownFieldPath(route.request, name) {
-					writeJSON(writer, http.StatusBadRequest, map[string]any{
+					runtimekit.WriteJSON(writer, http.StatusBadRequest, map[string]any{
 						"code":    3, // INVALID_ARGUMENT
 						"message": fmt.Sprintf("unknown query parameter %q for %s", name, route.request.FullName()),
 						"details": []any{},

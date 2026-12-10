@@ -128,6 +128,11 @@ These are deliberate betterments beyond the spec — keep them:
   (an id only for a case without reference, which a demo reset changes), filtered by READ; in demo mode only to a local catcher.
   A bell for employees and citizens, mail preferences per category, the failed e-mails for
   administrators.
+- 🚀 **Mail sender apart (GLD-112)**: `goeland-notify`, a binary of its own, can be the only
+  process that holds the SMTP credentials and reaches the relay (`GOELAND_NOTIFY_SENDER=worker`,
+  the servers then refuse any `GOELAND_SMTP_*`); one pass for cron or a timer, or `-watch` for
+  Kubernetes, the queue watched in the server's metrics: a secret and an egress kept to one
+  workload, beyond the spec.
 - 🚀 **List filters by period and creator (GLD-074)**: the results page shows each kind's full list
   with its filters in tabs; every list filters on creation day and creator, cases on opening day,
   documents on official date, and the filters live in the URL (shareable, back button). Asked by the

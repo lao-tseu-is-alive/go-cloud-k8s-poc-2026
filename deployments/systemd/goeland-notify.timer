@@ -1,0 +1,13 @@
+# goeland-notify.timer — runs goeland-notify.service every 2 minutes (GLD-112).
+# Choose the interval: every state of a mail lives in the database, so any
+# interval works and an overrun pass never sends a mail twice.
+[Unit]
+Description=goeland-poc-2026 notification mails every 2 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

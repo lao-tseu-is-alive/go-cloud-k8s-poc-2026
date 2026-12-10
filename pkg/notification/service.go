@@ -142,6 +142,20 @@ func (s *Service) UpdatePreferences(ctx context.Context, recipientID string, cat
 	return s.Preferences(ctx, recipientID, categories)
 }
 
+// Backlog reads the state of the mail queue (pending, given up, oldest due),
+// which every replica may report since all share the table.
+func (s *Service) Backlog(ctx context.Context) (Backlog, error) {
+	rows, err := s.pool.Query(ctx, backlogSQL)
+	if err != nil {
+		return Backlog{}, fmt.Errorf("notification backlog: %w", err)
+	}
+	b, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Backlog])
+	if err != nil {
+		return Backlog{}, fmt.Errorf("notification backlog: %w", err)
+	}
+	return b, nil
+}
+
 // ListFailed pages the notifications whose e-mail was given up, newest first.
 func (s *Service) ListFailed(ctx context.Context, pageSize int, pageToken string) ([]*Notification, string, error) {
 	limit, offset, err := pageOf(pageSize, pageToken)

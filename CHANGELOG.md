@@ -8,6 +8,25 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- The mail sender apart from the server (GLD-112): `goeland-notify` (`cmd/goeland-notify`), a
+  binary of its own without SPA or API, in the image and the release beside `goeland-server`,
+  mails the notifications that the servers only write when `GOELAND_NOTIFY_SENDER=worker`; the
+  servers then refuse any `GOELAND_SMTP_*`, so it alone holds the relay's credentials. By default
+  it makes one pass and exits (cron or a systemd timer; status 1 on an error, 2 when the relay
+  refused every mail), `-watch` loops with `/health`, `/readiness` and `/metrics`
+  (`GOELAND_NOTIFY_WORKER_ADDRESS`) for Kubernetes. Examples: `deployments/k8s/30-goeland-notify.yaml`
+  (with an egress NetworkPolicy), `deployments/systemd/goeland-notify.timer` and its service, a
+  cron recipe.
+- Metrics of the mail queue: `goeland_notification_mails{state}` and
+  `goeland_notification_mail_oldest_due_age_seconds`, which grows when no sender runs.
+
+### Changed
+
+- The settings readers, the database startup and schema check, the probes and the process metrics
+  shared by both binaries moved from `cmd/goeland-server` to `pkg/runtimekit` (no behaviour change).
+
 ## [0.33.0] - 2026-12-10
 
 Notifications (GLD-102): a bell for employees and citizens and, when an SMTP relay is set, e-mails

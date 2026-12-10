@@ -314,6 +314,134 @@ data.
 - Only changes made less than an hour ago are notified: the demo's generated history sends
   nothing.
 
+### Mail sender apart (optional, GLD-112)
+
+The demo needs none of this: Mailpit asks for no password, a single process is simpler. With a
+real relay and its credentials, let **`goeland-notify`** mail instead of the server: a separate
+binary (no SPA, no API) that makes one pass — send the due mails, purge the old notifications —
+and exits. The server keeps writing the notifications, so the bell stays immediate; only the
+mails wait for the next pass. Every state of a mail (attempts, next attempt, lease) lives in the
+database: any interval works, and two passes that overlap never send a mail twice.
+
+**1. Install the binary**, from the same release as the server (they must stay at one version):
+
+```bash
+VERSION=v0.34.0   # the server's release (goeland-notify ships from v0.34.0)
+curl -fLO "https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}/goeland-notify-linux-amd64.tar.gz"
+curl -fLO "https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/releases/download/${VERSION}/SHA256.txt"
+sha256sum -c --ignore-missing SHA256.txt          # must print: goeland-notify-linux-amd64.tar.gz: OK
+tar -xzf goeland-notify-linux-amd64.tar.gz
+install -o root -g root -m 755 goeland-notify-linux-amd64 /usr/local/bin/
+goeland-notify-linux-amd64 -version
+```
+
+**2. Move the relay's settings out of the server's file:**
+
+```bash
+install -o root -g root -m 600 /dev/null /etc/goeland/notify.env
+cat > /etc/goeland/notify.env <<'EOF'
+GOELAND_SMTP_HOST=<relay-host>
+GOELAND_SMTP_PORT=587
+GOELAND_SMTP_USER=<smtp-user>
+GOELAND_SMTP_PASSWORD=<smtp-password>
+GOELAND_SMTP_FROM=Goeland <noreply@example.org>
+EOF
+# In /etc/goeland/config.env: delete every GOELAND_SMTP_* line, then add
+#   GOELAND_NOTIFY_SENDER=worker
+systemctl restart goeland   # it refuses to start while a GOELAND_SMTP_* is left in config.env
+```
+
+**3a. Run it with the systemd timer** (recommended: journald logs, a fresh user per pass, a
+failed pass visible in `systemctl --failed`):
+
+```bash
+install -o root -g root -m 644 goeland-notify.service goeland-notify.timer /etc/systemd/system/   # from this directory
+systemctl daemon-reload
+systemctl enable --now goeland-notify.timer     # a pass every 2 minutes (OnUnitActiveSec)
+systemctl start goeland-notify                  # one pass now
+journalctl -u goeland-notify -n 5               # « goeland-notify pass » sent=… failed=…
+```
+
+The service runs under `DynamicUser=yes`: the server, user `goeland`, cannot read its
+environment, where the password is. To keep the network to the database and the relay only,
+uncomment `IPAddressDeny=any` / `IPAddressAllow=localhost <relay-ip>` in the service, and give
+the server `IPAddressDeny=<relay-ip>` in a drop-in (`systemctl edit goeland`).
+
+**3b. Or with cron**, under a user of its own, from a file in shell syntax (quote the values: a
+shell reads it, not systemd):
+
+```bash
+useradd --system --no-create-home --shell /usr/sbin/nologin goeland-notify
+install -o goeland-notify -g goeland-notify -m 600 /dev/null /etc/goeland/notify-cron.env
+# /etc/goeland/notify-cron.env: the database settings of config.env (DB_HOST, DB_PORT, DB_NAME,
+# DB_USER, DB_PASSWORD, DB_SSL_MODE), GOELAND_AUTH_MODE, GOELAND_PUBLIC_URL, GOELAND_NOTIFY_LANG
+# and the GOELAND_SMTP_* above, one per line, e.g. GOELAND_SMTP_FROM='Goeland <noreply@example.org>'
+cat > /etc/cron.d/goeland-notify <<'EOF'
+*/2 * * * * goeland-notify set -a; . /etc/goeland/notify-cron.env; /usr/local/bin/goeland-notify-linux-amd64 2>&1 | logger -t goeland-notify
+EOF
+```
+
+**Watch that it runs.** No daemon means nobody notices a stopped cron: the bell keeps working
+while the mails pile up. The server's metrics show it (`GOELAND_METRICS_ADDRESS`):
+`goeland_notification_mail_oldest_due_age_seconds` keeps growing when no pass runs (alert above
+15 minutes, say), `goeland_notification_mails{state="pending"|"failed"}` counts the queue. A pass
+exits with status 1 on a configuration or database error, 2 when the relay refused every mail;
+the given-up mails are in Administration › E-mails en échec.
+
+**To go back** to the server mailing itself: move the lines of `notify.env` into `config.env`,
+remove `GOELAND_NOTIFY_SENDER`, `systemctl disable --now goeland-notify.timer` (or delete
+`/etc/cron.d/goeland-notify`), and `systemctl restart goeland`.
+
+## Daily use, upgrade, removal
+
+- **The nightly reset** erases the demo, not Mailpit: old e-mails stay until the newest 2,000
+  push them out. To empty it with the demo, add to `goeland-demo-reset.service` the line
+  `ExecStartPost=/usr/bin/curl -fsS -X DELETE http://127.0.0.1:8025/api/v1/messages` (prefix
+  the path with `/mailpit` when `--webroot mailpit` is set).
+- **Upgrade:** repeat step 1 with the new version, then `systemctl restart mailpit`.
+- **Turn the e-mails off:** empty `GOELAND_SMTP_HOST` and restart `goeland`; the notifications
+  stay in the application. Remove Mailpit with `systemctl disable --now mailpit`, then delete
+  `/etc/systemd/system/mailpit.service`, `/usr/local/bin/mailpit`, `/var/lib/mailpit` and the
+  user.
+- **An e-mail did not arrive:** the person has no e-mail address, or turned that kind of notice
+  off in their notification preferences (the bell, « Préférences de notification »); a notice
+  written while `GOELAND_SMTP_HOST` was empty is never mailed afterwards. When the relay refuses
+  (Mailpit stopped, wrong port) the server retries with growing delays for about six hours, then
+  gives up: the e-mail appears in Administration › E-mails en échec with the relay's error. The
+  server refuses to start when `GOELAND_SMTP_HOST` is not a loopback host in demo mode, or when
+  `GOELAND_PUBLIC_URL` is missing.
+- Only changes made less than an hour ago are notified: the demo's generated history sends
+  nothing.
+
+### Mail sender apart (optional, GLD-112)
+
+The demo needs none of this: Mailpit asks for no password. With a real relay and its
+credentials, let a separate service mail, so that the server never holds them:
+
+```bash
+# The relay's settings, moved out of config.env into a file only the sender reads.
+install -o root -g root -m 600 /dev/null /etc/goeland/notify.env
+cat > /etc/goeland/notify.env <<'EOF'
+GOELAND_SMTP_HOST=<relay-host>
+GOELAND_SMTP_PORT=587
+GOELAND_SMTP_USER=<smtp-user>
+GOELAND_SMTP_PASSWORD=<smtp-password>
+GOELAND_SMTP_FROM=Goeland <noreply@example.org>
+EOF
+# In /etc/goeland/config.env: delete every GOELAND_SMTP_* line, then add
+#   GOELAND_NOTIFY_SENDER=worker
+install -o root -g root -m 644 goeland-notify.service /etc/systemd/system/   # from this directory
+systemctl daemon-reload
+systemctl restart goeland
+systemctl enable --now goeland-notify
+journalctl -u goeland-notify -n 20      # « notify-worker listening », no configuration error
+```
+
+The server refuses to start while a `GOELAND_SMTP_*` is left in `config.env`; the sender reads
+`config.env` too (database, `GOELAND_PUBLIC_URL`, `GOELAND_NOTIFY_LANG`) and answers
+`/health` on `127.0.0.1:8090` (`GOELAND_NOTIFY_WORKER_ADDRESS`). To go back, move the lines into
+`config.env` again, remove `GOELAND_NOTIFY_SENDER`, and `systemctl disable --now goeland-notify`.
+
 ## Daily use
 
 ```bash

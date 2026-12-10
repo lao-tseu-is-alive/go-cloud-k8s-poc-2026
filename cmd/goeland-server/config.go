@@ -19,11 +19,11 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 const (
 	defaultListenAddress  = "127.0.0.1:8080"
-	defaultAuthMode       = "jwt"
 	defaultAuthServerURL  = "http://localhost:9090"
 	defaultShutdownPeriod = 10 * time.Second
 	defaultMaxConnections = 10
@@ -34,10 +34,6 @@ const (
 	defaultExportPoll     = 5 * time.Second
 	defaultOutboxPoll     = 5 * time.Second
 )
-
-// defaultDBConnectTimeout bounds how long startup waits for the database (a pod
-// may start before its database accepts connections).
-const defaultDBConnectTimeout = 60 * time.Second
 
 // serverConfig holds all runtime configuration, loaded from environment variables.
 type serverConfig struct {
@@ -145,6 +141,9 @@ type serverConfig struct {
 	// NotifyLang is the language of the notification mails (GOELAND_NOTIFY_LANG,
 	// fr, de or en; default fr).
 	NotifyLang string
+	// NotifySender says who mails the notifications (GOELAND_NOTIFY_SENDER,
+	// GLD-112): serve itself (default) or goeland-notify (cmd/goeland-notify).
+	NotifySender string
 	// BootstrapAdmins are the user ids granted the ADMIN role on their next
 	// request (GOELAND_BOOTSTRAP_ADMINS, comma-separated); the recovery path
 	// when no administrator is left.
@@ -199,12 +198,12 @@ func bootstrapAdminsFromEnv() ([]string, error) {
 
 // loadConfig reads and validates all environment variables.
 func loadConfig() (serverConfig, error) {
-	databaseURL, err := databaseURLFromEnv()
+	databaseURL, err := runtimekit.DatabaseURLFromEnv()
 	if err != nil {
 		return serverConfig{}, err
 	}
 
-	listenAddress := envOrDefault("GOELAND_LISTEN_ADDRESS", defaultListenAddress)
+	listenAddress := runtimekit.EnvOrDefault("GOELAND_LISTEN_ADDRESS", defaultListenAddress)
 	if _, _, err := net.SplitHostPort(listenAddress); err != nil {
 		return serverConfig{}, fmt.Errorf("GOELAND_LISTEN_ADDRESS must be host:port: %w", err)
 	}
@@ -223,15 +222,15 @@ func loadConfig() (serverConfig, error) {
 	if err != nil {
 		return serverConfig{}, err
 	}
-	devUserID, err := envInt64("GOELAND_DEV_USER_ID", 1)
+	devUserID, err := runtimekit.EnvInt64("GOELAND_DEV_USER_ID", 1)
 	if err != nil {
 		return serverConfig{}, err
 	}
-	devUserAdmin, err := envBool("GOELAND_DEV_USER_ADMIN", false)
+	devUserAdmin, err := runtimekit.EnvBool("GOELAND_DEV_USER_ADMIN", false)
 	if err != nil {
 		return serverConfig{}, err
 	}
-	logLevel, err := parseLogLevel(envOrDefault("LOG_LEVEL", "info"))
+	logLevel, err := runtimekit.ParseLogLevel(runtimekit.EnvOrDefault("LOG_LEVEL", "info"))
 	if err != nil {
 		return serverConfig{}, err
 	}
@@ -256,11 +255,11 @@ func loadConfig() (serverConfig, error) {
 		AuthServerURL:   authServerURL,
 		DevToken:        os.Getenv("GOELAND_DEV_TOKEN"),
 		DevUserID:       devUserID,
-		DevUserEmail:    envOrDefault("GOELAND_DEV_USER_EMAIL", "dev@localhost"),
-		DevDisplayName:  envOrDefault("GOELAND_DEV_USER_NAME", "Local Goeland User"),
+		DevUserEmail:    runtimekit.EnvOrDefault("GOELAND_DEV_USER_EMAIL", "dev@localhost"),
+		DevDisplayName:  runtimekit.EnvOrDefault("GOELAND_DEV_USER_NAME", "Local Goeland User"),
 		DevUserAdmin:    devUserAdmin,
 		LogLevel:        logLevel,
-		DocumentPath:    envOrDefault("GOELAND_DOCUMENT_PATH", defaultDocumentPath),
+		DocumentPath:    runtimekit.EnvOrDefault("GOELAND_DOCUMENT_PATH", defaultDocumentPath),
 		BootstrapAdmins: bootstrapAdmins,
 		DisposalEnabled: disposalEnabled,
 		DBMigrate:       dbMigrate,
@@ -288,27 +287,20 @@ const (
 // an absolute http(s) URL when set (also the base of the notification mails'
 // links, readNotificationSettings).
 func (c *serverConfig) readMCPSettings() error {
-	enabled, err := envBool("GOELAND_MCP_ENABLED", false)
+	enabled, err := runtimekit.EnvBool("GOELAND_MCP_ENABLED", false)
 	if err != nil {
 		return err
 	}
-	if enabled && c.AuthMode != authModeDemo {
+	if enabled && c.AuthMode != runtimekit.AuthModeDemo {
 		return fmt.Errorf("GOELAND_MCP_ENABLED needs GOELAND_AUTH_MODE=demo: an agent works on the synthetic demo only")
 	}
 	c.MCPEnabled = enabled
 	if err := c.readDemoResetAt(); err != nil {
 		return err
 	}
-	raw := strings.TrimRight(strings.TrimSpace(os.Getenv("GOELAND_PUBLIC_URL")), "/")
-	if raw == "" {
-		return nil
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return fmt.Errorf("GOELAND_PUBLIC_URL must be an absolute http(s) URL")
-	}
-	c.PublicURL = raw
-	return nil
+	publicURL, err := runtimekit.PublicURLFromEnv()
+	c.PublicURL = publicURL
+	return err
 }
 
 // readDemoResetAt reads GOELAND_DEMO_RESET_AT, the time of the demo's
@@ -318,7 +310,7 @@ func (c *serverConfig) readDemoResetAt() error {
 	if raw == "" {
 		return nil
 	}
-	if c.AuthMode != authModeDemo {
+	if c.AuthMode != runtimekit.AuthModeDemo {
 		return fmt.Errorf("GOELAND_DEMO_RESET_AT needs GOELAND_AUTH_MODE=demo")
 	}
 	at, err := time.Parse("15:04", raw)
@@ -332,7 +324,7 @@ func (c *serverConfig) readDemoResetAt() error {
 // readMapSource reads GOELAND_MAP_SOURCE: lausanne (default) or swisstopo,
 // case-insensitive; any other value stops the server.
 func (c *serverConfig) readMapSource() error {
-	switch source := strings.ToLower(strings.TrimSpace(envOrDefault("GOELAND_MAP_SOURCE", mapSourceLausanne))); source {
+	switch source := strings.ToLower(strings.TrimSpace(runtimekit.EnvOrDefault("GOELAND_MAP_SOURCE", mapSourceLausanne))); source {
 	case mapSourceLausanne, mapSourceSwisstopo:
 		c.MapSource = source
 		return nil
@@ -345,7 +337,7 @@ func (c *serverConfig) readMapSource() error {
 // dev mode, the JWT secret and issuer in jwt mode, none in demo mode (its
 // tokens are public).
 func (c *serverConfig) readAuthSecrets() error {
-	if c.AuthMode == authModeDemo {
+	if c.AuthMode == runtimekit.AuthModeDemo {
 		return nil
 	}
 	if c.AuthMode == "dev" {
@@ -414,30 +406,30 @@ func metricsAddressFromEnv(listenAddress string) (string, error) {
 // readLimits reads the bounded numeric settings: pool size, timeouts and the
 // upload size.
 func (c *serverConfig) readLimits() error {
-	maxConnections, err := envInt64InRange("GOELAND_DB_MAX_CONNECTIONS", defaultMaxConnections, 1, 1000)
+	maxConnections, err := runtimekit.EnvInt64InRange("GOELAND_DB_MAX_CONNECTIONS", defaultMaxConnections, 1, 1000)
 	if err != nil {
 		return err
 	}
-	shutdownSeconds, err := envInt64InRange("GOELAND_SHUTDOWN_TIMEOUT_SECONDS", int64(defaultShutdownPeriod/time.Second), 1, 300)
+	shutdownSeconds, err := runtimekit.EnvInt64InRange("GOELAND_SHUTDOWN_TIMEOUT_SECONDS", int64(defaultShutdownPeriod/time.Second), 1, 300)
 	if err != nil {
 		return err
 	}
-	requestTimeoutSeconds, err := envInt64InRange("GOELAND_REQUEST_TIMEOUT_SECONDS", int64(defaultRequestTimeout/time.Second), 1, 300)
+	requestTimeoutSeconds, err := runtimekit.EnvInt64InRange("GOELAND_REQUEST_TIMEOUT_SECONDS", int64(defaultRequestTimeout/time.Second), 1, 300)
 	if err != nil {
 		return err
 	}
-	dbConnectSeconds, err := envInt64InRange("GOELAND_DB_CONNECT_TIMEOUT_SECONDS", int64(defaultDBConnectTimeout/time.Second), 0, 600)
+	dbConnectTimeout, err := runtimekit.DBConnectTimeoutFromEnv()
 	if err != nil {
 		return err
 	}
-	maxUploadBytes, err := envInt64InRange("GOELAND_MAX_UPLOAD_BYTES", defaultMaxUploadBytes, 1, math.MaxInt64)
+	maxUploadBytes, err := runtimekit.EnvInt64InRange("GOELAND_MAX_UPLOAD_BYTES", defaultMaxUploadBytes, 1, math.MaxInt64)
 	if err != nil {
 		return err
 	}
 	c.MaxConnections = int32(maxConnections)
 	c.ShutdownPeriod = time.Duration(shutdownSeconds) * time.Second
 	c.RequestTimeout = time.Duration(requestTimeoutSeconds) * time.Second
-	c.DBConnectTimeout = time.Duration(dbConnectSeconds) * time.Second
+	c.DBConnectTimeout = dbConnectTimeout
 	c.MaxUploadBytes = maxUploadBytes
 	if err := c.readExportLimits(); err != nil {
 		return err
@@ -445,7 +437,7 @@ func (c *serverConfig) readLimits() error {
 	if err := c.readOrphanUploadSettings(); err != nil {
 		return err
 	}
-	filings, err := envInt64InRange("GOELAND_PORTAL_MAX_FILINGS_PER_DAY", portal.DefaultFilingsPerDay, 1, 1000)
+	filings, err := runtimekit.EnvInt64InRange("GOELAND_PORTAL_MAX_FILINGS_PER_DAY", portal.DefaultFilingsPerDay, 1, 1000)
 	if err != nil {
 		return err
 	}
@@ -455,15 +447,15 @@ func (c *serverConfig) readLimits() error {
 
 // readOutboxSettings reads the outbox worker settings (GLD-028).
 func (c *serverConfig) readOutboxSettings() error {
-	retentionDays, err := envInt64InRange("GOELAND_OUTBOX_RETENTION_DAYS", int64(core.DefaultOutboxRetention/(24*time.Hour)), 1, 365)
+	retentionDays, err := runtimekit.EnvInt64InRange("GOELAND_OUTBOX_RETENTION_DAYS", int64(core.DefaultOutboxRetention/(24*time.Hour)), 1, 365)
 	if err != nil {
 		return err
 	}
-	pollSeconds, err := envInt64InRange("GOELAND_OUTBOX_POLL_SECONDS", int64(defaultOutboxPoll/time.Second), 1, 3600)
+	pollSeconds, err := runtimekit.EnvInt64InRange("GOELAND_OUTBOX_POLL_SECONDS", int64(defaultOutboxPoll/time.Second), 1, 3600)
 	if err != nil {
 		return err
 	}
-	if c.OutboxLog, err = envBool("GOELAND_OUTBOX_LOG", false); err != nil {
+	if c.OutboxLog, err = runtimekit.EnvBool("GOELAND_OUTBOX_LOG", false); err != nil {
 		return err
 	}
 	c.OutboxRetention = time.Duration(retentionDays) * 24 * time.Hour
@@ -473,11 +465,11 @@ func (c *serverConfig) readOutboxSettings() error {
 
 // readExportLimits reads the case export worker settings.
 func (c *serverConfig) readExportLimits() error {
-	ttlHours, err := envInt64InRange("GOELAND_EXPORT_TTL_HOURS", int64(defaultExportTTL/time.Hour), 1, 720)
+	ttlHours, err := runtimekit.EnvInt64InRange("GOELAND_EXPORT_TTL_HOURS", int64(defaultExportTTL/time.Hour), 1, 720)
 	if err != nil {
 		return err
 	}
-	pollSeconds, err := envInt64InRange("GOELAND_EXPORT_POLL_SECONDS", int64(defaultExportPoll/time.Second), 1, 3600)
+	pollSeconds, err := runtimekit.EnvInt64InRange("GOELAND_EXPORT_POLL_SECONDS", int64(defaultExportPoll/time.Second), 1, 3600)
 	if err != nil {
 		return err
 	}
@@ -488,11 +480,11 @@ func (c *serverConfig) readExportLimits() error {
 
 // readOrphanUploadSettings reads the orphan upload collection settings (GLD-045).
 func (c *serverConfig) readOrphanUploadSettings() error {
-	ttlHours, err := envInt64InRange("GOELAND_ORPHAN_UPLOAD_TTL_HOURS", int64(document.DefaultOrphanUploadTTL/time.Hour), 1, 720)
+	ttlHours, err := runtimekit.EnvInt64InRange("GOELAND_ORPHAN_UPLOAD_TTL_HOURS", int64(document.DefaultOrphanUploadTTL/time.Hour), 1, 720)
 	if err != nil {
 		return err
 	}
-	scanMinutes, err := envInt64InRange("GOELAND_ORPHAN_SCAN_MINUTES", int64(document.DefaultOrphanScanInterval/time.Minute), 1, 1440)
+	scanMinutes, err := runtimekit.EnvInt64InRange("GOELAND_ORPHAN_SCAN_MINUTES", int64(document.DefaultOrphanScanInterval/time.Minute), 1, 1440)
 	if err != nil {
 		return err
 	}
@@ -506,15 +498,15 @@ func (c *serverConfig) readOrphanUploadSettings() error {
 // plain http is accepted only for a loopback host, or anywhere when
 // GOELAND_ALLOW_INSECURE_AUTH_URL=true (e.g. a service-mesh encrypted cluster).
 func authServerURLFromEnv() (string, error) {
-	authServerURL := strings.TrimRight(envOrDefault("AUTH_SERVER_URL", defaultAuthServerURL), "/")
+	authServerURL := strings.TrimRight(runtimekit.EnvOrDefault("AUTH_SERVER_URL", defaultAuthServerURL), "/")
 	parsed, err := url.Parse(authServerURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return "", fmt.Errorf("AUTH_SERVER_URL must be a valid http(s) URL")
 	}
-	if parsed.Scheme == "https" || isLoopbackHost(parsed.Hostname()) {
+	if parsed.Scheme == "https" || runtimekit.IsLoopbackHost(parsed.Hostname()) {
 		return authServerURL, nil
 	}
-	allowInsecure, err := envBool("GOELAND_ALLOW_INSECURE_AUTH_URL", false)
+	allowInsecure, err := runtimekit.EnvBool("GOELAND_ALLOW_INSECURE_AUTH_URL", false)
 	if err != nil {
 		return "", err
 	}
@@ -524,99 +516,12 @@ func authServerURLFromEnv() (string, error) {
 	return authServerURL, nil
 }
 
-// isLoopbackHost reports whether host is localhost or a loopback IP address.
-func isLoopbackHost(host string) bool {
-	if strings.EqualFold(host, "localhost") {
-		return true
+// serverAuthMode reads and validates GOELAND_AUTH_MODE, then applies the
+// database transport rule of that mode.
+func serverAuthMode(databaseURL string) (string, error) {
+	authMode := runtimekit.AuthModeFromEnv()
+	if authMode != runtimekit.DefaultAuthMode && authMode != runtimekit.AuthModeDev && authMode != runtimekit.AuthModeDemo {
+		return "", fmt.Errorf("GOELAND_AUTH_MODE must be jwt, dev or demo")
 	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
-// envInt64InRange reads an integer environment variable (fallback when unset)
-// and requires minimum <= value <= maximum.
-func envInt64InRange(name string, fallback, minimum, maximum int64) (int64, error) {
-	value, err := envInt64(name, fallback)
-	if err != nil || value < minimum || value > maximum {
-		if maximum == math.MaxInt64 {
-			return 0, fmt.Errorf("%s must be an integer of at least %d", name, minimum)
-		}
-		return 0, fmt.Errorf("%s must be between %d and %d", name, minimum, maximum)
-	}
-	return value, nil
-}
-
-// databaseURLFromEnv builds a PostgreSQL connection string from DATABASE_URL or from individual DB_* variables.
-func databaseURLFromEnv() (string, error) {
-	if value := strings.TrimSpace(os.Getenv("DATABASE_URL")); value != "" {
-		parsed, err := url.Parse(value)
-		if err != nil || (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") || parsed.Host == "" {
-			return "", fmt.Errorf("DATABASE_URL is invalid")
-		}
-		return value, nil
-	}
-	password := os.Getenv("DB_PASSWORD")
-	if password == "" {
-		return "", fmt.Errorf("DATABASE_URL or DB_PASSWORD is required")
-	}
-	host := envOrDefault("DB_HOST", "127.0.0.1")
-	port := envOrDefault("DB_PORT", "5432")
-	name := envOrDefault("DB_NAME", "goeland_poc_db")
-	user := envOrDefault("DB_USER", "goeland_poc_db")
-	sslMode := envOrDefault("DB_SSL_MODE", "prefer")
-	result := &url.URL{
-		Scheme:   "postgres",
-		Host:     net.JoinHostPort(host, port),
-		Path:     name,
-		RawQuery: url.Values{"sslmode": []string{sslMode}}.Encode(),
-		User:     url.UserPassword(user, password),
-	}
-	return result.String(), nil
-}
-
-func envOrDefault(name, fallback string) string {
-	if value := strings.TrimSpace(os.Getenv(name)); value != "" {
-		return value
-	}
-	return fallback
-}
-
-func envInt64(name string, fallback int64) (int64, error) {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return fallback, nil
-	}
-	value, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("%s must be an integer: %w", name, err)
-	}
-	return value, nil
-}
-
-// envBool reads a boolean (strconv.ParseBool syntax), fallback when unset.
-func envBool(name string, fallback bool) (bool, error) {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return fallback, nil
-	}
-	value, err := strconv.ParseBool(raw)
-	if err != nil {
-		return false, fmt.Errorf("%s must be a boolean: %w", name, err)
-	}
-	return value, nil
-}
-
-func parseLogLevel(raw string) (slog.Level, error) {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "debug":
-		return slog.LevelDebug, nil
-	case "info", "":
-		return slog.LevelInfo, nil
-	case "warn", "warning":
-		return slog.LevelWarn, nil
-	case "error":
-		return slog.LevelError, nil
-	default:
-		return 0, fmt.Errorf("LOG_LEVEL must be debug, info, warn, or error")
-	}
+	return authMode, runtimekit.CheckDatabaseTransport(databaseURL, authMode)
 }

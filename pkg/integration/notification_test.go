@@ -334,8 +334,9 @@ func TestNotificationSenderAndService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sender.SendDue(ctx); err != nil {
-		t.Fatal(err)
+	round, err := sender.SendDue(ctx)
+	if err != nil || round.Sent < 1 || round.Skipped < 1 || round.Failed != 0 {
+		t.Fatalf("the pass counts what it sent and skipped: %+v (%v)", round, err)
 	}
 	statuses := emailStatuses(t, env, cs.ID)
 	if statuses[anna.UserID] != notification.EmailSent || statuses[noMail.UserID] != notification.EmailSkipped || statuses[quiet.UserID] != notification.EmailSkipped {
@@ -386,20 +387,27 @@ func assertMailGivenUp(t *testing.T, env *testEnv, c *notification.Consumer, svc
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := failing.SendDue(ctx); err != nil {
-		t.Fatal(err)
+	if round, err := failing.RunOnce(ctx); err != nil || round.Failed < 1 || round.Sent != 0 {
+		t.Fatalf("a pass counts the refused mails: %+v (%v)", round, err)
 	}
 	if got := emailStatuses(t, env, cs.ID)[ben.UserID]; got != notification.EmailPending {
 		t.Fatalf("a failed mail is retried later: %s", got)
 	}
-	if _, err := env.pool.Exec(ctx, `UPDATE notification SET attempts = $2 - 1, next_attempt_at = now() WHERE case_id = $1`, cs.ID, notification.MaxAttempts); err != nil {
+	if _, err := env.pool.Exec(ctx, `UPDATE notification SET attempts = $2 - 1, next_attempt_at = now() - interval '10 minutes' WHERE case_id = $1`, cs.ID, notification.MaxAttempts); err != nil {
 		t.Fatal(err)
+	}
+	backlog, err := svc.Backlog(ctx)
+	if err != nil || backlog.Pending < 1 || backlog.OldestDueAt == nil || time.Since(*backlog.OldestDueAt) < 10*time.Minute {
+		t.Fatalf("the backlog shows a mail due for ten minutes, as when no sender runs: %+v (%v)", backlog, err)
 	}
 	if _, err := failing.SendDue(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if got := emailStatuses(t, env, cs.ID)[ben.UserID]; got != notification.EmailFailed {
 		t.Fatalf("the last attempt gives the mail up: %s", got)
+	}
+	if backlog, err := svc.Backlog(ctx); err != nil || backlog.Failed < 1 {
+		t.Fatalf("the backlog counts the given-up mail: %+v (%v)", backlog, err)
 	}
 	failed, _, err := svc.ListFailed(ctx, 100, "")
 	if err != nil {

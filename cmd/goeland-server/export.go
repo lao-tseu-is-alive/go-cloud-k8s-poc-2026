@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 // exportDownloadDeadline bounds the download of one case export archive; the
@@ -28,7 +29,7 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil || len(r.URL.Query()) > 0 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid export id or unknown query parameter"})
+			runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid export id or unknown query parameter"})
 			return
 		}
 		user, _ := authadapter.UserFromContext(r.Context())
@@ -54,13 +55,13 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 func writeExportError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "export not found"})
+		runtimekit.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "export not found"})
 	case errors.Is(err, core.ErrPermissionDenied):
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
+		runtimekit.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
 	case errors.Is(err, core.ErrInvalidState):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		runtimekit.WriteJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 	default:
 		log.Error("export download: open archive failed", "error", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read the archive"})
+		runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read the archive"})
 	}
 }

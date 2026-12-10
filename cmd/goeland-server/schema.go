@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 // Separation of migrations and runtime (GLD-046). By default the server
@@ -27,34 +28,11 @@ const (
 
 // dbMigrateFromEnv reads GOELAND_DB_MIGRATE: auto (default) or verify.
 func dbMigrateFromEnv() (string, error) {
-	mode := strings.ToLower(strings.TrimSpace(envOrDefault("GOELAND_DB_MIGRATE", migrateAuto)))
+	mode := strings.ToLower(strings.TrimSpace(runtimekit.EnvOrDefault("GOELAND_DB_MIGRATE", migrateAuto)))
 	if mode != migrateAuto && mode != migrateVerify {
 		return "", fmt.Errorf("GOELAND_DB_MIGRATE must be auto or verify")
 	}
 	return mode, nil
-}
-
-// openPool opens the pgx pool of the server or of the migrate command.
-func openPool(ctx context.Context, databaseURL string, maxConns int32) (*pgxpool.Pool, error) {
-	poolConfig, err := pgxpool.ParseConfig(databaseURL)
-	if err != nil {
-		return nil, fmt.Errorf("parse database URL: %w", err)
-	}
-	poolConfig.MaxConns = maxConns
-	// JIT compilation costs ~100-150 ms on the capped search queries, whose
-	// cost estimates cross jit_above_cost while they run in tens of
-	// milliseconds (GLD-053): interactive requests never gain from it.
-	poolConfig.ConnConfig.RuntimeParams["jit"] = "off"
-	// The searches use optional filters (@query = '' OR ...): after five runs of
-	// a prepared statement PostgreSQL may switch to a generic plan, blind to the
-	// values, which took a text search from 0.2 s to 2.3 s (GLD-053).
-	poolConfig.ConnConfig.RuntimeParams["plan_cache_mode"] = "force_custom_plan"
-	poolConfig.ConnConfig.Tracer = newQueryTracer() // nil when tracing is off (GLD-010)
-	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
-	if err != nil {
-		return nil, fmt.Errorf("open database pool: %w", err)
-	}
-	return pool, nil
 }
 
 // prepareSchema migrates (auto) or checks that nothing is pending (verify);
@@ -64,22 +42,7 @@ func prepareSchema(ctx context.Context, mode string, pool *pgxpool.Pool, log *sl
 		// The core module owns the full schema bootstrap (core + document tables + seed).
 		return coremodule.Migrate(ctx, pool)
 	}
-	pending, err := coremodule.PendingMigrations(ctx, pool)
-	if err != nil {
-		return err
-	}
-	if len(pending) > 0 {
-		return fmt.Errorf("database schema is behind this binary: %d migration(s) pending, from %s; run `goeland-server migrate` as the schema owner", len(pending), pending[0])
-	}
-	canAlter, err := coremodule.CanAlterSchema(ctx, pool)
-	if err != nil {
-		return err
-	}
-	if canAlter {
-		log.Warn("the runtime database role owns the schema or is a superuser: it could alter it or drop the audit triggers; run the server as a role granted by `goeland-server migrate` (GOELAND_DB_APP_ROLE)")
-	}
-	log.Info("database schema up to date (GOELAND_DB_MIGRATE=verify)")
-	return nil
+	return runtimekit.VerifySchema(ctx, pool, log)
 }
 
 // migrateConfig is what `goeland-server migrate` reads from the environment.
@@ -97,14 +60,14 @@ type migrateConfig struct {
 // loadMigrateConfig reads the database settings of the migrate command; it
 // needs no authentication or listener settings.
 func loadMigrateConfig() (migrateConfig, error) {
-	databaseURL, err := databaseURLFromEnv()
+	databaseURL, err := runtimekit.DatabaseURLFromEnv()
 	if err != nil {
 		return migrateConfig{}, err
 	}
-	if err := checkDatabaseTransport(databaseURL, authModeFromEnv()); err != nil {
+	if err := runtimekit.CheckDatabaseTransport(databaseURL, runtimekit.AuthModeFromEnv()); err != nil {
 		return migrateConfig{}, err
 	}
-	logLevel, err := parseLogLevel(envOrDefault("LOG_LEVEL", "info"))
+	logLevel, err := runtimekit.ParseLogLevel(runtimekit.EnvOrDefault("LOG_LEVEL", "info"))
 	if err != nil {
 		return migrateConfig{}, err
 	}
@@ -122,12 +85,12 @@ func loadMigrateConfig() (migrateConfig, error) {
 // runMigrate applies the pending migrations as the schema owner, then grants
 // the runtime role its privileges, and returns; the server is not started.
 func runMigrate(ctx context.Context, cfg migrateConfig, log *slog.Logger) error {
-	pool, err := openPool(ctx, cfg.DatabaseURL, 2)
+	pool, err := runtimekit.OpenPool(ctx, cfg.DatabaseURL, 2, newQueryTracer())
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := waitForDatabase(ctx, pool.Ping, cfg.limits.DBConnectTimeout, log); err != nil {
+	if err := runtimekit.WaitForDatabase(ctx, pool.Ping, cfg.limits.DBConnectTimeout, log); err != nil {
 		return err
 	}
 	if err := coremodule.Migrate(ctx, pool); err != nil {

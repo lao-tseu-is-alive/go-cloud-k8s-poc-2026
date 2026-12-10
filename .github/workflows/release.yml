@@ -67,11 +67,16 @@ jobs:
           LDFLAGS="-s -w -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.Revision=$(git describe --dirty --always) -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.BuildStamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="${LDFLAGS}" -o goeland-server-linux-amd64 ./cmd/goeland-server
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="${LDFLAGS}" -o goeland-server-linux-arm64 ./cmd/goeland-server
+          # The notification mail sender apart from the server (GLD-112).
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="${LDFLAGS}" -o goeland-notify-linux-amd64 ./cmd/goeland-notify
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="${LDFLAGS}" -o goeland-notify-linux-arm64 ./cmd/goeland-notify
 
       - name: Create Archives
         run: |
           tar -czvf goeland-server-linux-amd64.tar.gz goeland-server-linux-amd64
           tar -czvf goeland-server-linux-arm64.tar.gz goeland-server-linux-arm64
+          tar -czvf goeland-notify-linux-amd64.tar.gz goeland-notify-linux-amd64
+          tar -czvf goeland-notify-linux-arm64.tar.gz goeland-notify-linux-arm64
 
       # SBOM and license inventory (GLD-059, v2 §43): read from the module cache and
       # node_modules filled by the release gate. Same Trivy as docker-publish.
@@ -88,7 +93,7 @@ jobs:
 
       - name: Calculate Sha256 hash
         run: |
-          sha256sum goeland-server-* > SHA256.txt
+          sha256sum goeland-server-* goeland-notify-* > SHA256.txt
 
       # Release notes are the CHANGELOG.md section of this version.
       - name: Extract release notes
@@ -111,6 +116,8 @@ jobs:
           files: |
             goeland-server-linux-amd64.tar.gz
             goeland-server-linux-arm64.tar.gz
+            goeland-notify-linux-amd64.tar.gz
+            goeland-notify-linux-arm64.tar.gz
             goeland-server-sbom.cdx.json
             goeland-server-licenses.txt
             SHA256.txt

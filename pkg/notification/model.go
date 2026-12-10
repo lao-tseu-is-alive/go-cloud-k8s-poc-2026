@@ -110,3 +110,13 @@ type Page struct {
 	// (READ for an employee, its own requests for a citizen).
 	Unread int32
 }
+
+// Backlog is the state of the mail queue, for the metrics (GLD-112).
+type Backlog struct {
+	// Pending counts the mails to send, due or waiting for a retry.
+	Pending int64 `db:"pending"`
+	// Failed counts the mails given up, kept until the retention purges them.
+	Failed int64 `db:"failed"`
+	// OldestDueAt is the earliest next attempt already due; nil when none.
+	OldestDueAt *time.Time `db:"oldest_due_at"`
+}

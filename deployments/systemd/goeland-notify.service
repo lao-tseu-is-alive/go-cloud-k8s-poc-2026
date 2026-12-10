@@ -1,0 +1,35 @@
+# goeland-notify.service — one pass of goeland-notify, the notification mail
+# sender apart from the server (GLD-112, deployments/systemd/README.md « Mail
+# sender apart »), run by goeland-notify.timer. Optional: the demo does not
+# need it. Install in /etc/systemd/system/ with GOELAND_NOTIFY_SENDER=worker in
+# /etc/goeland/config.env and the relay's settings (GOELAND_SMTP_*) only in
+# /etc/goeland/notify.env (root, mode 600).
+[Unit]
+Description=goeland-poc-2026 notification mails, one pass
+Documentation=https://github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/tree/main/deployments/systemd
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+# A user of its own for each pass: the server (user goeland) cannot read this
+# process's environment, where the relay's password is.
+DynamicUser=yes
+# The database, GOELAND_PUBLIC_URL and GOELAND_NOTIFY_LANG of the server, then
+# the relay; systemd reads both files as root before dropping privileges.
+EnvironmentFile=/etc/goeland/config.env
+EnvironmentFile=/etc/goeland/notify.env
+ExecStart=/usr/local/bin/goeland-notify-linux-amd64
+# Exit status 1 (configuration, database) or 2 (the relay refused every mail)
+# marks the unit failed: `systemctl --failed` shows it; the timer goes on.
+
+# Hardening: no file written, network only.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Egress: only the database and the relay. Set the relay's address and uncomment.
+#IPAddressDeny=any
+#IPAddressAllow=localhost <relay-ip>

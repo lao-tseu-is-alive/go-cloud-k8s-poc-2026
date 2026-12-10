@@ -10,6 +10,7 @@ because blob storage is node-local (see [PRODUCTION_READINESS.md](../../docs/PRO
 | `00-namespace.yaml` | Namespace `goeland-poc` |
 | `10-postgis.yaml` | Disposable PostGIS (`postgis/postgis:17-3.5`, pinned by digest) and its Service |
 | `20-goeland.yaml` | ConfigMap, hardened Deployment (non-root, read-only root filesystem, no capabilities, probes) and Service |
+| `30-goeland-notify.yaml` | Example, **not** applied by the smoke test: `goeland-notify -watch`, the notification mail sender apart (GLD-112), its `goeland-smtp` Secret and egress NetworkPolicy; the steps are at the top of the file |
 
 ## Prerequisites
 

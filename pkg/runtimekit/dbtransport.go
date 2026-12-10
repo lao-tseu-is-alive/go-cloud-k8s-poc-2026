@@ -1,20 +1,19 @@
-package main
+package runtimekit
 
 import (
 	"crypto/tls"
 	"fmt"
-	"net"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// dbInsecureTransportEnv names the explicit opt-out of the verified database
+// DBInsecureTransportEnv names the explicit opt-out of the verified database
 // transport (GLD-108), for a deployment whose database link is protected
 // otherwise (a private network, a sidecar proxy).
-const dbInsecureTransportEnv = "GOELAND_DB_INSECURE_TRANSPORT"
+const DBInsecureTransportEnv = "GOELAND_DB_INSECURE_TRANSPORT"
 
-// checkDatabaseTransport refuses, outside the dev and demo modes, a database
+// CheckDatabaseTransport refuses, outside the dev and demo modes, a database
 // connection that does not verify the server's certificate and name
 // (sslmode=verify-full, GLD-108): the connection carries the records and the
 // password, and an unverified TLS link can be intercepted. A database on the
@@ -22,11 +21,11 @@ const dbInsecureTransportEnv = "GOELAND_DB_INSECURE_TRANSPORT"
 // GOELAND_DB_INSECURE_TRANSPORT=true accepts an unverified connection on
 // purpose. The effective settings are read as pgx will use them, PGSSLMODE
 // and the fallback hosts included.
-func checkDatabaseTransport(databaseURL, authMode string) error {
-	if authMode == "dev" || authMode == authModeDemo {
+func CheckDatabaseTransport(databaseURL, authMode string) error {
+	if authMode == AuthModeDev || authMode == AuthModeDemo {
 		return nil
 	}
-	optOut, err := envBool(dbInsecureTransportEnv, false)
+	optOut, err := EnvBool(DBInsecureTransportEnv, false)
 	if err != nil || optOut {
 		return err
 	}
@@ -37,7 +36,7 @@ func checkDatabaseTransport(databaseURL, authMode string) error {
 	for _, link := range databaseLinks(cfg) {
 		if !localDatabaseHost(link.host) && !verifiedTLS(link.tls) {
 			return fmt.Errorf("the database connection must verify the server (sslmode=verify-full, DB_SSL_MODE=verify-full) "+
-				"outside the dev and demo modes; set %s=true to accept an unverified connection", dbInsecureTransportEnv)
+				"outside the dev and demo modes; set %s=true to accept an unverified connection", DBInsecureTransportEnv)
 		}
 	}
 	return nil
@@ -68,25 +67,5 @@ func verifiedTLS(config *tls.Config) bool {
 
 // localDatabaseHost is true for a Unix socket or a loopback host.
 func localDatabaseHost(host string) bool {
-	if strings.HasPrefix(host, "/") || strings.EqualFold(host, "localhost") {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
-// serverAuthMode reads and validates GOELAND_AUTH_MODE, then applies the
-// database transport rule of that mode.
-func serverAuthMode(databaseURL string) (string, error) {
-	authMode := authModeFromEnv()
-	if authMode != "jwt" && authMode != "dev" && authMode != authModeDemo {
-		return "", fmt.Errorf("GOELAND_AUTH_MODE must be jwt, dev or demo")
-	}
-	return authMode, checkDatabaseTransport(databaseURL, authMode)
-}
-
-// authModeFromEnv reads GOELAND_AUTH_MODE as loadConfig does, for the
-// commands that only need to know whether they run in dev or demo mode.
-func authModeFromEnv() string {
-	return strings.ToLower(strings.TrimSpace(envOrDefault("GOELAND_AUTH_MODE", defaultAuthMode)))
+	return strings.HasPrefix(host, "/") || IsLoopbackHost(host)
 }

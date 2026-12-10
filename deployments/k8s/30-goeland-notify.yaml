@@ -1,0 +1,132 @@
+# goeland-notify, the notification mail sender apart from the server (GLD-112),
+# an example not applied by scripts/k8s_smoke_test.sh (the smoke test has no
+# SMTP relay). It runs with -watch (a pass every 15 s, probes and metrics); a
+# CronJob running ./goeland-notify without -watch works too, at most once a
+# minute and one pod per pass.
+#
+# To use it:
+#   1. add GOELAND_NOTIFY_SENDER: "worker" to the goeland-config ConfigMap
+#      (20-goeland.yaml): the server then writes the mails to send but never
+#      sends them, and refuses to start if any GOELAND_SMTP_* reaches it;
+#   2. create the goeland-smtp Secret, read by this Deployment only:
+#        kubectl -n goeland-poc create secret generic goeland-smtp \
+#          --from-literal=GOELAND_SMTP_HOST=<relay-host> \
+#          --from-literal=GOELAND_SMTP_USER=<smtp-user> \
+#          --from-literal=GOELAND_SMTP_PASSWORD=<smtp-password> \
+#          --from-literal=GOELAND_SMTP_FROM='Goeland <noreply@example.org>'
+#   3. set GOELAND_PUBLIC_URL below and the relay's address in the NetworkPolicy,
+#      then apply this file.
+# Several replicas are safe: each leases the rows it sends (FOR UPDATE SKIP LOCKED).
+# Same image as the server, which ships both binaries: keep their tags equal.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: goeland-notify
+  namespace: goeland-poc
+  labels:
+    app.kubernetes.io/name: goeland-notify
+    app.kubernetes.io/part-of: goeland-poc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: goeland-notify
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: goeland-notify
+        app.kubernetes.io/part-of: goeland-poc
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1221
+        runAsGroup: 1221
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: goeland-notify
+          image: ghcr.io/lao-tseu-is-alive/go-cloud-k8s-poc-2026:0.33.0
+          imagePullPolicy: IfNotPresent
+          command: ["./goeland-notify", "-watch"]
+          ports:
+            - containerPort: 8090
+              name: probes
+          envFrom:
+            # The database settings; goeland-notify ignores the server's other settings.
+            - configMapRef:
+                name: goeland-config
+            # The relay and its credentials: only this Deployment reads them.
+            - secretRef:
+                name: goeland-smtp
+          env:
+            # The runtime role, never the schema owner: goeland-notify only checks the schema.
+            - name: DB_USER
+              value: goeland_app
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: goeland-secrets
+                  key: DB_APP_PASSWORD
+            # The base of the links in the mails: the address users reach the SPA at.
+            - name: GOELAND_PUBLIC_URL
+              value: "https://goeland.example.org"
+            - name: GOELAND_NOTIFY_LANG
+              value: "fr"
+            # /health, /readiness and /metrics, for the probes and Prometheus only.
+            - name: GOELAND_NOTIFY_WORKER_ADDRESS
+              value: "0.0.0.0:8090"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet: { path: /readiness, port: probes }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health, port: probes }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+---
+# Egress of goeland-notify: the database, DNS and the SMTP relay, nothing else.
+# Needs a CNI that enforces NetworkPolicy (k3s does; check yours). To keep the
+# server from reaching the relay too, give the goeland Deployment an egress
+# policy of its own that leaves the relay out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: goeland-notify-egress
+  namespace: goeland-poc
+  labels:
+    app.kubernetes.io/part-of: goeland-poc
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: goeland-notify
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgis
+      ports:
+        - { protocol: TCP, port: 5432 }
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.25/32 # the relay's address (placeholder, TEST-NET-1)
+      ports:
+        - { protocol: TCP, port: 587 }

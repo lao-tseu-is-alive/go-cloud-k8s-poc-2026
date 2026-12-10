@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -37,6 +36,7 @@ import (
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/proposal/module"
 	retentionmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/retention/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 	taskmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/task/module"
 	thingmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/thing/module"
 	timelinemodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/timeline/module"
@@ -71,7 +71,7 @@ type application struct {
 // newApplication opens the pool, migrates or verifies the schema, wires the core + document
 // modules onto a single shared Vanguard transcoder, and returns a ready application.
 func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) (*application, error) {
-	pool, err := openPool(ctx, config.DatabaseURL, config.MaxConnections)
+	pool, err := runtimekit.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, newQueryTracer())
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +81,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 			pool.Close()
 		}
 	}()
-	if err := waitForDatabase(ctx, pool.Ping, config.DBConnectTimeout, log); err != nil {
+	if err := runtimekit.WaitForDatabase(ctx, pool.Ping, config.DBConnectTimeout, log); err != nil {
 		return nil, err
 	}
 	if err := prepareDatabase(ctx, &config, pool, log); err != nil {
@@ -142,14 +142,14 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		return nil, fmt.Errorf("build shared transcoder: %w", err)
 	}
 
-	requestMetrics, metrics, err := buildMetrics(pool, coreMod.Service(), exportMod.Service(), serviceNames, log)
+	requestMetrics, metrics, err := buildMetrics(pool, backlogCollector{core: coreMod.Service(), exports: exportMod.Service(), notifications: notifyMod.Service(), log: log}, serviceNames, log)
 	if err != nil {
 		return nil, err
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /readiness", readinessHandler(pool))
+	mux.HandleFunc("GET /health", runtimekit.HealthHandler)
+	mux.HandleFunc("GET /readiness", runtimekit.ReadinessHandler(pool))
 	mux.HandleFunc("GET /goAppInfo", appInfoHandler)
 	mux.HandleFunc("GET /config", frontendConfigHandler(config))
 
@@ -244,31 +244,6 @@ func mountTranscoder(mux *http.ServeMux, transcoder http.Handler, routes []restR
 	mux.Handle("/api/", unknownQueryParamsMiddleware(routes, transcoderHandler))
 	for _, name := range serviceNames {
 		mux.Handle("/"+name+"/", transcoderHandler)
-	}
-}
-
-// waitForDatabase pings the database until it answers, retrying with a growing
-// delay (0.5s doubling up to 5s) for at most timeout: in Kubernetes a pod often
-// starts before its database accepts connections. A zero timeout makes a single
-// attempt. It stops early when ctx is cancelled.
-func waitForDatabase(ctx context.Context, ping func(context.Context) error, timeout time.Duration, log *slog.Logger) error {
-	deadline := time.Now().Add(timeout)
-	delay := 500 * time.Millisecond
-	for attempt := 1; ; attempt++ {
-		err := ping(ctx)
-		if err == nil {
-			return nil
-		}
-		if time.Now().Add(delay).After(deadline) {
-			return fmt.Errorf("ping database: %w", err)
-		}
-		log.Warn("database not reachable yet, retrying", "attempt", attempt, "retry_in", delay.String(), "error", err)
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("ping database: %w", ctx.Err())
-		case <-time.After(delay):
-		}
-		delay = min(delay*2, 5*time.Second)
 	}
 }
 
@@ -427,7 +402,7 @@ func buildTokenVerifier(config serverConfig) (authadapter.TokenVerifier, error) 
 	if config.tokenVerifier != nil {
 		return config.tokenVerifier, nil
 	}
-	if config.AuthMode == authModeDemo {
+	if config.AuthMode == runtimekit.AuthModeDemo {
 		return demodata.PublicSession().Verifier(), nil
 	}
 	if config.AuthMode == "dev" {
@@ -516,39 +491,14 @@ func (a *application) serveMetrics(ctx context.Context, listener net.Listener) {
 	}
 }
 
-// healthHandler answers that the process is alive; the pool statistics are
-// metrics (GLD-010), not public.
-func healthHandler(writer http.ResponseWriter, _ *http.Request) {
-	writeJSON(writer, http.StatusOK, map[string]string{"status": "ok"})
-}
-
-// readinessHandler returns 503 when the database cannot be reached within 2 seconds.
-func readinessHandler(pool *pgxpool.Pool) http.HandlerFunc {
-	return func(writer http.ResponseWriter, request *http.Request) {
-		ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
-		defer cancel()
-		if err := pool.Ping(ctx); err != nil {
-			writeJSON(writer, http.StatusServiceUnavailable, map[string]string{"status": "not ready"})
-			return
-		}
-		writeJSON(writer, http.StatusOK, map[string]string{"status": "ready"})
-	}
-}
-
 func appInfoHandler(writer http.ResponseWriter, _ *http.Request) {
-	writeJSON(writer, http.StatusOK, map[string]string{
+	runtimekit.WriteJSON(writer, http.StatusOK, map[string]string{
 		"app":        version.AppName,
 		"version":    version.Version,
 		"revision":   version.Revision,
 		"build":      version.BuildStamp,
 		"repository": version.Repository,
 	})
-}
-
-func writeJSON(writer http.ResponseWriter, status int, value any) {
-	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-	writer.WriteHeader(status)
-	_ = json.NewEncoder(writer).Encode(value)
 }
 
 // maxRequestIDLength bounds a client-supplied X-Request-ID (it is logged and
@@ -636,7 +586,7 @@ func recoverMiddleware(log *slog.Logger, next http.Handler) http.Handler {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				log.Error("HTTP panic", "panic", recovered, "request_id", core.RequestIDFromContext(request.Context()), "stack", string(debug.Stack()))
-				writeJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+				runtimekit.WriteJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 			}
 		}()
 		next.ServeHTTP(writer, request)

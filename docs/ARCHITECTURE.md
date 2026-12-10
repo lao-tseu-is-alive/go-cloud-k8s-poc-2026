@@ -142,7 +142,11 @@ request ──► one PostgreSQL transaction ───────────�
   operator but a citizen's own filing acknowledgement, never someone without READ on the case, never an event older than an hour). A sender
   loop on every replica leases the unsent rows (`SKIP LOCKED`) and mails them over SMTP with the
   case's reference, title and stable link, retrying with growing delays before giving up; the
-  table is both the queue and the log, read in the application and purged after 90 days.
+  table is both the queue and the log, read in the application and purged after 90 days. With
+  `GOELAND_NOTIFY_SENDER=worker` the servers only write the rows and `goeland-notify`
+  (`cmd/goeland-notify`, one pass for cron or a timer, or `-watch`) sends them, the only process
+  holding the relay's credentials; it shares its settings and database startup with the server
+  through `pkg/runtimekit` (GLD-112, PRODUCTION_READINESS §7).
 - **Short-lived.** Delivered events are purged after `GOELAND_OUTBOX_RETENTION_DAYS` (default 7);
   the audit, not the outbox, is the permanent history. This is not event sourcing: the tables
   remain the truth.

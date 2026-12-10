@@ -159,7 +159,7 @@ make db-new name=add_case   # scaffold a new migration
 make run          generate + build the frontend + run the server
 make generate     buf lint + generate (Go, ConnectRPC, OpenAPI)
 make front-build  bun install + build the embedded Vue/Vuetify frontend (dist/)
-make build        build the frontend + test + compile bin/goeland-server
+make build        build the frontend + test + compile bin/goeland-server and bin/goeland-notify
 make test         go test -race with coverage
 make lint         go vet + staticcheck + buf lint
 make fmt          gofmt -w .

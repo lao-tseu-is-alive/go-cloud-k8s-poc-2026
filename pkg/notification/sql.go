@@ -109,6 +109,16 @@ SET email_status = CASE WHEN @give_up::boolean THEN 'FAILED' ELSE 'PENDING' END,
     next_attempt_at = @next_attempt_at, email_to = @email_to, last_error = left(@last_error, 2000)
 WHERE id = @id`
 
+// backlogSQL measures the mails to send and the given-up ones through the
+// partial indexes idx_notification_to_send and idx_notification_failed:
+// oldest_due_at is the earliest next attempt already due, which keeps growing
+// when no sender runs (GLD-112).
+const backlogSQL = `
+SELECT (SELECT count(*) FROM notification WHERE email_status = 'PENDING') AS pending,
+       (SELECT count(*) FROM notification WHERE email_status = 'FAILED') AS failed,
+       (SELECT min(next_attempt_at) FROM notification
+        WHERE email_status = 'PENDING' AND next_attempt_at <= now()) AS oldest_due_at`
+
 // purgeSQL removes the notifications older than the retention.
 const purgeSQL = `DELETE FROM notification WHERE created_at < now() - @retention::interval`
 

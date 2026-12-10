@@ -68,6 +68,18 @@ func NewSender(pool *pgxpool.Pool, mailer Mailer, cfg SenderConfig, log *slog.Lo
 	return &Sender{pool: pool, mailer: mailer, cfg: cfg, log: log}, nil
 }
 
+// Round is the outcome of one sending pass (RunOnce).
+type Round struct {
+	// Sent counts the mails the relay accepted.
+	Sent int
+	// Skipped counts the notifications without an address, never mailed.
+	Skipped int
+	// Failed counts the mails the relay refused, retried later or given up.
+	Failed int
+	// Purged counts the notifications older than the retention, deleted.
+	Purged int64
+}
+
 // Run sends and purges every Interval until ctx is cancelled. Every replica
 // may run it: mails are claimed with FOR UPDATE SKIP LOCKED and a lease.
 func (s *Sender) Run(ctx context.Context) {
@@ -75,11 +87,8 @@ func (s *Sender) Run(ctx context.Context) {
 	ticker := time.NewTicker(s.cfg.Interval)
 	defer ticker.Stop()
 	for {
-		if _, err := s.SendDue(ctx); err != nil && ctx.Err() == nil {
+		if _, err := s.RunOnce(ctx); err != nil && ctx.Err() == nil {
 			s.log.Error("notification sender", "error", err)
-		}
-		if _, err := s.pool.Exec(ctx, purgeSQL, pgx.NamedArgs{"retention": s.cfg.Retention.String()}); err != nil && ctx.Err() == nil {
-			s.log.Error("notification purge", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -88,6 +97,23 @@ func (s *Sender) Run(ctx context.Context) {
 		case <-ticker.C:
 		}
 	}
+}
+
+// RunOnce makes one pass: it sends the due mails, then purges the
+// notifications older than the retention. Every state lives in the table
+// (attempts, next attempt, lease), so passes run by a scheduler at any
+// interval, even overlapping, behave like the loop of Run (GLD-112).
+func (s *Sender) RunOnce(ctx context.Context) (Round, error) {
+	round, err := s.SendDue(ctx)
+	if err != nil {
+		return round, err
+	}
+	tag, err := s.pool.Exec(ctx, purgeSQL, pgx.NamedArgs{"retention": s.cfg.Retention.String()})
+	if err != nil {
+		return round, fmt.Errorf("purge notifications: %w", err)
+	}
+	round.Purged = tag.RowsAffected()
+	return round, nil
 }
 
 // claimed is a notification leased for sending.
@@ -104,38 +130,61 @@ type claimed struct {
 	Attempts int32 `db:"attempts"`
 }
 
-// SendDue mails the due notifications, batch after batch, and returns how
-// many it handled (sent, skipped or failed).
-func (s *Sender) SendDue(ctx context.Context) (int, error) {
+// SendDue mails the due notifications, batch after batch, and counts what
+// it did (sent, skipped, failed); without a mailer it does nothing.
+func (s *Sender) SendDue(ctx context.Context) (Round, error) {
+	var round Round
 	if s.mailer == nil {
-		return 0, nil
+		return round, nil
 	}
-	total := 0
 	for ctx.Err() == nil {
 		rows, err := s.pool.Query(ctx, claimToSendSQL, pgx.NamedArgs{"lease": sendLease.String(), "batch": sendBatch})
 		if err != nil {
-			return total, fmt.Errorf("claim notifications: %w", err)
+			return round, fmt.Errorf("claim notifications: %w", err)
 		}
 		batch, err := pgx.CollectRows(rows, pgx.RowToStructByName[claimed])
 		if err != nil {
-			return total, fmt.Errorf("claim notifications: %w", err)
+			return round, fmt.Errorf("claim notifications: %w", err)
 		}
 		for _, n := range batch {
-			if err := s.send(ctx, n); err != nil {
-				return total, err
+			outcome, err := s.send(ctx, n)
+			if err != nil {
+				return round, err
 			}
-			total++
+			round.count(outcome)
 		}
 		if len(batch) < sendBatch {
 			break
 		}
 	}
-	return total, nil
+	return round, nil
 }
 
-// send renders and mails one notification and records the outcome; only a
-// database error is returned.
-func (s *Sender) send(ctx context.Context, n claimed) error {
+// outcome is what became of one mail.
+type outcome int
+
+// The outcomes of one mail.
+const (
+	outcomeSent outcome = iota
+	outcomeSkipped
+	outcomeFailed
+)
+
+// count adds one mail's outcome to the round.
+func (r *Round) count(o outcome) {
+	switch o {
+	case outcomeSent:
+		r.Sent++
+	case outcomeSkipped:
+		r.Skipped++
+	case outcomeFailed:
+		r.Failed++
+	}
+}
+
+// send renders and mails one notification, records and returns its outcome;
+// only a database error is returned.
+func (s *Sender) send(ctx context.Context, n claimed) (outcome, error) {
 	actor, citizen := citizenActor(n.RecipientID)
 	var actorID *uuid.UUID
 	if citizen {
@@ -143,21 +192,21 @@ func (s *Sender) send(ctx context.Context, n claimed) error {
 	}
 	rows, err := s.pool.Query(ctx, messageFactsSQL, pgx.NamedArgs{"case_id": n.CaseID, "recipient_id": n.RecipientID, "actor_id": actorID})
 	if err != nil {
-		return fmt.Errorf("notification %s: read facts: %w", n.ID, err)
+		return outcomeFailed, fmt.Errorf("notification %s: read facts: %w", n.ID, err)
 	}
 	facts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[messageFacts])
 	if err != nil {
-		return fmt.Errorf("notification %s: read facts: %w", n.ID, err)
+		return outcomeFailed, fmt.Errorf("notification %s: read facts: %w", n.ID, err)
 	}
 	if facts.EmailTo == "" {
 		_, err := s.pool.Exec(ctx, markSkippedSQL, pgx.NamedArgs{"id": n.ID})
-		return err
+		return outcomeSkipped, err
 	}
 	link := Link(s.cfg.PublicURL, citizen, n.CaseID, facts.BusinessRefNamespace, facts.BusinessRef)
 	sendErr := s.mailer.Send(ctx, render(s.cfg.Lang, n.Category, facts, link))
 	if sendErr == nil {
 		_, err := s.pool.Exec(ctx, markSentSQL, pgx.NamedArgs{"id": n.ID, "email_to": facts.EmailTo})
-		return err
+		return outcomeSent, err
 	}
 	giveUp := n.Attempts >= MaxAttempts
 	s.log.Warn("notification mail failed", "notification_id", n.ID, "attempt", n.Attempts, "give_up", giveUp, "error", sendErr)
@@ -165,7 +214,7 @@ func (s *Sender) send(ctx context.Context, n claimed) error {
 		"id": n.ID, "give_up": giveUp, "next_attempt_at": time.Now().Add(backoff(n.Attempts)),
 		"email_to": facts.EmailTo, "last_error": sendErr.Error(),
 	})
-	return err
+	return outcomeFailed, err
 }
 
 // backoff is the delay before the next attempt: 1, 4, 16, 64 minutes..., at most 6 h.

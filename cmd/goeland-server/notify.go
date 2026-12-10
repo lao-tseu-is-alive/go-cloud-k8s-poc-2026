@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,49 +12,54 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
 	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
-// defaultSMTPPort is the submission port, which requires STARTTLS.
-const defaultSMTPPort = 587
+// The values of GOELAND_NOTIFY_SENDER (GLD-112).
+const (
+	// notifySenderServe: serve mails the notifications itself (default).
+	notifySenderServe = "serve"
+	// notifySenderWorker: goeland-notify (cmd/goeland-notify) mails them.
+	notifySenderWorker = "worker"
+)
 
-// readNotificationSettings reads the SMTP relay of the notifications
-// (GOELAND_SMTP_HOST, _PORT, _USER, _PASSWORD, _FROM) and their language
-// (GOELAND_NOTIFY_LANG). A relay needs a sender and GOELAND_PUBLIC_URL (the
-// base of the links); in demo mode it must be a loopback host (a local
-// catcher), so no mail of the demo ever leaves the machine (GLD-102).
+// readNotificationSettings reads who mails the notifications
+// (GOELAND_NOTIFY_SENDER), their language (GOELAND_NOTIFY_LANG) and, when
+// serve mails them, the SMTP relay (smtpFromEnv). When the worker mails them
+// (GLD-112), serve refuses any GOELAND_SMTP_* setting: only the worker holds
+// the relay's credentials.
 func (c *serverConfig) readNotificationSettings() error {
-	c.NotifyLang = strings.ToLower(envOrDefault("GOELAND_NOTIFY_LANG", notification.DefaultLang))
-	if !slices.Contains(notification.Languages(), c.NotifyLang) {
-		return fmt.Errorf("GOELAND_NOTIFY_LANG must be one of %s", strings.Join(notification.Languages(), ", "))
-	}
-	host := strings.TrimSpace(os.Getenv("GOELAND_SMTP_HOST"))
-	if host == "" {
-		return nil
-	}
-	port, err := envInt64InRange("GOELAND_SMTP_PORT", defaultSMTPPort, 1, 65535)
+	lang, err := runtimekit.NotifyLangFromEnv()
 	if err != nil {
 		return err
 	}
-	loopback := isLoopbackHost(host)
-	if c.AuthMode == authModeDemo && !loopback {
-		return fmt.Errorf("GOELAND_SMTP_HOST must be a loopback host in demo mode: the demo's mails never leave the machine")
+	c.NotifyLang = lang
+	c.NotifySender = strings.ToLower(runtimekit.EnvOrDefault("GOELAND_NOTIFY_SENDER", notifySenderServe))
+	switch c.NotifySender {
+	case notifySenderServe:
+		c.SMTP, err = runtimekit.SMTPFromEnv(c.AuthMode, c.PublicURL)
+		return err
+	case notifySenderWorker:
+		for _, name := range runtimekit.SMTPVariables {
+			if os.Getenv(name) != "" {
+				return fmt.Errorf("%s must not be set when GOELAND_NOTIFY_SENDER=worker: only goeland-notify holds the relay's settings", name)
+			}
+		}
+		return nil
+	default:
+		return fmt.Errorf("GOELAND_NOTIFY_SENDER must be %s or %s", notifySenderServe, notifySenderWorker)
 	}
-	if c.PublicURL == "" {
-		return fmt.Errorf("GOELAND_SMTP_HOST needs GOELAND_PUBLIC_URL, the base of the links in the mails")
-	}
-	c.SMTP = notification.SMTPConfig{
-		Host: host, Port: int(port), Username: os.Getenv("GOELAND_SMTP_USER"), Password: os.Getenv("GOELAND_SMTP_PASSWORD"),
-		From: strings.TrimSpace(os.Getenv("GOELAND_SMTP_FROM")), Loopback: loopback,
-	}
-	if _, err := notification.NewSMTPMailer(c.SMTP); err != nil {
-		return fmt.Errorf("GOELAND_SMTP_*: %w", err)
-	}
-	return nil
+}
+
+// notificationsMailed reports whether the notifications are mailed, by serve
+// through its relay or by goeland-notify.
+func (c serverConfig) notificationsMailed() bool {
+	return c.SMTP.Host != "" || c.NotifySender == notifySenderWorker
 }
 
 // buildNotificationModule builds the notifications (GLD-102): the service,
 // the outbox consumer and the sender, mailing through the SMTP relay when one
-// is configured.
+// is configured, or leaving the mails to goeland-notify (GLD-112).
 func buildNotificationModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier authadapter.TokenVerifier, log *slog.Logger) (*notificationmodule.Module, error) {
 	var mailer notification.Mailer
 	if config.SMTP.Host != "" {
@@ -65,9 +69,10 @@ func buildNotificationModule(ctx context.Context, config serverConfig, pool *pgx
 		}
 		mailer = m
 	}
-	log.Info("notifications", "mail", mailer != nil, "smtp_host", config.SMTP.Host, "lang", config.NotifyLang)
+	log.Info("notifications", "mail", config.notificationsMailed(), "sender", config.NotifySender, "smtp_host", config.SMTP.Host, "lang", config.NotifyLang)
 	mod, err := notificationmodule.New(ctx, notificationmodule.Config{
 		RequestTimeout: config.RequestTimeout,
+		RemoteSender:   config.NotifySender == notifySenderWorker,
 		Sender:         notification.SenderConfig{PublicURL: config.PublicURL, Lang: config.NotifyLang},
 	}, notificationmodule.Deps{Pool: pool, Verifier: verifier, Mailer: mailer, Logger: log})
 	if err != nil {

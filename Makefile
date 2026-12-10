@@ -22,6 +22,8 @@ else
 endif
 
 APP_EXECUTABLE := goeland-server
+# NOTIFY_EXECUTABLE mails the notifications apart from the server (GLD-112).
+NOTIFY_EXECUTABLE := goeland-notify
 FRONTEND_DIR := cmd/$(APP_EXECUTABLE)/goeland-front
 MIGRATIONS_DIR := pkg/core/module/db/migrations
 APP_REVISION := $(shell git describe --dirty --always 2>/dev/null || echo "unknown")
@@ -65,10 +67,11 @@ generate:
 build: clean mod-download front-build test binary
 
 .PHONY: binary
-## binary:	compile bin/goeland-server only (expects dist/ to exist)
+## binary:	compile bin/goeland-server and bin/goeland-notify (expects dist/ to exist)
 binary:
 	@echo "  >  Building your app binary inside bin directory..."
 	CGO_ENABLED=0 go build ${LDFLAGS} -a -o bin/$(APP_EXECUTABLE) ./cmd/$(APP_EXECUTABLE)
+	CGO_ENABLED=0 go build ${LDFLAGS} -a -o bin/$(NOTIFY_EXECUTABLE) ./cmd/$(NOTIFY_EXECUTABLE)
 
 .PHONY: front-dist
 ## front-dist:	build the embedded frontend only when dist/ is missing (clean checkout)
@@ -207,13 +210,14 @@ release-traceability-check:
 ## release-check:	check + generated code + version/changelog/roadmap/traceability + binary reporting the version (CI runs this)
 release-check: check vuln-check generated-check api-breaking-check version-check changelog-check scripts-check roadmap-check release-traceability-check binary
 	@./bin/$(APP_EXECUTABLE) --version | grep -qF '$(version_prefix)' || { echo "release-check: binary does not report $(version_prefix)"; exit 1; }
+	@./bin/$(NOTIFY_EXECUTABLE) -version | grep -qF '$(version_prefix)' || { echo "release-check: $(NOTIFY_EXECUTABLE) does not report $(version_prefix)"; exit 1; }
 	@echo "release-check: v$(APP_VERSION) OK"
 
 .PHONY: clean
 ## clean:	remove binaries and coverage files
 clean:
 	@echo "  >  Removing binaries and coverage..."
-	rm -rf bin/$(APP_EXECUTABLE) coverage.out coverage-all.out
+	rm -rf bin/$(APP_EXECUTABLE) bin/$(NOTIFY_EXECUTABLE) coverage.out coverage-all.out
 
 .PHONY: db-status
 ## db-status:	show dbmate migration status

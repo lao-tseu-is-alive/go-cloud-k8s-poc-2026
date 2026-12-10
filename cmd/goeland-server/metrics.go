@@ -11,13 +11,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/collectors"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 // Prometheus metrics (GLD-010), served on their own listener
@@ -26,7 +25,6 @@ import (
 // by its URL.
 
 const (
-	metricsNamespace = "goeland"
 	// backlogScrapeTimeout bounds the database reads of one scrape.
 	backlogScrapeTimeout = 2 * time.Second
 	// unmatchedHandler names the requests no route or RPC matched (404s, scans).
@@ -55,11 +53,11 @@ type httpMetrics struct {
 func newHTTPMetrics(registry prometheus.Registerer, routes []restRoute, serviceNames []string) (*httpMetrics, error) {
 	m := &httpMetrics{
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: metricsNamespace, Name: "http_requests_total",
+			Namespace: runtimekit.MetricsNamespace, Name: "http_requests_total",
 			Help: "HTTP requests by handler (RPC or route pattern), method and status code.",
 		}, []string{"handler", "method", "code"}),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
-			Namespace: metricsNamespace, Name: "http_request_duration_seconds",
+			Namespace: runtimekit.MetricsNamespace, Name: "http_request_duration_seconds",
 			Help:    "HTTP request duration by handler (RPC or route pattern) and method.",
 			Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30},
 		}, []string{"handler", "method"}),
@@ -128,37 +126,20 @@ func metricMethod(method string) string {
 
 // newMetricsRegistry builds the registry served on the metrics listener: the
 // Go runtime and process, the build, the database pool and the backlogs of the
-// outbox and of the case exports.
-func newMetricsRegistry(pool *pgxpool.Pool, coreSvc *core.Service, exports *caseexport.Service, log *slog.Logger) (*prometheus.Registry, error) {
-	registry := prometheus.NewRegistry()
-	build := prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: metricsNamespace, Name: "build_info", Help: "Version and revision of the running server (always 1).",
-	}, []string{"version", "revision"})
-	build.WithLabelValues(version.Version, version.Revision).Set(1)
-	for _, c := range []prometheus.Collector{
-		collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		build,
-		poolCollector{pool: pool},
-		backlogCollector{core: coreSvc, exports: exports, log: log},
-	} {
-		if err := registry.Register(c); err != nil {
-			return nil, err
-		}
-	}
-	return registry, nil
+// outbox, the case exports and the notification mails.
+func newMetricsRegistry(pool *pgxpool.Pool, backlogs backlogCollector) (*prometheus.Registry, error) {
+	return runtimekit.RegistryOf(append(runtimekit.ProcessCollectors(pool), backlogs)...)
 }
 
 // buildMetrics builds the metrics registry, the request metrics middleware of
 // the public server (with the REST routes it resolves, which the transcoder
 // mount reuses) and the handler of the metrics listener.
-func buildMetrics(pool *pgxpool.Pool, coreSvc *core.Service, exports *caseexport.Service,
-	serviceNames []string, log *slog.Logger) (*httpMetrics, http.Handler, error) {
+func buildMetrics(pool *pgxpool.Pool, backlogs backlogCollector, serviceNames []string, log *slog.Logger) (*httpMetrics, http.Handler, error) {
 	routes, err := restRoutes(serviceNames)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read REST bindings: %w", err)
 	}
-	registry, err := newMetricsRegistry(pool, coreSvc, exports, log)
+	registry, err := newMetricsRegistry(pool, backlogs)
 	if err != nil {
 		return nil, nil, fmt.Errorf("metrics registry: %w", err)
 	}
@@ -166,75 +147,33 @@ func buildMetrics(pool *pgxpool.Pool, coreSvc *core.Service, exports *caseexport
 	if err != nil {
 		return nil, nil, fmt.Errorf("request metrics: %w", err)
 	}
-	return requestMetrics, metricsHandler(registry, log), nil
-}
-
-// metricsHandler serves the registry in the Prometheus exposition format.
-func metricsHandler(registry *prometheus.Registry, log *slog.Logger) http.Handler {
-	mux := http.NewServeMux()
-	mux.Handle("GET /metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{
-		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn), Registry: registry,
-	}))
-	return mux
-}
-
-func metricDesc(name, help string, labels ...string) *prometheus.Desc {
-	return prometheus.NewDesc(prometheus.BuildFQName(metricsNamespace, "", name), help, labels, nil)
+	return requestMetrics, runtimekit.MetricsHandler(registry, log), nil
 }
 
 var (
-	poolAcquiredDesc     = metricDesc("db_pool_acquired_connections", "Connections in use.")
-	poolIdleDesc         = metricDesc("db_pool_idle_connections", "Idle connections.")
-	poolTotalDesc        = metricDesc("db_pool_total_connections", "Open connections.")
-	poolMaxDesc          = metricDesc("db_pool_max_connections", "Maximum pool size.")
-	poolAcquiresDesc     = metricDesc("db_pool_acquires_total", "Connections acquired from the pool.")
-	poolEmptyAcqDesc     = metricDesc("db_pool_empty_acquires_total", "Acquires that waited because the pool was empty.")
-	poolCanceledAcqDesc  = metricDesc("db_pool_canceled_acquires_total", "Acquires canceled by their context.")
-	poolAcquireDurDesc   = metricDesc("db_pool_acquire_duration_seconds_total", "Time spent acquiring connections.")
-	outboxEventsDesc     = metricDesc("outbox_events", "Outbox events kept, by state (GLD-028).", "state")
-	outboxOldestDesc     = metricDesc("outbox_oldest_pending_age_seconds", "Age of the oldest pending outbox event (0 when none).")
-	outboxConsumerDesc   = metricDesc("outbox_consumer_failed_events", "Given-up outbox events per consumer that refused them.", "consumer")
-	caseExportJobsDesc   = metricDesc("case_export_jobs", "Case export jobs waiting or being built, by status (GLD-029).", "status")
-	backlogScrapeErrDesc = metricDesc("backlog_scrape_error", "1 when the last read of the outbox or export backlog failed.", "backlog")
+	outboxEventsDesc          = runtimekit.MetricDesc("outbox_events", "Outbox events kept, by state (GLD-028).", "state")
+	outboxOldestDesc          = runtimekit.MetricDesc("outbox_oldest_pending_age_seconds", "Age of the oldest pending outbox event (0 when none).")
+	outboxConsumerDesc        = runtimekit.MetricDesc("outbox_consumer_failed_events", "Given-up outbox events per consumer that refused them.", "consumer")
+	caseExportJobsDesc        = runtimekit.MetricDesc("case_export_jobs", "Case export jobs waiting or being built, by status (GLD-029).", "status")
+	backlogScrapeErrDesc      = runtimekit.MetricDesc("backlog_scrape_error", "1 when the last read of a backlog (outbox, case export, notification) failed.", "backlog")
+	notificationMailsDesc     = runtimekit.MetricDesc("notification_mails", "Notification mails to send or given up, by state (GLD-102).", "state")
+	notificationOldestDueDesc = runtimekit.MetricDesc("notification_mail_oldest_due_age_seconds",
+		"How long the oldest mail due has waited (0 when none); growing, no sender runs (GLD-112).")
 )
 
-// poolCollector reports the pgx pool statistics (formerly on /health).
-type poolCollector struct {
-	pool *pgxpool.Pool
-}
-
-// Describe sends the pool metric descriptions.
-func (poolCollector) Describe(ch chan<- *prometheus.Desc) {
-	for _, d := range []*prometheus.Desc{poolAcquiredDesc, poolIdleDesc, poolTotalDesc, poolMaxDesc,
-		poolAcquiresDesc, poolEmptyAcqDesc, poolCanceledAcqDesc, poolAcquireDurDesc} {
-		ch <- d
-	}
-}
-
-// Collect reads the pool statistics.
-func (c poolCollector) Collect(ch chan<- prometheus.Metric) {
-	stat := c.pool.Stat()
-	ch <- prometheus.MustNewConstMetric(poolAcquiredDesc, prometheus.GaugeValue, float64(stat.AcquiredConns()))
-	ch <- prometheus.MustNewConstMetric(poolIdleDesc, prometheus.GaugeValue, float64(stat.IdleConns()))
-	ch <- prometheus.MustNewConstMetric(poolTotalDesc, prometheus.GaugeValue, float64(stat.TotalConns()))
-	ch <- prometheus.MustNewConstMetric(poolMaxDesc, prometheus.GaugeValue, float64(stat.MaxConns()))
-	ch <- prometheus.MustNewConstMetric(poolAcquiresDesc, prometheus.CounterValue, float64(stat.AcquireCount()))
-	ch <- prometheus.MustNewConstMetric(poolEmptyAcqDesc, prometheus.CounterValue, float64(stat.EmptyAcquireCount()))
-	ch <- prometheus.MustNewConstMetric(poolCanceledAcqDesc, prometheus.CounterValue, float64(stat.CanceledAcquireCount()))
-	ch <- prometheus.MustNewConstMetric(poolAcquireDurDesc, prometheus.CounterValue, stat.AcquireDuration().Seconds())
-}
-
-// backlogCollector reads the outbox and case export backlogs from the database
-// at scrape time; they are shared by every replica, so any replica reports them.
+// backlogCollector reads the outbox, case export and notification mail
+// backlogs from the database at scrape time; they are shared by every
+// replica, so any replica reports them.
 type backlogCollector struct {
-	core    *core.Service
-	exports *caseexport.Service
-	log     *slog.Logger
+	core          *core.Service
+	exports       *caseexport.Service
+	notifications *notification.Service
+	log           *slog.Logger
 }
 
 // Describe sends the backlog metric descriptions.
 func (backlogCollector) Describe(ch chan<- *prometheus.Desc) {
-	for _, d := range []*prometheus.Desc{outboxEventsDesc, outboxOldestDesc, outboxConsumerDesc, caseExportJobsDesc, backlogScrapeErrDesc} {
+	for _, d := range []*prometheus.Desc{outboxEventsDesc, outboxOldestDesc, outboxConsumerDesc, caseExportJobsDesc, backlogScrapeErrDesc, notificationMailsDesc, notificationOldestDueDesc} {
 		ch <- d
 	}
 }
@@ -247,6 +186,24 @@ func (c backlogCollector) Collect(ch chan<- prometheus.Metric) {
 	defer cancel()
 	ch <- scrapeError("outbox", c.collectOutbox(ctx, ch), c.log)
 	ch <- scrapeError("case_export", c.collectExports(ctx, ch), c.log)
+	ch <- scrapeError("notification", c.collectNotifications(ctx, ch), c.log)
+}
+
+// collectNotifications reports the mail queue (GLD-112): an oldest due age
+// that keeps growing means no sender runs (a stopped goeland-notify or cron).
+func (c backlogCollector) collectNotifications(ctx context.Context, ch chan<- prometheus.Metric) error {
+	b, err := c.notifications.Backlog(ctx)
+	if err != nil {
+		return err
+	}
+	ch <- prometheus.MustNewConstMetric(notificationMailsDesc, prometheus.GaugeValue, float64(b.Pending), "pending")
+	ch <- prometheus.MustNewConstMetric(notificationMailsDesc, prometheus.GaugeValue, float64(b.Failed), "failed")
+	age := 0.0
+	if b.OldestDueAt != nil {
+		age = time.Since(*b.OldestDueAt).Seconds()
+	}
+	ch <- prometheus.MustNewConstMetric(notificationOldestDueDesc, prometheus.GaugeValue, age)
+	return nil
 }
 
 func (c backlogCollector) collectOutbox(ctx context.Context, ch chan<- prometheus.Metric) error {

@@ -25,7 +25,12 @@ const defaultRequestTimeout = 10 * time.Second
 type Config struct {
 	// RequestTimeout is the per-RPC deadline enforced by the timeout interceptor. Defaults to 10s.
 	RequestTimeout time.Duration
-	// Consumer tunes the outbox consumer (its MailEnabled is set from Mailer).
+	// RemoteSender says another process mails the notifications
+	// (goeland-notify, cmd/goeland-notify, GLD-112): the consumer marks them to
+	// mail without a Mailer here, and Run returns at once.
+	RemoteSender bool
+	// Consumer tunes the outbox consumer (its MailEnabled is set from Mailer
+	// and RemoteSender).
 	Consumer notification.ConsumerConfig
 	// Sender tunes the sender (public URL, language, interval, retention).
 	Sender notification.SenderConfig
@@ -75,7 +80,10 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("notification module: service init: %w", err)
 	}
-	cfg.Consumer.MailEnabled = deps.Mailer != nil
+	if cfg.RemoteSender && deps.Mailer != nil {
+		return nil, fmt.Errorf("notification module: a remote sender excludes a mailer here")
+	}
+	cfg.Consumer.MailEnabled = deps.Mailer != nil || cfg.RemoteSender
 	consumer, err := notification.NewConsumer(deps.Pool, cfg.Consumer, deps.Logger)
 	if err != nil {
 		return nil, fmt.Errorf("notification module: consumer init: %w", err)
@@ -104,5 +112,12 @@ func (m *Module) Consumer() core.OutboxConsumer { return m.consumer }
 // Sender exposes the sender (tests).
 func (m *Module) Sender() *notification.Sender { return m.sender }
 
-// Run runs the sender until ctx is cancelled.
-func (m *Module) Run(ctx context.Context) { m.sender.Run(ctx) }
+// Run runs the sender until ctx is cancelled, or returns at once when another
+// process mails the notifications (RemoteSender).
+func (m *Module) Run(ctx context.Context) {
+	if m.cfg.RemoteSender {
+		m.deps.Logger.Info("notification sender not started: goeland-notify mails the notifications")
+		return
+	}
+	m.sender.Run(ctx)
+}

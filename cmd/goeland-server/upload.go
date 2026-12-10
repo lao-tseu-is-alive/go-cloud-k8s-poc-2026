@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
 )
 
 // uploadFormField is the multipart form field carrying the file bytes.
@@ -30,22 +31,22 @@ const uploadFormField = "file"
 func httpAuthMiddleware(verifier authadapter.TokenVerifier, log *slog.Logger, scope string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if verifier == nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "token verifier is not configured"})
+			runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "token verifier is not configured"})
 			return
 		}
 		parts := strings.Fields(r.Header.Get("Authorization"))
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "valid bearer token is required"})
+			runtimekit.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "valid bearer token is required"})
 			return
 		}
 		user, err := verifier.VerifyBearerToken(r.Context(), parts[1])
 		if err != nil || user == nil || user.AppUserID <= 0 {
 			log.Warn("bearer token verification failed", "error", err, "path", r.URL.Path)
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid bearer token"})
+			runtimekit.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid bearer token"})
 			return
 		}
 		if !user.HasScope(scope) {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "required scope is missing"})
+			runtimekit.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "required scope is missing"})
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(authadapter.ContextWithUser(r.Context(), user)))
@@ -98,7 +99,7 @@ func uploadHandler(docs *document.Service, log *slog.Logger) http.HandlerFunc {
 		if res.Reused {
 			status = http.StatusOK
 		}
-		writeJSON(w, status, uploadResponse{
+		runtimekit.WriteJSON(w, status, uploadResponse{
 			ContentBlobID: res.Blob.ID.String(),
 			Reused:        res.Reused,
 			SHA256:        res.Blob.SHA256,
@@ -118,7 +119,7 @@ func contentHandler(docs *document.Service, store blobstore.Store, log *slog.Log
 	return func(w http.ResponseWriter, r *http.Request) {
 		documentID, versionID, err := contentRequest(r)
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
 		user, _ := authadapter.UserFromContext(r.Context())
@@ -143,12 +144,12 @@ type storedContent struct {
 func serveStoredContent(w http.ResponseWriter, r *http.Request, store blobstore.Store, c storedContent, log *slog.Logger) {
 	obj, err := store.Get(r.Context(), c.ref)
 	if errors.Is(err, blobstore.ErrInvalidRef) || errors.Is(err, blobstore.ErrNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "content not found"})
+		runtimekit.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "content not found"})
 		return
 	}
 	if err != nil {
 		log.Error("download: open blob failed", "error", err, "content_blob_id", c.blobID)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
+		runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
 		return
 	}
 	defer obj.Close()
@@ -200,14 +201,14 @@ func contentRequest(r *http.Request) (uuid.UUID, *uuid.UUID, error) {
 func writeContentError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "document content not found"})
+		runtimekit.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "document content not found"})
 	case errors.Is(err, core.ErrPermissionDenied):
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
+		runtimekit.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
 	case errors.Is(err, core.ErrInvalidInput):
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	default:
 		log.Error("download: read content failed", "error", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
+		runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
 	}
 }
 
@@ -216,7 +217,7 @@ func writeContentError(w http.ResponseWriter, log *slog.Logger, err error) {
 // "demo" mode lists the demo users to sign in as (GLD-085). It also says
 // whether an elimination destroys records or is only simulated, which base
 // map the object pages show (GLD-080) and whether notifications are also
-// mailed (an SMTP relay is set, GLD-102).
+// mailed (by serve's SMTP relay, GLD-102, or by goeland-notify, GLD-112).
 func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		body := map[string]any{
@@ -224,12 +225,12 @@ func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 			"authBaseUrl":       config.AuthServerURL,
 			"disposalEnabled":   config.DisposalEnabled,
 			"mapSource":         config.MapSource,
-			"notificationEmail": config.SMTP.Host != "",
+			"notificationEmail": config.notificationsMailed(),
 		}
 		if config.demo != nil {
 			body["demo"] = config.demo.frontend()
 		}
-		writeJSON(w, http.StatusOK, body)
+		runtimekit.WriteJSON(w, http.StatusOK, body)
 	}
 }
 
@@ -289,18 +290,18 @@ func uploadPart(r *http.Request) (*multipart.Part, error) {
 // is parsed, 500 once the bytes are being stored.
 func writeUploadError(w http.ResponseWriter, err error, status int) {
 	if errors.Is(err, http.ErrMissingFile) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
+		runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "missing form file field \"" + uploadFormField + "\""})
 		return
 	}
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
+		runtimekit.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "uploaded file is too large"})
 		return
 	}
 	if status == http.StatusBadRequest {
-		writeJSON(w, status, map[string]string{"error": "invalid multipart upload"})
+		runtimekit.WriteJSON(w, status, map[string]string{"error": "invalid multipart upload"})
 		return
 	}
-	writeJSON(w, status, map[string]string{"error": "failed to store uploaded file"})
+	runtimekit.WriteJSON(w, status, map[string]string{"error": "failed to store uploaded file"})
 }
 
 // detectMimeType prefers a meaningful client-provided Content-Type, then the
