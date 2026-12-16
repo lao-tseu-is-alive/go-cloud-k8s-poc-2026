@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.35.0**.
+Tracked version: **v0.36.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -28,9 +28,9 @@ Phases follow v2 §48; "v2 §N" cites
 
 ## Next action
 
-Released: v0.35.0 (2026-12-10). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: release the
-code layout (GLD-113, GLD-114, GLD-115) as v0.36.0, then GLD-116 and GLD-117. The demo's background
+Released: v0.36.0 (2026-12-16). Every closed task (done `[x]` or dropped `[-]`) and the release
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: `core`
+without its leaf toolkits (GLD-116), then the rest of `core` (GLD-117). The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -49,53 +49,11 @@ zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open 
   2026-10-07), with the §50 scenario and API surface tests as the safety net. Dependabot ignores
   those two modules' minors until then.
 
-## Code layout (decided 2026-12-16)
+## Code layout follow-ups
 
-The separate mail sender (GLD-112) produced `pkg/runtimekit`, a package named after its two
-consumers rather than after a responsibility (environment readers, database lifecycle, probes and
-metrics, and the SMTP settings of a domain it imported). It showed a wider gap: the code has no
-platform layer, so everything outside a domain lands in `package main` (`cmd/goeland-server`,
-about 4,000 lines: configuration, HTTP stack, observability, MCP, demo, out-of-proto handlers,
-wiring) or in `pkg/core` (about 10,000 lines: the subject kernel, but also rights, identity, an SQL
-kit, an RPC kit, the outbox and domain leaks kept there to break import cycles). Nothing imports
-`pkg/` from outside the repository, so the code moves to `internal/`, with layers that a test
-enforces so that `internal/` never becomes a heap. Not in production: each step breaks cleanly,
-without compatibility shims, and the changelog says why.
-
-- [~] **GLD-113 — Move `pkg/` to `internal/` and enforce the layers**: move every package of
-  `pkg/` to `internal/` unchanged (imports, Makefile ldflags and migration directory, Dockerfile,
-  scripts, documentation, atlas); `pkg/authadapter` too, no other repository uses it. Add
-  `TestImportLayers`, run by `make check`: `cmd` is imported by nothing; the platform packages
-  import no domain and not core; a domain never imports `app`, `mcp` or `demo`; the order between
-  domains of AGENTS.md is encoded in the test instead of only written down.
-
-- [~] **GLD-114 — The mail sender back as a subcommand, `runtimekit` dissolved** (after
-  GLD-113): `goeland-server notify [-watch]` replaces `cmd/goeland-notify`, which is removed; the
-  SMTP credentials stay isolated by the process and its environment (`GOELAND_NOTIFY_SENDER=worker`
-  unchanged), not by the binary. `runtimekit` splits by responsibility: `internal/platform/envconf`
-  (environment readers), `internal/platform/dbrun` (connection string, pool, wait, verified
-  transport), `internal/platform/observability` (probes, process metrics); the schema check joins
-  the migrations in the core module; the relay's settings (`SMTPConfig`, its port and variable
-  names) live in `internal/notification`, read from the environment by the command. The
-  Kubernetes and systemd deployments change command; one binary less to build, publish, download
-  and install (the image was already shared, so the image tags to bump stay the same).
-
-- [~] **GLD-115 — A thin `cmd/goeland-server`** (after GLD-114): the wiring moves to
-  `internal/app` (testable; the scenario, API surface and authorization matrix tests follow it),
-  the HTTP stack (middlewares, CSP, SPA, query-parameter guard, tracing) to `internal/platform`,
-  the MCP adapter to `internal/mcpserver`, the demo marker and clock to `internal/demodata` (the
-  demo-seed command to `internal/app`); the
-  out-of-proto handlers join their module (upload and content in document, portal upload in
-  portal, archive download in caseexport); `serverConfig` splits by subject. `main` only parses
-  the subcommand and delegates.
-  Five steps, each green on its own: (1) `internal/platform/httpserver` (middlewares, security
-  headers, SPA, bearer check, REST routes, request metrics and span) and the traces in
-  `observability`, the request id in `internal/platform/requestid`; (2) the out-of-proto routes in
-  their modules; (3) `internal/mcpserver`, and the demo marker and clock in `internal/demodata`; (4)
-  `internal/app` (wiring, serve, commands, end-to-end tests), the SPA embed staying in `cmd` and
-  passed as an `fs.FS`; (5) the configuration split by subject (HTTP, DB, Auth, Storage, Export,
-  Outbox, Notify, Portal, Demo, Frontend), read with `envconf` (Viper weighed and set aside:
-  environment-only settings with custom rules, a heavy dependency tree, global state).
+The code layout (GLD-113, GLD-114, GLD-115) shipped in v0.36.0 (see the archive): every package
+under `internal/` with enforced layers, the mail sender as `goeland-server notify`, a thin
+`cmd/goeland-server` over `internal/app`. `core` remains too large:
 
 - [ ] **GLD-116 — `core` without its leaf toolkits** (after GLD-115): the outbox (events and
   worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and

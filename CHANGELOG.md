@@ -8,6 +8,13 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-16
+
+The code layout, reworked without changing what the application does (GLD-113, GLD-114,
+GLD-115): every package under `internal/` with layers a test enforces, the mail sender back as
+`goeland-server notify` (**deployments change command**), and a thin `cmd/goeland-server` over
+`internal/app`, the HTTP plumbing in `internal/platform` and the configuration split by subject.
+
 ### Changed
 
 - **Breaking for contributors (GLD-113):** every Go package moved from `pkg/` to `internal/`
