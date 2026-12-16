@@ -55,7 +55,8 @@ spec:
             - containerPort: 8090
               name: probes
           envFrom:
-            # The database settings; `notify` ignores the server's other settings.
+            # The database settings, GOELAND_AUTH_MODE (transport and relay rules) and
+            # LOG_LEVEL; `notify` ignores the server's other settings.
             - configMapRef:
                 name: goeland-config
             # The relay and its credentials: only this Deployment reads them.

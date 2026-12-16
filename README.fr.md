@@ -47,7 +47,7 @@ La documentation détaillée est en anglais.
   ([modèle de sécurité](docs/SECURITY_MODEL.md)).
 - **Des droits par fiche, vérifiés à chaque appel.** Autorisations par personne, groupe ou unité,
   fiches confidentielles et rôles applicatifs ; les listes ne montrent jamais ce que l'appelant ne
-  peut pas lire. Chacune des 154 opérations de l'API est classée, et un test vérifie qu'un simple
+  peut pas lire. Chaque opération de l'API est classée, et un test vérifie qu'un simple
   lecteur se voit refuser toute modification qui demande plus que la lecture, hormis la création
   d'une nouvelle fiche (`internal/app/authz_matrix_test.go` ; trois cas sont testés dans
   `internal/integration`).

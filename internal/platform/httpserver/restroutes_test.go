@@ -10,7 +10,8 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 )
 
-// allServices are the services the server mounts.
+// allServices are the services whose REST bindings the tests read (a
+// subset of those the server mounts).
 var allServices = []string{
 	goelandv1connect.CoreServiceName, goelandv1connect.DocumentServiceName, goelandv1connect.ActorServiceName,
 	goelandv1connect.CaseServiceName, goelandv1connect.ThingServiceName, goelandv1connect.TimelineServiceName,

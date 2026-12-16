@@ -39,8 +39,8 @@ ConnectRPC / PostgreSQL approach and the structural conventions of `go-cloud-k8s
   "Change events" below.
 - **PostGIS** from the first migration: things carry a `geometry(Geometry, 2056)` (LV95)
   column with a GIST index (migration `0016`).
-- **Auth** reuses the ecosystem's `authadapter` (JWT from `go-cloud-k8s-auth` +
-  personal access token introspection, plus a `dev` mode).
+- **Auth** goes through `internal/authadapter` (JWT from `go-cloud-k8s-auth` +
+  personal access token introspection, plus the `dev` and `demo` modes).
 - **Embedded web UI**: a **Vue 3 + Vuetify 4** SPA (`cmd/goeland-server/goeland-front`,
   Vite/bun) `//go:embed`ded into the binary and served at `/` — every domain is exercisable
   end-to-end from the browser (search/create/detail/edit + lifecycle actions, plus read-only
@@ -178,7 +178,11 @@ proto/goeland/v1/        core.proto, document.proto, actor.proto, case.proto, th
 gen/goeland/v1/          generated Go + ConnectRPC          (do not edit)
 api/openapi/             generated OpenAPI (goeland.swagger.yaml, from google.api.http)
 internal/version/             build/version metadata
-internal/authadapter/         JWT + PAT + dev token verification (shared)
+internal/platform/            foundation, no domain: envconf (settings), dbrun (pool, DB wait, transport),
+                         observability (probes, metrics, traces), httpserver (middlewares, CSP, SPA, bearer
+                         check, REST routes), requestid
+internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
+internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
       └── db/migrations/  0001..0051 (dbmate format)
@@ -206,11 +210,20 @@ internal/caseexport/          case export: background ZIP archives (manifest + b
   └── module/            bundleable module (schema owned by core) running the export worker
 internal/retention/           retention of closed cases: policies, snapshot at closing, legal holds, due list
   └── module/            bundleable module (schema owned by core)
+internal/proposal/            AI proposals decided by a person (accept runs the domain helpers)
+  └── module/            bundleable module (schema owned by core)
+internal/notification/        notifications: outbox consumer, SMTP sender, subscriptions and digests
+  └── module/            bundleable module (schema owned by core) + sender loop
+internal/portal/              citizen view: requests, shares with the requester, answers, portal accounts
+  └── module/            bundleable module (schema owned by core)
+internal/demodata/            synthetic demo generator through the API, the demo marker and story clock
+internal/mcpserver/           MCP endpoint of the demo: tools calling the REST API in-process
 internal/legacyimport/        one-shot legacy data import (set-based, deterministic ids, provenance)
 internal/integration/         env-gated PostgreSQL integration tests (migrations, every domain, rights and read filter)
 internal/app/            server application: pool, migrate or verify the schema, wire modules onto one shared
                          transcoder; the commands and the end-to-end tests (GLD-115)
-  └── frontend_config.go GET /config for the SPA (out-of-proto routes: each module's MountHTTP)
+  ├── server.go          the wiring; the out-of-proto routes are each module's MountHTTP
+  └── frontend_config.go GET /config for the SPA
 cmd/goeland-server/      the command line (main.go) and the SPA embed, handed to internal/app
   └── goeland-front/     Vue 3 + Vuetify 4 SPA (Vite/bun); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory + links)
@@ -234,7 +247,7 @@ NATS/Kafka bridge) register in `buildOutboxWorker`.
 
 **Agent endpoint (GLD-097):** `internal/mcpserver` serves the Model Context Protocol at
 `/mcp/{user}` (official Go SDK, stateless JSON) when `GOELAND_MCP_ENABLED=true`, which `loadConfig`
-refuses outside demo mode: an agent never reaches real data. Its tools (`mcp_tools.go`) call the
+refuses outside demo mode: an agent never reaches real data. Its tools (`internal/mcpserver/tools.go`) call the
 REST API in-process with the demo user's token (no SQL, no business rule) and compact the answers
 for an agent. Every such request carries `core.WithAgentOrigin`, which no HTTP client can set:
 `core.InsertAuditEventTx` adds `"via": "MCP"` to the audit metadata, the timeline marks the entry
@@ -249,7 +262,7 @@ endpoint (`checkMCP`, `checkMCPProposals`).
 listener (`GOELAND_METRICS_ADDRESS`, off when empty, never the public port). Requests are labelled
 by RPC (`httpserver.Route.procedure`, REST and Connect alike) or mux pattern — never a URL, id or user;
 the middleware wraps the mux directly (it reads `request.Pattern`) and keeps the path read before
-serving (the transcoder rewrites it). Backlogs (outbox, case exports) are read at scrape time. A
+serving (the transcoder rewrites it). Backlogs (outbox, case exports, notification mails) are read at scrape time. A
 new metric keeps bounded labels. Traces (`internal/platform/observability/tracing.go`, the request span in `internal/platform/httpserver/tracing.go`) are off unless an OTLP
 endpoint is set (`OTEL_EXPORTER_OTLP_ENDPOINT`): the request span is renamed by the metrics
 middleware after the RPC, SQL queries are child spans (statement only, never arguments), and the

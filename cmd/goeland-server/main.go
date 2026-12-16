@@ -7,7 +7,7 @@
 //	goeland-server            run the server (configured by environment variables)
 //	goeland-server migrate    apply the migrations as the schema owner, grant the
 //	                          runtime role GOELAND_DB_APP_ROLE, and exit (GLD-046)
-//	goeland-server demo-seed [-profile small] [-lang fr|en|de]
+//	goeland-server demo-seed [-profile small|demo] [-lang fr|en|de]
 //	                          generate the synthetic demo data in a brand-new
 //	                          database through the API, and exit (GLD-079)
 //	goeland-server notify [-watch]

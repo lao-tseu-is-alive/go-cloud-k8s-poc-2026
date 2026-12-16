@@ -67,6 +67,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ### Fixed
 
+- The image declared `JWT_CONTEXT_KEY` and `JWT_DURATION_MINUTES`, which nothing reads; it now
+  declares `JWT_AUDIENCE` (optional, GLD-108) and names the `demo` mode. The texts that the
+  restructuring left stale (comments, atlas lines, pages naming moved files, the rights of the
+  runtime role, the confidentiality and audit comments of `core`) were corrected after a
+  documentation drift audit.
 - A panic in a request was logged without its request id: the recovery sits outside the
   middleware that sets the id, so it now reads the `X-Request-ID` of the response. The portal's
   route guard test also covers the missing body cap its comment promised.

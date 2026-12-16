@@ -110,8 +110,8 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   view (`core.ViewerTx`, the domain read services) and streams a ZIP into the blob store:
   `manifest.json` (a `CaseExportManifest`, protojson) and each blob once at `blobs/<sha256>`
   (digest checked while copying), plus EXPORT rows for the confidential documents included. Only
-  the requester downloads (`GET /api/case-exports/{id}/content`, `internal/caseexport/module/http.go`)
-  while it holds MANAGE, until `GOELAND_EXPORT_TTL_HOURS` (default 24) expires the bytes. It
+  the requester downloads a copy (`GET /api/case-exports/{id}/content`, `internal/caseexport/module/http.go`)
+  while it holds MANAGE, and a transfer package (GLD-032) goes to a records manager, until `GOELAND_EXPORT_TTL_HOURS` (default 24) expires the bytes. It
   imports the domains; no domain imports it.
 - **retention** (`internal/retention`) — retention of closed cases (GLD-032 step A, v2 §35-36) →
   `RetentionService`: the `retention_policy` catalogue (duration, final disposition ARCHIVE /
@@ -188,7 +188,7 @@ actor, case (GLD-068), thing (GLD-069) and document (GLD-075) pages, which share
 map (`components/thing/ThingMap.vue`) loads the tiles of the deployment's map source (GLD-080,
 `GOELAND_MAP_SOURCE`, announced by `GET /config`): the City of Lausanne's WMTS (`utils/lausanneMap.ts`,
 default) or swisstopo's (`utils/swisstopoMap.ts`), behind `utils/mapSources.ts`. The CSP allows the
-configured source's origin only (`mapTileOrigins` in `headers.go`): a new source changes both.
+configured source's origin only (`mapTileOrigins` in `internal/app/headers.go`): a new source changes both.
 
 **Global search (GLD-064):** `CoreService.SearchSubjects` (`GET /api/subjects:search`) searches
 `subject_ref` itself (label + business reference, kept current by `core.UpdateSubjectLabelTx`), so a

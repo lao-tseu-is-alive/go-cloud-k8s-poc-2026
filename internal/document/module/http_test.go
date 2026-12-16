@@ -99,9 +99,6 @@ func TestWriteUploadError(t *testing.T) {
 	}
 }
 
-// TestFrontendConfigNotificationEmail checks that GET /config tells the SPA
-// whether notifications are mailed, so it shows their preferences only then.
-
 // TestMountHTTPNeedsItsSettings checks that the upload is never mounted
 // without a body cap or a blob store, which would accept any size or fail at
 // the first byte.

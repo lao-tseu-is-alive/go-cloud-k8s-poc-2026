@@ -143,11 +143,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `deployments/k8s/00-namespace.yaml` — Namespace `goeland-poc` of the smoke deployment.
 - `deployments/k8s/10-postgis.yaml` — Disposable PostGIS Deployment and Service for the smoke deployment.
 - `deployments/k8s/20-goeland.yaml` — ConfigMap, hardened Deployment with probes, and Service of the Goéland server.
-- `deployments/k8s/30-goeland-notify.yaml` — Example, not applied by the smoke test: `goeland-notify -watch`'s Deployment with the `goeland-smtp` Secret, and its egress NetworkPolicy (GLD-112).
+- `deployments/k8s/30-goeland-notify.yaml` — Example, not applied by the smoke test: the Deployment of `goeland-server notify -watch` with the `goeland-smtp` Secret, and its egress NetworkPolicy (GLD-112, GLD-114).
 - `deployments/systemd/README.md` — The synthetic demo on a Linux server from the release binary: two database roles, the server and reset units, install, daily use, troubleshooting.
 - `deployments/systemd/install.sh` — Idempotent installer and upgrader of the systemd demo: binary, service user, database roles with generated passwords, env files, units, then the first reset.
 - `deployments/systemd/goeland.service` — systemd unit of the Goéland server (runtime role, demo mode, hardened).
-- `deployments/systemd/goeland-notify.service` — Optional systemd unit of one `goeland-notify` pass (GLD-112): `DynamicUser=yes`, the relay's settings in their own file, egress limits to uncomment.
+- `deployments/systemd/goeland-notify.service` — Optional systemd unit of one `goeland-server notify` pass (GLD-112, GLD-114): `DynamicUser=yes`, the relay's settings in their own file, egress limits to uncomment.
 - `deployments/systemd/goeland-notify.timer` — Runs `goeland-notify.service` every 2 minutes (GLD-112).
 - `deployments/systemd/goeland-demo-reset.service` — One-shot unit regenerating the demo: stops the server, recreates the database, runs `demo-seed` and `migrate` as the schema owner, starts the server again.
 - `deployments/systemd/goeland-demo-reset.timer` — Optional nightly run of the demo reset.
@@ -175,7 +175,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/app/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `internal/integration`).
 - `internal/app/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
 - `internal/app/config.go` — Server environment configuration, one sub-struct and one reader per subject (HTTP, DB, Auth, Storage, Export, Outbox, Notify, Portal, Demo, Frontend; GLD-115): defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the settings readers of `internal/platform/envconf` and the database rules of `internal/platform/dbrun`.
-- `internal/app/config_test.go` — Tests the configuration defaults, valid settings, every rejection and the auth server HTTP rules.
+- `internal/app/config_test.go` — Tests the configuration defaults, valid settings, every rejection, the auth server HTTP rules, the bootstrap admins, demo mode, the migrate command's settings (database only), the S3 backend and the worker notify sender.
 - `internal/app/demo.go` — `DemoSeed`, the `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, writes the synthetic demo through the API without listening on a network (`demodata.Seed`); the demo mode guard (GLD-085).
 - `internal/app/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `internal/app/doc.go` — Package comment: the server application, its commands as exported entry points and the end-to-end tests (GLD-115).
@@ -183,7 +183,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/app/frontend_config_test.go` — Tests that `/config` announces mailed notifications in both sender modes.
 - `internal/app/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
 - `internal/app/headers_test.go` — Tests the CSP per auth mode and per map source.
-- `internal/app/mcp_test.go` — Drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
+- `internal/app/mcp_test.go` — Drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused, the proposals).
 - `internal/app/metrics.go` — Prometheus metrics on their own listener: the request metrics of `internal/platform/httpserver`, the process collectors of `internal/platform/observability`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
 - `internal/app/notify.go` — The notification settings, read from the environment for serve and for `notify` (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`, `GOELAND_NOTIFY_SENDER`; a loopback relay only in demo mode, the public URL required to mail, no relay in serve when the worker mails) and the notification module built from them (GLD-102, GLD-112).
 - `internal/app/notify_cmd.go` — `goeland-server notify [-watch]`, the notification mail sender run apart (GLD-112, GLD-114): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; the relay is required.
@@ -198,7 +198,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Shared Go packages
 
 - `internal/archtest/doc.go` — Package comment: no code, the home of the layer test of the Go packages (GLD-113).
-- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, commands) and fails on an import of the same or a higher layer or an unclassified package; `TestLayerRules` pins the rules on examples.
+- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, application, commands) and fails on an import of the same or a higher layer or an unclassified package; `TestThinCommands` limits `cmd/goeland-server` to `internal/app` and `internal/version`; `TestLayerRules` pins the rules on examples.
 - `internal/blobstore/blobstore.go` — Domain-neutral content-bytes contract (`Store`: Put/Get/Delete) with its sentinel errors (spec v2 §23), and the `SafeExt` / `ContextReader` helpers the stores share.
 - `internal/blobstore/blobstore_test.go` — Conformance of the chain, routing of a previous store's references, `SafeExt` cases.
 - `internal/blobstore/chain.go` — `Chain`: writes to the primary store, reads and deletes a reference through the store that owns it (a move to S3 keeps the local bytes readable, GLD-020).
@@ -289,7 +289,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/caseexport/doc.go` — Package documentation for the case export (GLD-029).
 - `internal/caseexport/mappers.go` — Export job domain → proto mapper (the storage reference stays internal).
 - `internal/caseexport/model.go` — Export job model and states, request input, worker configuration and archive layout constants.
-- `internal/caseexport/service.go` — Export requests (MANAGE, EXPORT recorded granted or refused), requester-only reads and archive opening.
+- `internal/caseexport/service.go` — Export requests (MANAGE, EXPORT recorded granted or refused), reads by the requester or an administrator, and archive opening (a copy for its requester, a transfer package for a records manager).
 - `internal/caseexport/sql.go` — Raw SQL of the export jobs: queue claim with `SKIP LOCKED`, finish, fail, requeue, expiry, withheld counts, provenance.
 - `internal/caseexport/worker.go` — Background worker: claims and builds exports, records EXPORT for confidential documents, expires archives.
 - `internal/caseexport/module/module.go` — Bundleable case export module: dependency validation, worker run.
@@ -324,7 +324,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
 - `internal/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
 - `internal/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
-- `internal/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes, and the paged, filtered log.
+- `internal/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes (exports, and every read of demo-seed, each time), and the paged, filtered log.
 - `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
 - `internal/core/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
 - `internal/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.

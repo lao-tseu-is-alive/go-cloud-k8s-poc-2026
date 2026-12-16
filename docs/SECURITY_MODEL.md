@@ -93,7 +93,7 @@ template and logs it in `reference_change`. Existing cases never follow a templa
 **Strict JSON (GLD-050, GLD-065):** request bodies with an unknown field answer 400 on both surfaces
 (REST routes with path parameters too: the strict REST codec reports its errors as INVALID_ARGUMENT): every
 module adds `core.StrictJSONOption()` to its Connect handler options and every transcoder is built
-with `vanguard.WithCodec(core.NewStrictJSONCodec)` (the bundle in `server.go` too). Keep both when
+with `vanguard.WithCodec(core.NewStrictJSONCodec)` (the bundle in `internal/app/server.go` too). Keep both when
 adding a module; the SPA must send only fields of the request message.
 
 **Application roles (GLD-047):** administrators are decided in Goéland, never by the token.
@@ -112,7 +112,7 @@ organization categories, document types). Codes are immutable, entries are never
 (deactivate them), and every change is logged in `reference_change` (catalogues are not
 subjects, so not in `audit_event`) through `core.MutateReference` in the same transaction.
 
-**Internal users (GLD-025):** `server.go` wraps the verifier in `core.RecordingVerifier`, so
+**Internal users (GLD-025):** `internal/app/server.go` wraps the verifier in `core.RecordingVerifier`, so
 every verified caller is recorded in `app_user` (a USER subject; created on first sight,
 `USER_PROFILE_UPDATED` on change, otherwise at most one `last_seen_at` write per 15 min;
 best effort, never fails authentication). Governance/audit keep storing the operator id;

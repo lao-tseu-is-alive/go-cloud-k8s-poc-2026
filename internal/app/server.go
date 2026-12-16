@@ -64,8 +64,10 @@ type application struct {
 	metrics http.Handler
 }
 
-// newApplication opens the pool, migrates or verifies the schema, wires the core + document
-// modules onto a single shared Vanguard transcoder, and returns a ready application.
+// newApplication opens the pool, waits for the database, migrates or verifies
+// the schema, wires every module onto a single shared Vanguard transcoder with
+// the out-of-proto routes, the probes, /config, the MCP endpoint and the SPA
+// behind the middleware chain, and returns a ready application.
 func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) (*application, error) {
 	pool, err := dbrun.OpenPool(ctx, config.DB.URL, config.DB.MaxConnections, observability.NewQueryTracer())
 	if err != nil {
@@ -206,12 +208,6 @@ func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Poo
 	return coreMod, outbox, nil
 }
 
-// mountTranscoder mounts the shared Vanguard transcoder. It serves BOTH the
-// Connect/gRPC RPC paths (/goeland.v1.<Service>/<Method>) and the REST bindings
-// declared via google.api.http (/api/...), on those explicit prefixes so the
-// embedded SPA can own "/" as the catch-all fallback. REST query parameters
-// are checked against the request messages first (GLD-043).
-
 // logDisposalMode states at startup whether executing an elimination
 // bordereau destroys records (GLD-077) or is only simulated.
 func logDisposalMode(log *slog.Logger, enabled bool) {
@@ -293,12 +289,12 @@ type domainModules struct {
 	portal *portalmodule.Module
 }
 
-// buildDomainModules wires the subject domains that share the same
-// dependencies (pool, verifier, core service, logger): actor, case, thing,
-// org unit, the case timeline, tasks, circulations, access, the AI
-// proposals and the citizen portal, then the case
-// export over their services; the export and portal modules are also
-// returned for their worker and plain HTTP routes.
+// buildDomainModules wires the subject domains (actor, case, thing, org unit,
+// timeline, tasks, circulations, access, AI proposals, citizen portal,
+// retention) on the shared pool, verifier and logger, with the core service,
+// document service or blob store each needs, then the case export over their
+// services; the export and portal modules are also returned for their worker
+// and plain HTTP routes.
 func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) (domainModules, error) {
 	pool, verifier, coreSvc, log := deps.pool, deps.verifier, deps.coreSvc, deps.log
 	timeout := config.HTTP.RequestTimeout

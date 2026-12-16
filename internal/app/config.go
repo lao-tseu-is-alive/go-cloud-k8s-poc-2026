@@ -69,7 +69,8 @@ type serverConfig struct {
 	// is only simulated.
 	DisposalEnabled bool
 	// spa is the built SPA served at "/" (the embed of the command, GLD-115);
-	// nil serves no SPA, as demo-seed and the tests do.
+	// nil serves no SPA, as demo-seed does; the end-to-end tests give a
+	// stand-in index.html (e2eSPA).
 	spa fs.FS
 }
 
@@ -546,7 +547,7 @@ func jwtConfigFromEnv() (authadapter.JWTConfig, error) {
 }
 
 // disposalEnabledFromEnv reads GOELAND_DISPOSAL_ENABLED. Destroying records
-// is irreversible, so it is stricter than envBool: only the exact value "true"
+// is irreversible, so it is stricter than envconf.EnvBool: only the exact value "true"
 // enables it, unset, empty or "false" leave it off, and any other value (1,
 // yes, True, a typo) stops the server rather than being guessed.
 func disposalEnabledFromEnv() (bool, error) {

@@ -112,7 +112,7 @@ proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto
 gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit)
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
 internal/version/                 build/version metadata
-internal/authadapter/             JWT + PAT + dev token verification (shared, ecosystem-wide)
+internal/authadapter/             JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
@@ -155,18 +155,21 @@ internal/mcpserver/          MCP endpoint of the demo (GLD-097): tools calling t
 internal/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
 internal/app/                the server application (GLD-115): pool → migrate → wire the modules → one shared
                              transcoder; the commands Serve, Migrate, DemoSeed, Notify; the end-to-end tests
-  ├── server.go              routes; serves the SPA it is given (SPA fallback to index.html)
-  ├── frontend_config.go     GET /config for the SPA (the out-of-proto routes are mounted by their
-  │                          modules: document, portal and caseexport `MountHTTP`, GLD-115)
+  ├── server.go              routes; the out-of-proto routes are mounted by their modules (document,
+  │                          portal and caseexport `MountHTTP`, GLD-115); serves the SPA it is given
+  ├── frontend_config.go     GET /config for the SPA
   ├── notify_cmd.go          `goeland-server notify [-watch]`: the mail sender run apart (GLD-112, GLD-114)
-  └── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
+  └── config.go              server configuration by subject (HTTP, DB, Auth, Storage, …), e.g.
+                             GOELAND_DOCUMENT_PATH, GOELAND_MAX_UPLOAD_BYTES
 cmd/goeland-server/          the command line only (main.go) and the SPA embed, handed to internal/app
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (internal/legacyimport) into a brand-new local database
-internal/platform/           foundation, no domain (GLD-114): envconf (settings readers), dbrun (pool, DB wait,
-                             verified transport), observability (probes, process metrics)
+internal/platform/           foundation, no domain (GLD-114, GLD-115): envconf (settings readers), dbrun (pool, DB wait,
+                             verified transport), observability (probes, process metrics, traces), httpserver
+                             (middlewares, security headers, SPA, bearer check, REST routes, request metrics and span,
+                             in-process transport), requestid (X-Request-ID in the context)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```

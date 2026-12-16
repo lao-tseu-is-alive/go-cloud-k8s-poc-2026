@@ -48,7 +48,7 @@ func mapTileOrigins(source string) tileOrigins {
 }
 
 // authOrigin returns the scheme://host of the auth server in jwt mode, or ""
-// when the SPA never calls it (dev mode) or the URL is not absolute.
+// when the SPA never calls it (dev and demo modes) or the URL is not absolute.
 func authOrigin(auth authSettings) string {
 	if auth.Mode != "jwt" {
 		return ""

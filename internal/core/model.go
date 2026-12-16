@@ -92,8 +92,8 @@ type RecordMetadata struct {
 	// OwnerOrgID is the owning ORG_UNIT subject; nil when unset.
 	OwnerOrgID *uuid.UUID `db:"owner_org_id"`
 	// ConfidentialityLevel ranges from 0 (public) to 5 (most restricted),
-	// enforced by a CHECK constraint. It is recorded but not yet enforced by a
-	// permission engine.
+	// enforced by a CHECK constraint; from ConfidentialLevel up, only an
+	// explicit grant gives access (EffectiveAccessTx, ReadableSQL).
 	ConfidentialityLevel int32 `db:"confidentiality_level"`
 	// Version starts at 1 and is incremented by every governance mutation.
 	Version int32 `db:"version"`
@@ -115,8 +115,11 @@ type RecordMetadata struct {
 
 // AuditEvent is an append-only probative audit record.
 //
-// Every mutation writes one in the same transaction as the change it records;
-// rows are never updated or deleted.
+// Every mutation writes one in the same transaction as the change it records.
+// The application never updates or deletes a row (the runtime role may only
+// append, RuntimeAppendOnlyTables); only the schema owner's
+// eliminate_case_records blanks the events of a case in an approved
+// elimination (GLD-077, GLD-105).
 type AuditEvent struct {
 	// ID is the server-generated event identity.
 	ID uuid.UUID `db:"id"`
@@ -202,8 +205,9 @@ var RolePrepositions = []string{"de", "à", "par", "sur", "dans", "avec", "pour"
 // SubjectRelationship is an actual typed edge between two subjects. The related
 // SubjectRef and RelationshipType are hydrated by the repository for read paths.
 //
-// At most one active (non-deleted) edge exists per (source, target, type);
-// unlinking soft-deletes the edge so it can be recreated later.
+// At most one open edge (not unlinked, no valid_to) exists per (source,
+// target, type); ending it (EndRelationship) or unlinking it (a soft delete)
+// lets it be recreated.
 type SubjectRelationship struct {
 	// ID is the server-generated edge identity.
 	ID uuid.UUID `db:"id"`

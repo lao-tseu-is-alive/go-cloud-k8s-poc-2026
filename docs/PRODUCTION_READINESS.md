@@ -84,7 +84,7 @@ CREATE ROLE goeland_app LOGIN PASSWORD '<db-app-password>';
 
 `goeland-server migrate` then grants it on every run (tables added by a new migration need the
 grant again): `GRANT SELECT, INSERT, UPDATE` on every table but no `UPDATE` on the three logs,
-`DELETE` on the two tables above,
+`DELETE` on the four tables above (`coremodule.RuntimeDeletableTables`),
 `USAGE, SELECT` on the sequences. It refuses a role that does not exist or that is the owner
 itself. With `GOELAND_DB_MIGRATE=verify` the server never migrates: it refuses to start while a
 migration is pending (« database schema is behind this binary … run `goeland-server migrate` »),
@@ -294,7 +294,8 @@ and **`goeland-server notify`** sends them, the same binary run as a process of 
 pod, systemd unit or cron entry) that alone receives the relay's settings (GLD-114; before
 v0.36.0 a binary of its own, `goeland-notify`): only it holds the relay's secret, and a NetworkPolicy or
 systemd's `IPAddressAllow=` can keep every other process from the relay. It reads the database
-settings, `GOELAND_SMTP_*`, `GOELAND_PUBLIC_URL` and `GOELAND_NOTIFY_LANG`, runs as the runtime
+settings (with `GOELAND_DB_CONNECT_TIMEOUT_SECONDS`), `GOELAND_AUTH_MODE` (transport and relay rules),
+`LOG_LEVEL`, `GOELAND_SMTP_*`, `GOELAND_PUBLIC_URL` and `GOELAND_NOTIFY_LANG`, runs as the runtime
 role and only checks the schema (run `goeland-server migrate` first). Two ways to run it:
 
 - **One pass and exit** (`goeland-server notify`): send the due mails, purge the old notifications;

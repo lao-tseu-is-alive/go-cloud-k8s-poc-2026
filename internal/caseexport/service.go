@@ -141,7 +141,8 @@ type Archive struct {
 
 // OpenArchive opens a built archive for its requester, who must still hold
 // MANAGE on the case, or a transfer package for a records manager (records).
-// A missing, foreign, unfinished or expired export is not found.
+// A missing or foreign export is not found (core.ErrNotFound); an unfinished
+// or expired one is refused with core.ErrInvalidState (409).
 func (s *Service) OpenArchive(ctx context.Context, id uuid.UUID, operatorID string, records bool) (*Archive, error) {
 	exp, err := collectOne(s.pool.Query(ctx, getExportSQL, pgx.NamedArgs{"id": id}))
 	if err != nil {

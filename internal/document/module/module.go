@@ -97,7 +97,8 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 	return &Module{cfg: cfg, deps: deps, service: svc, connect: cs}, nil
 }
 
-// Service exposes the document service, e.g. to the out-of-proto upload endpoint.
+// Service exposes the document service, e.g. to the portal's uploads and
+// the case export sources.
 func (m *Module) Service() *document.Service { return m.service }
 
 // Start is a placeholder for future background workers.

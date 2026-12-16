@@ -29,9 +29,9 @@ Phases follow v2 §48; "v2 §N" cites
 ## Next action
 
 Released: v0.35.0 (2026-12-10). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: the
-demo's background zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open
-as a standing task.
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: release the
+code layout (GLD-113, GLD-114, GLD-115) as v0.36.0, then GLD-116 and GLD-117. The demo's background
+zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
 

@@ -34,7 +34,7 @@ every document of this repository.
   Zurich), with realistic delays between steps. The API never backdates, so the server stamps
   everything at the time of the generation; `demo-seed` records when each step started and, once
   the demo is written, re-dates the whole database to the story times in one transaction, as the
-  schema owner, the tables' triggers disabled for that transaction only (`demo_clock.go`): opening
+  schema owner, the tables' triggers disabled for that transaction only (`internal/demodata/clock.go`): opening
   and closing times, audit, timeline, tasks, versions, then the retention dates derived from the
   closing. This happens only in the brand-new database it has just generated, before marking it
   as a demo; the server itself has no such path. The fictional municipality sets up its catalogue

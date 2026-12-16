@@ -63,8 +63,8 @@ type testEnv struct {
 }
 
 // newTestEnv connects to the test database named by GOELAND_TEST_DATABASE_URL,
-// applies all embedded migrations, and wires the core + document services exactly
-// as the server does. It skips the test when the env var is unset so the default
+// applies all embedded migrations, and wires the domain services on that pool
+// (a per-test file store, disposal enabled). It skips the test when the env var is unset so the default
 // `go test ./...` run needs no database.
 //
 // The DSN must point at a PostgreSQL with the PostGIS, pgcrypto, pg_trgm and
