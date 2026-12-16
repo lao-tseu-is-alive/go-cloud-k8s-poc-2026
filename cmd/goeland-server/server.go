@@ -9,14 +9,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"runtime/debug"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
 	"connectrpc.com/vanguard"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	accessmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/access/module"
 	actormodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor/module"
@@ -35,6 +32,7 @@ import (
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal/module"
@@ -73,7 +71,7 @@ type application struct {
 // newApplication opens the pool, migrates or verifies the schema, wires the core + document
 // modules onto a single shared Vanguard transcoder, and returns a ready application.
 func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) (*application, error) {
-	pool, err := dbrun.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, newQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, observability.NewQueryTracer())
 	if err != nil {
 		return nil, err
 	}
@@ -130,21 +128,13 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		return nil, err
 	}
 
-	// Bundle mode: aggregate every module's Vanguard services into ONE transcoder.
+	// Bundle mode: one transcoder for every module (buildTranscoder).
 	exportMod := domain.export
-	modules := append([]bundledModule{coreMod, docMod, notifyMod}, domain.all...)
-	var services []*vanguard.Service
-	var serviceNames []string
-	for _, m := range modules {
-		services = append(services, m.VanguardServices()...)
-		serviceNames = append(serviceNames, m.ServiceNames()...)
-	}
-	transcoder, err := vanguard.NewTranscoder(services, vanguard.WithCodec(core.NewStrictJSONCodec))
+	transcoder, serviceNames, routes, err := buildTranscoder(append([]bundledModule{coreMod, docMod, notifyMod}, domain.all...))
 	if err != nil {
-		return nil, fmt.Errorf("build shared transcoder: %w", err)
+		return nil, err
 	}
-
-	requestMetrics, metrics, err := buildMetrics(pool, backlogCollector{core: coreMod.Service(), exports: exportMod.Service(), notifications: notifyMod.Service(), log: log}, serviceNames, log)
+	requestMetrics, metrics, err := buildMetrics(pool, backlogCollector{core: coreMod.Service(), exports: exportMod.Service(), notifications: notifyMod.Service(), log: log}, routes, serviceNames, log)
 	if err != nil {
 		return nil, err
 	}
@@ -163,19 +153,19 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	// since they bypass the Connect interceptor, and their own (larger) body cap
 	// for file payloads.
 	mux.Handle("POST /api/documents/upload",
-		httpAuthMiddleware(verifier, log, core.ScopeWrite, http.MaxBytesHandler(uploadHandler(docMod.Service(), log), config.MaxUploadBytes)))
+		httpserver.BearerAuth(verifier, log, core.ScopeWrite, http.MaxBytesHandler(uploadHandler(docMod.Service(), log), config.MaxUploadBytes)))
 	mux.Handle("GET /api/documents/{id}/content",
-		httpAuthMiddleware(verifier, log, core.ScopeRead, contentHandler(docMod.Service(), blobStore, log)))
+		httpserver.BearerAuth(verifier, log, core.ScopeRead, contentHandler(docMod.Service(), blobStore, log)))
 	mux.Handle("GET /api/case-exports/{id}/content",
-		httpAuthMiddleware(verifier, log, core.ScopeRead, exportContentHandler(exportMod.Service(), log)))
+		httpserver.BearerAuth(verifier, log, core.ScopeRead, exportContentHandler(exportMod.Service(), log)))
 	// The citizen's upload and download on the portal (GLD-086): a citizen's
 	// token only, its own requests only.
 	mux.Handle("POST /api/portal/uploads",
-		httpAuthMiddleware(verifier, log, core.ScopePortal, http.MaxBytesHandler(portalUploadHandler(docMod.Service(), domain.portal, log), config.MaxUploadBytes)))
+		httpserver.BearerAuth(verifier, log, core.ScopePortal, http.MaxBytesHandler(portalUploadHandler(docMod.Service(), domain.portal, log), config.MaxUploadBytes)))
 	mux.Handle("GET /api/portal/documents/{version_id}/content",
-		httpAuthMiddleware(verifier, log, core.ScopePortal, portalContentHandler(domain.portal.Service(), domain.portal, blobStore, log)))
+		httpserver.BearerAuth(verifier, log, core.ScopePortal, portalContentHandler(domain.portal.Service(), domain.portal, blobStore, log)))
 
-	mountTranscoder(mux, transcoder, requestMetrics.routes, serviceNames)
+	httpserver.MountTranscoder(mux, transcoder, routes, serviceNames, maxRequestBodyBytes)
 	// The agent endpoint of the demo (GLD-097), when enabled.
 	mountMCP(mux, config, log)
 
@@ -184,15 +174,15 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	if err != nil {
 		return nil, fmt.Errorf("sub-filesystem for frontend: %w", err)
 	}
-	mux.Handle("/", spaHandler(http.FileServer(http.FS(frontendFS)), frontendFS))
+	mux.Handle("/", httpserver.SPA(frontendFS))
 
 	log.Info("registered services", "services", serviceNames)
 
 	cleanup = false
 	return &application{
 		pool: pool,
-		handler: recoverMiddleware(log, tracingMiddleware(requestIDMiddleware(requestLogMiddleware(log,
-			securityHeadersMiddleware(contentSecurityPolicy(config), requestMetrics.middleware(mux)))))),
+		handler: httpserver.Recover(log, httpserver.Tracing(httpserver.RequestID(httpserver.RequestLog(log,
+			httpserver.SecurityHeaders(contentSecurityPolicy(config), requestMetrics.Middleware(mux)))))),
 		log:      log,
 		exports:  exportMod.Service(),
 		notifier: notifyMod,
@@ -241,33 +231,6 @@ func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Poo
 // declared via google.api.http (/api/...), on those explicit prefixes so the
 // embedded SPA can own "/" as the catch-all fallback. REST query parameters
 // are checked against the request messages first (GLD-043).
-func mountTranscoder(mux *http.ServeMux, transcoder http.Handler, routes []restRoute, serviceNames []string) {
-	transcoderHandler := http.MaxBytesHandler(transcoder, maxRequestBodyBytes)
-	mux.Handle("/api/", unknownQueryParamsMiddleware(routes, transcoderHandler))
-	for _, name := range serviceNames {
-		mux.Handle("/"+name+"/", transcoderHandler)
-	}
-}
-
-// spaHandler serves static assets from the embedded frontend FS and falls back to
-// index.html for any path that does not match an embedded file, enabling client-side
-// routing in the Vuetify SPA.
-func spaHandler(fileServer http.Handler, frontendFS fs.FS) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			fileServer.ServeHTTP(w, r)
-			return
-		}
-		// Serve the file when it exists in the embedded FS; otherwise fall back
-		// to index.html so the SPA router can handle the route client-side.
-		if _, err := fs.Stat(frontendFS, r.URL.Path[1:]); err == nil {
-			fileServer.ServeHTTP(w, r)
-			return
-		}
-		r.URL.Path = "/"
-		fileServer.ServeHTTP(w, r)
-	}
-}
 
 // logDisposalMode states at startup whether executing an elimination
 // bordereau destroys records (GLD-077) or is only simulated.
@@ -277,6 +240,27 @@ func logDisposalMode(log *slog.Logger, enabled bool) {
 		return
 	}
 	log.Info("elimination disabled: elimination bordereaux can only be simulated (set GOELAND_DISPOSAL_ENABLED=true to enable)")
+}
+
+// buildTranscoder aggregates the Vanguard services of every module into ONE
+// transcoder (bundle mode), and returns it with the names of the services and
+// their REST routes.
+func buildTranscoder(modules []bundledModule) (http.Handler, []string, []httpserver.Route, error) {
+	var services []*vanguard.Service
+	var serviceNames []string
+	for _, m := range modules {
+		services = append(services, m.VanguardServices()...)
+		serviceNames = append(serviceNames, m.ServiceNames()...)
+	}
+	transcoder, err := vanguard.NewTranscoder(services, vanguard.WithCodec(core.NewStrictJSONCodec))
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("build shared transcoder: %w", err)
+	}
+	routes, err := httpserver.RESTRoutes(serviceNames)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("read REST bindings: %w", err)
+	}
+	return transcoder, serviceNames, routes, nil
 }
 
 // bundledModule is what the server needs from a domain module to mount it on
@@ -500,97 +484,5 @@ func appInfoHandler(writer http.ResponseWriter, _ *http.Request) {
 		"revision":   version.Revision,
 		"build":      version.BuildStamp,
 		"repository": version.Repository,
-	})
-}
-
-// maxRequestIDLength bounds a client-supplied X-Request-ID (it is logged and
-// stored on every audit_event).
-const maxRequestIDLength = 128
-
-// requestIDMiddleware ensures every request has an X-Request-ID and stores it in
-// the context (via the shared core key) so the value reaches the service layer and
-// is stamped onto every audit_event. A client value is kept only when it is a
-// short token of safe characters; otherwise a fresh id replaces it.
-func requestIDMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		id := request.Header.Get("X-Request-ID")
-		if !validRequestID(id) {
-			id = uuid.NewString()
-		}
-		writer.Header().Set("X-Request-ID", id)
-		ctx := core.WithRequestID(request.Context(), id)
-		next.ServeHTTP(writer, request.WithContext(ctx))
-	})
-}
-
-// validRequestID reports whether a client request id is 1-128 characters of
-// letters, digits and "-_.:" (UUIDs, trace ids, ...).
-func validRequestID(id string) bool {
-	if id == "" || len(id) > maxRequestIDLength {
-		return false
-	}
-	for _, r := range id {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_.:", r)) {
-			return false
-		}
-	}
-	return true
-}
-
-// statusRecorder captures the response status and byte count for access logging.
-// It forwards Flush so Connect/gRPC-Web streaming still works.
-type statusRecorder struct {
-	http.ResponseWriter
-	status int
-	bytes  int
-}
-
-func (r *statusRecorder) WriteHeader(code int) {
-	r.status = code
-	r.ResponseWriter.WriteHeader(code)
-}
-
-func (r *statusRecorder) Write(b []byte) (int, error) {
-	n, err := r.ResponseWriter.Write(b)
-	r.bytes += n
-	return n, err
-}
-
-func (r *statusRecorder) Flush() {
-	if f, ok := r.ResponseWriter.(http.Flusher); ok {
-		f.Flush()
-	}
-}
-
-// requestLogMiddleware logs method, path, status, bytes and elapsed time per request.
-// Note: the authenticated user is intentionally not logged here — it is established
-// inside the Connect auth interceptor and is not visible to this outer middleware.
-// The operator identity is captured on the audit_event instead.
-func requestLogMiddleware(log *slog.Logger, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		started := time.Now()
-		rec := &statusRecorder{ResponseWriter: writer, status: http.StatusOK}
-		next.ServeHTTP(rec, request)
-		log.InfoContext(request.Context(), "HTTP request",
-			"method", request.Method,
-			"path", request.URL.Path,
-			"status", rec.status,
-			"bytes", rec.bytes,
-			"request_id", core.RequestIDFromContext(request.Context()),
-			"duration", time.Since(started),
-		)
-	})
-}
-
-// recoverMiddleware catches panics, logs the stack, and returns a 500 JSON response.
-func recoverMiddleware(log *slog.Logger, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		defer func() {
-			if recovered := recover(); recovered != nil {
-				log.Error("HTTP panic", "panic", recovered, "request_id", core.RequestIDFromContext(request.Context()), "stack", string(debug.Stack()))
-				observability.WriteJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-			}
-		}()
-		next.ServeHTTP(writer, request)
 	})
 }

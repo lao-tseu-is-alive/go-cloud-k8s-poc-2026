@@ -35,6 +35,14 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   relay's port and variable names moved to `internal/notification`. The layer test puts
   `internal/platform` in the foundation: it imports neither core nor a domain.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -128,6 +136,14 @@ demo. Migration `0050`; new `NotificationService` and portal notification RPCs.
 - `GET /config` says whether notifications are mailed (`notificationEmail`): the bell offers the
   mail preferences only then.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -162,6 +178,14 @@ Documentation in three levels with a French README (GLD-109) and the documentati
   2026-12-04); release workflow: `softprops/action-gh-release` 3.0.5 (pinned by SHA); SPA: vue
   3.5.47, vue-router 5.6.1, vuetify 4.3.6, vue-i18n 11.4.25, vite 8.4.1, `@vitejs/plugin-vue`
   6.1.1, vue-tsc 3.4.0 (Dependabot #25 to #28).
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -227,6 +251,14 @@ the `Update*` requests of six subjects gain an optional `expected_version` (no b
   CI passed on the same commit (`scripts/wait_for_ci.sh`), since only CI runs the PostGIS and Garage
   tests; `make release-check` runs `buf breaking` against the previous release tag
   (`api-breaking-check`); `make lint` runs staticcheck (a `go.mod` tool).
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -363,6 +395,14 @@ Security patch for the Trivy findings on the v0.31.0 image. No migration, no API
 - Demo: the timeline entry of a letter, e-mail or form received is now a comment; the REQUEST type is
   kept for the « Demande de compléments » sent to the requester (GLD-086).
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -468,6 +508,14 @@ product owner placed them (GLD-095). Upgrading: no migration; on a systemd demo 
 
 - Demo places (GLD-095): the 13 things of the stories in `pkg/demodata/geodata/things.geojson`
   are placed by the product owner in QGIS instead of provisional positions.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -843,6 +891,14 @@ statistics. No migration, no API change.
 The app bar works on phones and tablets, plus quick fixes (dates in the interface language, list
 hints and links) and quality clean-ups. No migration, no API change.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -968,6 +1024,14 @@ and the dependency updates of 2026-10-20. No migration, no API shape change.
   Vanguard 0.5 / validate 0.9 (they need Connect v2, planned in the roadmap), TypeScript 7 and
   @types/node 26; the `bun` and `postgis` images were already current.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1019,6 +1083,14 @@ The import fixes take effect on a re-import.
   edges a text filter, a period for cases and documents and a type filter; documents unfold by
   family and objects by type) and a "Gouvernance et historique" tab; the app bar shows
   the server version and the user menu reaches tasks, groups, administration and the version.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -1099,6 +1171,14 @@ new `CaseExportService`.
 
 Actor correctness batch. Migration `0029` (contact history, relationship kind trigger); no new RPC.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1168,6 +1248,14 @@ image. No migration, no API change.
 A maintenance release after the review of 2026-10-05: `GetDocument` lists the cases holding a
 document (**GLD-006**), and the operator and contributor documentation matches the code again,
 with new checks that keep it so (**GLD-058**). No migration and no breaking change.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -1317,6 +1405,14 @@ filtered yet.
   flag); new ones come from `GOELAND_BOOTSTRAP_ADMINS` (user ids) or an administrator.
   `GOELAND_DEV_USER_ADMIN=true` bootstraps the dev user. `User.roles` lists a user's roles.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1383,6 +1479,14 @@ unknown query parameter now answer 400 instead of 500.
   `GOELAND_DB_CONNECT_TIMEOUT_SECONDS` (default 60), instead of exiting on the first failure: a
   pod started before its database no longer crash-loops. The startup budget is that wait plus
   60 s for migrations (it was a fixed 15 s), and SIGTERM now also stops a startup in progress.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -1488,6 +1592,14 @@ actors. Migration `0016` applies automatically at startup; no breaking change fo
 - `core.ApplyInitialGovernance` replaces the governance-copy block of each Connect adapter, and
   the server wires the actor, case and thing modules through one helper.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1576,6 +1688,14 @@ and a Swiss postal code without four digits are now rejected with INVALID_ARGUME
 - The audit timeline labels the operator "By" (fr-CH "Par") instead of "Actor", which
   suggested an external ACTOR.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1615,6 +1735,14 @@ and `0011` apply automatically at startup; no breaking change for existing `goel
 - `core.ErrInvalidState` maps to `FAILED_PRECONDITION` for operations the current state
   forbids; wire helpers (`core.ParseUUID`, `StructFromMap`, `ToConnectError`, …) and the
   `coretest` stub repository replace per-domain copies in the Connect adapters and tests.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -1719,6 +1847,14 @@ migrations `0007`–`0009` apply automatically at startup.
   provenance, outbox, export, retention, sensitive read audit, AI proposals, workflow and
   relationship ending; `[-]` marks a superseded task.
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1820,6 +1956,14 @@ locally, in CI and before any publication. No API, wire or schema change.
   `BuildStamp` stay variables injected with `-ldflags -X`.
 - README announces `Current version: **v0.4.0**` (checked by `make version-check`).
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1899,6 +2043,14 @@ locally, in CI and before any publication. No API, wire or schema change.
 
 ## [0.3.1] - 2026-07-09
 
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
+
 ### Fixed
 
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
@@ -1954,6 +2106,14 @@ tests, from the technical review (`reports/report_20260709_gpt-5.md`, quick wins
   cross-project `notes:admin`) across the auth adapter and its tests. This is internal
   naming only — the scope is assigned from the verified `IsAdmin` claim, not read from
   client-supplied token scopes — so no external token depends on the old string.
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 
@@ -2061,6 +2221,14 @@ quick wins) plus a first-class REST surface. Verified end-to-end against Postgre
   builder to `golang:1.26-alpine`.
 - `scripts/create_k8s_configmap_from_env.sh` renders only non-secret keys and never
   prints secret values (Secret creation is handled separately).
+
+- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
+  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
+  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
+  the server), the bearer check of the routes outside the transcoder, the REST routes with the
+  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
+  `internal/platform/observability` (their instrumentation scope is now the module path), the
+  request id context from `core` to `internal/platform/requestid`. No behaviour change.
 
 ### Fixed
 

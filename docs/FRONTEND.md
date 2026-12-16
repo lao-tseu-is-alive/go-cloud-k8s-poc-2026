@@ -39,7 +39,7 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
 - **Upload is metadata-first (out-of-proto).** The `DocumentService` proto contract
   deliberately has **no upload RPC**. Binary bytes go through two plain-HTTP endpoints
   that **bypass the Connect interceptor** and carry their own bearer + scope check
-  (`httpAuthMiddleware`): `POST /api/documents/upload` (multipart, field `file`,
+  (`httpserver.BearerAuth`): `POST /api/documents/upload` (multipart, field `file`,
   `goeland:write`) calls `document.Service.IngestContent`, which stores the bytes via
   the configured `blobstore.Store` (`internal/blobstore/filestore` by default, `internal/blobstore/s3store`
   with `GOELAND_BLOB_STORE=s3`), computes SHA-256/size

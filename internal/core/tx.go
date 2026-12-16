@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 )
 
 // Querier is the subset of pgx used by the transaction-scoped helpers below.
@@ -196,7 +197,7 @@ func InsertAuditEventTx(ctx context.Context, q Querier, ev AuditEvent) (*AuditEv
 	// so the audit trail is correlatable with HTTP access logs.
 	requestID := ev.RequestID
 	if requestID == "" {
-		requestID = RequestIDFromContext(ctx)
+		requestID = requestid.FromContext(ctx)
 	}
 	rows, err := q.Query(ctx, insertAuditEventSQL, pgx.NamedArgs{
 		"subject_id":     ev.SubjectID,

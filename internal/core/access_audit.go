@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 )
 
 // Access log (GLD-089, extending the sensitive read audit GLD-033, spec v2
@@ -189,7 +190,7 @@ func insertAccessAuditTx(ctx context.Context, q Querier, userID string, access A
 		"user_id": userID, "subject_id": access.SubjectID, "subject_kind": string(access.Kind),
 		"action": string(action), "outcome": string(outcome), "access_level": int16(access.Level),
 		"access_source": string(access.Source), "confidentiality_level": access.Confidentiality,
-		"document_version_id": versionID, "request_id": RequestIDFromContext(ctx), "window": window,
+		"document_version_id": versionID, "request_id": requestid.FromContext(ctx), "window": window,
 	}); err != nil {
 		return fmt.Errorf("record access: %w", err)
 	}

@@ -204,7 +204,7 @@ unless its host is loopback: personal access tokens would otherwise travel in cl
 whose service mesh encrypts the traffic). The auth service must list the SPA's public origin in
 its redirect allowlist and CORS origins ([DEVELOPMENT.md](DEVELOPMENT.md#running-locally-with-sso-jwt-auth)).
 
-Every response carries browser security headers (`cmd/goeland-server/headers.go`): a
+Every response carries browser security headers (`internal/platform/httpserver/headers.go`, the origins chosen in `cmd/goeland-server/headers.go`): a
 Content-Security-Policy (`'self'` only, inline styles for Vuetify, the `AUTH_SERVER_URL` origin
 added to `connect-src` in `jwt` mode, and the tiles of the map source of the object maps
 (`GOELAND_MAP_SOURCE`, GLD-080, §6): the City of Lausanne's `https://tilesmn95.lausanne.ch` in

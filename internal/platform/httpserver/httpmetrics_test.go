@@ -1,4 +1,4 @@
-package main
+package httpserver
 
 import (
 	"net/http"
@@ -11,13 +11,13 @@ import (
 
 // newTestHTTPMetrics mounts the services' prefixes and a few literal routes on
 // a mux, behind the request metrics.
-func newTestHTTPMetrics(t *testing.T) (*httpMetrics, http.Handler) {
+func newTestHTTPMetrics(t *testing.T) (*HTTPMetrics, http.Handler) {
 	t.Helper()
-	routes, err := restRoutes(allServices)
+	routes, err := RESTRoutes(allServices)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := newHTTPMetrics(prometheus.NewRegistry(), routes, allServices)
+	m, err := NewHTTPMetrics(prometheus.NewRegistry(), routes, allServices)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func newTestHTTPMetrics(t *testing.T) (*httpMetrics, http.Handler) {
 		mux.Handle("/"+name+"/", ok)
 	}
 	mux.Handle("/", ok)
-	return m, m.middleware(mux)
+	return m, m.Middleware(mux)
 }
 
 func TestRequestMetricsNameBoundedHandlers(t *testing.T) {

@@ -424,7 +424,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
 
 ### 3h. Review quick-wins applied (2026-09-30, from `reports/report_20260929_opus-5.5.md`, GLD-042)
 
-- 🔐 **Browser security headers** on every response (`cmd/goeland-server/headers.go`): CSP
+- 🔐 **Browser security headers** on every response (`internal/platform/httpserver/headers.go`): CSP
   limited to the own origin (inline styles for Vuetify, the auth server in `connect-src` in jwt
   mode), nosniff, no framing, referrer, opener and permissions policies; checked in Chrome on
   every SPA page without a violation. HSTS stays with the TLS terminator.
@@ -438,7 +438,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   query parameter answers 500).
 - 🧪 **SPA unit tests** — Vitest on the pure `utils/` modules in `make front-check`; the contact
   rules run against the server's own cases (`internal/actor/testdata/contact_values.json`).
-- 🛡️ **Unknown REST query parameters answer 400** (GLD-043, `cmd/goeland-server/queryparams.go`):
+- 🛡️ **Unknown REST query parameters answer 400** (GLD-043, `internal/platform/httpserver/restroutes.go`):
   checked against the request message of the matched binding instead of the transcoder's 500.
 
 Deferred: rate limiting (ingress, see PRODUCTION_READINESS) and the k8s smoke test in CI.

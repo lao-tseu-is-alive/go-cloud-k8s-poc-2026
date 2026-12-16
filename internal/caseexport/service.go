@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -88,7 +89,7 @@ func (s *Service) RequestExport(ctx context.Context, in RequestInput) (*Export, 
 		}
 		created, err = collectOne(tx.Query(ctx, insertExportSQL, pgx.NamedArgs{
 			"case_id": in.CaseID, "requested_by": in.OperatorID, "reason": in.Reason,
-			"request_id": core.RequestIDFromContext(ctx),
+			"request_id": requestid.FromContext(ctx),
 		}))
 		return err
 	})

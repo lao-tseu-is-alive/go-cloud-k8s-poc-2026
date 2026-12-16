@@ -6,6 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 )
 
 func TestOperatorID(t *testing.T) {
@@ -54,12 +55,12 @@ func TestMapError(t *testing.T) {
 }
 
 func TestRequestIDContextRoundTrip(t *testing.T) {
-	ctx := WithRequestID(t.Context(), "req-123")
-	if got := RequestIDFromContext(ctx); got != "req-123" {
+	ctx := requestid.NewContext(t.Context(), "req-123")
+	if got := requestid.FromContext(ctx); got != "req-123" {
 		t.Fatalf("RequestIDFromContext = %q, want req-123", got)
 	}
 	// Empty id must not be stored.
-	if got := RequestIDFromContext(WithRequestID(t.Context(), "")); got != "" {
+	if got := requestid.FromContext(requestid.NewContext(t.Context(), "")); got != "" {
 		t.Fatalf("empty request id should not round-trip, got %q", got)
 	}
 }

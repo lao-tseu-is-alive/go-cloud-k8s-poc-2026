@@ -33,6 +33,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
 
@@ -67,7 +68,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "goeland-server configuration error:", err)
 		os.Exit(1)
 	}
-	log := slog.New(traceLogHandler{slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: config.LogLevel})})
+	log := slog.New(observability.NewTraceLogHandler(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: config.LogLevel})))
 	slog.SetDefault(log)
 	log.Info("starting goeland server",
 		"app", version.AppName,
@@ -82,7 +83,7 @@ func main() {
 	// database. Startup may take the database wait plus the migration budget.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	shutdownTracing, err := setupTracing(ctx, log)
+	shutdownTracing, err := observability.SetupTracing(ctx, log)
 	if err != nil {
 		log.Error("failed to set up tracing", "error", err)
 		os.Exit(1)

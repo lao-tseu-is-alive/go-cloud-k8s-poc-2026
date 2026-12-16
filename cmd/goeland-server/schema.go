@@ -12,6 +12,7 @@ import (
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 )
 
 // Separation of migrations and runtime (GLD-046). By default the server
@@ -86,7 +87,7 @@ func loadMigrateConfig() (migrateConfig, error) {
 // runMigrate applies the pending migrations as the schema owner, then grants
 // the runtime role its privileges, and returns; the server is not started.
 func runMigrate(ctx context.Context, cfg migrateConfig, log *slog.Logger) error {
-	pool, err := dbrun.OpenPool(ctx, cfg.DatabaseURL, 2, newQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, cfg.DatabaseURL, 2, observability.NewQueryTracer())
 	if err != nil {
 		return err
 	}

@@ -174,15 +174,13 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/demo.go` — The `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, refuses a database that is not brand new, writes the synthetic demo through the API without listening on a network and marks the database; the demo mode guard and its `GET /config` block (GLD-085).
 - `cmd/goeland-server/demo_clock.go` — Demo story time (GLD-079): records when each story step started, then re-dates the generated history to the story times as the schema owner (triggers disabled for that transaction), and derives the retention dates and reference counters.
 - `cmd/goeland-server/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
-- `cmd/goeland-server/headers.go` — Browser security headers on every response: the CSP (auth server origin allowed in jwt mode), nosniff, no framing, referrer and permissions policies.
-- `cmd/goeland-server/headers_test.go` — Tests the CSP per auth mode and that the middleware sets every security header.
+- `cmd/goeland-server/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
+- `cmd/goeland-server/headers_test.go` — Tests the CSP per auth mode and per map source.
 - `cmd/goeland-server/main.go` — Server entry point: `--version`, the `migrate`, `demo-seed` and `notify` commands, config, logger, startup, listener and graceful shutdown.
-- `cmd/goeland-server/queryparams.go` — REST bindings read from the proto descriptors and a middleware answering 400 for a query parameter that names no request field (GLD-043).
-- `cmd/goeland-server/queryparams_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
 - `cmd/goeland-server/scenario_test.go` — End-to-end spec v2 §50 scenario over HTTP against the real handler (REST, dev tokens, scopes, validation, error codes); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `coremodule.VerifySchema`) and the `migrate` command (GLD-046).
-- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes (from `internal/platform/observability`), app info, embedded SPA.
-- `cmd/goeland-server/server_test.go` — Tests the request id middleware and that the embedded frontend is complete.
+- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder mounted by `internal/platform/httpserver` with its middlewares; probes (from `internal/platform/observability`), app info, embedded SPA.
+- `cmd/goeland-server/server_test.go` — Tests that the embedded frontend is complete.
 - `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
 - `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
@@ -190,14 +188,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/notify_cmd.go` — `goeland-server notify [-watch]`, the notification mail sender run apart (GLD-112, GLD-114): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; the relay is required.
 - `cmd/goeland-server/notify_cmd_test.go` — Tests the command's settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
 - `cmd/goeland-server/notifysender_test.go` — Tests the server's side of GLD-112 as the runtime role: in worker mode it writes the mail without sending it, runs no sender, and its metrics show the queue.
-- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, the process collectors of `internal/platform/observability`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
+- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: the request metrics of `internal/platform/httpserver`, the process collectors of `internal/platform/observability`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
 - `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
-- `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
-- `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
-- `cmd/goeland-server/tracing_test.go` — Unit tests of the request span names, the trace ids in the logs and the enabling variables.
 - `cmd/goeland-server/outbox.go` — Builds the outbox worker with the consumers given (the notifications, GLD-102) and those the configuration enables, and the `log` consumer (`GOELAND_OUTBOX_LOG`).
 - `cmd/goeland-server/export.go` — Out-of-proto case export download: streams a built archive to its requester (MANAGE on the case), with a longer write deadline.
-- `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion, the file part read as a stream) and governed content download (READ on the document) endpoints with their own bearer and scope check, and the frontend config handler.
+- `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion, the file part read as a stream) and governed content download (READ on the document) endpoints behind `httpserver.BearerAuth`, and the frontend config handler.
 - `cmd/goeland-server/upload_test.go` — Unit tests of the streamed upload (above 32 MiB without a temporary directory) and of its error answers (GLD-104).
 
 ## Shared Go packages
@@ -220,9 +215,25 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/dbrun/transport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
 - `internal/platform/envconf/doc.go` — Package comment: the environment readers of every process, without any domain (GLD-114).
 - `internal/platform/envconf/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the auth mode, the public URL.
+- `internal/platform/httpserver/doc.go` — Package comment: the HTTP plumbing of the server, without domain or configuration (GLD-115).
+- `internal/platform/httpserver/bearer.go` — `BearerAuth`: the bearer token and scope check of the routes served outside the transcoder (uploads, contents, archive download).
+- `internal/platform/httpserver/headers.go` — `ContentSecurityPolicy` (base directives plus the image and connect origins given) and `SecurityHeaders`: CSP, nosniff, no framing, referrer and permissions policies.
+- `internal/platform/httpserver/headers_test.go` — Tests that the security headers middleware sets every header before the handler writes.
+- `internal/platform/httpserver/httpmetrics.go` — Request metrics (GLD-010): requests and durations per RPC or route pattern, method and status, bounded labels, the request span named likewise.
+- `internal/platform/httpserver/httpmetrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
+- `internal/platform/httpserver/middleware.go` — The request id (safe client values kept, `requestid` context), the request log, the panic recovery, and the status recorder they share.
+- `internal/platform/httpserver/middleware_test.go` — Tests that the request id middleware keeps only safe client ids.
+- `internal/platform/httpserver/restroutes.go` — REST bindings read from the proto descriptors, a middleware answering 400 for a query parameter that names no request field (GLD-043), and the transcoder mount with its body cap.
+- `internal/platform/httpserver/restroutes_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
+- `internal/platform/httpserver/spa.go` — `SPA`: the built single-page application's files, with the fallback to `index.html` for client-side routes.
+- `internal/platform/httpserver/tracing.go` — `Tracing`: the span of each request, continuing the caller's W3C context, with method and status but never the URL.
+- `internal/platform/httpserver/tracing_test.go` — Tests that a request span is named after its RPC or route pattern.
 - `internal/platform/observability/doc.go` — Package comment: what every process serves to its operators (GLD-114).
 - `internal/platform/observability/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
 - `internal/platform/observability/probes.go` — JSON answers and the `/health` and `/readiness` probes.
+- `internal/platform/observability/tracing.go` — OpenTelemetry traces (GLD-010): OTLP/HTTP export when configured, request span naming, SQL query spans (statement, never the arguments), trace ids in the logs.
+- `internal/platform/observability/tracing_test.go` — Unit tests of the trace ids in the logs and of the enabling variables.
+- `internal/platform/requestid/requestid.go` — The request id (X-Request-ID) carried through the context down to the audit events.
 - `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
 - `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
 - `internal/authadapter/context.go` — Authenticated user model, context storage and scope checks.
@@ -347,7 +358,6 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/repository.go` — Core persistence interface.
 - `internal/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
 - `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
-- `internal/core/requestctx.go` — Request ID propagation through the context.
 - `internal/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
 - `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role, outbox and relationship-list projections alias-prefixed).
 - `internal/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.

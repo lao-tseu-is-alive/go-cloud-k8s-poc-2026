@@ -1,10 +1,9 @@
-package main
+package observability
 
 import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"strings"
 
@@ -27,8 +26,8 @@ import (
 // names an OTLP/HTTP collector; the other OTEL_* variables (service name,
 // sampler, headers...) apply as the SDK reads them.
 
-// tracerName names the instrumentation scope of the server's own spans.
-const tracerName = "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/cmd/goeland-server"
+// TracerName names the instrumentation scope of the processes' own spans.
+const TracerName = "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026"
 
 // tracingEnabled reports whether an OTLP endpoint is configured and the SDK
 // is not disabled (OTEL_SDK_DISABLED=true).
@@ -39,10 +38,10 @@ func tracingEnabled() bool {
 	return os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
 }
 
-// setupTracing installs the global tracer provider and the W3C propagators
+// SetupTracing installs the global tracer provider and the W3C propagators
 // when tracing is enabled, and returns the function flushing the spans at
 // shutdown (a no-op when tracing is off).
-func setupTracing(ctx context.Context, log *slog.Logger) (func(context.Context) error, error) {
+func SetupTracing(ctx context.Context, log *slog.Logger) (func(context.Context) error, error) {
 	if !tracingEnabled() {
 		return func(context.Context) error { return nil }, nil
 	}
@@ -66,29 +65,8 @@ func setupTracing(ctx context.Context, log *slog.Logger) (func(context.Context) 
 	return provider.Shutdown, nil
 }
 
-// tracingMiddleware starts the span of each request, continuing the caller's
-// W3C trace context; httpMetrics.middleware names it once the route is known.
-// It records the method, the route and the status, never the URL: paths carry
-// ids and queries carry search text. With tracing off, the global provider is
-// a no-op one.
-func tracingMiddleware(next http.Handler) http.Handler {
-	tracer := otel.Tracer(tracerName)
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		ctx := otel.GetTextMapPropagator().Extract(request.Context(), propagation.HeaderCarrier(request.Header))
-		ctx, span := tracer.Start(ctx, request.Method, trace.WithSpanKind(trace.SpanKindServer),
-			trace.WithAttributes(semconv.HTTPRequestMethodKey.String(metricMethod(request.Method))))
-		defer span.End()
-		rec := &statusRecorder{ResponseWriter: writer, status: http.StatusOK}
-		next.ServeHTTP(rec, request.WithContext(ctx))
-		span.SetAttributes(semconv.HTTPResponseStatusCode(rec.status))
-		if rec.status >= http.StatusInternalServerError {
-			span.SetStatus(codes.Error, http.StatusText(rec.status))
-		}
-	})
-}
-
-// nameSpan renames the request span after the RPC or route pattern that served it.
-func nameSpan(ctx context.Context, method, handler string) {
+// NameSpan renames the request span after the RPC or route pattern that served it.
+func NameSpan(ctx context.Context, method, handler string) {
 	span := trace.SpanFromContext(ctx)
 	if !span.IsRecording() {
 		return
@@ -107,12 +85,12 @@ type queryTracer struct {
 	tracer trace.Tracer
 }
 
-// newQueryTracer returns the pgx tracer, or nil when tracing is off.
-func newQueryTracer() pgx.QueryTracer {
+// NewQueryTracer returns the pgx tracer, or nil when tracing is off.
+func NewQueryTracer() pgx.QueryTracer {
 	if !tracingEnabled() {
 		return nil
 	}
-	return queryTracer{tracer: otel.Tracer(tracerName)}
+	return queryTracer{tracer: otel.Tracer(TracerName)}
 }
 
 // TraceQueryStart starts the query span when the query runs inside a traced request.
@@ -135,8 +113,12 @@ func (queryTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.Trac
 	span.End()
 }
 
+// NewTraceLogHandler wraps h so that the records logged with a traced context
+// carry the trace and span ids, and logs and traces join.
+func NewTraceLogHandler(h slog.Handler) slog.Handler { return traceLogHandler{h} }
+
 // traceLogHandler adds the trace and span ids to the records logged with a
-// traced context, so logs and traces join.
+// traced context.
 type traceLogHandler struct {
 	slog.Handler
 }

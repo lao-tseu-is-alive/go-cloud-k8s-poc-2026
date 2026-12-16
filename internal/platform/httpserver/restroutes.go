@@ -1,4 +1,4 @@
-package main
+package httpserver
 
 import (
 	"fmt"
@@ -18,20 +18,20 @@ import (
 // bindings against their request message first and answers 400 INVALID_ARGUMENT
 // (GLD-043). Invalid values are left to the transcoder, which already answers 400.
 
-// restRoute is one google.api.http binding: its HTTP method, its path template
+// Route is one google.api.http binding: its HTTP method, its path template
 // split in segments, the request message it fills and the RPC it calls
 // ("goeland.v1.CaseService/GetCase", the metrics label).
-type restRoute struct {
+type Route struct {
 	method    string
 	segments  []string
 	request   protoreflect.MessageDescriptor
 	procedure string
 }
 
-// restRoutes reads the REST bindings of the named services from the registered
+// RESTRoutes reads the REST bindings of the named services from the registered
 // descriptors (the generated code registers them).
-func restRoutes(serviceNames []string) ([]restRoute, error) {
-	var routes []restRoute
+func RESTRoutes(serviceNames []string) ([]Route, error) {
+	var routes []Route
 	err := eachMethod(serviceNames, func(method protoreflect.MethodDescriptor) {
 		routes = append(routes, methodRoutes(method)...)
 	})
@@ -58,15 +58,15 @@ func eachMethod(serviceNames []string, fn func(protoreflect.MethodDescriptor)) e
 }
 
 // methodRoutes returns the REST bindings of one RPC (none without google.api.http).
-func methodRoutes(method protoreflect.MethodDescriptor) []restRoute {
+func methodRoutes(method protoreflect.MethodDescriptor) []Route {
 	rule, _ := proto.GetExtension(method.Options(), annotations.E_Http).(*annotations.HttpRule)
 	if rule == nil {
 		return nil
 	}
-	var routes []restRoute
+	var routes []Route
 	for _, binding := range append([]*annotations.HttpRule{rule}, rule.GetAdditionalBindings()...) {
 		if verb, path := httpRulePattern(binding); path != "" {
-			routes = append(routes, restRoute{method: verb, segments: splitPath(path), request: method.Input(), procedure: procedureName(method)})
+			routes = append(routes, Route{method: verb, segments: splitPath(path), request: method.Input(), procedure: procedureName(method)})
 		}
 	}
 	return routes
@@ -105,7 +105,7 @@ func splitPath(path string) []string {
 // matches reports whether a request path fits the route's template: literal
 // segments are equal, a {variable} takes one non-empty segment and a
 // {variable=**} template takes the rest.
-func (r restRoute) matches(method string, segments []string) bool {
+func (r Route) matches(method string, segments []string) bool {
 	if method != r.method {
 		return false
 	}
@@ -132,7 +132,7 @@ func (r restRoute) matches(method string, segments []string) bool {
 // literals counts the literal segments of the route's template: among the
 // routes matching a path, the one with most literals is the one served
 // ("/api/cases/search" before "/api/cases/{id}").
-func (r restRoute) literals() int {
+func (r Route) literals() int {
 	n := 0
 	for _, tmpl := range r.segments {
 		if !strings.HasPrefix(tmpl, "{") {
@@ -143,8 +143,8 @@ func (r restRoute) literals() int {
 }
 
 // routeFor returns the most specific route matching the request, or nil.
-func routeFor(routes []restRoute, method string, segments []string) *restRoute {
-	var best *restRoute
+func routeFor(routes []Route, method string, segments []string) *Route {
+	var best *Route
 	for i := range routes {
 		if routes[i].matches(method, segments) && (best == nil || routes[i].literals() > best.literals()) {
 			best = &routes[i]
@@ -176,10 +176,10 @@ func knownFieldPath(msg protoreflect.MessageDescriptor, path string) bool {
 	return false
 }
 
-// unknownQueryParamsMiddleware answers 400 INVALID_ARGUMENT, in the Connect
+// UnknownQueryParams answers 400 INVALID_ARGUMENT, in the Connect
 // error shape the REST clients already read, when a query parameter of a known
 // REST route names no field of its request message.
-func unknownQueryParamsMiddleware(routes []restRoute, next http.Handler) http.Handler {
+func UnknownQueryParams(routes []Route, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		query := request.URL.Query()
 		if len(query) == 0 {
@@ -200,4 +200,15 @@ func unknownQueryParamsMiddleware(routes []restRoute, next http.Handler) http.Ha
 		}
 		next.ServeHTTP(writer, request)
 	})
+}
+
+// MountTranscoder mounts the Vanguard transcoder on /api/ (REST, behind the
+// unknown query parameter guard) and on the Connect path of every service,
+// with request bodies capped at maxBody bytes.
+func MountTranscoder(mux *http.ServeMux, transcoder http.Handler, routes []Route, serviceNames []string, maxBody int64) {
+	transcoderHandler := http.MaxBytesHandler(transcoder, maxBody)
+	mux.Handle("/api/", UnknownQueryParams(routes, transcoderHandler))
+	for _, name := range serviceNames {
+		mux.Handle("/"+name+"/", transcoderHandler)
+	}
 }

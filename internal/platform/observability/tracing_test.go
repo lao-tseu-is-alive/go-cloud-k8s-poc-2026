@@ -1,12 +1,10 @@
-package main
+package observability
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"go.opentelemetry.io/otel"
@@ -24,29 +22,11 @@ func recordSpans(t *testing.T) *tracetest.SpanRecorder {
 	return recorder
 }
 
-func TestRequestSpanIsNamedAfterItsRPC(t *testing.T) {
-	recorder := recordSpans(t)
-	_, handler := newTestHTTPMetrics(t)
-	traced := tracingMiddleware(handler)
-	for _, path := range []string{"/api/cases/search", "/health"} {
-		traced.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
-	}
-	spans := recorder.Ended()
-	if len(spans) != 2 {
-		t.Fatalf("want 2 spans, got %d", len(spans))
-	}
-	for i, want := range []string{"GET goeland.v1.CaseService/SearchCases", "GET /health"} {
-		if got := spans[i].Name(); got != want {
-			t.Errorf("span %d: want %q, got %q", i, want, got)
-		}
-	}
-}
-
 func TestTraceLogHandlerAddsTheTraceIDs(t *testing.T) {
 	recordSpans(t)
 	var out bytes.Buffer
-	log := slog.New(traceLogHandler{slog.NewJSONHandler(&out, nil)}).With("component", "test")
-	ctx, span := otel.Tracer(tracerName).Start(context.Background(), "op")
+	log := slog.New(NewTraceLogHandler(slog.NewJSONHandler(&out, nil))).With("component", "test")
+	ctx, span := otel.Tracer(TracerName).Start(context.Background(), "op")
 	log.InfoContext(ctx, "traced")
 	span.End()
 	log.InfoContext(context.Background(), "untraced")

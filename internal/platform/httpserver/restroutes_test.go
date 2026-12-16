@@ -1,4 +1,4 @@
-package main
+package httpserver
 
 import (
 	"encoding/json"
@@ -18,7 +18,7 @@ var allServices = []string{
 }
 
 func TestRestRoutesPickTheMostSpecificBinding(t *testing.T) {
-	routes, err := restRoutes(allServices)
+	routes, err := RESTRoutes(allServices)
 	if err != nil || len(routes) < 80 {
 		t.Fatalf("every annotated RPC has a route: %d routes (%v)", len(routes), err)
 	}
@@ -47,12 +47,12 @@ func TestRestRoutesPickTheMostSpecificBinding(t *testing.T) {
 }
 
 func TestUnknownQueryParamsMiddleware(t *testing.T) {
-	routes, err := restRoutes(allServices)
+	routes, err := RESTRoutes(allServices)
 	if err != nil {
 		t.Fatalf("routes: %v", err)
 	}
 	passed := false
-	handler := unknownQueryParamsMiddleware(routes, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := UnknownQueryParams(routes, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		passed = true
 		w.WriteHeader(http.StatusOK)
 	}))

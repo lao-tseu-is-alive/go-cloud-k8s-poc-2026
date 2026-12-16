@@ -21,6 +21,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 )
 
@@ -55,7 +56,7 @@ func portalUploadHandler(docs *document.Service, citizens citizenResolver, log *
 			return
 		}
 		log.Info("portal content uploaded", "content_blob_id", res.Blob.ID, "size", res.Blob.FileSizeBytes,
-			"mime", res.Blob.MimeType, "request_id", core.RequestIDFromContext(r.Context()))
+			"mime", res.Blob.MimeType, "request_id", requestid.FromContext(r.Context()))
 		observability.WriteJSON(w, http.StatusCreated, portalUploadResponse{
 			ContentBlobID: res.Blob.ID.String(), Filename: res.Filename, MimeType: res.Blob.MimeType, FileSizeBytes: res.Blob.FileSizeBytes,
 		})
