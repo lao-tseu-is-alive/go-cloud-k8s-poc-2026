@@ -142,28 +142,8 @@ demo. Migration `0050`; new `NotificationService` and portal notification RPCs.
 - `GET /config` says whether notifications are mailed (`notificationEmail`): the bell offers the
   mail preferences only then.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The stable link of a citizen's request turned any error (network, expired session) into « none
   of your requests carries this reference »; it now shows the error and the way back to the list.
 - A mail's link was `/cases/ref//<ref>` for a case with a reference but no namespace; it falls back
@@ -191,28 +171,8 @@ Documentation in three levels with a French README (GLD-109) and the documentati
   3.5.47, vue-router 5.6.1, vuetify 4.3.6, vue-i18n 11.4.25, vite 8.4.1, `@vitejs/plugin-vue`
   6.1.1, vue-tsc 3.4.0 (Dependabot #25 to #28).
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `THING_UPDATED` recorded the parcel or building block as removed when an update left it out,
   while the block was kept (GLD-105 regression, found by the GLD-110 audit; the SPA always sends
   the block, an API client may not); the integration test now checks it.
@@ -270,28 +230,8 @@ the `Update*` requests of six subjects gain an optional `expected_version` (no b
   tests; `make release-check` runs `buf breaking` against the previous release tag
   (`api-breaking-check`); `make lint` runs staticcheck (a `go.mod` tool).
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - Uploads above 32 MiB failed in the container image (GLD-104): the multipart body was buffered
   in a temporary file and the image has no `/tmp`; the file part is now read as a stream.
 
@@ -419,28 +359,8 @@ Security patch for the Trivy findings on the v0.31.0 image. No migration, no API
 - Demo: the timeline entry of a letter, e-mail or form received is now a comment; the REQUEST type is
   kept for the « Demande de compléments » sent to the requester (GLD-086).
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The demo's nightly reset (`goeland-demo-reset.timer`) runs at 03:30 Swiss time
   (`OnCalendar=... Europe/Zurich`), as the banner announces, also on a server whose clock is in UTC.
 
@@ -539,28 +459,8 @@ product owner placed them (GLD-095). Upgrading: no migration; on a systemd demo 
 - Demo places (GLD-095): the 13 things of the stories in `pkg/demodata/geodata/things.geojson`
   are placed by the product owner in QGIS instead of provisional positions.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The object map redraws when the geometry changes: after an in-app navigation from one object to
   another, it showed the previous object.
 
@@ -927,28 +827,8 @@ statistics. No migration, no API change.
 The app bar works on phones and tablets, plus quick fixes (dates in the interface language, list
 hints and links) and quality clean-ups. No migration, no API change.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The app bar works on a phone or a tablet: below the large breakpoint the modules move to a
   drawer behind a menu button and the global search opens on a second row of the bar (it was
   hidden, and the module buttons too). On a large screen the secondary modules show their icon
@@ -1066,28 +946,8 @@ and the dependency updates of 2026-10-20. No migration, no API shape change.
   Vanguard 0.5 / validate 0.9 (they need Connect v2, planned in the roadmap), TypeScript 7 and
   @types/node 26; the `bun` and `postgis` images were already current.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-071** — The SPA type-check no longer warns about typed routes: the unused vue-router Volar
   plugins (file-based routing, which the SPA does not use) were removed.
 
@@ -1132,28 +992,8 @@ The import fixes take effect on a re-import.
   family and objects by type) and a "Gouvernance et historique" tab; the app bar shows
   the server version and the user menu reaches tasks, groups, administration and the version.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-067** — The legacy import types each document by its family (`doc_family`, 114 families:
   "Photo (objet)", "Plan d'objet", ...) as document types `LEG_DOC_<IdDocFamily>`, instead of one
   generic "Document Goéland" type for all 2.3M documents. Takes effect on the next re-import.
@@ -1225,28 +1065,8 @@ new `CaseExportService`.
 
 Actor correctness batch. Migration `0029` (contact history, relationship kind trigger); no new RPC.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-004** — `UpdateActor` with details of the other kind (person details on an organization,
   organization details on a person) answers `INVALID_ARGUMENT` instead of `INTERNAL`.
 - **GLD-005** — `UpdateActorRequest.display_name` is truly optional: empty keeps the current name
@@ -1309,28 +1129,8 @@ A maintenance release after the review of 2026-10-05: `GetDocument` lists the ca
 document (**GLD-006**), and the operator and contributor documentation matches the code again,
 with new checks that keep it so (**GLD-058**). No migration and no breaking change.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-006** — `GetDocument` with `includeRelationships` returns the document's relationships
   in both directions, including the `CASE_HAS_DOCUMENT` edges of every case holding it (outgoing
   edges only before).
@@ -1471,28 +1271,8 @@ filtered yet.
   flag); new ones come from `GOELAND_BOOTSTRAP_ADMINS` (user ids) or an administrator.
   `GOELAND_DEV_USER_ADMIN=true` bootstraps the dev user. `User.roles` lists a user's roles.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The embedded SPA dropped the build chunks whose names start with `_` (Vite's
   `_plugin-vue_export-helper`): `//go:embed all:goeland-front/dist` keeps them, and a test checks
   that every built file is embedded.
@@ -1552,28 +1332,8 @@ unknown query parameter now answer 400 instead of 500.
   pod started before its database no longer crash-loops. The startup budget is that wait plus
   60 s for migrations (it was a fixed 15 s), and SIGTERM now also stops a startup in progress.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-043** — A REST call with a query parameter that names no request field (a typo such as
   `?querry=`) answered 500 `UNKNOWN` from the Vanguard transcoder; it now answers 400
   `INVALID_ARGUMENT` naming the parameter (`cmd/goeland-server/queryparams.go`).
@@ -1670,28 +1430,8 @@ actors. Migration `0016` applies automatically at startup; no breaking change fo
 - `core.ApplyInitialGovernance` replaces the governance-copy block of each Connect adapter, and
   the server wires the actor, case and thing modules through one helper.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA: small buttons in card titles (e.g. "Link to a subject") rendered at the title's size:
   lazily loaded component CSS could precede the main stylesheet and invert the Vuetify cascade
   layers; `index.html` now declares the layer order before any stylesheet.
@@ -1772,28 +1512,8 @@ and a Swiss postal code without four digits are now rejected with INVALID_ARGUME
 - The audit timeline labels the operator "By" (fr-CH "Par") instead of "Actor", which
   suggested an external ACTOR.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA dev mode: a wrong dev token was accepted by the SPA, which then failed every call;
   the token is now checked with `GET /api/me` before signing in and a rejection is shown.
 
@@ -1826,28 +1546,8 @@ and `0011` apply automatically at startup; no breaking change for existing `goel
   forbids; wire helpers (`core.ParseUUID`, `StructFromMap`, `ToConnectError`, …) and the
   `coretest` stub repository replace per-domain copies in the Connect adapters and tests.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA sign-in: in `jwt` mode the app bar "Sign in" button was invisible (primary on the primary
   app bar), leaving only "Sign in to access the application." with no way forward. The signed-out
   screen now explains how to sign in for the configured mode (SSO button and retry, or the dev
@@ -1943,28 +1643,8 @@ migrations `0007`–`0009` apply automatically at startup.
   provenance, outbox, export, retention, sensitive read audit, AI proposals, workflow and
   relationship ending; `[-]` marks a superseded task.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `core.LinkSubjectsTx` mapped the active-edge unique violation only on `Query`, but pgx reports
   it when rows are read: a duplicate link surfaced as `INTERNAL` instead of `ALREADY_EXISTS`.
 
@@ -2058,28 +1738,8 @@ locally, in CI and before any publication. No API, wire or schema change.
   `BuildStamp` stay variables injected with `-ldflags -X`.
 - README announces `Current version: **v0.4.0**` (checked by `make version-check`).
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `Makefile`: the no-`.env` branch was tab-indented before the first target, so every `make`
   invocation on a checkout without `.env` (CI, release runners) stopped with "recipe commences
   before first target". Found by the first CI run of the new gate; nothing had been published.
@@ -2151,28 +1811,8 @@ locally, in CI and before any publication. No API, wire or schema change.
 
 ## [0.3.1] - 2026-07-09
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **CI (`docker-publish`)**: the `Run Unit Tests` step compiled `cmd/goeland-server`,
   whose `//go:embed goeland-front/dist/*` requires the built SPA, but `dist/` is
   git-ignored and had not been produced yet on a clean checkout — the job failed with
@@ -2221,28 +1861,8 @@ tests, from the technical review (`reports/report_20260709_gpt-5.md`, quick wins
   naming only — the scope is assigned from the verified `IsAdmin` claim, not read from
   client-supplied token scopes — so no external token depends on the old string.
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **Frontend token remint** (`src/stores/auth.ts`): JWTs are re-minted at ~80% of their
   lifetime and never scheduled past expiry. The previous 30-second floor could schedule a
   remint *after* a short-lived token had already expired, causing an avoidable auth lapse.
@@ -2342,28 +1962,8 @@ quick wins) plus a first-class REST surface. Verified end-to-end against Postgre
 - `scripts/create_k8s_configmap_from_env.sh` renders only non-secret keys and never
   prints secret values (Secret creation is handled separately).
 
-- The HTTP plumbing of the server left `cmd/goeland-server` for `internal/platform/httpserver`
-  (GLD-115, step 1): the request id, request log, panic recovery, tracing and request metrics
-  middlewares, the security headers and the CSP builder (the origins of a configuration stay with
-  the server), the bearer check of the routes outside the transcoder, the REST routes with the
-  unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
-  `internal/platform/observability` (their instrumentation scope is now the module path), the
-  request id context from `core` to `internal/platform/requestid`. No behaviour change.
-- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
-  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
-  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
-  and of the case export module (archive download). The upload limit is now part of the document
-  and portal module configurations, which refuse to mount an upload without it. Same paths,
-  scopes and answers.
-
 ### Fixed
 
-- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
-  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
-  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
-  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
-  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
-  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - Lifecycle invariants are now enforced: `UpdateDocumentMetadata`, `FinalizeDocument`,
   `DeleteDocument`, and relationship links reject **locked** or **soft-deleted**
   records (`failed_precondition`).
