@@ -26,10 +26,7 @@ func RuntimeRoleURL(t *testing.T, owner *pgxpool.Pool, ownerDSN string) string {
 	if _, err := owner.Exec(ctx, "CREATE ROLE "+ident+" LOGIN PASSWORD '"+password+"'"); err != nil {
 		t.Fatalf("create runtime role: %v", err)
 	}
-	t.Cleanup(func() {
-		_, _ = owner.Exec(ctx, "DROP OWNED BY "+ident)
-		_, _ = owner.Exec(ctx, "DROP ROLE IF EXISTS "+ident)
-	})
+	t.Cleanup(func() { dropRole(ctx, owner, ident) })
 	if err := coremodule.GrantRuntimeRole(ctx, owner, role); err != nil {
 		t.Fatalf("grant runtime role: %v", err)
 	}
@@ -41,6 +38,28 @@ func RuntimeRoleURL(t *testing.T, owner *pgxpool.Pool, ownerDSN string) string {
 	return u.String()
 }
 
+// dropRole drops the role and its privileges under the schema lock: DROP
+// OWNED BY rewrites the access lists that a concurrent grant also rewrites.
+// A failure only leaves a role behind in a disposable database.
+func dropRole(ctx context.Context, owner *pgxpool.Pool, ident string) {
+	tx, err := owner.Begin(ctx)
+	if err != nil {
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if coremodule.LockSchemaTx(ctx, tx) != nil {
+		return
+	}
+	if _, err := tx.Exec(ctx, "DROP OWNED BY "+ident); err != nil {
+		return
+	}
+	if _, err := tx.Exec(ctx, "DROP ROLE IF EXISTS "+ident); err != nil {
+		return
+	}
+	_ = tx.Commit(ctx)
+}
+
+// randomHex returns n random bytes in hexadecimal.
 func randomHex(t *testing.T, n int) string {
 	t.Helper()
 	b := make([]byte, n)

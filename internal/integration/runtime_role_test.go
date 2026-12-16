@@ -2,6 +2,8 @@ package integration
 
 import (
 	"errors"
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -106,4 +108,25 @@ func assertRuntimeCannotDispose(t *testing.T, env *testEnv, runtime *pgxpool.Poo
 	if !errors.As(err, &pgErr) || pgErr.Code != "42501" {
 		t.Errorf("eliminate_case_records must refuse a case outside an approved elimination: %v", err)
 	}
+}
+
+// TestRuntimeRoleGrantsConcurrently covers concurrent grants and cleanups on
+// one database, as test packages running in parallel do: GRANT ... ON ALL
+// TABLES rewrites the same catalog rows for every role, and without the
+// schema lock PostgreSQL refused one with "tuple concurrently updated".
+func TestRuntimeRoleGrantsConcurrently(t *testing.T) {
+	env := newTestEnv(t)
+	dsn := coretest.TestDatabaseURL(t, "DB integration tests")
+	const workers = 8
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			t.Run(fmt.Sprintf("role-%d", i), func(t *testing.T) {
+				coretest.RuntimeRoleURL(t, env.pool, dsn)
+			})
+		}()
+	}
+	wg.Wait()
 }

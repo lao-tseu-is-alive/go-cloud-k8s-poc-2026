@@ -37,6 +37,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `deployments/systemd/README.md` carried a second, outdated copy of « Daily use, upgrade,
   removal » and « Mail sender apart » (from before the GLD-112 release); removed.
 
@@ -124,6 +130,12 @@ demo. Migration `0050`; new `NotificationService` and portal notification RPCs.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The stable link of a citizen's request turned any error (network, expired session) into « none
   of your requests carries this reference »; it now shows the error and the way back to the list.
 - A mail's link was `/cases/ref//<ref>` for a case with a reference but no namespace; it falls back
@@ -153,6 +165,12 @@ Documentation in three levels with a French README (GLD-109) and the documentati
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `THING_UPDATED` recorded the parcel or building block as removed when an update left it out,
   while the block was kept (GLD-105 regression, found by the GLD-110 audit; the SPA always sends
   the block, an API client may not); the integration test now checks it.
@@ -212,6 +230,12 @@ the `Update*` requests of six subjects gain an optional `expected_version` (no b
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - Uploads above 32 MiB failed in the container image (GLD-104): the multipart body was buffered
   in a temporary file and the image has no `/tmp`; the file part is now read as a stream.
 
@@ -341,6 +365,12 @@ Security patch for the Trivy findings on the v0.31.0 image. No migration, no API
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The demo's nightly reset (`goeland-demo-reset.timer`) runs at 03:30 Swiss time
   (`OnCalendar=... Europe/Zurich`), as the banner announces, also on a server whose clock is in UTC.
 
@@ -441,6 +471,12 @@ product owner placed them (GLD-095). Upgrading: no migration; on a systemd demo 
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The object map redraws when the geometry changes: after an in-app navigation from one object to
   another, it showed the previous object.
 
@@ -809,6 +845,12 @@ hints and links) and quality clean-ups. No migration, no API change.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The app bar works on a phone or a tablet: below the large breakpoint the modules move to a
   drawer behind a menu button and the global search opens on a second row of the bar (it was
   hidden, and the module buttons too). On a large screen the secondary modules show their icon
@@ -928,6 +970,12 @@ and the dependency updates of 2026-10-20. No migration, no API shape change.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-071** — The SPA type-check no longer warns about typed routes: the unused vue-router Volar
   plugins (file-based routing, which the SPA does not use) were removed.
 
@@ -974,6 +1022,12 @@ The import fixes take effect on a re-import.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-067** — The legacy import types each document by its family (`doc_family`, 114 families:
   "Photo (objet)", "Plan d'objet", ...) as document types `LEG_DOC_<IdDocFamily>`, instead of one
   generic "Document Goéland" type for all 2.3M documents. Takes effect on the next re-import.
@@ -1047,6 +1101,12 @@ Actor correctness batch. Migration `0029` (contact history, relationship kind tr
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-004** — `UpdateActor` with details of the other kind (person details on an organization,
   organization details on a person) answers `INVALID_ARGUMENT` instead of `INTERNAL`.
 - **GLD-005** — `UpdateActorRequest.display_name` is truly optional: empty keeps the current name
@@ -1111,6 +1171,12 @@ with new checks that keep it so (**GLD-058**). No migration and no breaking chan
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-006** — `GetDocument` with `includeRelationships` returns the document's relationships
   in both directions, including the `CASE_HAS_DOCUMENT` edges of every case holding it (outgoing
   edges only before).
@@ -1253,6 +1319,12 @@ filtered yet.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - The embedded SPA dropped the build chunks whose names start with `_` (Vite's
   `_plugin-vue_export-helper`): `//go:embed all:goeland-front/dist` keeps them, and a test checks
   that every built file is embedded.
@@ -1314,6 +1386,12 @@ unknown query parameter now answer 400 instead of 500.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **GLD-043** — A REST call with a query parameter that names no request field (a typo such as
   `?querry=`) answered 500 `UNKNOWN` from the Vanguard transcoder; it now answers 400
   `INVALID_ARGUMENT` naming the parameter (`cmd/goeland-server/queryparams.go`).
@@ -1412,6 +1490,12 @@ actors. Migration `0016` applies automatically at startup; no breaking change fo
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA: small buttons in card titles (e.g. "Link to a subject") rendered at the title's size:
   lazily loaded component CSS could precede the main stylesheet and invert the Vuetify cascade
   layers; `index.html` now declares the layer order before any stylesheet.
@@ -1494,6 +1578,12 @@ and a Swiss postal code without four digits are now rejected with INVALID_ARGUME
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA dev mode: a wrong dev token was accepted by the SPA, which then failed every call;
   the token is now checked with `GET /api/me` before signing in and a rejection is shown.
 
@@ -1528,6 +1618,12 @@ and `0011` apply automatically at startup; no breaking change for existing `goel
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - SPA sign-in: in `jwt` mode the app bar "Sign in" button was invisible (primary on the primary
   app bar), leaving only "Sign in to access the application." with no way forward. The signed-out
   screen now explains how to sign in for the configured mode (SSO button and retry, or the dev
@@ -1625,6 +1721,12 @@ migrations `0007`–`0009` apply automatically at startup.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `core.LinkSubjectsTx` mapped the active-edge unique violation only on `Query`, but pgx reports
   it when rows are read: a duplicate link surfaced as `INTERNAL` instead of `ALREADY_EXISTS`.
 
@@ -1720,6 +1822,12 @@ locally, in CI and before any publication. No API, wire or schema change.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - `Makefile`: the no-`.env` branch was tab-indented before the first target, so every `make`
   invocation on a checkout without `.env` (CI, release runners) stopped with "recipe commences
   before first target". Found by the first CI run of the new gate; nothing had been published.
@@ -1793,6 +1901,12 @@ locally, in CI and before any publication. No API, wire or schema change.
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **CI (`docker-publish`)**: the `Run Unit Tests` step compiled `cmd/goeland-server`,
   whose `//go:embed goeland-front/dist/*` requires the built SPA, but `dist/` is
   git-ignored and had not been produced yet on a clean checkout — the job failed with
@@ -1843,6 +1957,12 @@ tests, from the technical review (`reports/report_20260709_gpt-5.md`, quick wins
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - **Frontend token remint** (`src/stores/auth.ts`): JWTs are re-minted at ~80% of their
   lifetime and never scheduled past expiry. The previous 30-second floor could schedule a
   remint *after* a short-lived token had already expired, causing an avoidable auth lapse.
@@ -1944,6 +2064,12 @@ quick wins) plus a first-class REST surface. Verified end-to-end against Postgre
 
 ### Fixed
 
+- Granting the runtime role (`goeland-server migrate`, and every test building such a role)
+  could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
+  one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
+  `DROP OWNED BY` rewrite the access lists of every table. They now take the migrations' advisory
+  lock for their transaction (`coremodule.LockSchemaTx`), so schema and privilege changes run one
+  at a time; `TestRuntimeRoleGrantsConcurrently` reproduced the failure on every run before.
 - Lifecycle invariants are now enforced: `UpdateDocumentMetadata`, `FinalizeDocument`,
   `DeleteDocument`, and relationship links reject **locked** or **soft-deleted**
   records (`failed_precondition`).

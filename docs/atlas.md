@@ -327,7 +327,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity, timeout interceptor, error mapping.
 - `internal/core/authctx_test.go` — Tests operator identity, error mapping and request-ID context.
 - `internal/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
-- `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046).
+- `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046), dropped under the schema lock.
 - `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
 - `internal/core/coretest/audit_state.go` — `AssertStateCovers`: a domain's audit state holds every field of its update input (GLD-105).
 - `internal/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
@@ -364,7 +364,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.
 - `internal/core/module/module.go` — Bundleable core module: dependency validation, service construction, lifecycle.
 - `internal/core/module/routes.go` — Core interceptor chain, Vanguard services and standalone route registration.
-- `internal/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`, `RuntimeAppendOnlyTables`), the pending-migration check and the schema-owner detection.
+- `internal/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`, `RuntimeAppendOnlyTables`) under `LockSchemaTx`, the migrations' advisory lock, the pending-migration check and the schema-owner detection.
 - `internal/core/module/runtime_role_test.go` — Tests pending versions, role names, and that every `DELETE FROM` of the server's sources is granted.
 - `internal/core/module/db/migrations/0001_subject_core.sql` — Schema migration: extensions, `subject_kind`, `subject_ref`, `record_metadata`, `audit_event`.
 - `internal/core/module/db/migrations/0002_relationships.sql` — Schema migration: `relationship_type` and `subject_relationship` with active-edge uniqueness.
@@ -673,7 +673,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/integration/notification_test.go` — DB test of the notifications (GLD-102): assignee, dispatcher, small and large unit, operator, read right, old event and redelivery; share, filing acknowledgement and citizen answer; mail sent, skipped, retried and given up; list, read marks and preferences.
 - `internal/integration/subscription_test.go` — DB test of the subscriptions (GLD-111): defaults, READ to follow a case, a type's new cases, entry visibility, a document linked on the document, the role winning, an event before the subscription never told, the period moving the waiting mails, a case no longer readable left out of the list and the digest, one digest mailed, unsubscription.
 - `internal/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
-- `internal/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
+- `internal/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105); concurrent grants and cleanups of several roles succeed.
 - `internal/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
 - `internal/integration/search_batch_test.go` — Counts the queries of the case, actor, document, thing and org unit searches: a page is hydrated in a fixed number of queries.
 - `internal/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.

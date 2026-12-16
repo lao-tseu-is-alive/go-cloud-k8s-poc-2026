@@ -41,8 +41,9 @@ func ValidRoleName(role string) bool { return roleNamePattern.MatchString(role) 
 // (read and insert only), delete only from RuntimeDeletableTables, use the
 // sequences; schema_migrations stays read-only.
 // It runs as the schema owner after the migrations (tables created by a later
-// migration need it again), in one transaction, and is idempotent. role must
-// already exist (created by the database administrator, LOGIN, nothing else).
+// migration need it again), in one transaction under LockSchemaTx, and is
+// idempotent. role must already exist (created by the database administrator,
+// LOGIN, nothing else).
 func GrantRuntimeRole(ctx context.Context, pool *pgxpool.Pool, role string) error {
 	if !ValidRoleName(role) {
 		return fmt.Errorf("core module: invalid runtime role name %q", role)
@@ -76,6 +77,9 @@ func GrantRuntimeRole(ctx context.Context, pool *pgxpool.Pool, role string) erro
 		return fmt.Errorf("core module: begin runtime grants: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := LockSchemaTx(ctx, tx); err != nil {
+		return err
+	}
 	for _, statement := range statements {
 		if _, err := tx.Exec(ctx, statement); err != nil {
 			return fmt.Errorf("core module: grant runtime role: %w", err)
@@ -83,6 +87,19 @@ func GrantRuntimeRole(ctx context.Context, pool *pgxpool.Pool, role string) erro
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("core module: commit runtime grants: %w", err)
+	}
+	return nil
+}
+
+// LockSchemaTx takes, until tx ends, the advisory lock of the migrations
+// (migrationLockKey): changes of the schema and of its privileges then run one
+// at a time. GRANT and REVOKE ... ON ALL TABLES, and DROP OWNED BY, rewrite the
+// access lists of every table: two of them at once, for two roles, made
+// PostgreSQL refuse one with "tuple concurrently updated" (test packages
+// running in parallel on one database, two `migrate` started together).
+func LockSchemaTx(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", migrationLockKey); err != nil {
+		return fmt.Errorf("core module: lock the schema: %w", err)
 	}
 	return nil
 }
