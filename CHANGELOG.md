@@ -20,6 +20,25 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   domains by rank in the import order of AGENTS.md, adapters, commands) and fails when a
   production file imports a package of its own or a higher layer, or when a package is
   unclassified, so `internal/` does not become a place without structure.
+- **Breaking for deployments (GLD-114):** the notification mail sender is now a subcommand,
+  `goeland-server notify [-watch]`; the `goeland-notify` binary and its release archives are gone.
+  Why: a second binary was not what kept the SMTP credentials away from the server, the separate
+  process and its own environment are (`GOELAND_NOTIFY_SENDER=worker` unchanged), and it had
+  produced `internal/runtimekit`, a package named after its two consumers. Change the command:
+  Kubernetes `["./goeland-server", "notify", "-watch"]` (`30-goeland-notify.yaml`), systemd
+  `ExecStart=/usr/local/bin/goeland-server-linux-amd64 notify` (`goeland-notify.service`), cron
+  likewise; same settings, same exit statuses, same probes.
+- `internal/runtimekit` is dissolved by responsibility (GLD-114): `internal/platform/envconf`
+  (environment readers), `internal/platform/dbrun` (connection string, pool, database wait,
+  verified transport), `internal/platform/observability` (probes, process metrics); the schema
+  check of a process that never migrates is `coremodule.VerifySchema`, beside the migrations; the
+  relay's port and variable names moved to `internal/notification`. The layer test puts
+  `internal/platform` in the foundation: it imports neither core nor a domain.
+
+### Fixed
+
+- `deployments/systemd/README.md` carried a second, outdated copy of « Daily use, upgrade,
+  removal » and « Mail sender apart » (from before the GLD-112 release); removed.
 
 ## [0.35.0] - 2026-12-10
 

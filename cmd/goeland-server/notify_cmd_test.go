@@ -17,22 +17,22 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
 )
 
-// notifyEnv lists every variable goeland-notify reads, blanked by setEnv.
-var notifyEnv = []string{
+// notifyCmdEnv lists every variable `goeland-server notify` reads, blanked by setNotifyEnv.
+var notifyCmdEnv = []string{
 	"DATABASE_URL", "DB_HOST", "DB_NAME", "DB_PASSWORD", "DB_PORT", "DB_SSL_MODE", "DB_USER", "GOELAND_AUTH_MODE",
 	"GOELAND_DB_INSECURE_TRANSPORT", "GOELAND_DB_CONNECT_TIMEOUT_SECONDS", "GOELAND_NOTIFY_WORKER_ADDRESS", "GOELAND_NOTIFY_LANG",
 	"GOELAND_PUBLIC_URL", "GOELAND_NOTIFY_SENDER", "LOG_LEVEL", "PGSSLMODE",
 	"GOELAND_SMTP_HOST", "GOELAND_SMTP_PORT", "GOELAND_SMTP_USER", "GOELAND_SMTP_PASSWORD", "GOELAND_SMTP_FROM",
 }
 
-// setEnv blanks the environment of goeland-notify, then sets values; a
+// setNotifyEnv blanks the environment of goeland-server notify, then sets values; a
 // database password placeholder is always present.
-func setEnv(t *testing.T, values map[string]string) {
+func setNotifyEnv(t *testing.T, values map[string]string) {
 	t.Helper()
-	for _, name := range notifyEnv {
+	for _, name := range notifyCmdEnv {
 		t.Setenv(name, "")
 	}
 	t.Setenv("DB_PASSWORD", "<db-password>")
@@ -41,17 +41,17 @@ func setEnv(t *testing.T, values map[string]string) {
 	}
 }
 
-// TestLoadConfig checks the settings: the relay is required, read with the
+// TestLoadNotifyConfig checks the settings: the relay is required, read with the
 // server's rules (the demo's loopback rule included), and
 // GOELAND_NOTIFY_SENDER, meant for the server, is ignored.
-func TestLoadConfig(t *testing.T) {
-	setEnv(t, map[string]string{"GOELAND_NOTIFY_SENDER": "worker", "GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_USER": "goeland",
+func TestLoadNotifyConfig(t *testing.T) {
+	setNotifyEnv(t, map[string]string{"GOELAND_NOTIFY_SENDER": "worker", "GOELAND_SMTP_HOST": "smtp.example.ch", "GOELAND_SMTP_USER": "goeland",
 		"GOELAND_SMTP_PASSWORD": "<smtp-password>", "GOELAND_SMTP_FROM": "Goeland <noreply@example.ch>", "GOELAND_PUBLIC_URL": "https://goeland.example.ch/",
 		"GOELAND_NOTIFY_LANG": "en", "GOELAND_AUTH_MODE": "dev"})
-	cfg, err := loadConfig()
-	if err != nil || cfg.SMTP.Host != "smtp.example.ch" || cfg.SMTP.Port != runtimekit.DefaultSMTPPort || cfg.PublicURL != "https://goeland.example.ch" ||
-		cfg.Lang != "en" || cfg.ListenAddress != defaultWorkerAddress || cfg.DBConnectTimeout != runtimekit.DefaultDBConnectTimeout {
-		t.Fatalf("goeland-notify reads the relay: %+v %v", cfg, err)
+	cfg, err := loadNotifyConfig()
+	if err != nil || cfg.SMTP.Host != "smtp.example.ch" || cfg.SMTP.Port != notification.DefaultSMTPPort || cfg.PublicURL != "https://goeland.example.ch" ||
+		cfg.Lang != "en" || cfg.ListenAddress != defaultNotifyWorkerAddress || cfg.DBConnectTimeout != dbrun.DefaultDBConnectTimeout {
+		t.Fatalf("goeland-server notify reads the relay: %+v %v", cfg, err)
 	}
 	for want, values := range map[string]map[string]string{
 		"GOELAND_SMTP_HOST is required":         {"GOELAND_PUBLIC_URL": "https://goeland.example.ch", "GOELAND_AUTH_MODE": "dev"},
@@ -61,28 +61,28 @@ func TestLoadConfig(t *testing.T) {
 		"must verify the server":                {"DB_HOST": "db.example.ch"},
 		"GOELAND_NOTIFY_LANG must be one of":    {"GOELAND_NOTIFY_LANG": "it", "GOELAND_AUTH_MODE": "dev"},
 	} {
-		setEnv(t, values)
-		if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), want) {
+		setNotifyEnv(t, values)
+		if _, err := loadNotifyConfig(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want an error containing %q, got %v", want, err)
 		}
 	}
 }
 
-// TestPassStatus checks the exit status of a pass seen by cron or systemd.
-func TestPassStatus(t *testing.T) {
+// TestNotifyPassStatus checks the exit status of a pass seen by cron or systemd.
+func TestNotifyPassStatus(t *testing.T) {
 	for _, c := range []struct {
 		round notification.Round
 		err   error
 		want  int
 	}{
-		{notification.Round{}, nil, exitOK},
-		{notification.Round{Sent: 2, Failed: 1}, nil, exitOK},
-		{notification.Round{Skipped: 3}, nil, exitOK},
-		{notification.Round{Failed: 2}, nil, exitRelayRefused},
-		{notification.Round{Sent: 1}, errors.New("database gone"), exitError},
+		{notification.Round{}, nil, notifyExitOK},
+		{notification.Round{Sent: 2, Failed: 1}, nil, notifyExitOK},
+		{notification.Round{Skipped: 3}, nil, notifyExitOK},
+		{notification.Round{Failed: 2}, nil, notifyExitRelayRefused},
+		{notification.Round{Sent: 1}, errors.New("database gone"), notifyExitError},
 	} {
-		if got := passStatus(c.round, c.err); got != c.want {
-			t.Errorf("passStatus(%+v, %v) = %d, want %d", c.round, c.err, got, c.want)
+		if got := notifyPassStatus(c.round, c.err); got != c.want {
+			t.Errorf("notifyPassStatus(%+v, %v) = %d, want %d", c.round, c.err, got, c.want)
 		}
 	}
 }
@@ -101,11 +101,11 @@ func (m *capturingMailer) Send(context.Context, notification.Message) error {
 	return nil
 }
 
-// TestOnDatabase runs both modes as the runtime role on a migrated database:
+// TestNotifyCommandOnDatabase runs both modes as the runtime role on a migrated database:
 // one pass ends with status 0, and -watch answers its probes and metrics,
 // then stops cleanly. The sending itself is covered by internal/integration.
-func TestOnDatabase(t *testing.T) {
-	ownerDSN := coretest.TestDatabaseURL(t, "goeland-notify test")
+func TestNotifyCommandOnDatabase(t *testing.T) {
+	ownerDSN := coretest.TestDatabaseURL(t, "goeland-server notify test")
 	owner, err := pgxpool.New(context.Background(), ownerDSN)
 	if err != nil {
 		t.Fatal(err)
@@ -114,9 +114,9 @@ func TestOnDatabase(t *testing.T) {
 	if err := coremodule.Migrate(context.Background(), owner); err != nil {
 		t.Fatal(err)
 	}
-	cfg := config{DatabaseURL: coretest.RuntimeRoleURL(t, owner, ownerDSN), PublicURL: "https://goeland.example", Lang: "fr", DBConnectTimeout: 5 * time.Second}
+	cfg := notifyConfig{DatabaseURL: coretest.RuntimeRoleURL(t, owner, ownerDSN), PublicURL: "https://goeland.example", Lang: "fr", DBConnectTimeout: 5 * time.Second}
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
-	if status := runOnce(context.Background(), cfg, &capturingMailer{}, quiet); status != exitOK {
+	if status := runNotifyOnce(context.Background(), cfg, &capturingMailer{}, quiet); status != notifyExitOK {
 		t.Fatalf("one pass: status %d", status)
 	}
 
@@ -127,7 +127,7 @@ func TestOnDatabase(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	done := make(chan error, 1)
-	go func() { done <- runWatch(ctx, cfg, listener, &capturingMailer{}, quiet) }()
+	go func() { done <- runNotifyWatch(ctx, cfg, listener, &capturingMailer{}, quiet) }()
 	base := "http://" + listener.Addr().String()
 	for path, want := range map[string]string{"/health": `"ok"`, "/readiness": `"ready"`, "/metrics": "goeland_build_info"} {
 		assertEventually(t, base+path, want)

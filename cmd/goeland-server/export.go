@@ -14,7 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 )
 
 // exportDownloadDeadline bounds the download of one case export archive; the
@@ -29,7 +29,7 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil || len(r.URL.Query()) > 0 {
-			runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid export id or unknown query parameter"})
+			observability.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid export id or unknown query parameter"})
 			return
 		}
 		user, _ := authadapter.UserFromContext(r.Context())
@@ -55,13 +55,13 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 func writeExportError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		runtimekit.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "export not found"})
+		observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "export not found"})
 	case errors.Is(err, core.ErrPermissionDenied):
-		runtimekit.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
+		observability.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
 	case errors.Is(err, core.ErrInvalidState):
-		runtimekit.WriteJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		observability.WriteJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 	default:
 		log.Error("export download: open archive failed", "error", err)
-		runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read the archive"})
+		observability.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read the archive"})
 	}
 }

@@ -1,4 +1,4 @@
-package runtimekit
+package envconf
 
 import (
 	"fmt"
@@ -92,31 +92,6 @@ func IsLoopbackHost(host string) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
-}
-
-// DatabaseURLFromEnv builds the PostgreSQL connection string from
-// DATABASE_URL or from the individual DB_* variables; it carries a password
-// and must never be logged.
-func DatabaseURLFromEnv() (string, error) {
-	if value := strings.TrimSpace(os.Getenv("DATABASE_URL")); value != "" {
-		parsed, err := url.Parse(value)
-		if err != nil || (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") || parsed.Host == "" {
-			return "", fmt.Errorf("DATABASE_URL is invalid")
-		}
-		return value, nil
-	}
-	password := os.Getenv("DB_PASSWORD")
-	if password == "" {
-		return "", fmt.Errorf("DATABASE_URL or DB_PASSWORD is required")
-	}
-	result := &url.URL{
-		Scheme:   "postgres",
-		Host:     net.JoinHostPort(EnvOrDefault("DB_HOST", "127.0.0.1"), EnvOrDefault("DB_PORT", "5432")),
-		Path:     EnvOrDefault("DB_NAME", "goeland_poc_db"),
-		RawQuery: url.Values{"sslmode": []string{EnvOrDefault("DB_SSL_MODE", "prefer")}}.Encode(),
-		User:     url.UserPassword(EnvOrDefault("DB_USER", "goeland_poc_db"), password),
-	}
-	return result.String(), nil
 }
 
 // AuthModeFromEnv reads GOELAND_AUTH_MODE, lower-cased, without validating

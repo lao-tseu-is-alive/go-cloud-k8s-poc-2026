@@ -1,5 +1,5 @@
-# goeland-notify.service — one pass of goeland-notify, the notification mail
-# sender apart from the server (GLD-112, deployments/systemd/README.md « Mail
+# goeland-notify.service — one pass of `goeland-server notify`, the notification
+# mail sender apart from the server (GLD-112, GLD-114, deployments/systemd/README.md « Mail
 # sender apart »), run by goeland-notify.timer. Optional: the demo does not
 # need it. Install in /etc/systemd/system/ with GOELAND_NOTIFY_SENDER=worker in
 # /etc/goeland/config.env and the relay's settings (GOELAND_SMTP_*) only in
@@ -19,7 +19,7 @@ DynamicUser=yes
 # the relay; systemd reads both files as root before dropping privileges.
 EnvironmentFile=/etc/goeland/config.env
 EnvironmentFile=/etc/goeland/notify.env
-ExecStart=/usr/local/bin/goeland-notify-linux-amd64
+ExecStart=/usr/local/bin/goeland-server-linux-amd64 notify
 # Exit status 1 (configuration, database) or 2 (the relay refused every mail)
 # marks the unit failed: `systemctl --failed` shows it; the timer goes on.
 

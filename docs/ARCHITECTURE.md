@@ -143,10 +143,11 @@ request ──► one PostgreSQL transaction ───────────�
   loop on every replica leases the unsent rows (`SKIP LOCKED`) and mails them over SMTP with the
   case's reference, title and stable link, retrying with growing delays before giving up; the
   table is both the queue and the log, read in the application and purged after 90 days. With
-  `GOELAND_NOTIFY_SENDER=worker` the servers only write the rows and `goeland-notify`
-  (`cmd/goeland-notify`, one pass for cron or a timer, or `-watch`) sends them, the only process
-  holding the relay's credentials; it shares its settings and database startup with the server
-  through `internal/runtimekit` (GLD-112, PRODUCTION_READINESS §7).
+  `GOELAND_NOTIFY_SENDER=worker` the servers only write the rows and `goeland-server notify`
+  (`cmd/goeland-server/notify_cmd.go`, one pass for cron or a timer, or `-watch`), run as a
+  process of its own, sends them, the only process holding the relay's credentials; it shares
+  the settings readers and database startup of `internal/platform` with the server (GLD-112,
+  GLD-114, PRODUCTION_READINESS §7).
 - **Subscriptions and digests** (GLD-111). An employee follows, for itself only, a case (READ on
   it) or every case of a type, for the events it ticks (new or validated timeline entry,
   document added, status, task, circulation or citizen answer, new case of the type). The same

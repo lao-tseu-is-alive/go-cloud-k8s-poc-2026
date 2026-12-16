@@ -16,7 +16,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 )
 
 // Prometheus metrics (GLD-010), served on their own listener
@@ -53,11 +53,11 @@ type httpMetrics struct {
 func newHTTPMetrics(registry prometheus.Registerer, routes []restRoute, serviceNames []string) (*httpMetrics, error) {
 	m := &httpMetrics{
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: runtimekit.MetricsNamespace, Name: "http_requests_total",
+			Namespace: observability.MetricsNamespace, Name: "http_requests_total",
 			Help: "HTTP requests by handler (RPC or route pattern), method and status code.",
 		}, []string{"handler", "method", "code"}),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
-			Namespace: runtimekit.MetricsNamespace, Name: "http_request_duration_seconds",
+			Namespace: observability.MetricsNamespace, Name: "http_request_duration_seconds",
 			Help:    "HTTP request duration by handler (RPC or route pattern) and method.",
 			Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30},
 		}, []string{"handler", "method"}),
@@ -128,7 +128,7 @@ func metricMethod(method string) string {
 // Go runtime and process, the build, the database pool and the backlogs of the
 // outbox, the case exports and the notification mails.
 func newMetricsRegistry(pool *pgxpool.Pool, backlogs backlogCollector) (*prometheus.Registry, error) {
-	return runtimekit.RegistryOf(append(runtimekit.ProcessCollectors(pool), backlogs)...)
+	return observability.RegistryOf(append(observability.ProcessCollectors(pool), backlogs)...)
 }
 
 // buildMetrics builds the metrics registry, the request metrics middleware of
@@ -147,17 +147,17 @@ func buildMetrics(pool *pgxpool.Pool, backlogs backlogCollector, serviceNames []
 	if err != nil {
 		return nil, nil, fmt.Errorf("request metrics: %w", err)
 	}
-	return requestMetrics, runtimekit.MetricsHandler(registry, log), nil
+	return requestMetrics, observability.MetricsHandler(registry, log), nil
 }
 
 var (
-	outboxEventsDesc          = runtimekit.MetricDesc("outbox_events", "Outbox events kept, by state (GLD-028).", "state")
-	outboxOldestDesc          = runtimekit.MetricDesc("outbox_oldest_pending_age_seconds", "Age of the oldest pending outbox event (0 when none).")
-	outboxConsumerDesc        = runtimekit.MetricDesc("outbox_consumer_failed_events", "Given-up outbox events per consumer that refused them.", "consumer")
-	caseExportJobsDesc        = runtimekit.MetricDesc("case_export_jobs", "Case export jobs waiting or being built, by status (GLD-029).", "status")
-	backlogScrapeErrDesc      = runtimekit.MetricDesc("backlog_scrape_error", "1 when the last read of a backlog (outbox, case export, notification) failed.", "backlog")
-	notificationMailsDesc     = runtimekit.MetricDesc("notification_mails", "Notification mails to send or given up, by state (GLD-102).", "state")
-	notificationOldestDueDesc = runtimekit.MetricDesc("notification_mail_oldest_due_age_seconds",
+	outboxEventsDesc          = observability.MetricDesc("outbox_events", "Outbox events kept, by state (GLD-028).", "state")
+	outboxOldestDesc          = observability.MetricDesc("outbox_oldest_pending_age_seconds", "Age of the oldest pending outbox event (0 when none).")
+	outboxConsumerDesc        = observability.MetricDesc("outbox_consumer_failed_events", "Given-up outbox events per consumer that refused them.", "consumer")
+	caseExportJobsDesc        = observability.MetricDesc("case_export_jobs", "Case export jobs waiting or being built, by status (GLD-029).", "status")
+	backlogScrapeErrDesc      = observability.MetricDesc("backlog_scrape_error", "1 when the last read of a backlog (outbox, case export, notification) failed.", "backlog")
+	notificationMailsDesc     = observability.MetricDesc("notification_mails", "Notification mails to send or given up, by state (GLD-102).", "state")
+	notificationOldestDueDesc = observability.MetricDesc("notification_mail_oldest_due_age_seconds",
 		"How long the oldest mail due has waited (0 when none); growing, no sender runs (GLD-112).")
 )
 
@@ -190,7 +190,7 @@ func (c backlogCollector) Collect(ch chan<- prometheus.Metric) {
 }
 
 // collectNotifications reports the mail queue (GLD-112): an oldest due age
-// that keeps growing means no sender runs (a stopped goeland-notify or cron).
+// that keeps growing means no sender runs (a stopped `goeland-server notify` or cron).
 func (c backlogCollector) collectNotifications(ctx context.Context, ch chan<- prometheus.Metric) error {
 	b, err := c.notifications.Backlog(ctx)
 	if err != nil {

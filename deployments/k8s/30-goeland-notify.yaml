@@ -1,7 +1,8 @@
-# goeland-notify, the notification mail sender apart from the server (GLD-112),
+# goeland-notify, the notification mail sender apart from the server (GLD-112:
+# `goeland-server notify`, the server's binary in a process of its own, GLD-114),
 # an example not applied by scripts/k8s_smoke_test.sh (the smoke test has no
 # SMTP relay). It runs with -watch (a pass every 15 s, probes and metrics); a
-# CronJob running ./goeland-notify without -watch works too, at most once a
+# CronJob running ./goeland-server notify without -watch works too, at most once a
 # minute and one pod per pass.
 #
 # To use it:
@@ -17,7 +18,7 @@
 #   3. set GOELAND_PUBLIC_URL below and the relay's address in the NetworkPolicy,
 #      then apply this file.
 # Several replicas are safe: each leases the rows it sends (FOR UPDATE SKIP LOCKED).
-# Same image as the server, which ships both binaries: keep their tags equal.
+# Same image as the server (one binary, another subcommand): keep their tags equal.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -49,19 +50,19 @@ spec:
         - name: goeland-notify
           image: ghcr.io/lao-tseu-is-alive/go-cloud-k8s-poc-2026:0.35.0
           imagePullPolicy: IfNotPresent
-          command: ["./goeland-notify", "-watch"]
+          command: ["./goeland-server", "notify", "-watch"]
           ports:
             - containerPort: 8090
               name: probes
           envFrom:
-            # The database settings; goeland-notify ignores the server's other settings.
+            # The database settings; `notify` ignores the server's other settings.
             - configMapRef:
                 name: goeland-config
             # The relay and its credentials: only this Deployment reads them.
             - secretRef:
                 name: goeland-smtp
           env:
-            # The runtime role, never the schema owner: goeland-notify only checks the schema.
+            # The runtime role, never the schema owner: `notify` only checks the schema.
             - name: DB_USER
               value: goeland_app
             - name: DB_PASSWORD

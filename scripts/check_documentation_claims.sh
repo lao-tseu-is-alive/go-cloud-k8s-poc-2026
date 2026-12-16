@@ -53,7 +53,7 @@ done < <(find cmd/goeland-server internal -name '*.go' ! -name '*_test.go' ! -pa
     tr -d '"' | grep -vE '^GOELAND_(TEST|REQUIRE)_' | sort -u)
 
 # Authentication: jwt is the secure default and scopes are fixed identifiers.
-require_literal internal/runtimekit/env.go 'DefaultAuthMode = "jwt"' 'default auth mode source'
+require_literal internal/platform/envconf/env.go 'DefaultAuthMode = "jwt"' 'default auth mode source'
 require_literal docs/SECURITY_MODEL.md '- `jwt` (default):' 'default auth mode security model'
 require_literal AGENTS.md '`GOELAND_AUTH_MODE` is `jwt` (default)' 'default auth mode agent contract'
 require_literal internal/core/authctx.go 'ScopeRead = "goeland:read"' 'read scope source'

@@ -155,13 +155,14 @@ cmd/goeland-server/          server: pool → migrate → wire the modules → o
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
   ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check) + GET /config
   ├── export.go              out-of-proto GET /api/case-exports/{id}/content (archive download)
+  ├── notify_cmd.go          `goeland-server notify [-watch]`: the mail sender run apart (GLD-112, GLD-114)
   ├── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (internal/legacyimport) into a brand-new local database
-cmd/goeland-notify/          notification mail sender apart from the server (GLD-112): one pass for cron/timer, or -watch
-internal/runtimekit/              settings readers, DB startup/schema check, probes, process metrics shared by both binaries
+internal/platform/           foundation, no domain (GLD-114): envconf (settings readers), dbrun (pool, DB wait,
+                             verified transport), observability (probes, process metrics)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```
@@ -403,8 +404,8 @@ Rules:
 - Dependency flow is one-way: `cmd` → `internal`. Never import `cmd` from `internal`.
 - **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
   `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
-  (`authadapter`, `blobstore`, `version`) → core → domains by rank (the import order above) →
-  adapters (`demodata`, `legacyimport`, `integration`, `runtimekit`) → `cmd`. A package imports
+  (`platform`, `authadapter`, `blobstore`, `version`) → core → domains by rank (the import order above) →
+  adapters (`demodata`, `legacyimport`, `integration`) → `cmd`. A package imports
   only lower layers; a new package is classified there or the test fails. `internal/` is not a
   place without structure: choose the layer before writing the package.
 

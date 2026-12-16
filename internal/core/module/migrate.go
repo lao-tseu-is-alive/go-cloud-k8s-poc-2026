@@ -6,6 +6,7 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -210,4 +211,26 @@ func containsSQL(statement string) bool {
 		}
 	}
 	return false
+}
+
+// VerifySchema checks that no migration is pending, for a process that runs
+// as the runtime role and never migrates (GLD-046), and warns when that role
+// could alter the schema.
+func VerifySchema(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
+	pending, err := PendingMigrations(ctx, pool)
+	if err != nil {
+		return err
+	}
+	if len(pending) > 0 {
+		return fmt.Errorf("database schema is behind this binary: %d migration(s) pending, from %s; run `goeland-server migrate` as the schema owner", len(pending), pending[0])
+	}
+	canAlter, err := CanAlterSchema(ctx, pool)
+	if err != nil {
+		return err
+	}
+	if canAlter {
+		log.Warn("the runtime database role owns the schema or is a superuser: it could alter it or drop the audit triggers; run the server as a role granted by `goeland-server migrate` (GOELAND_DB_APP_ROLE)")
+	}
+	log.Info("database schema up to date (GOELAND_DB_MIGRATE=verify)")
+	return nil
 }

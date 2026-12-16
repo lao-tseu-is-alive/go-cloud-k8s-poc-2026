@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // configEnv lists every variable loadConfig reads. setConfigEnv blanks them all
@@ -52,7 +53,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 	if cfg.ListenAddress != defaultListenAddress || cfg.AuthMode != "jwt" || cfg.AuthServerURL != defaultAuthServerURL ||
 		cfg.MaxConnections != defaultMaxConnections || cfg.RequestTimeout != defaultRequestTimeout ||
-		cfg.ShutdownPeriod != defaultShutdownPeriod || cfg.DBConnectTimeout != runtimekit.DefaultDBConnectTimeout ||
+		cfg.ShutdownPeriod != defaultShutdownPeriod || cfg.DBConnectTimeout != dbrun.DefaultDBConnectTimeout ||
 		cfg.MaxUploadBytes != defaultMaxUploadBytes || cfg.DocumentPath != defaultDocumentPath ||
 		cfg.LogLevel != slog.LevelInfo || cfg.DevUserID != 1 || cfg.DevUserAdmin || cfg.MetricsAddress != "" || cfg.DisposalEnabled ||
 		cfg.JWT.Issuer != "<jwt-issuer-placeholder>" || cfg.JWT.Secret == "" || cfg.DBMigrate != "auto" ||
@@ -196,7 +197,7 @@ func TestBootstrapAdmins(t *testing.T) {
 func TestLoadConfigDemoMode(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "Demo", "JWT_SECRET": "", "JWT_ISSUER_ID": ""})
 	cfg, err := loadConfig()
-	if err != nil || cfg.AuthMode != runtimekit.AuthModeDemo {
+	if err != nil || cfg.AuthMode != envconf.AuthModeDemo {
 		t.Fatalf("demo mode: %q %v", cfg.AuthMode, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/", "GOELAND_DEMO_RESET_AT": "3:30"})
@@ -220,7 +221,7 @@ func TestLoadConfigDemoMode(t *testing.T) {
 func TestLoadMigrateConfig(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "goeland_app", "GOELAND_AUTH_MODE": "dev"})
 	cfg, err := loadMigrateConfig()
-	if err != nil || cfg.AppRole != "goeland_app" || cfg.DatabaseURL == "" || cfg.limits.DBConnectTimeout != runtimekit.DefaultDBConnectTimeout {
+	if err != nil || cfg.AppRole != "goeland_app" || cfg.DatabaseURL == "" || cfg.limits.DBConnectTimeout != dbrun.DefaultDBConnectTimeout {
 		t.Fatalf("migrate config: %+v (%v)", cfg.AppRole, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "App-Role"})
@@ -260,7 +261,7 @@ func TestLoadConfigS3Backend(t *testing.T) {
 }
 
 // TestNotifySenderWorker checks GLD-112: with GOELAND_NOTIFY_SENDER=worker,
-// serve holds no relay but announces mailed notifications (goeland-notify
+// serve holds no relay but announces mailed notifications (`goeland-server notify`
 // sends them).
 func TestNotifySenderWorker(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_NOTIFY_SENDER": "WORKER"})

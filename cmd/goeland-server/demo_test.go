@@ -19,7 +19,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // TestDemoSeed generates the small demo profile in every language, each in a
@@ -37,7 +37,7 @@ func TestDemoSeed(t *testing.T) {
 			cfg.MaxConnections, cfg.RequestTimeout, cfg.MaxUploadBytes, cfg.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
 			quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 			demoCfg := cfg
-			demoCfg.AuthMode = runtimekit.AuthModeDemo
+			demoCfg.AuthMode = envconf.AuthModeDemo
 			if _, err := newApplication(t.Context(), demoCfg, quiet); !errors.Is(err, errNotDemoDatabase) {
 				t.Fatalf("the demo mode must refuse a database demo-seed did not generate, got %v", err)
 			}
@@ -122,7 +122,7 @@ func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 	defer func() { srv.Close(); app.close() }()
 	e := &e2e{t: t}
 	config := e.call(srv, "", "GET", "/config", nil)
-	if str(config.body, "authMode") != runtimekit.AuthModeDemo || str(config.body, "demo", "language") != lang {
+	if str(config.body, "authMode") != envconf.AuthModeDemo || str(config.body, "demo", "language") != lang {
 		t.Fatalf("/config in demo mode: %v", config.body)
 	}
 	users := list(config.body, "demo", "users")

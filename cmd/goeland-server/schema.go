@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // Separation of migrations and runtime (GLD-046). By default the server
@@ -28,7 +29,7 @@ const (
 
 // dbMigrateFromEnv reads GOELAND_DB_MIGRATE: auto (default) or verify.
 func dbMigrateFromEnv() (string, error) {
-	mode := strings.ToLower(strings.TrimSpace(runtimekit.EnvOrDefault("GOELAND_DB_MIGRATE", migrateAuto)))
+	mode := strings.ToLower(strings.TrimSpace(envconf.EnvOrDefault("GOELAND_DB_MIGRATE", migrateAuto)))
 	if mode != migrateAuto && mode != migrateVerify {
 		return "", fmt.Errorf("GOELAND_DB_MIGRATE must be auto or verify")
 	}
@@ -42,7 +43,7 @@ func prepareSchema(ctx context.Context, mode string, pool *pgxpool.Pool, log *sl
 		// The core module owns the full schema bootstrap (core + document tables + seed).
 		return coremodule.Migrate(ctx, pool)
 	}
-	return runtimekit.VerifySchema(ctx, pool, log)
+	return coremodule.VerifySchema(ctx, pool, log)
 }
 
 // migrateConfig is what `goeland-server migrate` reads from the environment.
@@ -60,14 +61,14 @@ type migrateConfig struct {
 // loadMigrateConfig reads the database settings of the migrate command; it
 // needs no authentication or listener settings.
 func loadMigrateConfig() (migrateConfig, error) {
-	databaseURL, err := runtimekit.DatabaseURLFromEnv()
+	databaseURL, err := dbrun.DatabaseURLFromEnv()
 	if err != nil {
 		return migrateConfig{}, err
 	}
-	if err := runtimekit.CheckDatabaseTransport(databaseURL, runtimekit.AuthModeFromEnv()); err != nil {
+	if err := dbrun.CheckDatabaseTransport(databaseURL, envconf.AuthModeFromEnv()); err != nil {
 		return migrateConfig{}, err
 	}
-	logLevel, err := runtimekit.ParseLogLevel(runtimekit.EnvOrDefault("LOG_LEVEL", "info"))
+	logLevel, err := envconf.ParseLogLevel(envconf.EnvOrDefault("LOG_LEVEL", "info"))
 	if err != nil {
 		return migrateConfig{}, err
 	}
@@ -85,12 +86,12 @@ func loadMigrateConfig() (migrateConfig, error) {
 // runMigrate applies the pending migrations as the schema owner, then grants
 // the runtime role its privileges, and returns; the server is not started.
 func runMigrate(ctx context.Context, cfg migrateConfig, log *slog.Logger) error {
-	pool, err := runtimekit.OpenPool(ctx, cfg.DatabaseURL, 2, newQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, cfg.DatabaseURL, 2, newQueryTracer())
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := runtimekit.WaitForDatabase(ctx, pool.Ping, cfg.limits.DBConnectTimeout, log); err != nil {
+	if err := dbrun.WaitForDatabase(ctx, pool.Ping, cfg.limits.DBConnectTimeout, log); err != nil {
 		return err
 	}
 	if err := coremodule.Migrate(ctx, pool); err != nil {

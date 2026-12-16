@@ -1,15 +1,18 @@
-package runtimekit
+package dbrun
 
 import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/url"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // OpenPool opens a pgx pool of at most maxConns connections; tracer, when
@@ -43,7 +46,7 @@ const DefaultDBConnectTimeout = 60 * time.Second
 // DBConnectTimeoutFromEnv reads GOELAND_DB_CONNECT_TIMEOUT_SECONDS (0-600,
 // default 60; 0 makes a single attempt).
 func DBConnectTimeoutFromEnv() (time.Duration, error) {
-	seconds, err := EnvInt64InRange("GOELAND_DB_CONNECT_TIMEOUT_SECONDS", int64(DefaultDBConnectTimeout/time.Second), 0, 600)
+	seconds, err := envconf.EnvInt64InRange("GOELAND_DB_CONNECT_TIMEOUT_SECONDS", int64(DefaultDBConnectTimeout/time.Second), 0, 600)
 	return time.Duration(seconds) * time.Second, err
 }
 
@@ -72,24 +75,27 @@ func WaitForDatabase(ctx context.Context, ping func(context.Context) error, time
 	}
 }
 
-// VerifySchema checks that no migration is pending, for a process that runs
-// as the runtime role and never migrates (GLD-046), and warns when that role
-// could alter the schema.
-func VerifySchema(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
-	pending, err := coremodule.PendingMigrations(ctx, pool)
-	if err != nil {
-		return err
+// DatabaseURLFromEnv builds the PostgreSQL connection string from
+// DATABASE_URL or from the individual DB_* variables; it carries a password
+// and must never be logged.
+func DatabaseURLFromEnv() (string, error) {
+	if value := strings.TrimSpace(os.Getenv("DATABASE_URL")); value != "" {
+		parsed, err := url.Parse(value)
+		if err != nil || (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") || parsed.Host == "" {
+			return "", fmt.Errorf("DATABASE_URL is invalid")
+		}
+		return value, nil
 	}
-	if len(pending) > 0 {
-		return fmt.Errorf("database schema is behind this binary: %d migration(s) pending, from %s; run `goeland-server migrate` as the schema owner", len(pending), pending[0])
+	password := os.Getenv("DB_PASSWORD")
+	if password == "" {
+		return "", fmt.Errorf("DATABASE_URL or DB_PASSWORD is required")
 	}
-	canAlter, err := coremodule.CanAlterSchema(ctx, pool)
-	if err != nil {
-		return err
+	result := &url.URL{
+		Scheme:   "postgres",
+		Host:     net.JoinHostPort(envconf.EnvOrDefault("DB_HOST", "127.0.0.1"), envconf.EnvOrDefault("DB_PORT", "5432")),
+		Path:     envconf.EnvOrDefault("DB_NAME", "goeland_poc_db"),
+		RawQuery: url.Values{"sslmode": []string{envconf.EnvOrDefault("DB_SSL_MODE", "prefer")}}.Encode(),
+		User:     url.UserPassword(envconf.EnvOrDefault("DB_USER", "goeland_poc_db"), password),
 	}
-	if canAlter {
-		log.Warn("the runtime database role owns the schema or is a superuser: it could alter it or drop the audit triggers; run the server as a role granted by `goeland-server migrate` (GOELAND_DB_APP_ROLE)")
-	}
-	log.Info("database schema up to date (GOELAND_DB_MIGRATE=verify)")
-	return nil
+	return result.String(), nil
 }

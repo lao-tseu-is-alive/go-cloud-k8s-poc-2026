@@ -24,6 +24,13 @@ type Mailer interface {
 	Send(ctx context.Context, msg Message) error
 }
 
+// DefaultSMTPPort is the submission port, which requires STARTTLS.
+const DefaultSMTPPort = 587
+
+// SMTPVariables are the settings of the relay, which only the process that
+// mails may hold (GLD-112).
+var SMTPVariables = []string{"GOELAND_SMTP_HOST", "GOELAND_SMTP_PORT", "GOELAND_SMTP_USER", "GOELAND_SMTP_PASSWORD", "GOELAND_SMTP_FROM"}
+
 // SMTPConfig configures the SMTP relay (GOELAND_SMTP_*).
 type SMTPConfig struct {
 	// Host is the relay's host name.

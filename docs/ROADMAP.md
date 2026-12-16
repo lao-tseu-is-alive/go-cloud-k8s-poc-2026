@@ -69,14 +69,16 @@ without compatibility shims, and the changelog says why.
   import no domain and not core; a domain never imports `app`, `mcp` or `demo`; the order between
   domains of AGENTS.md is encoded in the test instead of only written down.
 
-- [ ] **GLD-114 — The mail sender back as a subcommand, `runtimekit` dissolved** (after
+- [~] **GLD-114 — The mail sender back as a subcommand, `runtimekit` dissolved** (after
   GLD-113): `goeland-server notify [-watch]` replaces `cmd/goeland-notify`, which is removed; the
   SMTP credentials stay isolated by the process and its environment (`GOELAND_NOTIFY_SENDER=worker`
   unchanged), not by the binary. `runtimekit` splits by responsibility: `internal/platform/envconf`
-  (environment readers), `internal/platform/dbrun` (pool, wait, verified transport, schema check),
-  `internal/platform/observability` (probes, process metrics); the SMTP settings and their
-  validation move to `internal/notification`. The Kubernetes and systemd deployments change
-  command; one image tag less to bump at each release.
+  (environment readers), `internal/platform/dbrun` (connection string, pool, wait, verified
+  transport), `internal/platform/observability` (probes, process metrics); the schema check joins
+  the migrations in the core module; the relay's settings (`SMTPConfig`, its port and variable
+  names) live in `internal/notification`, read from the environment by the command. The
+  Kubernetes and systemd deployments change command; one binary less to build, publish, download
+  and install (the image was already shared, so the image tags to bump stay the same).
 
 - [ ] **GLD-115 — A thin `cmd/goeland-server`** (after GLD-114): the wiring moves to
   `internal/app` (testable; the scenario, API surface and authorization matrix tests follow it),

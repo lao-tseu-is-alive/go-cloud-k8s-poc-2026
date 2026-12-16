@@ -33,10 +33,12 @@ import (
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
 	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal/module"
 	retentionmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 	taskmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task/module"
 	thingmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/thing/module"
 	timelinemodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline/module"
@@ -71,7 +73,7 @@ type application struct {
 // newApplication opens the pool, migrates or verifies the schema, wires the core + document
 // modules onto a single shared Vanguard transcoder, and returns a ready application.
 func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) (*application, error) {
-	pool, err := runtimekit.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, newQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, newQueryTracer())
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +83,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 			pool.Close()
 		}
 	}()
-	if err := runtimekit.WaitForDatabase(ctx, pool.Ping, config.DBConnectTimeout, log); err != nil {
+	if err := dbrun.WaitForDatabase(ctx, pool.Ping, config.DBConnectTimeout, log); err != nil {
 		return nil, err
 	}
 	if err := prepareDatabase(ctx, &config, pool, log); err != nil {
@@ -148,8 +150,8 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", runtimekit.HealthHandler)
-	mux.HandleFunc("GET /readiness", runtimekit.ReadinessHandler(pool))
+	mux.HandleFunc("GET /health", observability.HealthHandler)
+	mux.HandleFunc("GET /readiness", observability.ReadinessHandler(pool))
 	mux.HandleFunc("GET /goAppInfo", appInfoHandler)
 	mux.HandleFunc("GET /config", frontendConfigHandler(config))
 
@@ -402,7 +404,7 @@ func buildTokenVerifier(config serverConfig) (authadapter.TokenVerifier, error) 
 	if config.tokenVerifier != nil {
 		return config.tokenVerifier, nil
 	}
-	if config.AuthMode == runtimekit.AuthModeDemo {
+	if config.AuthMode == envconf.AuthModeDemo {
 		return demodata.PublicSession().Verifier(), nil
 	}
 	if config.AuthMode == "dev" {
@@ -492,7 +494,7 @@ func (a *application) serveMetrics(ctx context.Context, listener net.Listener) {
 }
 
 func appInfoHandler(writer http.ResponseWriter, _ *http.Request) {
-	runtimekit.WriteJSON(writer, http.StatusOK, map[string]string{
+	observability.WriteJSON(writer, http.StatusOK, map[string]string{
 		"app":        version.AppName,
 		"version":    version.Version,
 		"revision":   version.Revision,
@@ -586,7 +588,7 @@ func recoverMiddleware(log *slog.Logger, next http.Handler) http.Handler {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				log.Error("HTTP panic", "panic", recovered, "request_id", core.RequestIDFromContext(request.Context()), "stack", string(debug.Stack()))
-				runtimekit.WriteJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+				observability.WriteJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 			}
 		}()
 		next.ServeHTTP(writer, request)

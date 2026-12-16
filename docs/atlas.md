@@ -163,12 +163,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/doccheck/links_test.go` — Accepted and rejected cases for the link and index checks, and the GitHub heading anchors.
 - `cmd/doccheck/main.go` — Documentation checker: GoDoc coverage, exact atlas inventory and links, parameterized by flags.
 - `cmd/doccheck/main_test.go` — Accepted and rejected cases for the atlas, version-source and GoDoc checks.
-- `cmd/goeland-notify/main.go` — The notification mail sender apart from the server (GLD-112): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; no SPA, no API.
-- `cmd/goeland-notify/main_test.go` — Tests its settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
 - `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `internal/integration`).
 - `cmd/goeland-server/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
-- `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the shared readers of `internal/runtimekit`.
+- `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the settings readers of `internal/platform/envconf` and the database rules of `internal/platform/dbrun`.
 - `cmd/goeland-server/config_test.go` — Tests the configuration defaults, valid settings, every rejection and the auth server HTTP rules.
 - `cmd/goeland-import-orgunits/main.go` — Optional import of the legacy org unit tree (structure only) from a read-only replica through the org unit service; idempotent, dry run by default, counts only.
 - `cmd/goeland-import/main.go` — Legacy data import command: migrates a brand-new target and runs `internal/legacyimport` in one transaction; dry run unless `-apply`, counts only.
@@ -178,19 +176,21 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/headers.go` — Browser security headers on every response: the CSP (auth server origin allowed in jwt mode), nosniff, no framing, referrer and permissions policies.
 - `cmd/goeland-server/headers_test.go` — Tests the CSP per auth mode and that the middleware sets every security header.
-- `cmd/goeland-server/main.go` — Server entry point: `--version`, the `migrate` and `demo-seed` commands, config, logger, startup, listener and graceful shutdown.
+- `cmd/goeland-server/main.go` — Server entry point: `--version`, the `migrate`, `demo-seed` and `notify` commands, config, logger, startup, listener and graceful shutdown.
 - `cmd/goeland-server/queryparams.go` — REST bindings read from the proto descriptors and a middleware answering 400 for a query parameter that names no request field (GLD-043).
 - `cmd/goeland-server/queryparams_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
 - `cmd/goeland-server/scenario_test.go` — End-to-end spec v2 §50 scenario over HTTP against the real handler (REST, dev tokens, scopes, validation, error codes); env-gated on `GOELAND_TEST_DATABASE_URL`.
-- `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `internal/runtimekit`) and the `migrate` command (GLD-046).
-- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes (from `internal/runtimekit`), app info, embedded SPA.
+- `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `coremodule.VerifySchema`) and the `migrate` command (GLD-046).
+- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes (from `internal/platform/observability`), app info, embedded SPA.
 - `cmd/goeland-server/server_test.go` — Tests the request id middleware and that the embedded frontend is complete.
 - `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
 - `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
-- `cmd/goeland-server/notify.go` — The notification settings (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`, `GOELAND_NOTIFY_SENDER`; a loopback relay only in demo mode, the public URL required to mail, no relay in serve when the worker mails) and the notification module built from them (GLD-102, GLD-112).
+- `cmd/goeland-server/notify.go` — The notification settings, read from the environment for serve and for `notify` (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`, `GOELAND_NOTIFY_SENDER`; a loopback relay only in demo mode, the public URL required to mail, no relay in serve when the worker mails) and the notification module built from them (GLD-102, GLD-112).
+- `cmd/goeland-server/notify_cmd.go` — `goeland-server notify [-watch]`, the notification mail sender run apart (GLD-112, GLD-114): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; the relay is required.
+- `cmd/goeland-server/notify_cmd_test.go` — Tests the command's settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
 - `cmd/goeland-server/notifysender_test.go` — Tests the server's side of GLD-112 as the runtime role: in worker mode it writes the mail without sending it, runs no sender, and its metrics show the queue.
-- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, the process collectors of `internal/runtimekit`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
+- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, the process collectors of `internal/platform/observability`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
 - `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
 - `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
@@ -213,15 +213,16 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/blobstore/s3store/s3store.go` — S3-compatible `blobstore.Store` (Garage, GLD-020): `s3://<bucket>/<key>` references confined to a bucket and prefix, single or multipart streamed puts with SHA-256, seekable objects.
 - `internal/blobstore/s3store/s3store_test.go` — Conformance suite, multipart round trip with range reads and failed puts against a test Garage; reference and configuration validation offline.
 - `internal/blobstore/s3store/s3storetest/s3storetest.go` — `GOELAND_TEST_S3_*` settings of the test store, skipping without them or failing when `GOELAND_REQUIRE_S3_TESTS=true` (CI).
-- `internal/runtimekit/doc.go` — Package comment: the building blocks shared by `goeland-server` and `goeland-notify` (GLD-112), no domain logic.
-- `internal/runtimekit/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the database URL, the auth mode, the public URL.
-- `internal/runtimekit/dbtransport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
-- `internal/runtimekit/dbtransport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
-- `internal/runtimekit/database.go` — The pgx pool (JIT off, custom plans, optional tracer), the bounded wait for the database at startup and the schema check of a process that never migrates.
-- `internal/runtimekit/database_test.go` — Tests the bounded database wait (retries, zero timeout, cancellation).
-- `internal/runtimekit/http.go` — JSON answers and the `/health` and `/readiness` probes.
-- `internal/runtimekit/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
-- `internal/runtimekit/notify.go` — The mail settings: `GOELAND_NOTIFY_LANG` and the SMTP relay (`GOELAND_SMTP_*`; a loopback relay only in demo mode, the public URL required).
+- `internal/platform/dbrun/doc.go` — Package comment: starting a process on its database (GLD-114); the schema itself belongs to the core module.
+- `internal/platform/dbrun/database.go` — The connection string (`DATABASE_URL` or `DB_*`), the pgx pool (JIT off, custom plans, optional tracer) and the bounded wait for the database at startup.
+- `internal/platform/dbrun/database_test.go` — Tests the bounded database wait (retries, zero timeout, cancellation).
+- `internal/platform/dbrun/transport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
+- `internal/platform/dbrun/transport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
+- `internal/platform/envconf/doc.go` — Package comment: the environment readers of every process, without any domain (GLD-114).
+- `internal/platform/envconf/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the auth mode, the public URL.
+- `internal/platform/observability/doc.go` — Package comment: what every process serves to its operators (GLD-114).
+- `internal/platform/observability/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
+- `internal/platform/observability/probes.go` — JSON answers and the `/health` and `/readiness` probes.
 - `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
 - `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
 - `internal/authadapter/context.go` — Authenticated user model, context storage and scope checks.
@@ -359,7 +360,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
 - `internal/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for the domains' `*_UPDATED` audit events (GLD-105).
 - `internal/core/audit_diff_test.go` — Unit test of `ChangedStates`.
-- `internal/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock.
+- `internal/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock, and `VerifySchema`, the check of a process that never migrates (nothing pending, a warning when the role could alter the schema).
 - `internal/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.
 - `internal/core/module/module.go` — Bundleable core module: dependency validation, service construction, lifecycle.
 - `internal/core/module/routes.go` — Core interceptor chain, Vanguard services and standalone route registration.
@@ -513,7 +514,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/notification/consumer.go` — The outbox consumer: from a task, share, timeline, document, status, circulation or case creation event, who is told by role and then by subscription (never the operator, only those holding the level needed), once per event and person.
 - `internal/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer, the digest's subject, intro, overflow, manage link and event names.
 - `internal/notification/message.go` — The mail of a notification: subject with the case's reference and title, text and escaped HTML bodies, and the stable link (by reference, the id only without one).
-- `internal/notification/smtp.go` — The SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
+- `internal/notification/smtp.go` — The relay's settings (`SMTPConfig`, the default port, the `GOELAND_SMTP_*` names only the mailing process may hold) and the SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
 - `internal/notification/sender.go` — The mail sender: one pass (`RunOnce`, counted in a `Round`) leases the due notifications, then the due digests one mail per person (a case no longer readable left out), sends or skips them, retries with growing delays then gives up, and purges old notifications; `Run` repeats it.
 - `internal/notification/service.go` — The reader's side: own notifications with the unread count (filtered by the case read right), read marks, preferences by category, the failed mails, and the mail queue's backlog for the metrics.
 - `internal/notification/mappers.go` — Notification, delivery, preference, subscription and digest domain ↔ proto mappers.

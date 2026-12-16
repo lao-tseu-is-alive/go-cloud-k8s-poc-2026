@@ -11,7 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/filestore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/s3store"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // Blob store backends (GOELAND_BLOB_STORE).
@@ -25,7 +25,7 @@ const (
 // logged. Plain http carries them only to a loopback endpoint, or anywhere when
 // GOELAND_S3_ALLOW_PLAIN_HTTP=true (e.g. a service-mesh encrypted cluster).
 func (c *serverConfig) readBlobStoreSettings() error {
-	c.BlobStore = strings.ToLower(runtimekit.EnvOrDefault("GOELAND_BLOB_STORE", blobStoreFile))
+	c.BlobStore = strings.ToLower(envconf.EnvOrDefault("GOELAND_BLOB_STORE", blobStoreFile))
 	switch c.BlobStore {
 	case blobStoreFile:
 		return nil
@@ -53,10 +53,10 @@ func (c *serverConfig) readBlobStoreSettings() error {
 	if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Host == "" {
 		return fmt.Errorf("GOELAND_S3_ENDPOINT must be an http(s) URL")
 	}
-	if endpoint.Scheme == "https" || runtimekit.IsLoopbackHost(endpoint.Hostname()) {
+	if endpoint.Scheme == "https" || envconf.IsLoopbackHost(endpoint.Hostname()) {
 		return nil
 	}
-	allowPlain, err := runtimekit.EnvBool("GOELAND_S3_ALLOW_PLAIN_HTTP", false)
+	allowPlain, err := envconf.EnvBool("GOELAND_S3_ALLOW_PLAIN_HTTP", false)
 	if err != nil {
 		return err
 	}

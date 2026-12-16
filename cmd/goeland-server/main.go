@@ -14,6 +14,10 @@
 //	goeland-server demo-seed [-profile small] [-lang fr|en|de]
 //	                          generate the synthetic demo data in a brand-new
 //	                          database through the API, and exit (GLD-079)
+//	goeland-server notify [-watch]
+//	                          mail the notifications the servers leave to it
+//	                          (GOELAND_NOTIFY_SENDER=worker, GLD-112): one pass and
+//	                          exit, or -watch with probes and metrics (notifyMain)
 //	goeland-server --version  print "<app> v<Version> (revision <rev>, built <stamp>)" and exit
 package main
 
@@ -51,8 +55,10 @@ func main() {
 		os.Exit(migrateMain())
 	case len(args) > 0 && args[0] == "demo-seed":
 		os.Exit(demoSeedMain(args[1:]))
+	case len(args) > 0 && args[0] == "notify":
+		os.Exit(notifyMain(args[1:]))
 	case len(args) > 0:
-		fmt.Fprintf(os.Stderr, "goeland-server: unknown command %q (usage: goeland-server [migrate | demo-seed] [--version])\n", strings.Join(args, " "))
+		fmt.Fprintf(os.Stderr, "goeland-server: unknown command %q (usage: goeland-server [migrate | demo-seed | notify] [--version])\n", strings.Join(args, " "))
 		os.Exit(2)
 	}
 

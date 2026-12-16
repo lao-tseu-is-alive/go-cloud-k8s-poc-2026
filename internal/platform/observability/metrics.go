@@ -1,4 +1,4 @@
-package runtimekit
+package observability
 
 import (
 	"log/slog"

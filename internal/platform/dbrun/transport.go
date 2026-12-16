@@ -1,4 +1,4 @@
-package runtimekit
+package dbrun
 
 import (
 	"crypto/tls"
@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // DBInsecureTransportEnv names the explicit opt-out of the verified database
@@ -22,10 +23,10 @@ const DBInsecureTransportEnv = "GOELAND_DB_INSECURE_TRANSPORT"
 // purpose. The effective settings are read as pgx will use them, PGSSLMODE
 // and the fallback hosts included.
 func CheckDatabaseTransport(databaseURL, authMode string) error {
-	if authMode == AuthModeDev || authMode == AuthModeDemo {
+	if authMode == envconf.AuthModeDev || authMode == envconf.AuthModeDemo {
 		return nil
 	}
-	optOut, err := EnvBool(DBInsecureTransportEnv, false)
+	optOut, err := envconf.EnvBool(DBInsecureTransportEnv, false)
 	if err != nil || optOut {
 		return err
 	}
@@ -67,5 +68,5 @@ func verifiedTLS(config *tls.Config) bool {
 
 // localDatabaseHost is true for a Unix socket or a loopback host.
 func localDatabaseHost(host string) bool {
-	return strings.HasPrefix(host, "/") || IsLoopbackHost(host)
+	return strings.HasPrefix(host, "/") || envconf.IsLoopbackHost(host)
 }

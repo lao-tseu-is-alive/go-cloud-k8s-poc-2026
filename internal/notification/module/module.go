@@ -26,7 +26,7 @@ type Config struct {
 	// RequestTimeout is the per-RPC deadline enforced by the timeout interceptor. Defaults to 10s.
 	RequestTimeout time.Duration
 	// RemoteSender says another process mails the notifications
-	// (goeland-notify, cmd/goeland-notify, GLD-112): the consumer marks them to
+	// (`goeland-server notify`, GLD-112): the consumer marks them to
 	// mail without a Mailer here, and Run returns at once.
 	RemoteSender bool
 	// Consumer tunes the outbox consumer (its MailEnabled is set from Mailer
@@ -116,7 +116,7 @@ func (m *Module) Sender() *notification.Sender { return m.sender }
 // process mails the notifications (RemoteSender).
 func (m *Module) Run(ctx context.Context) {
 	if m.cfg.RemoteSender {
-		m.deps.Logger.Info("notification sender not started: goeland-notify mails the notifications")
+		m.deps.Logger.Info("notification sender not started: goeland-server notify mails the notifications")
 		return
 	}
 	m.sender.Run(ctx)

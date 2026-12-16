@@ -27,7 +27,9 @@ type rank struct {
 	shared bool
 }
 
-// Layers, lowest first. The foundation knows no domain; core is the subject
+// Layers, lowest first. The foundation (internal/platform: settings readers,
+// database startup, probes and metrics; the auth adapter, the blob stores,
+// the version) knows no domain and not core; core is the subject
 // kernel every domain builds on; the domains follow the import order of
 // AGENTS.md (casefile → proposal → circulation → task → timeline → core,
 // casefile → retention → core, portal → casefile), a domain importing only
@@ -53,6 +55,7 @@ var layers = map[string]rank{
 	"internal/archtest":    foundation,
 	"internal/authadapter": foundation,
 	"internal/blobstore":   foundation,
+	"internal/platform":    foundation,
 	"internal/version":     foundation,
 
 	"internal/core": kernel,
@@ -80,7 +83,6 @@ var layers = map[string]rank{
 	"internal/demodata":     adapter,
 	"internal/integration":  adapter,
 	"internal/legacyimport": adapter,
-	"internal/runtimekit":   adapter,
 
 	"cmd": command,
 }
@@ -212,8 +214,11 @@ func TestLayerRules(t *testing.T) {
 		{"internal/core", "internal/timeline", false},
 		{"internal/authadapter", "internal/core", false},
 		{"internal/casefile", "internal/demodata", false},
-		{"internal/demodata", "internal/runtimekit", false},
-		{"internal/runtimekit", "cmd/goeland-server", false},
+		{"internal/platform/dbrun", "internal/platform/envconf", true},
+		{"internal/platform/dbrun", "internal/core/module", false},
+		{"internal/platform/envconf", "internal/notification", false},
+		{"internal/demodata", "internal/legacyimport", false},
+		{"internal/demodata", "cmd/goeland-server", false},
 		{"internal/core", "internal/unknown", false},
 	}
 	for _, tc := range cases {

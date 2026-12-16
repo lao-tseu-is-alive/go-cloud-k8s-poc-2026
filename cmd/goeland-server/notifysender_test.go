@@ -19,7 +19,7 @@ import (
 // TestNotifySenderWorkerMode covers the server's side of GLD-112 as the
 // runtime role: with GOELAND_NOTIFY_SENDER=worker it writes the notification
 // of a task to mail without a relay, runs no sender, and its metrics show
-// the mail waiting (goeland-notify sends it, cmd/goeland-notify tests).
+// the mail waiting (`goeland-server notify` sends it, notify_cmd_test.go).
 func TestNotifySenderWorkerMode(t *testing.T) {
 	dsn := runtimeDatabaseURL(t, coretest.TestDatabaseURL(t, "notify sender test"))
 	ctx := context.Background()
@@ -58,7 +58,7 @@ func TestNotifySenderWorkerMode(t *testing.T) {
 	select {
 	case <-stopped:
 	case <-time.After(5 * time.Second):
-		t.Fatal("the server runs no sender when goeland-notify mails")
+		t.Fatal("the server runs no sender when goeland-server notify mails")
 	}
 	adminApp.outbox.Drain(ctx)
 	var status string
@@ -66,7 +66,7 @@ func TestNotifySenderWorkerMode(t *testing.T) {
 		t.Fatalf("the writer's notification: %v", err)
 	}
 	if status != string(notification.EmailPending) {
-		t.Fatalf("the server marks the mail for goeland-notify, without a relay: %s", status)
+		t.Fatalf("the server marks the mail for goeland-server notify, without a relay: %s", status)
 	}
 	rec := httptest.NewRecorder()
 	adminApp.metrics.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))

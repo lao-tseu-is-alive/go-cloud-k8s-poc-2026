@@ -1,8 +1,10 @@
-package runtimekit
+package dbrun
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 )
 
 // TestCheckDatabaseTransport covers GLD-108: outside the dev and demo modes
@@ -25,7 +27,7 @@ func TestCheckDatabaseTransport(t *testing.T) {
 		{"unix socket", "postgres://app@/goeland?host=/var/run/postgresql", "jwt", "", true},
 		{"a remote fallback host", "postgres://app:<db-password>@127.0.0.1:5432,db.example.ch:5432/goeland?sslmode=disable", "jwt", "", false},
 		{"dev mode", remote + "?sslmode=disable", "dev", "", true},
-		{"demo mode", remote + "?sslmode=disable", AuthModeDemo, "", true},
+		{"demo mode", remote + "?sslmode=disable", envconf.AuthModeDemo, "", true},
 		{"explicit opt-out", remote + "?sslmode=require", "jwt", "true", true},
 		{"opt-out false", remote + "?sslmode=require", "jwt", "false", false},
 	}

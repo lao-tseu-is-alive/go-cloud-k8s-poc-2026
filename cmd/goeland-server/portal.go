@@ -20,8 +20,8 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // citizenResolver resolves the caller of a request as a citizen.
@@ -56,7 +56,7 @@ func portalUploadHandler(docs *document.Service, citizens citizenResolver, log *
 		}
 		log.Info("portal content uploaded", "content_blob_id", res.Blob.ID, "size", res.Blob.FileSizeBytes,
 			"mime", res.Blob.MimeType, "request_id", core.RequestIDFromContext(r.Context()))
-		runtimekit.WriteJSON(w, http.StatusCreated, portalUploadResponse{
+		observability.WriteJSON(w, http.StatusCreated, portalUploadResponse{
 			ContentBlobID: res.Blob.ID.String(), Filename: res.Filename, MimeType: res.Blob.MimeType, FileSizeBytes: res.Blob.FileSizeBytes,
 		})
 	}
@@ -68,7 +68,7 @@ func portalContentHandler(service *portal.Service, citizens citizenResolver, sto
 	return func(w http.ResponseWriter, r *http.Request) {
 		versionID, err := uuid.Parse(r.PathValue("version_id"))
 		if err != nil || len(r.URL.Query()) > 0 {
-			runtimekit.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document version"})
+			observability.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document version"})
 			return
 		}
 		c, ok := portalCitizen(w, r, citizens)
@@ -77,12 +77,12 @@ func portalContentHandler(service *portal.Service, citizens citizenResolver, sto
 		}
 		content, err := service.SharedContent(r.Context(), c, versionID)
 		if errors.Is(err, core.ErrNotFound) {
-			runtimekit.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
+			observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
 			return
 		}
 		if err != nil {
 			log.Error("portal download failed", "error", err)
-			runtimekit.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
+			observability.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
 			return
 		}
 		serveStoredContent(w, r, store, storedContent{
@@ -101,6 +101,6 @@ func portalCitizen(w http.ResponseWriter, r *http.Request, citizens citizenResol
 	if connect.CodeOf(err) == connect.CodeUnauthenticated {
 		status = http.StatusUnauthorized
 	}
-	runtimekit.WriteJSON(w, status, map[string]string{"error": "the portal is for citizens with an active account"})
+	observability.WriteJSON(w, status, map[string]string{"error": "the portal is for citizens with an active account"})
 	return nil, false
 }
