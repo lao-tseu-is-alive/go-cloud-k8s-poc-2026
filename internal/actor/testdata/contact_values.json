@@ -1,5 +1,5 @@
 {
-  "comment": "Contact values checked by BOTH internal/actor/contacts_test.go (server) and the SPA's src/utils/contactRules.test.ts, so the two rule sets cannot drift apart. valid=true cases carry the server's normalized form.",
+  "comment": "Contact values checked by BOTH internal/actor/contacts_test.go (server) and the SPA's src/utils/__tests__/contactRules.test.ts, so the two rule sets cannot drift apart. valid=true cases carry the server's normalized form.",
   "cases": [
     {"name": "swiss national phone", "type": "CONTACT_TYPE_PHONE", "value": "021 315 22 22", "valid": true, "normalized": "+41213152222"},
     {"name": "international phone", "type": "CONTACT_TYPE_MOBILE", "value": "+41 (79) 123-45-67", "valid": true, "normalized": "+41791234567"},

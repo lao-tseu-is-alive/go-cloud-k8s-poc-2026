@@ -97,7 +97,8 @@ var layers = map[string]rank{
 }
 
 // TestImportLayers fails when a production file (tests excluded) imports a
-// package of a higher or equal rank, or when a package is not classified.
+// package of a higher rank, or of the same rank outside a shared layer and the
+// importer's own domain, or when a package is not classified.
 func TestImportLayers(t *testing.T) {
 	root := filepath.Join("..", "..")
 	imports := productionImports(t, root)

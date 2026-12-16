@@ -215,7 +215,7 @@ func addMCPTools(server *mcp.Server, api *mcpAPI, userKey string, demo *demodata
 		func(ctx context.Context, in searchCasesInput) (mcpToolResult, error) {
 			return searchCases(ctx, api, in)
 		})
-	addTool(server, "get_case", "One case in full: its data, roles (parties, documents, things) with counts, timeline, tasks and circulations.", readOnly,
+	addTool(server, "get_case", "One case in full: its data, roles (parties, documents, things) with counts, timeline, tasks, circulations and proposals.", readOnly,
 		func(ctx context.Context, in idInput) (mcpToolResult, error) { return getCase(ctx, api, in.ID) })
 	for _, kind := range []struct{ name, path, what string }{
 		{"get_actor", "/api/actors/", "an actor (a person or an organization outside the administration)"},
@@ -333,7 +333,8 @@ func searchCases(ctx context.Context, api *mcpAPI, in searchCasesInput) (mcpTool
 	return api.compactGet(ctx, "/api/cases/search", q)
 }
 
-// getCase gathers a case, its role groups, timeline, tasks and circulations.
+// getCase gathers a case, its role groups, timeline, tasks, circulations and
+// proposals.
 func getCase(ctx context.Context, api *mcpAPI, id string) (mcpToolResult, error) {
 	id = url.PathEscape(id)
 	timeline := url.Values{"pageSize": {strconv.Itoa(mcpTimelinePageSize)}}

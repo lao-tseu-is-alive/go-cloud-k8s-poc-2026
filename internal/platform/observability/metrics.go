@@ -35,7 +35,7 @@ var (
 // runtime and process, the build and the database pool.
 func ProcessCollectors(pool *pgxpool.Pool) []prometheus.Collector {
 	build := prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: MetricsNamespace, Name: "build_info", Help: "Version and revision of the running server (always 1).",
+		Namespace: MetricsNamespace, Name: "build_info", Help: "Version and revision of the running process (always 1).",
 	}, []string{"version", "revision"})
 	build.WithLabelValues(version.Version, version.Revision).Set(1)
 	return []prometheus.Collector{

@@ -180,7 +180,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/app/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `internal/app/doc.go` — Package comment: the server application, its commands as exported entry points and the end-to-end tests (GLD-115).
 - `internal/app/frontend_config.go` — `GET /config` for the SPA: the auth mode and its server, the demo users, whether an elimination destroys, the map source, whether notifications are mailed.
-- `internal/app/frontend_config_test.go` — Tests that `/config` announces mailed notifications in both sender modes.
+- `internal/app/frontend_config_test.go` — Tests that `/config` announces mailed notifications only when serve has an SMTP relay.
 - `internal/app/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
 - `internal/app/headers_test.go` — Tests the CSP per auth mode and per map source.
 - `internal/app/mcp_test.go` — Drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused, the proposals).
@@ -198,7 +198,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Shared Go packages
 
 - `internal/archtest/doc.go` — Package comment: no code, the home of the layer test of the Go packages (GLD-113).
-- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, application, commands) and fails on an import of the same or a higher layer or an unclassified package; `TestThinCommands` limits `cmd/goeland-server` to `internal/app` and `internal/version`; `TestLayerRules` pins the rules on examples.
+- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, application, commands) and fails on an import of a higher layer, of the same layer outside a shared layer (foundation, core) and the importer's own domain, or of an unclassified package; `TestThinCommands` limits `cmd/goeland-server` to `internal/app` and `internal/version`; `TestLayerRules` pins the rules on examples.
 - `internal/blobstore/blobstore.go` — Domain-neutral content-bytes contract (`Store`: Put/Get/Delete) with its sentinel errors (spec v2 §23), and the `SafeExt` / `ContextReader` helpers the stores share.
 - `internal/blobstore/blobstore_test.go` — Conformance of the chain, routing of a previous store's references, `SafeExt` cases.
 - `internal/blobstore/chain.go` — `Chain`: writes to the primary store, reads and deletes a reference through the store that owns it (a move to S3 keeps the local bytes readable, GLD-020).
@@ -222,7 +222,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/httpserver/httpmetrics.go` — Request metrics (GLD-010): requests and durations per RPC or route pattern, method and status, bounded labels, the request span named likewise.
 - `internal/platform/httpserver/httpmetrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `internal/platform/httpserver/middleware.go` — The request id (safe client values kept, `requestid` context), the request log, the panic recovery, and the status recorder they share.
-- `internal/platform/httpserver/middleware_test.go` — Tests that the request id middleware keeps only safe client ids.
+- `internal/platform/httpserver/middleware_test.go` — Tests that the request id middleware keeps only safe client ids, and that a recovered panic is logged with the request id and answered 500.
 - `internal/platform/httpserver/restroutes.go` — REST bindings read from the proto descriptors, a middleware answering 400 for a query parameter that names no request field (GLD-043), and the transcoder mount with its body cap.
 - `internal/platform/httpserver/restroutes_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
 - `internal/platform/httpserver/spa.go` — `SPA`: the built single-page application's files, with the fallback to `index.html` for client-side routes.
@@ -968,7 +968,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/validation.test.ts` — The required, length and SHA-256 form rules.
 - `cmd/goeland-server/goeland-front/src/utils/contactRules.ts` — SPA mirror of the complement rules: per-type check, placeholder, display format and link.
 - `cmd/goeland-server/goeland-front/src/utils/dateInput.ts` — Conversions between RFC3339 values and datetime-local input values (timeline, tasks).
-- `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075).
+- `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075), and the inline preview kind and its automatic-load limits (GLD-087).
 - `cmd/goeland-server/goeland-front/src/utils/formatters.ts` — Display formatters for proto-JSON dates, sizes and hashes.
 - `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: WMTS base layers from the capabilities, extent, map application link; the default map source (GLD-069, GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/mapSources.ts` — The map sources of the object pages (Lausanne, swisstopo) behind one interface, picked from GET /config (GLD-080).

@@ -57,7 +57,7 @@ func TestMapError(t *testing.T) {
 func TestRequestIDContextRoundTrip(t *testing.T) {
 	ctx := requestid.NewContext(t.Context(), "req-123")
 	if got := requestid.FromContext(ctx); got != "req-123" {
-		t.Fatalf("RequestIDFromContext = %q, want req-123", got)
+		t.Fatalf("requestid.FromContext = %q, want req-123", got)
 	}
 	// Empty id must not be stored.
 	if got := requestid.FromContext(requestid.NewContext(t.Context(), "")); got != "" {

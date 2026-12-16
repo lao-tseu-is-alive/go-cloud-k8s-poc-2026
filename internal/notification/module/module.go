@@ -103,7 +103,7 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 	return &Module{cfg: cfg, deps: deps, service: svc, consumer: consumer, sender: sender, connect: cs}, nil
 }
 
-// Service exposes the notification service (the portal's citizen side, tests).
+// Service exposes the notification service (the backlog metrics, tests).
 func (m *Module) Service() *notification.Service { return m.service }
 
 // Consumer is the outbox consumer to register in the outbox worker.

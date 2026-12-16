@@ -129,8 +129,9 @@ type authSettings struct {
 	// DevDisplayName is the display name of the dev-mode user
 	// (GOELAND_DEV_USER_NAME).
 	DevDisplayName string
-	// DevUserAdmin grants the dev-mode user the goeland:admin scope
-	// (GOELAND_DEV_USER_ADMIN=true, default false).
+	// DevUserAdmin bootstraps the dev-mode user as an administrator: the ADMIN
+	// role on its next request, like GOELAND_BOOTSTRAP_ADMINS, never a scope
+	// of the token (GOELAND_DEV_USER_ADMIN=true, default false).
 	DevUserAdmin bool
 	// BootstrapAdmins are the user ids granted the ADMIN role on their next
 	// request (GOELAND_BOOTSTRAP_ADMINS, comma-separated); the recovery path
@@ -181,8 +182,9 @@ type outboxSettings struct {
 	// Retention is how long delivered outbox events are kept
 	// (GOELAND_OUTBOX_RETENTION_DAYS, default 7 days).
 	Retention time.Duration
-	// PollInterval is how often the outbox worker looks for due events
-	// besides the notifications (GOELAND_OUTBOX_POLL_SECONDS, default 5 s).
+	// PollInterval is how often the outbox worker looks for due events when
+	// no pg_notify wakes it: retries and missed wake-ups
+	// (GOELAND_OUTBOX_POLL_SECONDS, default 5 s).
 	PollInterval time.Duration
 	// Log logs every delivered outbox event (GOELAND_OUTBOX_LOG, default false).
 	Log bool

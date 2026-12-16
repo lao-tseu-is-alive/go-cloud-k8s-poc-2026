@@ -39,7 +39,7 @@ Provide **either** a full DSN or the individual parts (the DSN wins):
 - or `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_SSL_MODE`
   (`DB_PASSWORD` is required when `DATABASE_URL` is unset).
 
-Outside the `dev` and `demo` modes, the server and `goeland-server migrate` refuse to start when a
+Outside the `dev` and `demo` modes, the server, `goeland-server migrate` and `goeland-server notify` refuse to start when a
 remote database is reached without verifying its certificate and name (GLD-108): use
 `sslmode=verify-full` (`DB_SSL_MODE=verify-full`, with `sslrootcert` when the server's CA is not
 in the system store). A database on the same machine (loopback, Unix socket) needs no TLS. The
@@ -265,7 +265,7 @@ so a pod started before its database does not crash-loop.
 | `GOELAND_S3_SECRET_ACCESS_KEY`      | —                | Secret key, required with `s3`; a secret. |
 | `GOELAND_S3_ALLOW_PLAIN_HTTP`       | `false`          | Accept a plain-http `GOELAND_S3_ENDPOINT` outside loopback (§3). |
 | `GOELAND_OUTBOX_RETENTION_DAYS`     | `7`              | How long delivered outbox events are kept before the purge (1–365, GLD-028). |
-| `GOELAND_OUTBOX_POLL_SECONDS`       | `5`              | How often the outbox worker looks for due events besides its notifications (1–3600). |
+| `GOELAND_OUTBOX_POLL_SECONDS`       | `5`              | How often the outbox worker looks for due events when no `pg_notify` wakes it (1–3600). |
 | `GOELAND_OUTBOX_LOG`                | `false`          | Log every delivered outbox event (references only), to watch the outbox work. |
 | `GOELAND_DB_MIGRATE`                | `auto`           | `auto` migrates at startup (the server's role owns the schema); `verify` only checks that no migration is pending: run `goeland-server migrate` as the schema owner first (§2, GLD-046). |
 | `GOELAND_DB_APP_ROLE`               | —                | Read by `goeland-server migrate` only: the runtime role granted after the migrations (§2). |
