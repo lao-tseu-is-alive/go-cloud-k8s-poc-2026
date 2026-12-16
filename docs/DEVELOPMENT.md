@@ -185,7 +185,7 @@ GOELAND_TEST_DATABASE_URL='postgres://postgres@127.0.0.1:5432/goeland_test?sslmo
     go test ./internal/integration/...
 ```
 
-The same variable enables the end-to-end tests of `cmd/goeland-server` (the spec v2 §50
+The same variable enables the end-to-end tests of `internal/app` (the spec v2 §50
 scenario and the API surface test, over HTTP against the real handler). The SPA's pure modules
 have Vitest unit tests (`bun run test` in `cmd/goeland-server/goeland-front`, part of
 `make front-check`); the contact rules are checked against the same cases as the server

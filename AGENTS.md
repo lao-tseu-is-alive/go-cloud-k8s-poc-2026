@@ -153,12 +153,14 @@ internal/demodata/                synthetic demo generator (GLD-079): catalogue,
                              the demo marker and story clock
 internal/mcpserver/          MCP endpoint of the demo (GLD-097): tools calling the REST API in-process as a demo user
 internal/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
-cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
-  ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
+internal/app/                the server application (GLD-115): pool → migrate → wire the modules → one shared
+                             transcoder; the commands Serve, Migrate, DemoSeed, Notify; the end-to-end tests
+  ├── server.go              routes; serves the SPA it is given (SPA fallback to index.html)
   ├── frontend_config.go     GET /config for the SPA (the out-of-proto routes are mounted by their
   │                          modules: document, portal and caseexport `MountHTTP`, GLD-115)
   ├── notify_cmd.go          `goeland-server notify [-watch]`: the mail sender run apart (GLD-112, GLD-114)
-  ├── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
+  └── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
+cmd/goeland-server/          the command line only (main.go) and the SPA embed, handed to internal/app
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
@@ -203,15 +205,15 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   pgcrypto/pg_trgm/unaccent):
   `GOELAND_TEST_DATABASE_URL='postgres://…?sslmode=disable' go test ./internal/integration/...`.
   Do not point them at a working database — they migrate and write test rows.
-  The same variable enables the **end-to-end scenario** `cmd/goeland-server/scenario_test.go`
+  The same variable enables the **end-to-end scenario** `internal/app/scenario_test.go`
   (spec v2 §50 over HTTP against the real handler) and the **API surface test**
-  `cmd/goeland-server/api_surface_test.go` (every RPC the scenario does not reach, once, with
-  its not-found mapping) and the **authorization matrix** `cmd/goeland-server/authz_matrix_test.go`
+  `internal/app/api_surface_test.go` (every RPC the scenario does not reach, once, with
+  its not-found mapping) and the **authorization matrix** `internal/app/authz_matrix_test.go`
   (GLD-107: `rpcMatrix` classifies every RPC as read, create, contribute, manage, full_control,
   admin, records, own, agent or citizen; each refused one runs as an employee holding only READ and
   must answer PERMISSION_DENIED, except the few exempt with their reason, covered in
   `internal/integration`): run them with
-  `go test ./cmd/goeland-server -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every
+  `go test ./internal/app -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every
   slice that changes an API, add each new RPC to the scenario or the surface test, and classify it
   in `rpcMatrix` (`TestRPCMatrixIsComplete` fails otherwise, without a database). CI runs all of them against a PostGIS
   service with `GOELAND_REQUIRE_DB_TESTS=true`, which turns a missing database into a failure
@@ -228,7 +230,7 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   `.env_demo.sample`; `-r` drops a previous demo first, only one carrying the `demo_dataset` marker;
   `-s` serves the existing demo instead) runs `goeland-server demo-seed -profile small|demo -lang fr|en|de` (`GOELAND_DEMO_PROFILE`; `demo` adds
   the background of DEMO_SCRIPT §5, `internal/demodata/background.go`, about two minutes)
-  (`cmd/goeland-server/demo.go`, `internal/demodata`) writes docs/DEMO_SCRIPT.md into a brand-new
+  (`internal/app/demo.go`, `internal/demodata`) writes docs/DEMO_SCRIPT.md into a brand-new
   database through the in-process API, each request as a demo user (tokens drawn per run, never
   a listener). Every value is invented: never sample, copy or anonymize real data into it. Every
   text lives in `texts_<lang>.go` (`TestTextsAreComplete`); `TestDemoSeed` runs it per language in
@@ -389,7 +391,7 @@ only the struct + SQL projection.
 Each `internal/<domain>/module` is a Go package of the monolith with two modes:
 
 - **Standalone**: `RegisterRoutes(mux)` builds a transcoder for that module.
-- **Bundle** (what `cmd/goeland-server` does): collect `VanguardServices()` from
+- **Bundle** (what `internal/app` does for `cmd/goeland-server`): collect `VanguardServices()` from
   every module, build **one** shared `vanguard.NewTranscoder`, mount per service
   name. Modules share one `*pgxpool.Pool`, `TokenVerifier`, and `*slog.Logger`.
 
@@ -407,7 +409,8 @@ Rules:
 - **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
   `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
   (`platform`, `authadapter`, `blobstore`, `version`) → core → domains by rank (the import order above) →
-  adapters (`demodata`, `legacyimport`, `integration`) → `cmd`. A package imports
+  adapters (`demodata`, `legacyimport`, `integration`, then `mcpserver`) → application (`internal/app`) →
+  `cmd`, `cmd/goeland-server` importing only `internal/app` and `internal/version` (`TestThinCommands`). A package imports
   only lower layers; a new package is classified there or the test fails. `internal/` is not a
   place without structure: choose the layer before writing the package.
 

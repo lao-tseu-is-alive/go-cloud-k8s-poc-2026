@@ -53,6 +53,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   and the generate-re-date-mark sequence (`Seed`) to `internal/demodata`, and the in-process
   transport they share to `httpserver.HandlerTransport`. The layer test puts `mcpserver` above
   `demodata`. No behaviour change.
+- The server application moved from `cmd/goeland-server` to `internal/app` (GLD-115, step 4): the
+  wiring, the listeners and shutdown, the commands (`Serve`, `Migrate`, `DemoSeed`, `Notify`) and
+  the end-to-end tests, now run with `go test ./internal/app -run 'TestScenarioV2|…'`.
+  `cmd/goeland-server/main.go` only reads the command line and embeds the SPA, handed to `Serve`
+  as an `fs.FS`; the layer test adds an application layer and `TestThinCommands` keeps the command
+  to `internal/app` and `internal/version`. No behaviour change.
 
 ### Fixed
 

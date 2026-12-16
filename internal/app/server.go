@@ -1,11 +1,9 @@
-package main
+package app
 
 import (
 	"context"
-	"embed"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -45,9 +43,6 @@ import (
 )
 
 const maxRequestBodyBytes = 8 << 20 // 8 MiB
-
-//go:embed all:goeland-front/dist
-var frontendFiles embed.FS
 
 // authScopes are granted to every authenticated caller in this POC.
 var authScopes = []string{"goeland:read", "goeland:write"}
@@ -157,11 +152,9 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	mountAgentEndpoint(mux, config, log)
 
 	// Serve the embedded Vuetify frontend (SPA fallback to index.html).
-	frontendFS, err := fs.Sub(frontendFiles, "goeland-front/dist")
-	if err != nil {
-		return nil, fmt.Errorf("sub-filesystem for frontend: %w", err)
+	if config.frontend != nil {
+		mux.Handle("/", httpserver.SPA(config.frontend))
 	}
-	mux.Handle("/", httpserver.SPA(frontendFS))
 
 	log.Info("registered services", "services", serviceNames)
 

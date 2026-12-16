@@ -64,7 +64,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 
 ## 2. Minimal end-to-end scenario (spec §3.1)
 
-The v2 §50 scenario is now played end to end over HTTP by `cmd/goeland-server/scenario_test.go`
+The v2 §50 scenario is now played end to end over HTTP by `internal/app/scenario_test.go`
 (steps 1–25 and 28–31; 26–27, an AI proposal accepted by a person, need an agent and are played by `TestDemoSeed` through the MCP endpoint since GLD-030). The v1 16-step demo is complete too; in addition **Actor, Case and Thing are now done** (persons/organizations creatable and
 linkable as relationship targets). Document- and actor-side steps are done and verified
 via ConnectRPC **and exercisable from the embedded web UI** (create → detail → verify/
@@ -642,7 +642,7 @@ first consumer (GLD-102). Not retained, with the reason:
   Env-gated on
   `GOELAND_TEST_DATABASE_URL` (needs PostGIS/pgcrypto/pg_trgm/unaccent); skipped when unset so
   `go test ./...` stays green without a database.
-- ✅ **End-to-end scenario** (`cmd/goeland-server/scenario_test.go`, 2026-09-29): v2 §50 over HTTP
+- ✅ **End-to-end scenario** (`internal/app/scenario_test.go`, 2026-09-29): v2 §50 over HTTP
   against the real handler (REST JSON through Vanguard, dev tokens), covering authentication (401),
   scopes (403 without `goeland:admin`), protovalidate (400), error mapping (FAILED_PRECONDITION on
   a closed case) and the module wiring. The **API surface test** (`api_surface_test.go`,

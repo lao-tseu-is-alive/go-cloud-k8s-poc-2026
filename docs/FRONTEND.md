@@ -61,7 +61,7 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   through the `blobstore.Store`, sets or clears `content_blob.verified_at` and audits the outcome on
   the document; a new store implementation must stream `Get` so this never loads a file in memory.
   `GOELAND_BLOB_STORE` picks the backend (`file` default, `s3`: `internal/blobstore/s3store`, GLD-020,
-  built in `cmd/goeland-server/blobstore.go`); the `s3` backend sits in a `blobstore.Chain` in front
+  built in `internal/app/blobstore.go`); the `s3` backend sits in a `blobstore.Chain` in front
   of the filestore, so `internal://` bytes stored before the move stay readable. A store owns its
   reference scheme and answers `ErrInvalidRef` for any other: the chain routes on it.
   `GET /api/documents/{id}/content[?versionId=]` (`goeland:read` + READ on the document) streams a version's bytes back (GLD-049).

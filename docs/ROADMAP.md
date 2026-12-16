@@ -83,7 +83,7 @@ without compatibility shims, and the changelog says why.
 - [~] **GLD-115 — A thin `cmd/goeland-server`** (after GLD-114): the wiring moves to
   `internal/app` (testable; the scenario, API surface and authorization matrix tests follow it),
   the HTTP stack (middlewares, CSP, SPA, query-parameter guard, tracing) to `internal/platform`,
-  the MCP adapter to `internal/mcp`, the demo marker and clock to `internal/demodata` (the
+  the MCP adapter to `internal/mcpserver`, the demo marker and clock to `internal/demodata` (the
   demo-seed command to `internal/app`); the
   out-of-proto handlers join their module (upload and content in document, portal upload in
   portal, archive download in caseexport); `serverConfig` splits by subject. `main` only parses
@@ -91,7 +91,7 @@ without compatibility shims, and the changelog says why.
   Five steps, each green on its own: (1) `internal/platform/httpserver` (middlewares, security
   headers, SPA, bearer check, REST routes, request metrics and span) and the traces in
   `observability`, the request id in `internal/platform/requestid`; (2) the out-of-proto routes in
-  their modules; (3) `internal/mcp`, and the demo marker and clock in `internal/demodata`; (4)
+  their modules; (3) `internal/mcpserver`, and the demo marker and clock in `internal/demodata`; (4)
   `internal/app` (wiring, serve, commands, end-to-end tests), the SPA embed staying in `cmd` and
   passed as an `fs.FS`; (5) the configuration split by subject (HTTP, DB, Auth, Storage, Export,
   Outbox, Notify, Portal, Demo, Frontend), read with `envconf` (Viper weighed and set aside:

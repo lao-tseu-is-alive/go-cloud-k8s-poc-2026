@@ -49,7 +49,7 @@ La documentation détaillée est en anglais.
   fiches confidentielles et rôles applicatifs ; les listes ne montrent jamais ce que l'appelant ne
   peut pas lire. Chacune des 154 opérations de l'API est classée, et un test vérifie qu'un simple
   lecteur se voit refuser toute modification qui demande plus que la lecture, hormis la création
-  d'une nouvelle fiche (`cmd/goeland-server/authz_matrix_test.go` ; trois cas sont testés dans
+  d'une nouvelle fiche (`internal/app/authz_matrix_test.go` ; trois cas sont testés dans
   `internal/integration`).
 - **Rien ne se perd en silence.** Les fiches ne sont jamais effacées, seulement marquées ; dans
   l'interface, deux personnes qui modifient la même fiche n'écrasent jamais le travail de l'autre ;

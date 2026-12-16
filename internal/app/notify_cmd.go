@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -59,7 +59,7 @@ type notifyConfig struct {
 	Lang string
 }
 
-// notifyMain runs `goeland-server notify [-watch]`, the notification mail
+// Notify runs `goeland-server notify [-watch]`, the notification mail
 // sender that the servers leave the mails to (GOELAND_NOTIFY_SENDER=worker,
 // GLD-112): the only process holding the SMTP relay's credentials, which its
 // own deployment (pod, systemd unit or cron entry) gives it alone. Without
@@ -70,7 +70,7 @@ type notifyConfig struct {
 // in the notification table (attempts, next attempt, lease), so passes at any
 // interval, even overlapping, are safe. It returns the exit status: 0 done, 1
 // an error, 2 the relay refused every mail it was given.
-func notifyMain(args []string) int {
+func Notify(args []string) int {
 	flags := flag.NewFlagSet("goeland-server notify", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	watch := flags.Bool("watch", false, "send every 15 s until stopped, with probes and metrics, instead of one pass")

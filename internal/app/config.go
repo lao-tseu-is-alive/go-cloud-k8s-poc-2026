@@ -1,7 +1,8 @@
-package main
+package app
 
 import (
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"math"
 	"net"
@@ -168,6 +169,9 @@ type serverConfig struct {
 	// demo is the demo dataset served in demo mode, read from the database at
 	// startup (GLD-085); nil otherwise.
 	demo *demodata.Dataset
+	// frontend is the built SPA served at "/" (the embed of the command,
+	// GLD-115); nil serves no SPA, as demo-seed and the tests do.
+	frontend fs.FS
 }
 
 // maxBootstrapAdmins bounds GOELAND_BOOTSTRAP_ADMINS.

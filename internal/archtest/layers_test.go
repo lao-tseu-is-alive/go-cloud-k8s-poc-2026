@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,19 +35,22 @@ type rank struct {
 // AGENTS.md (casefile → proposal → circulation → task → timeline → core,
 // casefile → retention → core, portal → casefile), a domain importing only
 // domains of a lower rank; the adapters assemble domains (the MCP server of
-// the demo above the demo data it serves); cmd is imported by nothing.
+// the demo above the demo data it serves); the application (internal/app)
+// wires them all into the server; cmd is imported by nothing, and the server
+// command holds no more than its command line (thinCommands).
 var (
-	foundation = rank{layer: "foundation", order: 0, shared: true}
-	kernel     = rank{layer: "core", order: 1, shared: true}
-	domain1    = rank{layer: "domain (rank 1)", order: 11}
-	domain2    = rank{layer: "domain (rank 2)", order: 12}
-	domain3    = rank{layer: "domain (rank 3)", order: 13}
-	domain4    = rank{layer: "domain (rank 4)", order: 14}
-	domain5    = rank{layer: "domain (rank 5)", order: 15}
-	domain6    = rank{layer: "domain (rank 6)", order: 16}
-	adapter    = rank{layer: "adapter", order: 20}
-	adapter2   = rank{layer: "adapter (rank 2)", order: 21}
-	command    = rank{layer: "cmd", order: 30}
+	foundation  = rank{layer: "foundation", order: 0, shared: true}
+	kernel      = rank{layer: "core", order: 1, shared: true}
+	domain1     = rank{layer: "domain (rank 1)", order: 11}
+	domain2     = rank{layer: "domain (rank 2)", order: 12}
+	domain3     = rank{layer: "domain (rank 3)", order: 13}
+	domain4     = rank{layer: "domain (rank 4)", order: 14}
+	domain5     = rank{layer: "domain (rank 5)", order: 15}
+	domain6     = rank{layer: "domain (rank 6)", order: 16}
+	adapter     = rank{layer: "adapter", order: 20}
+	adapter2    = rank{layer: "adapter (rank 2)", order: 21}
+	application = rank{layer: "application", order: 25}
+	command     = rank{layer: "cmd", order: 30}
 )
 
 // layers classifies every package by its path (a directory and everything
@@ -87,6 +91,8 @@ var layers = map[string]rank{
 
 	"internal/mcpserver": adapter2,
 
+	"internal/app": application,
+
 	"cmd": command,
 }
 
@@ -114,6 +120,29 @@ func TestImportLayers(t *testing.T) {
 		for _, imported := range imports[pkg] {
 			if reason := refused(from, fromKey, imported); reason != "" {
 				t.Errorf("%s (%s) must not import %s: %s", pkg, from.layer, imported, reason)
+			}
+		}
+	}
+}
+
+// thinCommands lists, for a command reduced to its command line (GLD-115),
+// the only repository packages it may import: everything else belongs to the
+// application.
+var thinCommands = map[string][]string{
+	"cmd/goeland-server": {"internal/app", "internal/version"},
+}
+
+// TestThinCommands fails when a thin command imports more than its list.
+func TestThinCommands(t *testing.T) {
+	imports := productionImports(t, filepath.Join("..", ".."))
+	for command, allowed := range thinCommands {
+		got, ok := imports[command]
+		if !ok {
+			t.Fatalf("%s not found", command)
+		}
+		for _, imported := range got {
+			if !slices.Contains(allowed, imported) {
+				t.Errorf("%s imports %s: a thin command imports only %v, the rest goes to internal/app", command, imported, allowed)
 			}
 		}
 	}
@@ -223,6 +252,9 @@ func TestLayerRules(t *testing.T) {
 		{"internal/demodata", "internal/legacyimport", false},
 		{"internal/demodata", "cmd/goeland-server", false},
 		{"internal/mcpserver", "internal/demodata", true},
+		{"internal/app", "internal/mcpserver", true},
+		{"internal/mcpserver", "internal/app", false},
+		{"internal/demodata", "internal/app", false},
 		{"internal/demodata", "internal/mcpserver", false},
 		{"internal/core", "internal/unknown", false},
 	}

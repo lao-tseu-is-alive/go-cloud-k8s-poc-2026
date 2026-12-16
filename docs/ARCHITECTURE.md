@@ -144,7 +144,7 @@ request ──► one PostgreSQL transaction ───────────�
   case's reference, title and stable link, retrying with growing delays before giving up; the
   table is both the queue and the log, read in the application and purged after 90 days. With
   `GOELAND_NOTIFY_SENDER=worker` the servers only write the rows and `goeland-server notify`
-  (`cmd/goeland-server/notify_cmd.go`, one pass for cron or a timer, or `-watch`), run as a
+  (`internal/app/notify_cmd.go`, one pass for cron or a timer, or `-watch`), run as a
   process of its own, sends them, the only process holding the relay's credentials; it shares
   the settings readers and database startup of `internal/platform` with the server (GLD-112,
   GLD-114, PRODUCTION_READINESS §7).
@@ -208,8 +208,10 @@ internal/retention/           retention of closed cases: policies, snapshot at c
   └── module/            bundleable module (schema owned by core)
 internal/legacyimport/        one-shot legacy data import (set-based, deterministic ids, provenance)
 internal/integration/         env-gated PostgreSQL integration tests (migrations, every domain, rights and read filter)
-cmd/goeland-server/      server: pool, migrate or verify the schema, wire modules onto one shared transcoder
-  ├── frontend_config.go GET /config for the SPA (out-of-proto routes: each module's MountHTTP)
+internal/app/            server application: pool, migrate or verify the schema, wire modules onto one shared
+                         transcoder; the commands and the end-to-end tests (GLD-115)
+  └── frontend_config.go GET /config for the SPA (out-of-proto routes: each module's MountHTTP)
+cmd/goeland-server/      the command line (main.go) and the SPA embed, handed to internal/app
   └── goeland-front/     Vue 3 + Vuetify 4 SPA (Vite/bun); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/  optional import of the legacy org unit tree (structure only, dry run by default)
@@ -223,7 +225,7 @@ docs/                    README.md (index by subject), DOCUMENTATION.md (doc con
 **Transactional outbox (GLD-028):** `core.InsertAuditEventTx` also writes an `outbox_event` (one per
 audit event, same transaction, reference-only payload, `pg_notify` on `core.OutboxChannel`), so a new
 mutation announces itself as long as it writes its audit — never insert into `audit_event` another
-way. `core.OutboxWorker` (started by `serve` on every replica, built in `cmd/goeland-server/outbox.go`)
+way. `core.OutboxWorker` (started by `serve` on every replica, built in `internal/app/outbox.go`)
 delivers to the registered `core.OutboxConsumer`s at least once and in no guaranteed order: a consumer
 reads the current state of `SubjectID` and must be idempotent. Failures retry with a growing delay and
 are given up after `core.OutboxMaxAttempts`; administrators see and replay them (Administration ›
@@ -243,7 +245,7 @@ initialize parameters, else its User-Agent; `core.WithAgentClient`). A new tool 
 stays read-only, writes drafts or makes proposals a person decides; `TestDemoSeed` drives the
 endpoint (`checkMCP`, `checkMCPProposals`).
 
-**Metrics (GLD-010):** `cmd/goeland-server/metrics.go` (request metrics in `internal/platform/httpserver/httpmetrics.go`) serves Prometheus metrics on their own
+**Metrics (GLD-010):** `internal/app/metrics.go` (request metrics in `internal/platform/httpserver/httpmetrics.go`) serves Prometheus metrics on their own
 listener (`GOELAND_METRICS_ADDRESS`, off when empty, never the public port). Requests are labelled
 by RPC (`httpserver.Route.procedure`, REST and Connect alike) or mux pattern — never a URL, id or user;
 the middleware wraps the mux directly (it reads `request.Pattern`) and keeps the path read before

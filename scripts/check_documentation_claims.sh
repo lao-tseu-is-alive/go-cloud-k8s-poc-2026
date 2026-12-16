@@ -37,10 +37,10 @@ forbid_literal() {
 
 # Upload and blob storage defaults are operator-facing and must agree between
 # the server configuration and every document that states them.
-require_literal cmd/goeland-server/config.go 'defaultMaxUploadBytes = 100 << 20 // 100 MiB' 'upload limit source'
+require_literal internal/app/config.go 'defaultMaxUploadBytes = 100 << 20 // 100 MiB' 'upload limit source'
 require_literal docs/FRONTEND.md '`GOELAND_MAX_UPLOAD_BYTES` (default 100 MiB)' 'upload limit frontend page'
 require_literal docs/FEATURES.md '(default 100 MiB)' 'upload limit features page'
-require_literal cmd/goeland-server/config.go 'defaultDocumentPath   = "./go_documents"' 'blob directory source'
+require_literal internal/app/config.go 'defaultDocumentPath   = "./go_documents"' 'blob directory source'
 require_literal docs/FRONTEND.md 'default `./go_documents`, gitignored' 'blob directory frontend page'
 require_literal .gitignore 'go_documents/' 'blob directory is git-ignored'
 

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -30,11 +30,11 @@ const demoSeedBaseURL = "http://demo-seed.invalid"
 // demo users of a Session, never read from the environment.
 const authModeSeed = "demo-seed"
 
-// demoSeedMain runs `goeland-server demo-seed` and returns the exit code: it
+// DemoSeed runs `goeland-server demo-seed` and returns the exit code: it
 // generates the synthetic demo data (GLD-079, docs/DEMO_SCRIPT.md) through the
 // API of a server built in this process for the demo users only, which never
 // listens on a network.
-func demoSeedMain(args []string) int {
+func DemoSeed(args []string) int {
 	flags := flag.NewFlagSet("demo-seed", flag.ContinueOnError)
 	profile := flags.String("profile", demodata.ProfileSmall, "amount of data: "+strings.Join(demodata.Profiles(), ", "))
 	lang := flags.String("lang", "fr", "language of the generated texts: "+strings.Join(demodata.Languages(), ", "))

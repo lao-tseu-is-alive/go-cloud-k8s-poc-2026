@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"archive/zip"
@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,7 +33,7 @@ import (
 // REST bindings and the module wiring. It needs a disposable PostGIS database:
 //
 //	GOELAND_TEST_DATABASE_URL='postgres://postgres@127.0.0.1:5432/goeland_e2e?sslmode=disable' \
-//	    go test ./cmd/goeland-server -run TestScenarioV2
+//	    go test ./internal/app -run TestScenarioV2
 //
 // Steps 26-27 (AI proposal, GLD-030) need an agent, which no HTTP client can
 // be: TestDemoSeed plays them through the MCP endpoint (checkMCPProposals).
@@ -90,12 +91,16 @@ func newE2E(t *testing.T) *e2e {
 	return e
 }
 
-// e2eBlobStore is the blob store both servers share: a fresh prefix of the
-// test S3 bucket when one is configured (GLD-020, as in CI), else a temporary
-// directory.
+// e2eSPA stands for the built SPA the command embeds: an index.html is
+// enough for the deep-link fallback the scenario checks.
+var e2eSPA = fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>Goéland</title>")}}
+
+// e2eBlobStore is the base configuration of the end-to-end servers: the blob
+// store both share, a fresh prefix of the test S3 bucket when one is
+// configured (GLD-020, as in CI), else a temporary directory, and the SPA.
 func e2eBlobStore(t *testing.T) serverConfig {
 	t.Helper()
-	cfg := serverConfig{BlobStore: blobStoreFile, DocumentPath: t.TempDir()}
+	cfg := serverConfig{BlobStore: blobStoreFile, DocumentPath: t.TempDir(), frontend: e2eSPA}
 	if env, ok := s3storetest.FromEnv(); ok {
 		cfg.BlobStore = blobStoreS3
 		cfg.S3 = s3store.Config{
