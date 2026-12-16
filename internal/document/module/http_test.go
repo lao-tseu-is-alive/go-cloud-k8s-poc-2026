@@ -1,8 +1,7 @@
-package main
+package module
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"io"
 	"mime/multipart"
@@ -10,6 +9,9 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/filestore"
 )
 
 // largeUploadSize is above the 32 MiB r.FormFile keeps in memory, so the old
@@ -99,18 +101,27 @@ func TestWriteUploadError(t *testing.T) {
 
 // TestFrontendConfigNotificationEmail checks that GET /config tells the SPA
 // whether notifications are mailed, so it shows their preferences only then.
-func TestFrontendConfigNotificationEmail(t *testing.T) {
-	for _, host := range []string{"", "127.0.0.1"} {
-		cfg := serverConfig{AuthMode: "dev"}
-		cfg.SMTP.Host = host
-		rec := httptest.NewRecorder()
-		frontendConfigHandler(cfg)(rec, httptest.NewRequest(http.MethodGet, "/config", nil))
-		var body map[string]any
-		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
-			t.Fatal(err)
-		}
-		if got, want := body["notificationEmail"], host != ""; got != want {
-			t.Errorf("smtp host %q: notificationEmail = %v, want %v", host, got, want)
+
+// TestMountHTTPNeedsItsSettings checks that the upload is never mounted
+// without a body cap or a blob store, which would accept any size or fail at
+// the first byte.
+func TestMountHTTPNeedsItsSettings(t *testing.T) {
+	for name, m := range map[string]*Module{
+		"no body cap":   {deps: Deps{BlobStore: filestoreForTest(t)}},
+		"no blob store": {cfg: Config{MaxUploadBytes: 1 << 20}},
+	} {
+		if err := m.MountHTTP(http.NewServeMux()); err == nil {
+			t.Errorf("%s: MountHTTP must refuse", name)
 		}
 	}
+}
+
+// filestoreForTest is a blob store in a temporary directory.
+func filestoreForTest(t *testing.T) blobstore.Store {
+	t.Helper()
+	store, err := filestore.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
 }

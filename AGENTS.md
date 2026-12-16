@@ -153,8 +153,8 @@ internal/demodata/                synthetic demo generator (GLD-079): catalogue,
 internal/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
 cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
-  ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check) + GET /config
-  ├── export.go              out-of-proto GET /api/case-exports/{id}/content (archive download)
+  ├── frontend_config.go     GET /config for the SPA (the out-of-proto routes are mounted by their
+  │                          modules: document, portal and caseexport `MountHTTP`, GLD-115)
   ├── notify_cmd.go          `goeland-server notify [-watch]`: the mail sender run apart (GLD-112, GLD-114)
   ├── config.go              server config incl. GOELAND_DOCUMENT_PATH / _MAX_UPLOAD_BYTES
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)

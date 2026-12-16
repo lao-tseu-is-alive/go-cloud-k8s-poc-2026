@@ -110,7 +110,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   view (`core.ViewerTx`, the domain read services) and streams a ZIP into the blob store:
   `manifest.json` (a `CaseExportManifest`, protojson) and each blob once at `blobs/<sha256>`
   (digest checked while copying), plus EXPORT rows for the confidential documents included. Only
-  the requester downloads (`GET /api/case-exports/{id}/content`, `cmd/goeland-server/export.go`)
+  the requester downloads (`GET /api/case-exports/{id}/content`, `internal/caseexport/module/http.go`)
   while it holds MANAGE, until `GOELAND_EXPORT_TTL_HOURS` (default 24) expires the bytes. It
   imports the domains; no domain imports it.
 - **retention** (`internal/retention`) — retention of closed cases (GLD-032 step A, v2 §35-36) →

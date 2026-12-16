@@ -105,7 +105,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	if err != nil {
 		return nil, err
 	}
-	docMod, err := documentmodule.New(ctx, documentmodule.Config{RequestTimeout: config.RequestTimeout}, documentmodule.Deps{
+	docMod, err := documentmodule.New(ctx, documentmodule.Config{RequestTimeout: config.RequestTimeout, MaxUploadBytes: config.MaxUploadBytes}, documentmodule.Deps{
 		Pool:        pool,
 		Verifier:    verifier,
 		CoreService: coreMod.Service(),
@@ -145,25 +145,11 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	mux.HandleFunc("GET /goAppInfo", appInfoHandler)
 	mux.HandleFunc("GET /config", frontendConfigHandler(config))
 
-	// Binary upload/download live OUTSIDE the proto contract (metadata-first):
-	// the client uploads bytes here, then calls CreateDocument (or
-	// AddDocumentVersion) with the returned content_blob_id. These literal paths
-	// are more specific than the "/api/" transcoder subtree, so http.ServeMux
-	// routes them here first. They carry their own bearer-token and scope check
-	// since they bypass the Connect interceptor, and their own (larger) body cap
-	// for file payloads.
-	mux.Handle("POST /api/documents/upload",
-		httpserver.BearerAuth(verifier, log, core.ScopeWrite, http.MaxBytesHandler(uploadHandler(docMod.Service(), log), config.MaxUploadBytes)))
-	mux.Handle("GET /api/documents/{id}/content",
-		httpserver.BearerAuth(verifier, log, core.ScopeRead, contentHandler(docMod.Service(), blobStore, log)))
-	mux.Handle("GET /api/case-exports/{id}/content",
-		httpserver.BearerAuth(verifier, log, core.ScopeRead, exportContentHandler(exportMod.Service(), log)))
-	// The citizen's upload and download on the portal (GLD-086): a citizen's
-	// token only, its own requests only.
-	mux.Handle("POST /api/portal/uploads",
-		httpserver.BearerAuth(verifier, log, core.ScopePortal, http.MaxBytesHandler(portalUploadHandler(docMod.Service(), domain.portal, log), config.MaxUploadBytes)))
-	mux.Handle("GET /api/portal/documents/{version_id}/content",
-		httpserver.BearerAuth(verifier, log, core.ScopePortal, portalContentHandler(domain.portal.Service(), domain.portal, blobStore, log)))
+	// The routes outside the proto contract (uploads, contents, archive
+	// download), each mounted by its module with its own bearer check.
+	if err := mountModuleRoutes(mux, docMod, domain); err != nil {
+		return nil, err
+	}
 
 	httpserver.MountTranscoder(mux, transcoder, routes, serviceNames, maxRequestBodyBytes)
 	// The agent endpoint of the demo (GLD-097), when enabled.
@@ -240,6 +226,20 @@ func logDisposalMode(log *slog.Logger, enabled bool) {
 		return
 	}
 	log.Info("elimination disabled: elimination bordereaux can only be simulated (set GOELAND_DISPOSAL_ENABLED=true to enable)")
+}
+
+// mountModuleRoutes mounts the routes the modules serve outside the
+// transcoder: the document upload and content, the citizen's upload and
+// download (GLD-086), the case export archive download (GLD-029).
+func mountModuleRoutes(mux *http.ServeMux, docMod *documentmodule.Module, domain domainModules) error {
+	if err := docMod.MountHTTP(mux); err != nil {
+		return err
+	}
+	if err := domain.portal.MountHTTP(mux); err != nil {
+		return err
+	}
+	domain.export.MountHTTP(mux)
+	return nil
 }
 
 // buildTranscoder aggregates the Vanguard services of every module into ONE
@@ -340,7 +340,8 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return domainModules{}, fmt.Errorf("proposal module: %w", err)
 	}
-	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout, FilingsPerDay: config.PortalFilingsPerDay}, portalmodule.Deps{Pool: pool, Verifier: verifier, Logger: log})
+	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout, FilingsPerDay: config.PortalFilingsPerDay, MaxUploadBytes: config.MaxUploadBytes},
+		portalmodule.Deps{Pool: pool, Verifier: verifier, Documents: deps.docSvc, BlobStore: deps.store, Logger: log})
 	if err != nil {
 		return domainModules{}, fmt.Errorf("portal module: %w", err)
 	}

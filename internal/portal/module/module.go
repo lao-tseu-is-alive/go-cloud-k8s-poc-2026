@@ -15,7 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 )
@@ -29,6 +31,9 @@ type Config struct {
 	// FilingsPerDay is how many requests a citizen may file per day; zero uses
 	// portal.DefaultFilingsPerDay.
 	FilingsPerDay int
+	// MaxUploadBytes caps the body of a citizen's upload (MountHTTP); required
+	// to mount it.
+	MaxUploadBytes int64
 }
 
 func (c Config) requestTimeout() time.Duration {
@@ -45,6 +50,10 @@ type Deps struct {
 	Pool *pgxpool.Pool
 	// Verifier authenticates bearer tokens for the auth interceptor; required.
 	Verifier authadapter.TokenVerifier
+	// Documents ingests the files a citizen uploads; required by MountHTTP only.
+	Documents *document.Service
+	// BlobStore holds the bytes a citizen downloads; required by MountHTTP only.
+	BlobStore blobstore.Store
 	// Logger receives module logs; nil falls back to slog.Default.
 	Logger *slog.Logger
 }

@@ -1,4 +1,4 @@
-package main
+package module
 
 import (
 	"errors"
@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 )
 
@@ -24,7 +25,7 @@ const exportDownloadDeadline = 30 * time.Minute
 // exportContentHandler streams a built case export archive (GLD-029) to its
 // requester, who must still hold MANAGE on the case, or a transfer package
 // (GLD-032) to a records manager. Like the document content
-// download it is out of proto, behind httpAuthMiddleware.
+// download it is out of proto, behind httpserver.BearerAuth.
 func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("id"))
@@ -64,4 +65,11 @@ func writeExportError(w http.ResponseWriter, log *slog.Logger, err error) {
 		log.Error("export download: open archive failed", "error", err)
 		observability.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read the archive"})
 	}
+}
+
+// MountHTTP mounts the archive download on mux (read scope; the service
+// checks MANAGE on the case or the records scope).
+func (m *Module) MountHTTP(mux *http.ServeMux) {
+	mux.Handle("GET /api/case-exports/{id}/content", httpserver.BearerAuth(m.deps.Verifier, m.deps.Logger, core.ScopeRead,
+		exportContentHandler(m.service, m.deps.Logger)))
 }

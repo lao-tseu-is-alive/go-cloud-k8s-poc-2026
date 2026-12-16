@@ -176,6 +176,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
 - `cmd/goeland-server/headers_test.go` — Tests the CSP per auth mode and per map source.
+- `cmd/goeland-server/frontend_config.go` — `GET /config` for the SPA: the auth mode and its server, the demo users, whether an elimination destroys, the map source, whether notifications are mailed.
+- `cmd/goeland-server/frontend_config_test.go` — Tests that `/config` announces mailed notifications in both sender modes.
 - `cmd/goeland-server/main.go` — Server entry point: `--version`, the `migrate`, `demo-seed` and `notify` commands, config, logger, startup, listener and graceful shutdown.
 - `cmd/goeland-server/scenario_test.go` — End-to-end spec v2 §50 scenario over HTTP against the real handler (REST, dev tokens, scopes, validation, error codes); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `coremodule.VerifySchema`) and the `migrate` command (GLD-046).
@@ -189,11 +191,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/notify_cmd_test.go` — Tests the command's settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
 - `cmd/goeland-server/notifysender_test.go` — Tests the server's side of GLD-112 as the runtime role: in worker mode it writes the mail without sending it, runs no sender, and its metrics show the queue.
 - `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: the request metrics of `internal/platform/httpserver`, the process collectors of `internal/platform/observability`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
-- `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
 - `cmd/goeland-server/outbox.go` — Builds the outbox worker with the consumers given (the notifications, GLD-102) and those the configuration enables, and the `log` consumer (`GOELAND_OUTBOX_LOG`).
-- `cmd/goeland-server/export.go` — Out-of-proto case export download: streams a built archive to its requester (MANAGE on the case), with a longer write deadline.
-- `cmd/goeland-server/upload.go` — Out-of-proto upload (content ingestion, the file part read as a stream) and governed content download (READ on the document) endpoints behind `httpserver.BearerAuth`, and the frontend config handler.
-- `cmd/goeland-server/upload_test.go` — Unit tests of the streamed upload (above 32 MiB without a temporary directory) and of its error answers (GLD-104).
 
 ## Shared Go packages
 
@@ -291,6 +289,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/caseexport/sql.go` — Raw SQL of the export jobs: queue claim with `SKIP LOCKED`, finish, fail, requeue, expiry, withheld counts, provenance.
 - `internal/caseexport/worker.go` — Background worker: claims and builds exports, records EXPORT for confidential documents, expires archives.
 - `internal/caseexport/module/module.go` — Bundleable case export module: dependency validation, worker run.
+- `internal/caseexport/module/http.go` — `MountHTTP`: the out-of-proto archive download (GLD-029), streamed to its requester (MANAGE on the case) or to a records manager, with a longer write deadline.
 - `internal/caseexport/module/routes.go` — Case export module routes: Vanguard services for bundling and standalone registration.
 
 ## Circulation domain (`internal/circulation`)
@@ -445,6 +444,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/document/verification.go` — Probative content verification (GLD-021): streams a version's stored bytes through SHA-256, compares digest and size, records and audits the outcome.
 - `internal/document/verification_test.go` — Tests the verification outcomes (verified, mismatch by digest or size, missing, not held) and their recording.
 - `internal/document/module/module.go` — Bundleable document module: dependency validation and lifecycle.
+- `internal/document/module/http.go` — `MountHTTP`: the out-of-proto upload (content ingestion, the file part read as a stream, body capped) and the governed content download (READ on the document), behind `httpserver.BearerAuth`; `IngestUpload` and `ServeStoredContent`, reused by the portal.
+- `internal/document/module/http_test.go` — Unit tests of the streamed upload (above 32 MiB without a temporary directory), of its error answers (GLD-104) and of the settings `MountHTTP` requires.
 - `internal/document/module/routes.go` — Document interceptor chain, Vanguard services and standalone routes.
 
 ## Actor domain (`internal/actor`)
@@ -563,6 +564,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/portal/sql.go` — Queries of the citizen's requests (open requester edge), status steps without reasons, shared entries and documents, shares and accounts.
 - `internal/portal/storage_postgres.go` — pgx implementation: reads logged as REQUESTER, the answer (attachments deposited and shared back, a locked RESPONSE entry), shares audited on the case, accounts audited on the actor.
 - `internal/portal/module/module.go` — Bundleable portal module: dependency validation, both services and the citizen resolver.
+- `internal/portal/module/http.go` — `MountHTTP`: the citizen's plain HTTP endpoints (GLD-086), upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first; a portal token only.
+- `internal/portal/module/http_test.go` — Tests that the citizen's routes are not mounted without their dependencies.
 - `internal/portal/module/routes.go` — Portal interceptor chain, Vanguard services and standalone routes.
 
 ## Retention domain (`internal/retention`)

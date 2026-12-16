@@ -25,6 +25,9 @@ const defaultRequestTimeout = 10 * time.Second
 type Config struct {
 	// RequestTimeout is the per-RPC deadline enforced by the timeout interceptor. Defaults to 10s.
 	RequestTimeout time.Duration
+	// MaxUploadBytes caps the body of an upload (MountHTTP); required to
+	// mount the upload route.
+	MaxUploadBytes int64
 }
 
 func (c Config) requestTimeout() time.Duration {

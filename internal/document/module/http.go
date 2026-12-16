@@ -1,4 +1,11 @@
-package main
+package module
+
+// The document routes outside the proto contract (metadata-first): the client
+// uploads bytes here, then calls CreateDocument (or AddDocumentVersion) with
+// the returned content_blob_id, and downloads a version's bytes through its
+// governed document. They bypass the Connect interceptor, so they carry their
+// own bearer and scope check (httpserver.BearerAuth) and their own, larger,
+// body cap for file payloads (Config.MaxUploadBytes).
 
 import (
 	"bufio"
@@ -16,6 +23,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 )
@@ -54,7 +62,7 @@ type uploadResponse struct {
 func uploadHandler(docs *document.Service, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, _ := authadapter.UserFromContext(r.Context())
-		res, ok := ingestUpload(w, r, docs, core.OperatorID(user), log)
+		res, ok := IngestUpload(w, r, docs, core.OperatorID(user), log)
 		if !ok {
 			return
 		}
@@ -98,38 +106,44 @@ func contentHandler(docs *document.Service, store blobstore.Store, log *slog.Log
 			writeContentError(w, log, err)
 			return
 		}
-		serveStoredContent(w, r, store, storedContent{ref: blob.StorageRef, mimeType: blob.MimeType, blobID: blob.ID}, log)
+		ServeStoredContent(w, r, store, StoredContent{Ref: blob.StorageRef, MimeType: blob.MimeType, BlobID: blob.ID}, log)
 	}
 }
 
-// storedContent names bytes to serve: where they are, their type, the blob id
+// StoredContent names bytes to serve: where they are, their type, the blob id
 // for the logs and, when set, the filename the browser saves them as.
-type storedContent struct {
-	ref, mimeType, filename string
-	blobID                  uuid.UUID
+type StoredContent struct {
+	// Ref is the storage reference of the bytes.
+	Ref string
+	// MimeType is their content type (application/octet-stream when empty).
+	MimeType string
+	// Filename, when set, makes the answer an attachment saved under it.
+	Filename string
+	// BlobID names the content in the logs.
+	BlobID uuid.UUID
 }
 
-// serveStoredContent streams stored bytes: seekable objects with
+// ServeStoredContent streams stored bytes: seekable objects with
 // http.ServeContent (range requests), others copied.
-func serveStoredContent(w http.ResponseWriter, r *http.Request, store blobstore.Store, c storedContent, log *slog.Logger) {
-	obj, err := store.Get(r.Context(), c.ref)
+func ServeStoredContent(w http.ResponseWriter, r *http.Request, store blobstore.Store, c StoredContent, log *slog.Logger) {
+	obj, err := store.Get(r.Context(), c.Ref)
 	if errors.Is(err, blobstore.ErrInvalidRef) || errors.Is(err, blobstore.ErrNotFound) {
 		observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "content not found"})
 		return
 	}
 	if err != nil {
-		log.Error("download: open blob failed", "error", err, "content_blob_id", c.blobID)
+		log.Error("download: open blob failed", "error", err, "content_blob_id", c.BlobID)
 		observability.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
 		return
 	}
 	defer obj.Close()
-	contentType := c.mimeType
+	contentType := c.MimeType
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", contentType)
-	if c.filename != "" {
-		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": c.filename}))
+	if c.Filename != "" {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": c.Filename}))
 	}
 	info := obj.Info()
 	if seeker, ok := obj.(io.ReadSeeker); ok {
@@ -137,7 +151,7 @@ func serveStoredContent(w http.ResponseWriter, r *http.Request, store blobstore.
 		return
 	}
 	if _, err := io.Copy(w, obj); err != nil {
-		log.Warn("download: stream interrupted", "error", err, "content_blob_id", c.blobID)
+		log.Warn("download: stream interrupted", "error", err, "content_blob_id", c.BlobID)
 	}
 }
 
@@ -182,32 +196,10 @@ func writeContentError(w http.ResponseWriter, log *slog.Logger, err error) {
 	}
 }
 
-// frontendConfigHandler tells the SPA how to authenticate: "dev" mode expects a
-// manually entered static token, "jwt" mode mints tokens from authBaseUrl,
-// "demo" mode lists the demo users to sign in as (GLD-085). It also says
-// whether an elimination destroys records or is only simulated, which base
-// map the object pages show (GLD-080) and whether notifications are also
-// mailed (by serve's SMTP relay, GLD-102, or by `goeland-server notify`, GLD-112).
-func frontendConfigHandler(config serverConfig) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		body := map[string]any{
-			"authMode":          config.AuthMode,
-			"authBaseUrl":       config.AuthServerURL,
-			"disposalEnabled":   config.DisposalEnabled,
-			"mapSource":         config.MapSource,
-			"notificationEmail": config.notificationsMailed(),
-		}
-		if config.demo != nil {
-			body["demo"] = config.demo.frontend()
-		}
-		observability.WriteJSON(w, http.StatusOK, body)
-	}
-}
-
-// ingestUpload reads the multipart file field of r and stores it through the
+// IngestUpload reads the multipart file field of r and stores it through the
 // document service as operatorID; on failure it writes the error answer and
 // reports false.
-func ingestUpload(w http.ResponseWriter, r *http.Request, docs *document.Service, operatorID string, log *slog.Logger) (document.IngestResult, bool) {
+func IngestUpload(w http.ResponseWriter, r *http.Request, docs *document.Service, operatorID string, log *slog.Logger) (document.IngestResult, bool) {
 	part, err := uploadPart(r)
 	if err != nil {
 		writeUploadError(w, err, http.StatusBadRequest)
@@ -286,4 +278,23 @@ func detectMimeType(filename, declared string, peek []byte) string {
 		}
 	}
 	return http.DetectContentType(peek)
+}
+
+// MountHTTP mounts the document routes outside the transcoder on mux: the
+// upload (write scope, body capped at Config.MaxUploadBytes) and the content
+// download (read scope). The literal paths are more specific than the "/api/"
+// transcoder subtree, so http.ServeMux routes them here first.
+func (m *Module) MountHTTP(mux *http.ServeMux) error {
+	if m.cfg.MaxUploadBytes <= 0 {
+		return errors.New("document module: MaxUploadBytes must be positive to mount the upload")
+	}
+	if m.deps.BlobStore == nil {
+		return errors.New("document module: a BlobStore is required to mount the upload and content routes")
+	}
+	log := m.deps.Logger
+	mux.Handle("POST /api/documents/upload", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopeWrite,
+		http.MaxBytesHandler(uploadHandler(m.service, log), m.cfg.MaxUploadBytes)))
+	mux.Handle("GET /api/documents/{id}/content", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopeRead,
+		contentHandler(m.service, m.deps.BlobStore, log)))
+	return nil
 }

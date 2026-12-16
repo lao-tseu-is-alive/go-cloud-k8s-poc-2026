@@ -42,6 +42,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -143,6 +149,12 @@ demo. Migration `0050`; new `NotificationService` and portal notification RPCs.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -186,6 +198,12 @@ Documentation in three levels with a French README (GLD-109) and the documentati
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -259,6 +277,12 @@ the `Update*` requests of six subjects gain an optional `expected_version` (no b
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -402,6 +426,12 @@ Security patch for the Trivy findings on the v0.31.0 image. No migration, no API
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -516,6 +546,12 @@ product owner placed them (GLD-095). Upgrading: no migration; on a systemd demo 
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -898,6 +934,12 @@ hints and links) and quality clean-ups. No migration, no API change.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1031,6 +1073,12 @@ and the dependency updates of 2026-10-20. No migration, no API shape change.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1091,6 +1139,12 @@ The import fixes take effect on a re-import.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1178,6 +1232,12 @@ Actor correctness batch. Migration `0029` (contact history, relationship kind tr
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1256,6 +1316,12 @@ with new checks that keep it so (**GLD-058**). No migration and no breaking chan
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1412,6 +1478,12 @@ filtered yet.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1487,6 +1559,12 @@ unknown query parameter now answer 400 instead of 500.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1599,6 +1677,12 @@ actors. Migration `0016` applies automatically at startup; no breaking change fo
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1695,6 +1779,12 @@ and a Swiss postal code without four digits are now rejected with INVALID_ARGUME
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1743,6 +1833,12 @@ and `0011` apply automatically at startup; no breaking change for existing `goel
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1854,6 +1950,12 @@ migrations `0007`–`0009` apply automatically at startup.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -1963,6 +2065,12 @@ locally, in CI and before any publication. No API, wire or schema change.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -2050,6 +2158,12 @@ locally, in CI and before any publication. No API, wire or schema change.
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -2114,6 +2228,12 @@ tests, from the technical review (`reports/report_20260709_gpt-5.md`, quick wins
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 
@@ -2229,6 +2349,12 @@ quick wins) plus a first-class REST surface. Verified end-to-end against Postgre
   unknown query parameter guard and the transcoder mount, and the SPA handler. The traces moved to
   `internal/platform/observability` (their instrumentation scope is now the module path), the
   request id context from `core` to `internal/platform/requestid`. No behaviour change.
+- The routes outside the proto contract are mounted by their modules (GLD-115, step 2):
+  `MountHTTP` of the document module (upload, content), of the portal module (the citizen's
+  upload and download, which reuse the document module's `IngestUpload` and `ServeStoredContent`)
+  and of the case export module (archive download). The upload limit is now part of the document
+  and portal module configurations, which refuse to mount an upload without it. Same paths,
+  scopes and answers.
 
 ### Fixed
 

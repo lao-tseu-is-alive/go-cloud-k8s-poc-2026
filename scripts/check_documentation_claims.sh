@@ -79,7 +79,7 @@ require_literal requirements/IMPLEMENTATION_STATUS.md "migrations \`0001–${lat
 
 # Document bytes are downloaded through the document (GLD-049), never a raw storage reference.
 content_route='GET /api/documents/{id}/content'
-require_literal cmd/goeland-server/server.go "mux.Handle(\"${content_route}\"," 'governed download route source'
+require_literal internal/document/module/http.go "mux.Handle(\"${content_route}\"," 'governed download route source'
 require_literal docs/FRONTEND.md "${content_route}" 'governed download frontend page'
 require_literal docs/API.md "${content_route}" 'governed download api page'
 require_literal docs/PRODUCTION_READINESS.md "${content_route}" 'governed download operator contract'

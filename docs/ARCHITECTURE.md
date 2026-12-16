@@ -209,8 +209,7 @@ internal/retention/           retention of closed cases: policies, snapshot at c
 internal/legacyimport/        one-shot legacy data import (set-based, deterministic ids, provenance)
 internal/integration/         env-gated PostgreSQL integration tests (migrations, every domain, rights and read filter)
 cmd/goeland-server/      server: pool, migrate or verify the schema, wire modules onto one shared transcoder
-  ├── upload.go          out-of-proto POST /upload + GET /{id}/content endpoints
-  ├── export.go          out-of-proto GET /api/case-exports/{id}/content (archive download)
+  ├── frontend_config.go GET /config for the SPA (out-of-proto routes: each module's MountHTTP)
   └── goeland-front/     Vue 3 + Vuetify 4 SPA (Vite/bun); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/  optional import of the legacy org unit tree (structure only, dry run by default)

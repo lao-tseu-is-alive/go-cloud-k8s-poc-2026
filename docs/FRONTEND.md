@@ -37,8 +37,9 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   public demo users to sign in as (GLD-085).
   The token is held **in memory only** and mirrored into the fetch client.
 - **Upload is metadata-first (out-of-proto).** The `DocumentService` proto contract
-  deliberately has **no upload RPC**. Binary bytes go through two plain-HTTP endpoints
-  that **bypass the Connect interceptor** and carry their own bearer + scope check
+  deliberately has **no upload RPC**. Binary bytes go through two plain-HTTP endpoints,
+  mounted by the document module (`internal/document/module/http.go`, `MountHTTP`), that
+  **bypass the Connect interceptor** and carry their own bearer + scope check
   (`httpserver.BearerAuth`): `POST /api/documents/upload` (multipart, field `file`,
   `goeland:write`) calls `document.Service.IngestContent`, which stores the bytes via
   the configured `blobstore.Store` (`internal/blobstore/filestore` by default, `internal/blobstore/s3store`

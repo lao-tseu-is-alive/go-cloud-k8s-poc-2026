@@ -1,15 +1,14 @@
-package main
+package module
 
 // The citizen's plain HTTP endpoints of the portal (GLD-086), outside the
 // proto contract like the employees' upload and download: a citizen uploads
 // the files of an answer, then calls AnswerMyRequest with the returned
 // content blob ids; it downloads only the document versions shared with it.
-// Both carry their own bearer check (httpAuthMiddleware with
+// Both carry their own bearer check (httpserver.BearerAuth with
 // core.ScopePortal) and resolve the caller as a citizen with an active portal
 // account; an employee's token is refused.
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -20,16 +19,12 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 )
-
-// citizenResolver resolves the caller of a request as a citizen.
-type citizenResolver interface {
-	// Citizen resolves the caller of ctx; failures are Connect errors.
-	Citizen(ctx context.Context) (*portal.Citizen, error)
-}
 
 // portalUploadResponse is what a citizen learns of its upload: never the
 // storage reference, the digest nor whether identical content was known.
@@ -45,13 +40,13 @@ type portalUploadResponse struct {
 }
 
 // portalUploadHandler stores a file a citizen sends with an answer.
-func portalUploadHandler(docs *document.Service, citizens citizenResolver, log *slog.Logger) http.HandlerFunc {
+func portalUploadHandler(docs *document.Service, citizens *Module, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, ok := portalCitizen(w, r, citizens)
 		if !ok {
 			return
 		}
-		res, ok := ingestUpload(w, r, docs, c.OperatorID(), log)
+		res, ok := documentmodule.IngestUpload(w, r, docs, c.OperatorID(), log)
 		if !ok {
 			return
 		}
@@ -65,7 +60,7 @@ func portalUploadHandler(docs *document.Service, citizens citizenResolver, log *
 
 // portalContentHandler streams a document version shared with the citizen;
 // the download is recorded in the access log first.
-func portalContentHandler(service *portal.Service, citizens citizenResolver, store blobstore.Store, log *slog.Logger) http.HandlerFunc {
+func portalContentHandler(service *portal.Service, citizens *Module, store blobstore.Store, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		versionID, err := uuid.Parse(r.PathValue("version_id"))
 		if err != nil || len(r.URL.Query()) > 0 {
@@ -86,14 +81,14 @@ func portalContentHandler(service *portal.Service, citizens citizenResolver, sto
 			observability.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to read file"})
 			return
 		}
-		serveStoredContent(w, r, store, storedContent{
-			ref: content.StorageRef, mimeType: content.MimeType, filename: portal.DownloadName(content.Title, content.MimeType),
+		documentmodule.ServeStoredContent(w, r, store, documentmodule.StoredContent{
+			Ref: content.StorageRef, MimeType: content.MimeType, Filename: portal.DownloadName(content.Title, content.MimeType),
 		}, log)
 	}
 }
 
 // portalCitizen resolves the caller as a citizen, or answers 401 / 403.
-func portalCitizen(w http.ResponseWriter, r *http.Request, citizens citizenResolver) (*portal.Citizen, bool) {
+func portalCitizen(w http.ResponseWriter, r *http.Request, citizens *Module) (*portal.Citizen, bool) {
 	c, err := citizens.Citizen(r.Context())
 	if err == nil {
 		return c, true
@@ -104,4 +99,22 @@ func portalCitizen(w http.ResponseWriter, r *http.Request, citizens citizenResol
 	}
 	observability.WriteJSON(w, status, map[string]string{"error": "the portal is for citizens with an active account"})
 	return nil, false
+}
+
+// MountHTTP mounts the citizen's upload (body capped at Config.MaxUploadBytes)
+// and download on mux, both for a portal token only (core.ScopePortal); it
+// needs Deps.Documents and Deps.BlobStore.
+func (m *Module) MountHTTP(mux *http.ServeMux) error {
+	if m.deps.Documents == nil || m.deps.BlobStore == nil {
+		return errors.New("portal module: Documents and BlobStore are required to mount the upload and download routes")
+	}
+	if m.cfg.MaxUploadBytes <= 0 {
+		return errors.New("portal module: MaxUploadBytes must be positive to mount the upload")
+	}
+	log := m.deps.Logger
+	mux.Handle("POST /api/portal/uploads", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopePortal,
+		http.MaxBytesHandler(portalUploadHandler(m.deps.Documents, m, log), m.cfg.MaxUploadBytes)))
+	mux.Handle("GET /api/portal/documents/{version_id}/content", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopePortal,
+		portalContentHandler(m.service, m, m.deps.BlobStore, log)))
+	return nil
 }
