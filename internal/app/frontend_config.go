@@ -15,14 +15,14 @@ import (
 func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		body := map[string]any{
-			"authMode":          config.AuthMode,
-			"authBaseUrl":       config.AuthServerURL,
+			"authMode":          config.Auth.Mode,
+			"authBaseUrl":       config.Auth.ServerURL,
 			"disposalEnabled":   config.DisposalEnabled,
-			"mapSource":         config.MapSource,
-			"notificationEmail": config.notificationsMailed(),
+			"mapSource":         config.Frontend.MapSource,
+			"notificationEmail": config.Notify.mailed(),
 		}
-		if config.demo != nil {
-			body["demo"] = config.demo.Frontend()
+		if config.Demo.dataset != nil {
+			body["demo"] = config.Demo.dataset.Frontend()
 		}
 		observability.WriteJSON(w, http.StatusOK, body)
 	}

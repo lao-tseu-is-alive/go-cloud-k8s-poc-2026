@@ -51,17 +51,17 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("defaults: %v", err)
 	}
-	if cfg.ListenAddress != defaultListenAddress || cfg.AuthMode != "jwt" || cfg.AuthServerURL != defaultAuthServerURL ||
-		cfg.MaxConnections != defaultMaxConnections || cfg.RequestTimeout != defaultRequestTimeout ||
-		cfg.ShutdownPeriod != defaultShutdownPeriod || cfg.DBConnectTimeout != dbrun.DefaultDBConnectTimeout ||
-		cfg.MaxUploadBytes != defaultMaxUploadBytes || cfg.DocumentPath != defaultDocumentPath ||
-		cfg.LogLevel != slog.LevelInfo || cfg.DevUserID != 1 || cfg.DevUserAdmin || cfg.MetricsAddress != "" || cfg.DisposalEnabled ||
-		cfg.JWT.Issuer != "<jwt-issuer-placeholder>" || cfg.JWT.Secret == "" || cfg.DBMigrate != "auto" ||
-		cfg.OrphanUploadTTL != 24*time.Hour || cfg.OrphanScanInterval != time.Hour || cfg.BlobStore != blobStoreFile ||
-		cfg.MapSource != mapSourceLausanne || cfg.MCPEnabled || cfg.PublicURL != "" {
+	if cfg.HTTP.ListenAddress != defaultListenAddress || cfg.Auth.Mode != "jwt" || cfg.Auth.ServerURL != defaultAuthServerURL ||
+		cfg.DB.MaxConnections != defaultMaxConnections || cfg.HTTP.RequestTimeout != defaultRequestTimeout ||
+		cfg.HTTP.ShutdownPeriod != defaultShutdownPeriod || cfg.DB.ConnectTimeout != dbrun.DefaultDBConnectTimeout ||
+		cfg.Storage.MaxUploadBytes != defaultMaxUploadBytes || cfg.Storage.DocumentPath != defaultDocumentPath ||
+		cfg.LogLevel != slog.LevelInfo || cfg.Auth.DevUserID != 1 || cfg.Auth.DevUserAdmin || cfg.HTTP.MetricsAddress != "" || cfg.DisposalEnabled ||
+		cfg.Auth.JWT.Issuer != "<jwt-issuer-placeholder>" || cfg.Auth.JWT.Secret == "" || cfg.DB.Migrate != "auto" ||
+		cfg.Storage.OrphanUploadTTL != 24*time.Hour || cfg.Storage.OrphanScanInterval != time.Hour || cfg.Storage.Backend != blobStoreFile ||
+		cfg.Frontend.MapSource != mapSourceLausanne || cfg.Demo.MCPEnabled || cfg.Frontend.PublicURL != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
-	if !strings.HasPrefix(cfg.DatabaseURL, "postgres://goeland_poc_db:") || !strings.Contains(cfg.DatabaseURL, "@127.0.0.1:5432/goeland_poc_db?sslmode=prefer") {
+	if !strings.HasPrefix(cfg.DB.URL, "postgres://goeland_poc_db:") || !strings.Contains(cfg.DB.URL, "@127.0.0.1:5432/goeland_poc_db?sslmode=prefer") {
 		t.Fatalf("DSN assembled from the DB_* defaults, got a different shape")
 	}
 }
@@ -89,10 +89,10 @@ func TestLoadConfigAcceptsValidSettings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("valid settings: %v", err)
 	}
-	if cfg.AuthMode != "dev" || cfg.DevUserID != 42 || !cfg.DevUserAdmin || cfg.DBConnectTimeout != 0 ||
-		cfg.RequestTimeout != 30*time.Second || cfg.LogLevel != slog.LevelDebug || cfg.MetricsAddress != "0.0.0.0:9464" ||
-		cfg.AuthServerURL != "https://auth.example.ch" || !cfg.DisposalEnabled || cfg.DBMigrate != "verify" || cfg.DatabaseURL != "postgresql://app@db.internal:5433/goeland?sslmode=require" ||
-		cfg.OrphanUploadTTL != 72*time.Hour || cfg.OrphanScanInterval != 15*time.Minute || cfg.MapSource != mapSourceSwisstopo {
+	if cfg.Auth.Mode != "dev" || cfg.Auth.DevUserID != 42 || !cfg.Auth.DevUserAdmin || cfg.DB.ConnectTimeout != 0 ||
+		cfg.HTTP.RequestTimeout != 30*time.Second || cfg.LogLevel != slog.LevelDebug || cfg.HTTP.MetricsAddress != "0.0.0.0:9464" ||
+		cfg.Auth.ServerURL != "https://auth.example.ch" || !cfg.DisposalEnabled || cfg.DB.Migrate != "verify" || cfg.DB.URL != "postgresql://app@db.internal:5433/goeland?sslmode=require" ||
+		cfg.Storage.OrphanUploadTTL != 72*time.Hour || cfg.Storage.OrphanScanInterval != 15*time.Minute || cfg.Frontend.MapSource != mapSourceSwisstopo {
 		t.Fatalf("settings not applied: %+v", cfg)
 	}
 }
@@ -178,16 +178,16 @@ func TestAuthServerURLHTTPRules(t *testing.T) {
 func TestBootstrapAdmins(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_BOOTSTRAP_ADMINS": " 42 , ,7,"})
 	cfg, err := loadConfig()
-	if err != nil || !slices.Equal(cfg.bootstrapAdmins(), []string{"42", "7"}) {
-		t.Fatalf("ids trimmed, blanks ignored: %v (%v)", cfg.BootstrapAdmins, err)
+	if err != nil || !slices.Equal(cfg.Auth.bootstrapAdmins(), []string{"42", "7"}) {
+		t.Fatalf("ids trimmed, blanks ignored: %v (%v)", cfg.Auth.BootstrapAdmins, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "dev", "GOELAND_DEV_TOKEN": "<dev-token>", "GOELAND_DEV_USER_ID": "9", "GOELAND_DEV_USER_ADMIN": "true"})
 	cfg, err = loadConfig()
-	if err != nil || !slices.Equal(cfg.bootstrapAdmins(), []string{"9"}) {
-		t.Fatalf("the dev administrator is bootstrapped: %v (%v)", cfg.bootstrapAdmins(), err)
+	if err != nil || !slices.Equal(cfg.Auth.bootstrapAdmins(), []string{"9"}) {
+		t.Fatalf("the dev administrator is bootstrapped: %v (%v)", cfg.Auth.bootstrapAdmins(), err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_DEV_USER_ID": "9", "GOELAND_DEV_USER_ADMIN": "true"})
-	if cfg, _ := loadConfig(); len(cfg.bootstrapAdmins()) != 0 {
+	if cfg, _ := loadConfig(); len(cfg.Auth.bootstrapAdmins()) != 0 {
 		t.Fatal("GOELAND_DEV_USER_ADMIN has no effect outside dev mode")
 	}
 }
@@ -197,11 +197,11 @@ func TestBootstrapAdmins(t *testing.T) {
 func TestLoadConfigDemoMode(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "Demo", "JWT_SECRET": "", "JWT_ISSUER_ID": ""})
 	cfg, err := loadConfig()
-	if err != nil || cfg.AuthMode != envconf.AuthModeDemo {
-		t.Fatalf("demo mode: %q %v", cfg.AuthMode, err)
+	if err != nil || cfg.Auth.Mode != envconf.AuthModeDemo {
+		t.Fatalf("demo mode: %q %v", cfg.Auth.Mode, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_MCP_ENABLED": "true", "GOELAND_PUBLIC_URL": "https://demo.example.org/", "GOELAND_DEMO_RESET_AT": "3:30"})
-	if cfg, err = loadConfig(); err != nil || !cfg.MCPEnabled || cfg.PublicURL != "https://demo.example.org" || cfg.DemoResetAt != "03:30" {
+	if cfg, err = loadConfig(); err != nil || !cfg.Demo.MCPEnabled || cfg.Frontend.PublicURL != "https://demo.example.org" || cfg.Demo.ResetAt != "03:30" {
 		t.Fatalf("demo mode with MCP: %+v %v", cfg, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_PUBLIC_URL": "https://demo.example.org", "GOELAND_SMTP_HOST": "smtp.example.org", "GOELAND_SMTP_FROM": "noreply@demo.example.org"})
@@ -209,8 +209,8 @@ func TestLoadConfigDemoMode(t *testing.T) {
 		t.Fatalf("the demo's mails never leave the machine, got %v", err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_PUBLIC_URL": "https://demo.example.org", "GOELAND_SMTP_HOST": "127.0.0.1", "GOELAND_SMTP_PORT": "1025", "GOELAND_SMTP_FROM": "noreply@demo.example.org", "GOELAND_NOTIFY_LANG": "DE"})
-	if cfg, err = loadConfig(); err != nil || cfg.SMTP.Port != 1025 || !cfg.SMTP.Loopback || cfg.NotifyLang != "de" {
-		t.Fatalf("a local mail catcher in demo mode: %+v %v", cfg.SMTP, err)
+	if cfg, err = loadConfig(); err != nil || cfg.Notify.SMTP.Port != 1025 || !cfg.Notify.SMTP.Loopback || cfg.Notify.Lang != "de" {
+		t.Fatalf("a local mail catcher in demo mode: %+v %v", cfg.Notify.SMTP, err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_AUTH_MODE": "demo", "GOELAND_DEMO_RESET_AT": "25:00"})
 	if _, err = loadConfig(); err == nil || !strings.Contains(err.Error(), "GOELAND_DEMO_RESET_AT must be a time of day") {
@@ -221,8 +221,14 @@ func TestLoadConfigDemoMode(t *testing.T) {
 func TestLoadMigrateConfig(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "goeland_app", "GOELAND_AUTH_MODE": "dev"})
 	cfg, err := loadMigrateConfig()
-	if err != nil || cfg.AppRole != "goeland_app" || cfg.DatabaseURL == "" || cfg.limits.DBConnectTimeout != dbrun.DefaultDBConnectTimeout {
+	if err != nil || cfg.AppRole != "goeland_app" || cfg.DB.URL == "" || cfg.DB.ConnectTimeout != dbrun.DefaultDBConnectTimeout {
 		t.Fatalf("migrate config: %+v (%v)", cfg.AppRole, err)
+	}
+	// migrate reads the database subject only: a setting of the server it
+	// never uses cannot stop it.
+	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "goeland_app", "GOELAND_AUTH_MODE": "dev", "GOELAND_EXPORT_TTL_HOURS": "0"})
+	if _, err := loadMigrateConfig(); err != nil {
+		t.Fatalf("migrate ignores the server's other settings, got %v", err)
 	}
 	setConfigEnv(t, map[string]string{"GOELAND_DB_APP_ROLE": "App-Role"})
 	if _, err := loadMigrateConfig(); err == nil || !strings.Contains(err.Error(), "GOELAND_DB_APP_ROLE") {
@@ -252,9 +258,9 @@ func TestLoadConfigS3Backend(t *testing.T) {
 			if err != nil {
 				t.Fatalf("valid s3 settings: %v", err)
 			}
-			if cfg.BlobStore != blobStoreS3 || cfg.S3.Endpoint != values["GOELAND_S3_ENDPOINT"] || cfg.S3.Bucket != "goeland" ||
-				cfg.S3.Prefix != values["GOELAND_S3_PREFIX"] || cfg.S3.SecretAccessKey != "<secret-access-key>" {
-				t.Fatalf("s3 settings not applied: endpoint %q bucket %q prefix %q", cfg.S3.Endpoint, cfg.S3.Bucket, cfg.S3.Prefix)
+			if cfg.Storage.Backend != blobStoreS3 || cfg.Storage.S3.Endpoint != values["GOELAND_S3_ENDPOINT"] || cfg.Storage.S3.Bucket != "goeland" ||
+				cfg.Storage.S3.Prefix != values["GOELAND_S3_PREFIX"] || cfg.Storage.S3.SecretAccessKey != "<secret-access-key>" {
+				t.Fatalf("s3 settings not applied: endpoint %q bucket %q prefix %q", cfg.Storage.S3.Endpoint, cfg.Storage.S3.Bucket, cfg.Storage.S3.Prefix)
 			}
 		})
 	}
@@ -266,12 +272,12 @@ func TestLoadConfigS3Backend(t *testing.T) {
 func TestNotifySenderWorker(t *testing.T) {
 	setConfigEnv(t, map[string]string{"GOELAND_NOTIFY_SENDER": "WORKER"})
 	cfg, err := loadConfig()
-	if err != nil || cfg.NotifySender != notifySenderWorker || cfg.SMTP.Host != "" || !cfg.notificationsMailed() {
+	if err != nil || cfg.Notify.Sender != notifySenderWorker || cfg.Notify.SMTP.Host != "" || !cfg.Notify.mailed() {
 		t.Fatalf("serve leaves the mails to the worker: %+v %v", cfg, err)
 	}
 	setConfigEnv(t, nil)
-	if cfg, err = loadConfig(); err != nil || cfg.NotifySender != notifySenderServe || cfg.notificationsMailed() {
-		t.Fatalf("by default serve mails, here without a relay: %q %v", cfg.NotifySender, err)
+	if cfg, err = loadConfig(); err != nil || cfg.Notify.Sender != notifySenderServe || cfg.Notify.mailed() {
+		t.Fatalf("by default serve mails, here without a relay: %q %v", cfg.Notify.Sender, err)
 	}
 
 }

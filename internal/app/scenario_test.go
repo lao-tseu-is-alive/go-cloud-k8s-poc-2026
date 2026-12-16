@@ -63,9 +63,9 @@ func newE2E(t *testing.T) *e2e {
 	storeCfg := e2eBlobStore(t)
 	start := func(token string, userID int64, name string, admin bool) *httptest.Server {
 		cfg := storeCfg
-		cfg.DatabaseURL, cfg.DBMigrate, cfg.AuthMode, cfg.DevToken, cfg.DevUserID = dsn, migrateVerify, "dev", token, userID
-		cfg.DevUserEmail, cfg.DevDisplayName, cfg.DevUserAdmin = name+"@e2e.test", name, admin
-		cfg.MaxConnections, cfg.RequestTimeout, cfg.MaxUploadBytes, cfg.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
+		cfg.DB.URL, cfg.DB.Migrate, cfg.Auth.Mode, cfg.Auth.DevToken, cfg.Auth.DevUserID = dsn, migrateVerify, "dev", token, userID
+		cfg.Auth.DevUserEmail, cfg.Auth.DevDisplayName, cfg.Auth.DevUserAdmin = name+"@e2e.test", name, admin
+		cfg.DB.MaxConnections, cfg.HTTP.RequestTimeout, cfg.Storage.MaxUploadBytes, cfg.HTTP.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
 		app, err := newApplication(context.Background(), cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
 		if err != nil {
 			t.Fatalf("start server: %v", err)
@@ -100,10 +100,10 @@ var e2eSPA = fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>Go√
 // configured (GLD-020, as in CI), else a temporary directory, and the SPA.
 func e2eBlobStore(t *testing.T) serverConfig {
 	t.Helper()
-	cfg := serverConfig{BlobStore: blobStoreFile, DocumentPath: t.TempDir(), frontend: e2eSPA}
+	cfg := serverConfig{Storage: storageSettings{Backend: blobStoreFile, DocumentPath: t.TempDir()}, spa: e2eSPA}
 	if env, ok := s3storetest.FromEnv(); ok {
-		cfg.BlobStore = blobStoreS3
-		cfg.S3 = s3store.Config{
+		cfg.Storage.Backend = blobStoreS3
+		cfg.Storage.S3 = s3store.Config{
 			Endpoint: env.Endpoint, Region: env.Region, Bucket: env.Bucket, Prefix: "goeland-e2e/" + uuid.NewString(),
 			AccessKeyID: env.AccessKeyID, SecretAccessKey: env.SecretAccessKey,
 		}

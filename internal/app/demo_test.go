@@ -32,12 +32,12 @@ func TestDemoSeed(t *testing.T) {
 		t.Run(lang, func(t *testing.T) {
 			ownerDSN := freshDatabase(t, adminDSN)
 			cfg := e2eBlobStore(t)
-			cfg.DatabaseURL, cfg.DBMigrate = runtimeDatabaseURL(t, ownerDSN), migrateVerify
-			cfg.demoOwnerURL = ownerDSN
-			cfg.MaxConnections, cfg.RequestTimeout, cfg.MaxUploadBytes, cfg.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
+			cfg.DB.URL, cfg.DB.Migrate = runtimeDatabaseURL(t, ownerDSN), migrateVerify
+			cfg.Demo.ownerURL = ownerDSN
+			cfg.DB.MaxConnections, cfg.HTTP.RequestTimeout, cfg.Storage.MaxUploadBytes, cfg.HTTP.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
 			quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 			demoCfg := cfg
-			demoCfg.AuthMode = envconf.AuthModeDemo
+			demoCfg.Auth.Mode = envconf.AuthModeDemo
 			if _, err := newApplication(t.Context(), demoCfg, quiet); !errors.Is(err, demodata.ErrNotDemoDatabase) {
 				t.Fatalf("the demo mode must refuse a database demo-seed did not generate, got %v", err)
 			}
@@ -70,9 +70,9 @@ func TestDemoSeedBackground(t *testing.T) {
 	adminDSN := coretest.TestDatabaseURL(t, "demo-seed test")
 	ownerDSN := freshDatabase(t, adminDSN)
 	cfg := e2eBlobStore(t)
-	cfg.DatabaseURL, cfg.DBMigrate = runtimeDatabaseURL(t, ownerDSN), migrateVerify
-	cfg.demoOwnerURL = ownerDSN
-	cfg.MaxConnections, cfg.RequestTimeout, cfg.MaxUploadBytes, cfg.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
+	cfg.DB.URL, cfg.DB.Migrate = runtimeDatabaseURL(t, ownerDSN), migrateVerify
+	cfg.Demo.ownerURL = ownerDSN
+	cfg.DB.MaxConnections, cfg.HTTP.RequestTimeout, cfg.Storage.MaxUploadBytes, cfg.HTTP.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	opts := demodata.Options{Profile: demodata.ProfileDemo, Language: "en", BackgroundLimit: perType}
 	report, err := runDemoSeed(t.Context(), cfg, opts, quiet)
@@ -113,7 +113,7 @@ func TestDemoSeedBackground(t *testing.T) {
 // checked (GLD-097).
 func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 	t.Helper()
-	cfg.MCPEnabled = true
+	cfg.Demo.MCPEnabled = true
 	app, err := newApplication(t.Context(), cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("demo mode on the generated demo: %v", err)

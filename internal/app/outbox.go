@@ -12,12 +12,12 @@ import (
 // buildOutboxWorker builds the outbox worker (GLD-028) with the consumers the
 // configuration enables, after the given ones (the notifications, GLD-102);
 // a search indexer will join here.
-func buildOutboxWorker(config serverConfig, pool *pgxpool.Pool, log *slog.Logger, consumers ...core.OutboxConsumer) (*core.OutboxWorker, error) {
-	if config.OutboxLog {
+func buildOutboxWorker(outbox outboxSettings, pool *pgxpool.Pool, log *slog.Logger, consumers ...core.OutboxConsumer) (*core.OutboxWorker, error) {
+	if outbox.Log {
 		consumers = append(consumers, logConsumer{log: log})
 	}
 	worker, err := core.NewOutboxWorker(pool, core.OutboxConfig{
-		Retention: config.OutboxRetention, PollInterval: config.OutboxPollInterval,
+		Retention: outbox.Retention, PollInterval: outbox.PollInterval,
 	}, log, consumers...)
 	if err != nil {
 		return nil, fmt.Errorf("outbox worker: %w", err)

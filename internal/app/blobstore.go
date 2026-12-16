@@ -24,9 +24,9 @@ const (
 // GOELAND_S3_* settings (GLD-020). The access keys are secrets: they are never
 // logged. Plain http carries them only to a loopback endpoint, or anywhere when
 // GOELAND_S3_ALLOW_PLAIN_HTTP=true (e.g. a service-mesh encrypted cluster).
-func (c *serverConfig) readBlobStoreSettings() error {
-	c.BlobStore = strings.ToLower(envconf.EnvOrDefault("GOELAND_BLOB_STORE", blobStoreFile))
-	switch c.BlobStore {
+func (c *storageSettings) readBlobStoreSettings() error {
+	c.Backend = strings.ToLower(envconf.EnvOrDefault("GOELAND_BLOB_STORE", blobStoreFile))
+	switch c.Backend {
 	case blobStoreFile:
 		return nil
 	case blobStoreS3:
@@ -70,20 +70,20 @@ func (c *serverConfig) readBlobStoreSettings() error {
 // bucket and still reads and deletes, through a chain, the bytes stored before
 // in GOELAND_DOCUMENT_PATH (internal:// references), so a move to S3 needs no
 // immediate copy.
-func buildBlobStore(ctx context.Context, config serverConfig, log *slog.Logger) (blobstore.Store, error) {
-	files, err := filestore.New(config.DocumentPath)
+func buildBlobStore(ctx context.Context, storage storageSettings, log *slog.Logger) (blobstore.Store, error) {
+	files, err := filestore.New(storage.DocumentPath)
 	if err != nil {
 		return nil, fmt.Errorf("document blob store: %w", err)
 	}
-	if config.BlobStore != blobStoreS3 {
-		log.Info("document blob store ready", "backend", blobStoreFile, "path", files.Root(), "max_upload_bytes", config.MaxUploadBytes)
+	if storage.Backend != blobStoreS3 {
+		log.Info("document blob store ready", "backend", blobStoreFile, "path", files.Root(), "max_upload_bytes", storage.MaxUploadBytes)
 		return files, nil
 	}
-	bucket, err := s3store.New(ctx, config.S3)
+	bucket, err := s3store.New(ctx, storage.S3)
 	if err != nil {
 		return nil, fmt.Errorf("document blob store: %w", err)
 	}
-	log.Info("document blob store ready", "backend", blobStoreS3, "endpoint", config.S3.Endpoint, "bucket", bucket.Bucket(),
-		"prefix", bucket.Prefix(), "previous_files_path", files.Root(), "max_upload_bytes", config.MaxUploadBytes)
+	log.Info("document blob store ready", "backend", blobStoreS3, "endpoint", storage.S3.Endpoint, "bucket", bucket.Bucket(),
+		"prefix", bucket.Prefix(), "previous_files_path", files.Root(), "max_upload_bytes", storage.MaxUploadBytes)
 	return blobstore.NewChain(bucket, files), nil
 }

@@ -24,21 +24,21 @@ const (
 	notifySenderWorker = "worker"
 )
 
-// readNotificationSettings reads who mails the notifications
+// readNotify fills the Notify subject: who mails the notifications
 // (GOELAND_NOTIFY_SENDER), their language (GOELAND_NOTIFY_LANG) and, when
 // serve mails them, the SMTP relay (smtpFromEnv). When the worker mails them
 // (GLD-112), serve refuses any GOELAND_SMTP_* setting: only the worker holds
 // the relay's credentials.
-func (c *serverConfig) readNotificationSettings() error {
+func (c *serverConfig) readNotify() error {
 	lang, err := notifyLangFromEnv()
 	if err != nil {
 		return err
 	}
-	c.NotifyLang = lang
-	c.NotifySender = strings.ToLower(envconf.EnvOrDefault("GOELAND_NOTIFY_SENDER", notifySenderServe))
-	switch c.NotifySender {
+	c.Notify.Lang = lang
+	c.Notify.Sender = strings.ToLower(envconf.EnvOrDefault("GOELAND_NOTIFY_SENDER", notifySenderServe))
+	switch c.Notify.Sender {
 	case notifySenderServe:
-		c.SMTP, err = smtpFromEnv(c.AuthMode, c.PublicURL)
+		c.Notify.SMTP, err = smtpFromEnv(c.Auth.Mode, c.Frontend.PublicURL)
 		return err
 	case notifySenderWorker:
 		for _, name := range notification.SMTPVariables {
@@ -52,10 +52,10 @@ func (c *serverConfig) readNotificationSettings() error {
 	}
 }
 
-// notificationsMailed reports whether the notifications are mailed, by serve
+// mailed reports whether the notifications are mailed, by serve
 // through its relay or by `goeland-server notify`.
-func (c serverConfig) notificationsMailed() bool {
-	return c.SMTP.Host != "" || c.NotifySender == notifySenderWorker
+func (n notifySettings) mailed() bool {
+	return n.SMTP.Host != "" || n.Sender == notifySenderWorker
 }
 
 // buildNotificationModule builds the notifications (GLD-102): the service,
@@ -63,18 +63,18 @@ func (c serverConfig) notificationsMailed() bool {
 // is configured, or leaving the mails to `goeland-server notify` (GLD-112).
 func buildNotificationModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier authadapter.TokenVerifier, log *slog.Logger) (*notificationmodule.Module, error) {
 	var mailer notification.Mailer
-	if config.SMTP.Host != "" {
-		m, err := notification.NewSMTPMailer(config.SMTP)
+	if config.Notify.SMTP.Host != "" {
+		m, err := notification.NewSMTPMailer(config.Notify.SMTP)
 		if err != nil {
 			return nil, fmt.Errorf("notification mailer: %w", err)
 		}
 		mailer = m
 	}
-	log.Info("notifications", "mail", config.notificationsMailed(), "sender", config.NotifySender, "smtp_host", config.SMTP.Host, "lang", config.NotifyLang)
+	log.Info("notifications", "mail", config.Notify.mailed(), "sender", config.Notify.Sender, "smtp_host", config.Notify.SMTP.Host, "lang", config.Notify.Lang)
 	mod, err := notificationmodule.New(ctx, notificationmodule.Config{
-		RequestTimeout: config.RequestTimeout,
-		RemoteSender:   config.NotifySender == notifySenderWorker,
-		Sender:         notification.SenderConfig{PublicURL: config.PublicURL, Lang: config.NotifyLang},
+		RequestTimeout: config.HTTP.RequestTimeout,
+		RemoteSender:   config.Notify.Sender == notifySenderWorker,
+		Sender:         notification.SenderConfig{PublicURL: config.Frontend.PublicURL, Lang: config.Notify.Lang},
 	}, notificationmodule.Deps{Pool: pool, Verifier: verifier, Mailer: mailer, Logger: log})
 	if err != nil {
 		return nil, fmt.Errorf("notification module: %w", err)

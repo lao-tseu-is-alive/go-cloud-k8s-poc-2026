@@ -74,9 +74,9 @@ func runDemoSeed(ctx context.Context, config serverConfig, opts demodata.Options
 	}
 	// Whatever the configured auth mode, only the demo users act, and only the
 	// demo administrator is bootstrapped (never a dev user made admin).
-	config.AuthMode, config.DevUserAdmin = authModeSeed, false
-	config.tokenVerifier = session.Verifier()
-	config.BootstrapAdmins = []string{demodata.AdminUserID()}
+	config.Auth.Mode, config.Auth.DevUserAdmin = authModeSeed, false
+	config.Auth.verifier = session.Verifier()
+	config.Auth.BootstrapAdmins = []string{demodata.AdminUserID()}
 	quiet := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: max(config.LogLevel, slog.LevelWarn)}))
 	app, err := newApplication(ctx, config, quiet)
 	if err != nil {
@@ -87,9 +87,9 @@ func runDemoSeed(ctx context.Context, config serverConfig, opts demodata.Options
 		return demodata.Report{}, err
 	}
 	clients := session.NewClients(&http.Client{Transport: httpserver.HandlerTransport{Handler: app.handler}}, demoSeedBaseURL)
-	ownerURL := config.demoOwnerURL
+	ownerURL := config.Demo.ownerURL
 	if ownerURL == "" {
-		ownerURL = config.DatabaseURL
+		ownerURL = config.DB.URL
 	}
 	return demodata.Seed(ctx, clients, ownerURL, opts, log)
 }
@@ -97,18 +97,18 @@ func runDemoSeed(ctx context.Context, config serverConfig, opts demodata.Options
 // prepareDatabase migrates or verifies the schema, then, in demo mode, reads
 // the demo marker into config or refuses the database (GLD-085).
 func prepareDatabase(ctx context.Context, config *serverConfig, pool *pgxpool.Pool, log *slog.Logger) error {
-	if err := prepareSchema(ctx, config.DBMigrate, pool, log); err != nil {
+	if err := prepareSchema(ctx, config.DB.Migrate, pool, log); err != nil {
 		return err
 	}
-	if config.AuthMode != envconf.AuthModeDemo {
+	if config.Auth.Mode != envconf.AuthModeDemo {
 		return nil
 	}
 	demo, err := demodata.RequireDataset(ctx, pool)
 	if err != nil {
 		return err
 	}
-	demo.ResetAt = config.DemoResetAt
-	config.demo = demo
+	demo.ResetAt = config.Demo.ResetAt
+	config.Demo.dataset = demo
 	log.Warn("demo authentication mode: anyone can sign in as a demo user, on this generated demo database only",
 		"profile", demo.Profile, "language", demo.Language)
 	return nil

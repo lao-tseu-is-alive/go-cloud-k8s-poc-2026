@@ -49,24 +49,23 @@ func prepareSchema(ctx context.Context, mode string, pool *pgxpool.Pool, log *sl
 
 // migrateConfig is what `goeland-server migrate` reads from the environment.
 type migrateConfig struct {
-	// DatabaseURL connects as the schema owner; it carries a password and must never be logged.
-	DatabaseURL string
+	// DB connects as the schema owner (its URL carries a password and must
+	// never be logged) and bounds the database wait.
+	DB dbSettings
 	// AppRole is the runtime role granted after the migrations (GOELAND_DB_APP_ROLE); empty grants nothing.
 	AppRole string
 	// LogLevel is the slog level parsed from LOG_LEVEL.
 	LogLevel slog.Level
-	// limits carries the database wait (GOELAND_DB_CONNECT_TIMEOUT_SECONDS).
-	limits serverConfig
 }
 
 // loadMigrateConfig reads the database settings of the migrate command; it
 // needs no authentication or listener settings.
 func loadMigrateConfig() (migrateConfig, error) {
-	databaseURL, err := dbrun.DatabaseURLFromEnv()
+	db, err := readDBSettings()
 	if err != nil {
 		return migrateConfig{}, err
 	}
-	if err := dbrun.CheckDatabaseTransport(databaseURL, envconf.AuthModeFromEnv()); err != nil {
+	if err := dbrun.CheckDatabaseTransport(db.URL, envconf.AuthModeFromEnv()); err != nil {
 		return migrateConfig{}, err
 	}
 	logLevel, err := envconf.ParseLogLevel(envconf.EnvOrDefault("LOG_LEVEL", "info"))
@@ -77,22 +76,18 @@ func loadMigrateConfig() (migrateConfig, error) {
 	if appRole != "" && !coremodule.ValidRoleName(appRole) {
 		return migrateConfig{}, fmt.Errorf("GOELAND_DB_APP_ROLE must be a lower-case PostgreSQL role name")
 	}
-	cfg := migrateConfig{DatabaseURL: databaseURL, AppRole: appRole, LogLevel: logLevel}
-	if err := cfg.limits.readLimits(); err != nil {
-		return migrateConfig{}, err
-	}
-	return cfg, nil
+	return migrateConfig{DB: db, AppRole: appRole, LogLevel: logLevel}, nil
 }
 
 // runMigrate applies the pending migrations as the schema owner, then grants
 // the runtime role its privileges, and returns; the server is not started.
 func runMigrate(ctx context.Context, cfg migrateConfig, log *slog.Logger) error {
-	pool, err := dbrun.OpenPool(ctx, cfg.DatabaseURL, 2, observability.NewQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, cfg.DB.URL, 2, observability.NewQueryTracer())
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := dbrun.WaitForDatabase(ctx, pool.Ping, cfg.limits.DBConnectTimeout, log); err != nil {
+	if err := dbrun.WaitForDatabase(ctx, pool.Ping, cfg.DB.ConnectTimeout, log); err != nil {
 		return err
 	}
 	if err := coremodule.Migrate(ctx, pool); err != nil {

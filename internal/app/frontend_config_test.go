@@ -9,8 +9,8 @@ import (
 
 func TestFrontendConfigNotificationEmail(t *testing.T) {
 	for _, host := range []string{"", "127.0.0.1"} {
-		cfg := serverConfig{AuthMode: "dev"}
-		cfg.SMTP.Host = host
+		cfg := serverConfig{Auth: authSettings{Mode: "dev"}}
+		cfg.Notify.SMTP.Host = host
 		rec := httptest.NewRecorder()
 		frontendConfigHandler(cfg)(rec, httptest.NewRequest(http.MethodGet, "/config", nil))
 		var body map[string]any

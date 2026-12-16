@@ -12,12 +12,12 @@ import (
 // is allowed in connect-src; the object maps load the tiles of the configured
 // map source only (mapTileOrigins, GLD-080).
 func contentSecurityPolicy(config serverConfig) string {
-	tiles := mapTileOrigins(config.MapSource)
+	tiles := mapTileOrigins(config.Frontend.MapSource)
 	var connect []string
 	if tiles.capabilities != "" {
 		connect = append(connect, tiles.capabilities)
 	}
-	if origin := authOrigin(config); origin != "" {
+	if origin := authOrigin(config.Auth); origin != "" {
 		connect = append(connect, origin)
 	}
 	return httpserver.ContentSecurityPolicy([]string{tiles.images}, connect)
@@ -49,11 +49,11 @@ func mapTileOrigins(source string) tileOrigins {
 
 // authOrigin returns the scheme://host of the auth server in jwt mode, or ""
 // when the SPA never calls it (dev mode) or the URL is not absolute.
-func authOrigin(config serverConfig) string {
-	if config.AuthMode != "jwt" {
+func authOrigin(auth authSettings) string {
+	if auth.Mode != "jwt" {
 		return ""
 	}
-	parsed, err := url.Parse(config.AuthServerURL)
+	parsed, err := url.Parse(auth.ServerURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		return ""
 	}

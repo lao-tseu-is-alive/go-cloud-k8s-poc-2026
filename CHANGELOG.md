@@ -59,6 +59,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   `cmd/goeland-server/main.go` only reads the command line and embeds the SPA, handed to `Serve`
   as an `fs.FS`; the layer test adds an application layer and `TestThinCommands` keeps the command
   to `internal/app` and `internal/version`. No behaviour change.
+- The server configuration is split by subject (GLD-115, step 5): `HTTP`, `DB`, `Auth`, `Storage`,
+  `Export`, `Outbox`, `Notify`, `Portal`, `Demo` and `Frontend`, each filled by its own reader, and
+  the builders that need one subject receive only that one (blob store, token verifier, outbox).
+  The variables, their defaults and their checks do not change; `goeland-server migrate` now reads
+  only the database settings, so a wrong setting it never uses no longer stops it.
 
 ### Fixed
 

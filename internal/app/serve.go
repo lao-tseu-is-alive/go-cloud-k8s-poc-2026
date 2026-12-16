@@ -30,7 +30,7 @@ func Serve(frontend fs.FS) int {
 		fmt.Fprintln(os.Stderr, "goeland-server configuration error:", err)
 		return 1
 	}
-	config.frontend = frontend
+	config.spa = frontend
 	log := slog.New(observability.NewTraceLogHandler(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: config.LogLevel})))
 	slog.SetDefault(log)
 	log.Info("starting goeland server",
@@ -38,8 +38,8 @@ func Serve(frontend fs.FS) int {
 		"version", version.Version,
 		"revision", version.Revision,
 		"build", version.BuildStamp,
-		"listen", config.ListenAddress,
-		"auth_mode", config.AuthMode,
+		"listen", config.HTTP.ListenAddress,
+		"auth_mode", config.Auth.Mode,
 	)
 
 	// SIGINT / SIGTERM stop the server, and also a startup still waiting for its
@@ -52,7 +52,7 @@ func Serve(frontend fs.FS) int {
 		return 1
 	}
 	defer flushTraces(ctx, shutdownTracing, log)
-	startupCtx, startupCancel := context.WithTimeout(ctx, config.DBConnectTimeout+startupWorkBudget)
+	startupCtx, startupCancel := context.WithTimeout(ctx, config.DB.ConnectTimeout+startupWorkBudget)
 	app, err := newApplication(startupCtx, config, log)
 	startupCancel()
 	if err != nil {
@@ -61,13 +61,13 @@ func Serve(frontend fs.FS) int {
 	}
 	defer app.close()
 
-	listener, err := net.Listen("tcp", config.ListenAddress)
+	listener, err := net.Listen("tcp", config.HTTP.ListenAddress)
 	if err != nil {
 		log.Error("failed to listen", "error", err)
 		return 1
 	}
 	log.Info("goeland server listening", "address", listener.Addr().String())
-	metricsListener, err := listenMetrics(config.MetricsAddress)
+	metricsListener, err := listenMetrics(config.HTTP.MetricsAddress)
 	if err != nil {
 		log.Error("failed to listen for metrics", "error", err)
 		return 1
@@ -76,7 +76,7 @@ func Serve(frontend fs.FS) int {
 		log.Info("metrics listening", "address", metricsListener.Addr().String())
 	}
 
-	if err := app.serve(ctx, listener, metricsListener, config.ShutdownPeriod); err != nil {
+	if err := app.serve(ctx, listener, metricsListener, config.HTTP.ShutdownPeriod); err != nil {
 		log.Error("goeland server stopped with error", "error", err)
 		return 1
 	}

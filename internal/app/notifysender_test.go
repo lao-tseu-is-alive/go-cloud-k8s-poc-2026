@@ -26,10 +26,10 @@ func TestNotifySenderWorkerMode(t *testing.T) {
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	base := 950_000 + rand.Int64N(40_000)
 	start := func(token string, userID int64, name string, admin bool, sender string) (*application, *httptest.Server) {
-		cfg := serverConfig{BlobStore: blobStoreFile, DocumentPath: t.TempDir(), NotifySender: sender}
-		cfg.DatabaseURL, cfg.DBMigrate, cfg.AuthMode, cfg.DevToken, cfg.DevUserID = dsn, migrateVerify, "dev", token, userID
-		cfg.DevUserEmail, cfg.DevDisplayName, cfg.DevUserAdmin = name+"@e2e.test", name, admin
-		cfg.MaxConnections, cfg.RequestTimeout, cfg.MaxUploadBytes, cfg.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
+		cfg := serverConfig{Storage: storageSettings{Backend: blobStoreFile, DocumentPath: t.TempDir()}, Notify: notifySettings{Sender: sender}}
+		cfg.DB.URL, cfg.DB.Migrate, cfg.Auth.Mode, cfg.Auth.DevToken, cfg.Auth.DevUserID = dsn, migrateVerify, "dev", token, userID
+		cfg.Auth.DevUserEmail, cfg.Auth.DevDisplayName, cfg.Auth.DevUserAdmin = name+"@e2e.test", name, admin
+		cfg.DB.MaxConnections, cfg.HTTP.RequestTimeout, cfg.Storage.MaxUploadBytes, cfg.HTTP.ShutdownPeriod = 4, 10*time.Second, 1<<20, time.Second
 		app, err := newApplication(ctx, cfg, quiet)
 		if err != nil {
 			t.Fatalf("start server: %v", err)

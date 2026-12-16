@@ -67,7 +67,7 @@ type application struct {
 // newApplication opens the pool, migrates or verifies the schema, wires the core + document
 // modules onto a single shared Vanguard transcoder, and returns a ready application.
 func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) (*application, error) {
-	pool, err := dbrun.OpenPool(ctx, config.DatabaseURL, config.MaxConnections, observability.NewQueryTracer())
+	pool, err := dbrun.OpenPool(ctx, config.DB.URL, config.DB.MaxConnections, observability.NewQueryTracer())
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 			pool.Close()
 		}
 	}()
-	if err := dbrun.WaitForDatabase(ctx, pool.Ping, config.DBConnectTimeout, log); err != nil {
+	if err := dbrun.WaitForDatabase(ctx, pool.Ping, config.DB.ConnectTimeout, log); err != nil {
 		return nil, err
 	}
 	if err := prepareDatabase(ctx, &config, pool, log); err != nil {
@@ -91,7 +91,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 
 	// Blob store for uploaded document files: the local directory, or an S3
 	// bucket reading the local files stored before (GLD-020).
-	blobStore, err := buildBlobStore(ctx, config, log)
+	blobStore, err := buildBlobStore(ctx, config.Storage, log)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +101,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	if err != nil {
 		return nil, err
 	}
-	docMod, err := documentmodule.New(ctx, documentmodule.Config{RequestTimeout: config.RequestTimeout, MaxUploadBytes: config.MaxUploadBytes}, documentmodule.Deps{
+	docMod, err := documentmodule.New(ctx, documentmodule.Config{RequestTimeout: config.HTTP.RequestTimeout, MaxUploadBytes: config.Storage.MaxUploadBytes}, documentmodule.Deps{
 		Pool:        pool,
 		Verifier:    verifier,
 		CoreService: coreMod.Service(),
@@ -112,7 +112,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		return nil, fmt.Errorf("document module: %w", err)
 	}
 	orphans, err := document.NewOrphanCollector(pool, blobStore, document.OrphanConfig{
-		TTL: config.OrphanUploadTTL, ScanInterval: config.OrphanScanInterval,
+		TTL: config.Storage.OrphanUploadTTL, ScanInterval: config.Storage.OrphanScanInterval,
 	}, log)
 	if err != nil {
 		return nil, fmt.Errorf("orphan upload collector: %w", err)
@@ -152,8 +152,8 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	mountAgentEndpoint(mux, config, log)
 
 	// Serve the embedded Vuetify frontend (SPA fallback to index.html).
-	if config.frontend != nil {
-		mux.Handle("/", httpserver.SPA(config.frontend))
+	if config.spa != nil {
+		mux.Handle("/", httpserver.SPA(config.spa))
 	}
 
 	log.Info("registered services", "services", serviceNames)
@@ -189,7 +189,7 @@ func buildCoreAndNotifications(ctx context.Context, config serverConfig, pool *p
 // buildCoreModule builds the core module and the outbox worker it reports
 // on; a role granted or revoked through this process takes effect at once.
 func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger, consumers ...core.OutboxConsumer) (*coremodule.Module, *core.OutboxWorker, error) {
-	coreMod, err := coremodule.New(ctx, coremodule.Config{RequestTimeout: config.RequestTimeout}, coremodule.Deps{
+	coreMod, err := coremodule.New(ctx, coremodule.Config{RequestTimeout: config.HTTP.RequestTimeout}, coremodule.Deps{
 		Pool:     pool,
 		Verifier: verifier,
 		Logger:   log,
@@ -198,7 +198,7 @@ func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Poo
 		return nil, nil, fmt.Errorf("core module: %w", err)
 	}
 	coreMod.Service().OnRolesChanged(verifier.ForgetRoles)
-	outbox, err := buildOutboxWorker(config, pool, log, consumers...)
+	outbox, err := buildOutboxWorker(config.Outbox, pool, log, consumers...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -225,8 +225,8 @@ func logDisposalMode(log *slog.Logger, enabled bool) {
 // mountAgentEndpoint serves the MCP endpoint of the demo (GLD-097) when
 // GOELAND_MCP_ENABLED is set, which loadConfig only allows in demo mode.
 func mountAgentEndpoint(mux *http.ServeMux, config serverConfig, log *slog.Logger) {
-	if config.MCPEnabled {
-		mcpserver.Mount(mux, config.PublicURL, config.demo, log)
+	if config.Demo.MCPEnabled {
+		mcpserver.Mount(mux, config.Frontend.PublicURL, config.Demo.dataset, log)
 	}
 }
 
@@ -301,7 +301,7 @@ type domainModules struct {
 // returned for their worker and plain HTTP routes.
 func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) (domainModules, error) {
 	pool, verifier, coreSvc, log := deps.pool, deps.verifier, deps.coreSvc, deps.log
-	timeout := config.RequestTimeout
+	timeout := config.HTTP.RequestTimeout
 	actorMod, err := actormodule.New(ctx, actormodule.Config{RequestTimeout: timeout}, actormodule.Deps{Pool: pool, Verifier: verifier, CoreService: coreSvc, Logger: log})
 	if err != nil {
 		return domainModules{}, fmt.Errorf("actor module: %w", err)
@@ -342,14 +342,14 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return domainModules{}, fmt.Errorf("proposal module: %w", err)
 	}
-	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout, FilingsPerDay: config.PortalFilingsPerDay, MaxUploadBytes: config.MaxUploadBytes},
+	portalMod, err := portalmodule.New(ctx, portalmodule.Config{RequestTimeout: timeout, FilingsPerDay: config.Portal.FilingsPerDay, MaxUploadBytes: config.Storage.MaxUploadBytes},
 		portalmodule.Deps{Pool: pool, Verifier: verifier, Documents: deps.docSvc, BlobStore: deps.store, Logger: log})
 	if err != nil {
 		return domainModules{}, fmt.Errorf("portal module: %w", err)
 	}
 	exportMod, err := caseexportmodule.New(ctx, caseexportmodule.Config{
 		RequestTimeout: timeout,
-		Worker:         caseexport.Config{TTL: config.ExportTTL, PollInterval: config.ExportPollInterval},
+		Worker:         caseexport.Config{TTL: config.Export.TTL, PollInterval: config.Export.PollInterval},
 	}, caseexportmodule.Deps{
 		Pool: pool, Verifier: verifier, BlobStore: deps.store, Logger: log,
 		Sources: caseexport.Sources{
@@ -371,7 +371,7 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 // names; wrapping the verifier covers the Connect interceptors and the
 // out-of-proto HTTP endpoints alike.
 func buildRecordingVerifier(config serverConfig, pool *pgxpool.Pool, log *slog.Logger) (*core.RecordingVerifier, error) {
-	base, err := buildTokenVerifier(config)
+	base, err := buildTokenVerifier(config.Auth)
 	if err != nil {
 		return nil, err
 	}
@@ -379,7 +379,7 @@ func buildRecordingVerifier(config serverConfig, pool *pgxpool.Pool, log *slog.L
 	if err != nil {
 		return nil, fmt.Errorf("user repository: %w", err)
 	}
-	verifier, err := core.NewRecordingVerifier(base, users, config.bootstrapAdmins(), log)
+	verifier, err := core.NewRecordingVerifier(base, users, config.Auth.bootstrapAdmins(), log)
 	if err != nil {
 		return nil, fmt.Errorf("user recording verifier: %w", err)
 	}
@@ -387,26 +387,26 @@ func buildRecordingVerifier(config serverConfig, pool *pgxpool.Pool, log *slog.L
 }
 
 // buildTokenVerifier selects the verifier for the configured auth mode.
-func buildTokenVerifier(config serverConfig) (authadapter.TokenVerifier, error) {
-	if config.tokenVerifier != nil {
-		return config.tokenVerifier, nil
+func buildTokenVerifier(auth authSettings) (authadapter.TokenVerifier, error) {
+	if auth.verifier != nil {
+		return auth.verifier, nil
 	}
-	if config.AuthMode == envconf.AuthModeDemo {
+	if auth.Mode == envconf.AuthModeDemo {
 		return demodata.PublicSession().Verifier(), nil
 	}
-	if config.AuthMode == "dev" {
-		return authadapter.NewDevTokenVerifier(config.DevToken, authadapter.AuthenticatedUser{
-			AppUserID:   config.DevUserID,
-			Email:       config.DevUserEmail,
-			DisplayName: config.DevDisplayName,
+	if auth.Mode == "dev" {
+		return authadapter.NewDevTokenVerifier(auth.DevToken, authadapter.AuthenticatedUser{
+			AppUserID:   auth.DevUserID,
+			Email:       auth.DevUserEmail,
+			DisplayName: auth.DevDisplayName,
 			Scopes:      slices.Clone(authScopes),
 		})
 	}
-	jwtVerifier, err := authadapter.NewJWTVerifier(config.JWT, authScopes)
+	jwtVerifier, err := authadapter.NewJWTVerifier(auth.JWT, authScopes)
 	if err != nil {
 		return nil, fmt.Errorf("configure JWT verifier: %w", err)
 	}
-	patVerifier, err := authadapter.NewPatVerifier(config.AuthServerURL)
+	patVerifier, err := authadapter.NewPatVerifier(auth.ServerURL)
 	if err != nil {
 		return nil, fmt.Errorf("configure PAT verifier: %w", err)
 	}
