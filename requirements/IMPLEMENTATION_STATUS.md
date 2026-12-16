@@ -24,8 +24,8 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | existing filestore still works | ✅ | `internal://` refs behind the `blobstore.Store` interface (GLD-024), with a conformance suite |
 | APIs compatible or cleanly versioned | ✅ | `goeland.v1` evolved in place (§3g): `AddDocumentVersion`, `ListDocumentVersions`, `Document.current_version`; removed fields reserved |
 | Document UI works | ✅ | migrated: versions panel, reuse notice, integrity on the current version |
-| Actor / Document tests green | ✅ | unit + `pkg/integration` |
-| global deduplication tested | ✅ | `pkg/integration/document_versions_test.go` (incl. concurrent uploads) |
+| Actor / Document tests green | ✅ | unit + `internal/integration` |
+| global deduplication tested | ✅ | `internal/integration/document_versions_test.go` (incl. concurrent uploads) |
 | same Document linkable to several cases | ✅ | automatic reuse links the same document to each case; `GetDocument` lists the cases holding it with its own edges (GLD-006) |
 | no regression audit / auth / security / CI | ✅ | enforced by `make release-check` |
 
@@ -42,7 +42,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | §6.2 / v2 §15-22 `document_type` + `document` + `document_version` + `content_blob` | ✅ `0003` (+ `0005`, `0008`, `0009`) | ✅ `DocumentService.*` (12 RPCs) | ✅ | modern-GED slice; accent-insensitive FTS; finalize+lock; integrity |
 | §14 seed: subject kinds, relationship types (10 + 4 case roles/links in `0010`), document types (7) | ✅ `0004`, `0010` | — | ✅ | |
 | §13 delivery surface: REST/JSON + **embedded web UI** | — | ✅ Vanguard REST `/api/*` + Vue 3 / Vuetify 4 SPA at `/` | ✅ | every domain as a full slice in the browser (documents, actors, cases with timeline, tasks and circulations, things with geometry preview, org units, my tasks, reference data administration); core panels read-only |
-| §6.2 document binary upload (metadata-first) | — | ✅ out-of-proto `POST /api/documents/upload` + `GET /api/documents/{id}/content` (`pkg/blobstore/filestore`) | ✅ | proto stays `storage_ref`-only; local blob store or an S3-compatible bucket (`pkg/blobstore/s3store`, Garage, GLD-020) |
+| §6.2 document binary upload (metadata-first) | — | ✅ out-of-proto `POST /api/documents/upload` + `GET /api/documents/{id}/content` (`internal/blobstore/filestore`) | ✅ | proto stays `storage_ref`-only; local blob store or an S3-compatible bucket (`internal/blobstore/s3store`, Garage, GLD-020) |
 | §6.1 / v2 §24 `case_type` + `case_file` | ✅ `0010` | ✅ `CaseService.*` (7 RPCs) | ✅ | GLD-011: status lifecycle OPEN/IN_PROGRESS/SUSPENDED/CLOSED with reasons, closed case frozen, reference allocated in the type namespace, accent-insensitive search (also by exact reference) |
 | §8 / v2 §26-27 `case_timeline_entry` + `timeline_document_link` | ✅ `0017` | ✅ `TimelineService.*` (9 RPCs) | ✅ | GLD-012: DRAFT → VALIDATED / LOCKED / WITHDRAWN, immutable once out of draft (DB trigger too), corrections as new entries, documents cited by logical id with the version pinned on validation, case status changes as SYSTEM entries, audited on the CASE subject; SPA "Suivis" panel in the case detail |
 | §9 / v2 §29 `case_circulation` + `case_circulation_recipient` | ✅ `0020` | ✅ `CirculationService.*` (5 RPCs) | ✅ | GLD-013: a composition of tasks (one per recipient, user or unit, origin CIRCULATION, managed by the circulation), ordered steps, answers as locked RESPONSE timeline entries, completion with a SYSTEM summary, cancellation of open tasks, no closure with an open circulation; overdue computed; SPA case panel + answer from "Mes tâches" |
@@ -101,7 +101,7 @@ These are deliberate betterments beyond the spec — keep them:
   generated clients, edge validation, and Connect/gRPC/gRPC-Web from one handler.
   RPC paths are `/goeland.v1.<Service>/<Method>`; REST can still be added later via
   `google.api.http` annotations without breaking anything.
-- 🚀 **Bundleable module architecture** (`pkg/<domain>/module`, one shared
+- 🚀 **Bundleable module architecture** (`internal/<domain>/module`, one shared
   transcoder / pool / auth verifier). Each domain runs standalone or composes into
   a single server — a real capability the spec's flat layout didn't offer.
 - 🚀 **Richer, modern-GED Document** than spec §6.2: `external_system/id/url` (no
@@ -153,7 +153,7 @@ These are deliberate betterments beyond the spec — keep them:
 - 🚀 **Metadata-first file upload** kept **out of the proto contract**: binary bytes flow
   through `POST /api/documents/upload` → deduplicated `content_blob` → `contentBlobId` →
   `CreateDocument` / `AddDocumentVersion` (server computes sha256/size/mime;
-  `pkg/blobstore/filestore` behind `blobstore.Store`, path-traversal guarded). Preserves proto validation /
+  `internal/blobstore/filestore` behind `blobstore.Store`, path-traversal guarded). Preserves proto validation /
   governance / audit while still supporting real file upload; the S3 backend
   (`GOELAND_BLOB_STORE=s3`, GLD-020, tested on Garage) replaced the local store without touching
   the contract, and a `blobstore.Chain` keeps the earlier local bytes readable.
@@ -185,7 +185,9 @@ These are deliberate betterments beyond the spec — keep them:
 
 Not betterments, just a different-but-equivalent option chosen for consistency:
 
-- **Go layout** `pkg/<domain>` rather than `internal/domain|app|infra` CQRS (spec §11).
+- **Go layout** `internal/<domain>` (moved from `pkg/` on 2026-12-16, GLD-113: nothing imports the
+  packages from outside the monolith) with layers enforced by `TestImportLayers`, rather than
+  `internal/domain|app|infra` CQRS (spec §11).
 - **One migrations dir** owned by the core module (`0001–…`) rather than a per-domain
   `/migrations` split — document tables FK into core, so core owns the bootstrap; splittable later.
 - **`record_metadata` actor/owner columns are `TEXT`, not `uuid`** (spec §5.4) — auth
@@ -232,7 +234,7 @@ metrics and OpenTelemetry traces since GLD-010, 2026-10-28).
 
 ### 3e. Review quick-wins applied (2026-07-09, from `reports/report_20260709_gpt-5.md`)
 
-- 🧪 **DB integration tests** — new `pkg/integration` package (see §4), env-gated on
+- 🧪 **DB integration tests** — new `internal/integration` package (see §4), env-gated on
   `GOELAND_TEST_DATABASE_URL`; migrations idempotency/seed + full document lifecycle.
 - 🏗️ **CI** — three GitHub Actions workflows added (`cve-trivy-scan`, `docker-publish`,
   `release`), with Go version sourced from `go.mod` and third-party actions SHA-pinned.
@@ -267,7 +269,7 @@ The Actor component (spec §6.4) was designed against the **real production Goé
   rule; see §3g) plus `is_ch_register` + an opaque `ch_register_ref`; no civil-registry data.
 - 🖥️ **Full vertical slice** — proto-first `ActorService` (6 RPCs) + `0006_actor.sql` +
   atomic create (subject_ref + record_metadata + contacts + audit) + embedded Vue/Vuetify panel
-  (bilingual) + `pkg/integration` lifecycle/specialization tests, all green against real PostGIS.
+  (bilingual) + `internal/integration` lifecycle/specialization tests, all green against real PostGIS.
 - ⬜ Deferred to later actor slices: addresses (`lien_acteur_adresse`), the CH-register person
   detail beyond the link flag, and seeding the full production role vocabulary.
 
@@ -435,7 +437,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   Connect adapters 72-79 % covered (were 13-56 %), 74.8 % overall. It found GLD-043 (an unknown
   query parameter answers 500).
 - 🧪 **SPA unit tests** — Vitest on the pure `utils/` modules in `make front-check`; the contact
-  rules run against the server's own cases (`pkg/actor/testdata/contact_values.json`).
+  rules run against the server's own cases (`internal/actor/testdata/contact_values.json`).
 - 🛡️ **Unknown REST query parameters answer 400** (GLD-043, `cmd/goeland-server/queryparams.go`):
   checked against the request message of the matched binding instead of the transcoder's 500.
 
@@ -594,7 +596,7 @@ Decisions for the POC (v2 §32):
 Grok, Kimi). Findings that held became GLD-103 to GLD-108; the outbox claim fencing goes with its
 first consumer (GLD-102). Not retained, with the reason:
 
-- **No tests for `pkg/access` or `pkg/caseexport`** — they live in `pkg/integration`
+- **No tests for `internal/access` or `internal/caseexport`** — they live in `internal/integration`
   (`access_test`, `access_enforcement_test`, `read_filter_test`, the export tests), run in CI
   against PostGIS.
 - **Kubernetes without non-root, limits or SKIP LOCKED workers** — all present (`securityContext`,
@@ -611,7 +613,7 @@ first consumer (GLD-102). Not retained, with the reason:
 - **GitHub's own actions on their major tag** — decided 2026-09-30 (§3i).
 - **Documentation too heavy** — kept; its restructuring into a short first read with detailed
   documents per subject, without losing information, is to be discussed separately.
-- Deferred: splitting `pkg/core`, idempotency keys for creations, moving the adapters' access
+- Deferred: splitting `internal/core`, idempotency keys for creations, moving the adapters' access
   checks into the transactions (a window of milliseconds), a demo build tag.
 
 ---
@@ -619,7 +621,7 @@ first consumer (GLD-102). Not retained, with the reason:
 ## 4. Tests
 
 - ✅ Pure unit tests: pagination, subject-kind validation, dbmate migration parser, authadapter.
-- ✅ Automated DB integration tests (`pkg/integration`): migrations idempotency + seed data,
+- ✅ Automated DB integration tests (`internal/integration`): migrations idempotency + seed data,
   the full document lifecycle (create → search → metadata update → link → finalize+lock →
   locked-update rejected → soft delete → deleted-mutation rejected → audit trail), and the
   **actor lifecycle** (org create with contacts+category → search → update/label-sync →
@@ -648,7 +650,7 @@ first consumer (GLD-102). Not retained, with the reason:
 - ✅ DB integration coverage beyond the lifecycles (spec §16): relationships (end, unlink,
   sorting), timeline, circulations, tasks, org units, append-only logs, business references,
   reference administration, roles, grants and their enforcement, the read filter, default access
-  per case type and batched searches — one `pkg/integration` file per area; add one with each
+  per case type and batched searches — one `internal/integration` file per area; add one with each
   new domain.
 - 🟡 Frontend: Vitest unit tests of the pure `utils/` modules (contact rules shared with the
   server, list sort, picker search, ...) in `make front-check`, beside type-check, lint and

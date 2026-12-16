@@ -18,7 +18,7 @@ Pick the files to audit from the user's request:
 - **default — since the last release:** `git describe --tags --abbrev=0` gives the tag;
   `git diff --name-only <tag>..HEAD` plus the uncommitted and untracked files
   (`git status --porcelain`). This is where drift is born and is the cheap, routine mode.
-- **a path** (`pkg/retention`, `docs/SECURITY_MODEL.md`, ...): every file under it.
+- **a path** (`internal/retention`, `docs/SECURITY_MODEL.md`, ...): every file under it.
 - **all:** the whole inventory (`git ls-files --cached --others --exclude-standard`). Expensive:
   say so, give the file count and confirm before starting.
 
@@ -43,7 +43,7 @@ For every file in scope:
    drift (the GoDoc gate covers presence, not depth); a claim the code contradicts is.
 3. **Protobuf comments** (`proto/goeland/v1/*.proto`): the required scope and access level, the
    error codes, idempotence and audit promised by an RPC or field comment, against its adapter
-   (`pkg/<domain>/connect_server.go`) and service; the `buf.validate` rules against what the
+   (`internal/<domain>/connect_server.go`) and service; the `buf.validate` rules against what the
    comment says is accepted.
 4. **Claims about the file elsewhere:** `grep -rn` its path, its exported names and its GLD task in
    `AGENTS.md`, `README.md`, `README.fr.md` and `docs/*.md` (not the archive); each sentence must
@@ -56,7 +56,7 @@ Only report what can be shown. "Could be clearer" is not a drift; "says X, the c
 ## 3. How to run it
 
 - Up to about 15 files: do it yourself, reading each file and its references.
-- More: split the scope by area (`pkg/core`, the other domains, `cmd/goeland-server`, the
+- More: split the scope by area (`internal/core`, the other domains, `cmd/goeland-server`, the
   frontend, `docs/` and the root files, scripts and CI) and give each area to one agent in
   parallel. Brief each agent with this section 2, its file list, and the finding format below;
   ask for evidence with file and line for both sides, and for nothing it could not verify.

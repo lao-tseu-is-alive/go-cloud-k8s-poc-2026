@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
+	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // Separation of migrations and runtime (GLD-046). By default the server

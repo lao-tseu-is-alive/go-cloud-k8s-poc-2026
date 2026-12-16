@@ -53,7 +53,7 @@ what is built against it: [implementation status](requirements/IMPLEMENTATION_ST
   records and application roles; lists never show what the caller may not read. Each of the 154
   API operations is classified, and a test checks that a reader is refused every change that
   needs more than reading, creating a new record aside (`cmd/goeland-server/authz_matrix_test.go`;
-  three cases are tested in `pkg/integration`).
+  three cases are tested in `internal/integration`).
 - **Nothing silently lost.** Records are never deleted, only marked; in the interface, two people
   editing the same record never overwrite each other; destruction happens only through an approved retention
   decision and is off unless a deployment enables it ([retention](docs/RETENTION.md)).

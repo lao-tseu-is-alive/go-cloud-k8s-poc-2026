@@ -8,6 +8,19 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking for contributors (GLD-113):** every Go package moved from `pkg/` to `internal/`
+  (imports `github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/...`, ldflags
+  `internal/version.Revision`/`.BuildStamp`, migrations in `internal/core/module/db/migrations`).
+  Why: nothing imports these packages from outside the monolith, and `pkg/` promised a public API
+  nobody used. No behaviour change, no compatibility shim (a POC, not in production).
+- The layers of the Go packages are now enforced (GLD-113): `TestImportLayers`
+  (`internal/archtest`) classifies every package under `internal/` and `cmd/` (foundation, core,
+  domains by rank in the import order of AGENTS.md, adapters, commands) and fails when a
+  production file imports a package of its own or a higher layer, or when a package is
+  unclassified, so `internal/` does not become a place without structure.
+
 ## [0.35.0] - 2026-12-10
 
 Notification subscriptions with digests (GLD-111): an employee follows a case or a case type for

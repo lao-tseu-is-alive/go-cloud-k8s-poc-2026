@@ -87,7 +87,7 @@ troubleshooting: [deployments/k8s/README.md](../deployments/k8s/README.md).
 
 ## Migrations
 
-Numbered, commented dbmate files in `pkg/core/module/db/migrations/`:
+Numbered, commented dbmate files in `internal/core/module/db/migrations/`:
 
 ```
 0001_subject_core.sql        extensions + subject_kind/subject_ref/record_metadata/audit_event
@@ -175,21 +175,21 @@ make db-up        apply migrations (dbmate)
 
 ## Testing & CI
 
-`make test` runs the unit tests. The database **integration tests** in `pkg/integration`
+`make test` runs the unit tests. The database **integration tests** in `internal/integration`
 (migrations idempotency + full document and actor lifecycles) are gated on `GOELAND_TEST_DATABASE_URL`
 and skip when it is unset, so the default run needs no database. To run them against a
 disposable PostGIS database:
 
 ```bash
 GOELAND_TEST_DATABASE_URL='postgres://postgres@127.0.0.1:5432/goeland_test?sslmode=disable' \
-    go test ./pkg/integration/...
+    go test ./internal/integration/...
 ```
 
 The same variable enables the end-to-end tests of `cmd/goeland-server` (the spec v2 §50
 scenario and the API surface test, over HTTP against the real handler). The SPA's pure modules
 have Vitest unit tests (`bun run test` in `cmd/goeland-server/goeland-front`, part of
 `make front-check`); the contact rules are checked against the same cases as the server
-(`pkg/actor/testdata/contact_values.json`).
+(`internal/actor/testdata/contact_values.json`).
 
 CI lives in [`.github/workflows`](../.github/workflows): `ci` (runs `make release-check` on
 every push/PR to `main`, the same gate as locally, with a PostGIS service so the database
@@ -214,7 +214,7 @@ Helper scripts for the dev loop and ops (all run from the repo root):
 | `install_go_protobuf_tools.sh`   | Install `buf` 1.70.0 (the Go protoc plugins are `go.mod` tools)                                       |
 | `check_generated.sh`             | `gen/` and `api/openapi/` equal a fresh `buf generate` (`make generated-check`, in `release-check`)   |
 | `buf_generate.sh`                | `buf lint` + `buf dep update` + `buf generate` (used by `make generate`)                              |
-| `getAppInfo.sh`                  | Export `APP_NAME`/`APP_VERSION`/… from `pkg/version/version.go` (sourced by other scripts)            |
+| `getAppInfo.sh`                  | Export `APP_NAME`/`APP_VERSION`/… from `internal/version/version.go` (sourced by other scripts)            |
 | `GoRunWithEnv.sh [main] [env]`   | `go run` the server with version ldflags + a dotenv loaded                                            |
 | `GoTestWithEnv.sh [env]`         | `go test -race` with coverage + a dotenv loaded                                                       |
 | `execWithEnv.sh <bin> [env]`     | Run a compiled binary with a dotenv loaded                                                            |

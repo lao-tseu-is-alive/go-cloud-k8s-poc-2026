@@ -1,7 +1,7 @@
 import type { Rule } from './validation'
 /**
  * GeoJSON helpers for things (EPSG:2056, LV95 metres), mirroring the server's
- * checks (pkg/thing/geometry.go) for immediate feedback, plus what the SVG
+ * checks (internal/thing/geometry.go) for immediate feedback, plus what the SVG
  * preview needs.
  */
 import type { ThingSpecialization } from '@/api/types'

@@ -15,8 +15,8 @@ echo "## $0 received NUM ARGS : " $#
 APP_REPOSITORY=github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026
 NOW=$(date -u '+%Y-%m-%d_%I:%M:%S%p')
 REVISION="$(git describe --dirty --always 2>/dev/null || echo unknown)"
-# Match the ldflags targets used by the Makefile (pkg/version.Revision / .BuildStamp).
-LDFLAGS="-X ${APP_REPOSITORY}/pkg/version.BuildStamp=${NOW} -X ${APP_REPOSITORY}/pkg/version.Revision=${REVISION}"
+# Match the ldflags targets used by the Makefile (internal/version.Revision / .BuildStamp).
+LDFLAGS="-X ${APP_REPOSITORY}/internal/version.BuildStamp=${NOW} -X ${APP_REPOSITORY}/internal/version.Revision=${REVISION}"
 
 GO_MAIN_FILENAME='./cmd/goeland-server'
 ENV_FILENAME='.env'

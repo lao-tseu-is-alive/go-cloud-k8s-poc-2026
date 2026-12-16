@@ -48,29 +48,29 @@ require_literal .gitignore 'go_documents/' 'blob directory is git-ignored'
 # operator's starting point (test-only GOELAND_TEST_* / GOELAND_REQUIRE_* aside).
 while read -r variable; do
     require_literal .env_sample "${variable}" "server variable in .env_sample"
-done < <(find cmd/goeland-server pkg -name '*.go' ! -name '*_test.go' ! -path 'pkg/legacyimport/*' ! -path '*/node_modules/*' \
+done < <(find cmd/goeland-server internal -name '*.go' ! -name '*_test.go' ! -path 'internal/legacyimport/*' ! -path '*/node_modules/*' \
     -exec grep -hoE '"(GOELAND|DB|JWT|AUTH|OTEL|DATABASE|LOG)_[A-Z0-9_]+"' {} + |
     tr -d '"' | grep -vE '^GOELAND_(TEST|REQUIRE)_' | sort -u)
 
 # Authentication: jwt is the secure default and scopes are fixed identifiers.
-require_literal pkg/runtimekit/env.go 'DefaultAuthMode = "jwt"' 'default auth mode source'
+require_literal internal/runtimekit/env.go 'DefaultAuthMode = "jwt"' 'default auth mode source'
 require_literal docs/SECURITY_MODEL.md '- `jwt` (default):' 'default auth mode security model'
 require_literal AGENTS.md '`GOELAND_AUTH_MODE` is `jwt` (default)' 'default auth mode agent contract'
-require_literal pkg/core/authctx.go 'ScopeRead = "goeland:read"' 'read scope source'
-require_literal pkg/core/authctx.go 'ScopeWrite = "goeland:write"' 'write scope source'
+require_literal internal/core/authctx.go 'ScopeRead = "goeland:read"' 'read scope source'
+require_literal internal/core/authctx.go 'ScopeWrite = "goeland:write"' 'write scope source'
 require_literal docs/SECURITY_MODEL.md 'Scopes: `goeland:read` (read RPCs), `goeland:write` (mutations).' 'scopes security model'
 
 # The operator identity is derived server-side only; requests cannot forge it.
-require_literal pkg/core/authctx.go 'func OperatorID(user *authadapter.AuthenticatedUser) string {' 'operator identity source'
+require_literal internal/core/authctx.go 'func OperatorID(user *authadapter.AuthenticatedUser) string {' 'operator identity source'
 require_literal AGENTS.md 'ALWAYS derived server-side via `core.OperatorID(user)` — never from the request' 'operator identity agent contract'
 
 # The French README states the same version as the source (the English one is checked by
 # make version-check).
-app_version="$(sed -n 's/^[[:space:]]*Version = "\(.*\)"$/\1/p' pkg/version/version.go)"
+app_version="$(sed -n 's/^[[:space:]]*Version = "\(.*\)"$/\1/p' internal/version/version.go)"
 require_literal README.fr.md "Version actuelle : **v${app_version}**" 'french readme version'
 
 # Every migration range quoted in the docs ends at the latest embedded migration (GLD-058).
-latest_migration="$(basename "$(find pkg/core/module/db/migrations -name '[0-9]*_*.sql' | sort | tail -n 1)")"
+latest_migration="$(basename "$(find internal/core/module/db/migrations -name '[0-9]*_*.sql' | sort | tail -n 1)")"
 latest_version="${latest_migration%%_*}"
 require_literal AGENTS.md "0001..${latest_version} (dbmate format)" 'migration range agent contract'
 require_literal docs/ARCHITECTURE.md "0001..${latest_version} (dbmate format)" 'migration range architecture tree'
@@ -91,7 +91,7 @@ done
 forbid_literal docs/PRODUCTION_READINESS.md 'not filtered yet' 'searches and lists are filtered (GLD-049)'
 
 # Migrations are serialized across replicas by one advisory lock key.
-require_literal pkg/core/module/migrate.go 'const migrationLockKey = "go-cloud-k8s-poc-2026:migrations"' 'migration lock source'
+require_literal internal/core/module/migrate.go 'const migrationLockKey = "go-cloud-k8s-poc-2026:migrations"' 'migration lock source'
 require_literal AGENTS.md "under a PG advisory lock keyed to \`'go-cloud-k8s-poc-2026:migrations'\`" 'migration lock agent contract'
 
 # Documentation governance must stay visible and run through one control chain.

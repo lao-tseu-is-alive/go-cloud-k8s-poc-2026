@@ -9,11 +9,11 @@ import (
 func TestCheckAtlasAcceptsExactInventory(t *testing.T) {
 	t.Parallel()
 
-	files := []string{"README.md", "docs/atlas.md", "pkg/version/version.go"}
+	files := []string{"README.md", "docs/atlas.md", "internal/version/version.go"}
 	source := fstest.MapFS{
-		"README.md":              {Data: []byte("# Example\n")},
-		"docs/atlas.md":          {Data: []byte(validAtlas())},
-		"pkg/version/version.go": {Data: []byte("package version\nconst Version = \"1.2.3\"\n")},
+		"README.md":                   {Data: []byte("# Example\n")},
+		"docs/atlas.md":               {Data: []byte(validAtlas())},
+		"internal/version/version.go": {Data: []byte("package version\nconst Version = \"1.2.3\"\n")},
 	}
 	findings, err := checkAtlas(source, files, defaultAtlasOptions())
 	if err != nil {
@@ -36,31 +36,31 @@ func TestCheckAtlasRejectsStructuralDrift(t *testing.T) {
 		{
 			name:     "missing entry",
 			atlas:    strings.Replace(validAtlas(), "- `README.md` — Project overview.\n", "", 1),
-			files:    []string{"README.md", "docs/atlas.md", "pkg/version/version.go"},
+			files:    []string{"README.md", "docs/atlas.md", "internal/version/version.go"},
 			wantText: "missing entry for README.md",
 		},
 		{
 			name:     "stale entry",
 			atlas:    validAtlas() + "- `removed.go` — Removed file.\n",
-			files:    []string{"README.md", "docs/atlas.md", "pkg/version/version.go"},
+			files:    []string{"README.md", "docs/atlas.md", "internal/version/version.go"},
 			wantText: "stale entry for removed.go",
 		},
 		{
 			name:     "duplicate entry",
 			atlas:    validAtlas() + "- `README.md` — Duplicate.\n",
-			files:    []string{"README.md", "docs/atlas.md", "pkg/version/version.go"},
+			files:    []string{"README.md", "docs/atlas.md", "internal/version/version.go"},
 			wantText: "duplicate entry for README.md",
 		},
 		{
 			name:     "wrong version",
 			atlas:    strings.Replace(validAtlas(), "v1.2.3", "v1.2.2", 1),
-			files:    []string{"README.md", "docs/atlas.md", "pkg/version/version.go"},
+			files:    []string{"README.md", "docs/atlas.md", "internal/version/version.go"},
 			wantText: "tracks v1.2.2, want v1.2.3",
 		},
 		{
 			name:     "non canonical path",
 			atlas:    strings.Replace(validAtlas(), "`README.md`", "`docs/../README.md`", 1),
-			files:    []string{"README.md", "docs/atlas.md", "pkg/version/version.go"},
+			files:    []string{"README.md", "docs/atlas.md", "internal/version/version.go"},
 			wantText: "canonical repository-relative path",
 		},
 	}
@@ -68,9 +68,9 @@ func TestCheckAtlasRejectsStructuralDrift(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			source := fstest.MapFS{
-				"README.md":              {Data: []byte("# Example\n")},
-				"docs/atlas.md":          {Data: []byte(test.atlas)},
-				"pkg/version/version.go": {Data: []byte("package version\nconst Version = \"1.2.3\"\n")},
+				"README.md":                   {Data: []byte("# Example\n")},
+				"docs/atlas.md":               {Data: []byte(test.atlas)},
+				"internal/version/version.go": {Data: []byte("package version\nconst Version = \"1.2.3\"\n")},
 			}
 			findings, err := checkAtlas(source, test.files, defaultAtlasOptions())
 			if err != nil {
@@ -87,19 +87,19 @@ func TestCheckAtlasHonoursRepositoryConventions(t *testing.T) {
 	t.Parallel()
 
 	atlas := strings.Replace(validAtlas(), "Tracked version: **v1.2.3**.", "Version suivie : **v1.2.3**.", 1)
-	atlas = strings.Replace(atlas, "`pkg/version/version.go`", "`internal/version/version.go`", 1)
+	atlas = strings.Replace(atlas, "`internal/version/version.go`", "`pkg/version/version.go`", 1)
 	source := fstest.MapFS{
-		"README.md":                   {Data: []byte("# Example\n")},
-		"docs/atlas.md":               {Data: []byte(atlas)},
-		"internal/version/version.go": {Data: []byte("package version\nconst Release = \"1.2.3\"\n")},
+		"README.md":              {Data: []byte("# Example\n")},
+		"docs/atlas.md":          {Data: []byte(atlas)},
+		"pkg/version/version.go": {Data: []byte("package version\nconst Release = \"1.2.3\"\n")},
 	}
 	options := atlasOptions{
 		path:         defaultAtlasPath,
-		versionFile:  "internal/version/version.go",
+		versionFile:  "pkg/version/version.go",
 		versionName:  "Release",
 		bannerPrefix: "Version suivie : ",
 	}
-	files := []string{"README.md", "docs/atlas.md", "internal/version/version.go"}
+	files := []string{"README.md", "docs/atlas.md", "pkg/version/version.go"}
 	findings, err := checkAtlas(source, files, options)
 	if err != nil {
 		t.Fatalf("checkAtlas() error = %v", err)
@@ -111,7 +111,7 @@ func TestCheckAtlasHonoursRepositoryConventions(t *testing.T) {
 	// The default English banner must not match a French atlas.
 	findings, err = checkAtlas(source, files, atlasOptions{
 		path:         defaultAtlasPath,
-		versionFile:  "internal/version/version.go",
+		versionFile:  "pkg/version/version.go",
 		versionName:  "Release",
 		bannerPrefix: defaultBannerPrefix,
 	})
@@ -138,7 +138,7 @@ func TestSourceVersionRejectsUnsafeDeclarations(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			source := fstest.MapFS{"pkg/version/version.go": {Data: []byte(test.source)}}
+			source := fstest.MapFS{"internal/version/version.go": {Data: []byte(test.source)}}
 			_, err := sourceVersion(source, defaultVersionFile, defaultVersionName)
 			if err == nil || !strings.Contains(err.Error(), test.wantText) {
 				t.Fatalf("sourceVersion() error = %v, want text %q", err, test.wantText)
@@ -150,7 +150,7 @@ func TestSourceVersionRejectsUnsafeDeclarations(t *testing.T) {
 func TestSourceVersionReadsConstantBlock(t *testing.T) {
 	t.Parallel()
 
-	source := fstest.MapFS{"pkg/version/version.go": {Data: []byte(`package version
+	source := fstest.MapFS{"internal/version/version.go": {Data: []byte(`package version
 const (
 	AppName = "demo"
 	Version = "0.4.0"
@@ -256,7 +256,7 @@ Tracked version: **v1.2.3**.
 
 - ` + "`README.md`" + ` — Project overview.
 - ` + "`docs/atlas.md`" + ` — Repository atlas.
-- ` + "`pkg/version/version.go`" + ` — Version source.
+- ` + "`internal/version/version.go`" + ` — Version source.
 `
 }
 

@@ -1,6 +1,6 @@
 #!make
 SHELL := /bin/bash
-VER_SOURCE_CODE := pkg/version/version.go
+VER_SOURCE_CODE := internal/version/version.go
 APP_NAME := $(shell grep -E 'AppName\s+=' $(VER_SOURCE_CODE)| awk '{ print $$3 }'  | tr -d '"')
 APP_VERSION := $(shell grep -E 'Version\s+=' $(VER_SOURCE_CODE)| awk '{ print $$3 }'  | tr -d '"')
 APP_REPOSITORY := $(shell grep -E 'Repository\s+=' $(VER_SOURCE_CODE)| awk '{ print $$3 }'  | tr -d '"')
@@ -25,7 +25,7 @@ APP_EXECUTABLE := goeland-server
 # NOTIFY_EXECUTABLE mails the notifications apart from the server (GLD-112).
 NOTIFY_EXECUTABLE := goeland-notify
 FRONTEND_DIR := cmd/$(APP_EXECUTABLE)/goeland-front
-MIGRATIONS_DIR := pkg/core/module/db/migrations
+MIGRATIONS_DIR := internal/core/module/db/migrations
 APP_REVISION := $(shell git describe --dirty --always 2>/dev/null || echo "unknown")
 BUILD := $(shell date -u '+%Y-%m-%d_%I:%M:%S%p')
 # Exclude vendored code and any Go packages that live inside the frontend's
@@ -37,7 +37,7 @@ PACKAGES = $(shell go list ./... | grep -vE '/vendor/|/node_modules/')
 COVER_PACKAGES = $(shell go list ./... | grep -vE '/vendor/|/node_modules/' | paste -sd,)
 # Expected start of `goeland-server --version` for this build (see cmd/goeland-server/main.go).
 version_prefix = go-cloud-k8s-poc-2026 v$(APP_VERSION) (revision $(APP_REVISION), built
-LDFLAGS := -ldflags "-X ${APP_REPOSITORY}/pkg/version.Revision=${APP_REVISION} -X ${APP_REPOSITORY}/pkg/version.BuildStamp=${BUILD}"
+LDFLAGS := -ldflags "-X ${APP_REPOSITORY}/internal/version.Revision=${APP_REVISION} -X ${APP_REPOSITORY}/internal/version.BuildStamp=${BUILD}"
 
 MAKEFLAGS += --silent
 
@@ -175,7 +175,7 @@ check: front-check fmt-check lint cognitive-check build-inputs-check test docs-c
 	git diff --check
 
 .PHONY: version-check
-## version-check:	README must announce the version declared in pkg/version/version.go
+## version-check:	README must announce the version declared in internal/version/version.go
 version-check:
 	@test -n "$(APP_VERSION)" || { echo "version-check: cannot read $(VER_SOURCE_CODE)"; exit 1; }
 	@grep -qF 'Current version: **v$(APP_VERSION)**' README.md || { echo "version-check: README does not announce v$(APP_VERSION)"; exit 1; }

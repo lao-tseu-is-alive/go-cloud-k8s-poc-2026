@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
-	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // notifyEnv lists every variable goeland-notify reads, blanked by setEnv.
@@ -103,7 +103,7 @@ func (m *capturingMailer) Send(context.Context, notification.Message) error {
 
 // TestOnDatabase runs both modes as the runtime role on a migrated database:
 // one pass ends with status 0, and -watch answers its probes and metrics,
-// then stops cleanly. The sending itself is covered by pkg/integration.
+// then stops cleanly. The sending itself is covered by internal/integration.
 func TestOnDatabase(t *testing.T) {
 	ownerDSN := coretest.TestDatabaseURL(t, "goeland-notify test")
 	owner, err := pgxpool.New(context.Background(), ownerDSN)

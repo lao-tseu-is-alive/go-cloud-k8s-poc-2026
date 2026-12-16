@@ -330,9 +330,9 @@ var rpcMatrix = map[string]rpcRule{
 		return map[string]any{"recipientId": f.recipientID, "response": "CIRCULATION_RESPONSE_FAVORABLE", "text": "Proposé", "rationale": "matrice"}
 	}),
 	"goeland.v1.ProposalService/AcceptProposal": {class: classOwn,
-		exempt: "a proposal is made by an agent only; pkg/integration TestAIProposals refuses an agent accepting one"},
+		exempt: "a proposal is made by an agent only; internal/integration TestAIProposals refuses an agent accepting one"},
 	"goeland.v1.ProposalService/RejectProposal": {class: classOwn,
-		exempt: "a proposal is made by an agent only; pkg/integration TestAIProposals refuses rejecting another's proposal without MANAGE"},
+		exempt: "a proposal is made by an agent only; internal/integration TestAIProposals refuses rejecting another's proposal without MANAGE"},
 
 	// RetentionService: policies by administrators, the rest by records managers (GLD-032).
 	"goeland.v1.RetentionService/ListRetentionPolicies":      read(),
@@ -360,7 +360,7 @@ var rpcMatrix = map[string]rpcRule{
 	"goeland.v1.RetentionService/SimulateElimination":         rule(classRecords, bare("id", randomID)),
 	"goeland.v1.RetentionService/CancelDispositionBordereau":  rule(classRecords, id("id", randomID)),
 	"goeland.v1.RetentionService/DecideDispositionItem": {class: classOwn,
-		exempt: "an item exists only for a case whose retention fell due; pkg/integration TestDispositionBordereauArchive refuses the preparer"},
+		exempt: "an item exists only for a case whose retention fell due; internal/integration TestDispositionBordereauArchive refuses the preparer"},
 
 	// TaskService: MANAGE on the case; start and complete by the assignee or CONTRIBUTE.
 	"goeland.v1.TaskService/GetTask":       read(),

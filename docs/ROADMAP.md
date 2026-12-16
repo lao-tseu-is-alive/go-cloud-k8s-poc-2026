@@ -49,6 +49,54 @@ as a standing task.
   2026-10-07), with the §50 scenario and API surface tests as the safety net. Dependabot ignores
   those two modules' minors until then.
 
+## Code layout (decided 2026-12-16)
+
+The separate mail sender (GLD-112) produced `pkg/runtimekit`, a package named after its two
+consumers rather than after a responsibility (environment readers, database lifecycle, probes and
+metrics, and the SMTP settings of a domain it imported). It showed a wider gap: the code has no
+platform layer, so everything outside a domain lands in `package main` (`cmd/goeland-server`,
+about 4,000 lines: configuration, HTTP stack, observability, MCP, demo, out-of-proto handlers,
+wiring) or in `pkg/core` (about 10,000 lines: the subject kernel, but also rights, identity, an SQL
+kit, an RPC kit, the outbox and domain leaks kept there to break import cycles). Nothing imports
+`pkg/` from outside the repository, so the code moves to `internal/`, with layers that a test
+enforces so that `internal/` never becomes a heap. Not in production: each step breaks cleanly,
+without compatibility shims, and the changelog says why.
+
+- [~] **GLD-113 — Move `pkg/` to `internal/` and enforce the layers**: move every package of
+  `pkg/` to `internal/` unchanged (imports, Makefile ldflags and migration directory, Dockerfile,
+  scripts, documentation, atlas); `pkg/authadapter` too, no other repository uses it. Add
+  `TestImportLayers`, run by `make check`: `cmd` is imported by nothing; the platform packages
+  import no domain and not core; a domain never imports `app`, `mcp` or `demo`; the order between
+  domains of AGENTS.md is encoded in the test instead of only written down.
+
+- [ ] **GLD-114 — The mail sender back as a subcommand, `runtimekit` dissolved** (after
+  GLD-113): `goeland-server notify [-watch]` replaces `cmd/goeland-notify`, which is removed; the
+  SMTP credentials stay isolated by the process and its environment (`GOELAND_NOTIFY_SENDER=worker`
+  unchanged), not by the binary. `runtimekit` splits by responsibility: `internal/platform/envconf`
+  (environment readers), `internal/platform/dbrun` (pool, wait, verified transport, schema check),
+  `internal/platform/observability` (probes, process metrics); the SMTP settings and their
+  validation move to `internal/notification`. The Kubernetes and systemd deployments change
+  command; one image tag less to bump at each release.
+
+- [ ] **GLD-115 — A thin `cmd/goeland-server`** (after GLD-114): the wiring moves to
+  `internal/app` (testable; the scenario, API surface and authorization matrix tests follow it),
+  the HTTP stack (middlewares, CSP, SPA, query-parameter guard, tracing) to `internal/platform`,
+  the MCP adapter to `internal/mcp`, the demo seeding and clock to `internal/demo`; the
+  out-of-proto handlers join their module (upload and content in document, portal upload in
+  portal, archive download in caseexport); `serverConfig` splits by subject. `main` only parses
+  the subcommand and delegates.
+
+- [ ] **GLD-116 — `core` without its leaf toolkits** (after GLD-115): the outbox (events and
+  worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and
+  the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
+  `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.
+
+- [ ] **GLD-117 — The rest of `core`** (to be scoped after GLD-116): rights and identity (the
+  effective access, the authorizer, the access log, default grants, users, roles, today split
+  between `core` and `access`), and the domain leaks kept in `core` to break import cycles
+  (`aiaction.go` for proposal, `EnsureOpenCaseTx`, `EnsureLiveOrgUnitTx`): injected guards, a
+  package per guard, or a documented compromise.
+
 ## Phase 9 — Workflow (v2 §30)
 
 - [ ] **GLD-031 — Workflow abstraction and engine evaluation**:
@@ -90,7 +138,7 @@ placed on Swiss territory.
 
 - [ ] **GLD-096 — Demo: background zones and streets** (proposed 2026-12-01): the 200 background
   things of profile `demo` are drawn uniformly in a rectangle (`backgroundArea` in
-  `pkg/demodata/background_names.go`, `planSpots` in `background.go`), so buildings land in fields or woods, trees in
+  `internal/demodata/background_names.go`, `planSpots` in `background.go`), so buildings land in fields or woods, trees in
   crossroads, and streets are random 150 m segments. The product owner draws in QGIS about twenty
   street lines along real streets and a few zones per thing type (built area for buildings and
   their parcels, parks for trees, shopping streets for signs); the generator names the streets

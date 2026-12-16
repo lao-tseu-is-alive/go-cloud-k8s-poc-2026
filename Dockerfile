@@ -34,10 +34,10 @@ COPY --from=frontend /app/cmd/goeland-server/goeland-front/dist ./cmd/goeland-se
 ARG APP_REVISION=unknown
 ARG BUILD_STAMP=unknown
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
-    -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.BuildStamp=${BUILD_STAMP}" \
+    -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version.BuildStamp=${BUILD_STAMP}" \
     -o bin/goeland-server ./cmd/goeland-server \
  && CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
-    -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version.BuildStamp=${BUILD_STAMP}" \
+    -ldflags "-X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version.Revision=${APP_REVISION} -X github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version.BuildStamp=${BUILD_STAMP}" \
     -o bin/goeland-notify ./cmd/goeland-notify
 
 # Stage 3 – Minimal runtime image

@@ -12,9 +12,9 @@ interface SharedCase {
   normalized?: string
 }
 
-// The fixture the server's pkg/actor/contacts_test.go also reads: a rule that
+// The fixture the server's internal/actor/contacts_test.go also reads: a rule that
 // changes on one side only fails here or there.
-const fixture = JSON.parse(readFileSync(new URL('../../../../../../pkg/actor/testdata/contact_values.json', import.meta.url), 'utf8')) as { cases: SharedCase[] }
+const fixture = JSON.parse(readFileSync(new URL('../../../../../../internal/actor/testdata/contact_values.json', import.meta.url), 'utf8')) as { cases: SharedCase[] }
 
 const PHONE_TYPES = new Set<ContactType>(['CONTACT_TYPE_PHONE', 'CONTACT_TYPE_PHONE_PRIVATE', 'CONTACT_TYPE_PHONE_PRO', 'CONTACT_TYPE_MOBILE', 'CONTACT_TYPE_FAX'])
 

@@ -12,7 +12,7 @@ echo "## $0 received NUM ARGS : " $#
 APP_REPOSITORY=github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026
 NOW=$(date -u '+%Y-%m-%d_%I:%M:%S%p')
 REVISION="$(git describe --dirty --always 2>/dev/null || echo unknown)"
-LDFLAGS="-X ${APP_REPOSITORY}/pkg/version.BuildStamp=${NOW} -X ${APP_REPOSITORY}/pkg/version.Revision=${REVISION}"
+LDFLAGS="-X ${APP_REPOSITORY}/internal/version.BuildStamp=${NOW} -X ${APP_REPOSITORY}/internal/version.Revision=${REVISION}"
 
 ENV_FILENAME=${1:-.env}
 
@@ -20,7 +20,7 @@ echo "## will run go test (race + coverage) with env variables in ${ENV_FILENAME
 if [[ -r "$ENV_FILENAME" ]]; then
   set -a
   source <(sed -e '/^#/d;/^\s*$/d' -e "s/'/'\\\''/g" -e "s/=\(.*\)/='\1'/g" "$ENV_FILENAME")
-  go test -race -coverprofile=coverage.txt -coverpkg=./cmd/...,./pkg/... -ldflags "$LDFLAGS" ./...
+  go test -race -coverprofile=coverage.txt -coverpkg=./cmd/...,./internal/... -ldflags "$LDFLAGS" ./...
   set +a
   go tool cover -func=coverage.txt | tail -1
 else

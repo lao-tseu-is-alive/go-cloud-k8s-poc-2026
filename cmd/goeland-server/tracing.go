@@ -18,7 +18,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
 
 // OpenTelemetry traces (GLD-010): a span per HTTP request, named by its RPC or

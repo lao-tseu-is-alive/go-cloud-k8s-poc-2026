@@ -1,7 +1,7 @@
 # Goéland POC demo script (synthetic data)
 
 Status: **built** (GLD-079 in v0.24.0, the background GLD-094 in v0.26.0; see the
-[roadmap archive](ROADMAP_ARCHIVE.md)). `goeland-server demo-seed` (`pkg/demodata`) writes the
+[roadmap archive](ROADMAP_ARCHIVE.md)). `goeland-server demo-seed` (`internal/demodata`) writes the
 catalogue, the org chart, the demo users and the six hero cases (profile `small`, §7), and with
 profile `demo` the background data (§5). Decided 2026-11-26.
 
@@ -47,7 +47,7 @@ every document of this repository.
   background persons, companies and streets taking the names of the language region (French-speaking
   for `fr` and `en`, German-speaking for `de`, « Gemeinde Goéland-sur-Lac »). The French labels
   quoted in this script are those of the `fr` catalogue.
-- **Photographs and places live in the repository** (`pkg/demodata`): the AI-generated
+- **Photographs and places live in the repository** (`internal/demodata`): the AI-generated
   photographs in `assets/` (their prompts in `assets/README.md`; no real photograph, person or
   brand) and the positions of the things in `geodata/things.geojson`, which anyone can edit with
   geojson.io or QGIS (`geodata/README.md`). The PDF documents are generated in the demo language.
@@ -263,7 +263,7 @@ and relationship types and their roles).
 ## 5. Background data
 
 Generated around the heroes so lists, filters, search and counts mean something (profile `demo`,
-`pkg/demodata/background.go`): about 300 actors, 400 cases spread over the 8 types and the generic
+`internal/demodata/background.go`): about 300 actors, 400 cases spread over the 8 types and the generic
 request, 1,500 documents and 200 things (buildings, some with their parcel, trees, street sections,
 signs) in the town north of the lake. Each case is filed on a working day of the last four years by
 the agent of its unit, with its requester, the thing it concerns and its documents; most are taken

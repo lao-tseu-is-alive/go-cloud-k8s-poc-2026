@@ -19,10 +19,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/blobstore/s3store"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/blobstore/s3store/s3storetest"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
-	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/s3store"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/s3store/s3storetest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
 )
 
 // The end-to-end scenario of spec v2 §50, played over HTTP against the real

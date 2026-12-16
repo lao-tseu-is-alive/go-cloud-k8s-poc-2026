@@ -1,7 +1,7 @@
 import type { Rule } from './validation'
 /**
  * Per-type rules for actor complements ("contacts"), mirroring the server's
- * authoritative validation and normalization (pkg/actor/contacts.go) so the form
+ * authoritative validation and normalization (internal/actor/contacts.go) so the form
  * reacts immediately; the server still normalizes what it stores.
  */
 import type { ContactType } from '@/api/types'

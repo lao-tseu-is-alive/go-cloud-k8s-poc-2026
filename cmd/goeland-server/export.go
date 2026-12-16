@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/caseexport"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // exportDownloadDeadline bounds the download of one case export archive; the

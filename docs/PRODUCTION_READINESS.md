@@ -62,7 +62,7 @@ is a table where the caller can read very few rows (it must scan far to fill a p
 
 ## 2. Migrations
 
-Migrations are embedded (`pkg/core/module/db/migrations`) and applied by `coremodule.Migrate`.
+Migrations are embedded (`internal/core/module/db/migrations`) and applied by `coremodule.Migrate`.
 
 ### Two roles (GLD-046)
 
@@ -98,7 +98,7 @@ must then own the schema: convenient on a workstation, not for production.
 - Applied under a **PostgreSQL advisory lock**, so rolling deployments and multiple
   replicas starting concurrently are safe — only one instance migrates at a time.
 - Bookkeeping is in a `schema_migrations` table; already-applied versions are skipped,
-  so re-running is a **no-op** (proven by `pkg/integration.TestMigrationsIdempotentAndSeeded`).
+  so re-running is a **no-op** (proven by `internal/integration.TestMigrationsIdempotentAndSeeded`).
 - Migration `0004` seeds reference data (subject kinds, relationship types, document types);
   migration `0006` seeds the 33 organization categories used by the Actor component.
 
@@ -430,7 +430,7 @@ schema and the full document and actor lifecycles work end-to-end:
 
 ```bash
 GOELAND_TEST_DATABASE_URL='postgres://postgres@127.0.0.1:5432/goeland_test?sslmode=disable' \
-    go test ./pkg/integration/...
+    go test ./internal/integration/...
 ```
 
 They are skipped when `GOELAND_TEST_DATABASE_URL` is unset, so the default `go test ./...`
@@ -442,7 +442,7 @@ Garage or a shared store):
 ```bash
 scripts/garage_test_server.sh start /tmp/garage-test.env   # generated key, file mode 600
 set -a; . /tmp/garage-test.env; set +a
-go test ./pkg/blobstore/... ./cmd/goeland-server -run 'TestConformance|TestMultipart|TestFailedPut|TestScenarioV2|TestAPISurface'
+go test ./internal/blobstore/... ./cmd/goeland-server -run 'TestConformance|TestMultipart|TestFailedPut|TestScenarioV2|TestAPISurface'
 scripts/garage_test_server.sh stop
 ```
 

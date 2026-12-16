@@ -1,7 +1,7 @@
 /**
  * Subscriptions (GLD-111) on screen: the events one can follow, their
  * defaults, the digest periods offered and where a subscription leads. The
- * defaults mirror the server's (pkg/notification DefaultCaseEvents,
+ * defaults mirror the server's (internal/notification DefaultCaseEvents,
  * DefaultTypeEvents), which it applies to a subscription naming none.
  */
 import type { NotificationSubscription, NotificationSubscriptionEvent } from '@/api/types'

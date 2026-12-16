@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 )
 
 func TestRequestIDMiddlewareKeepsOnlySafeClientIDs(t *testing.T) {

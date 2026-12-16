@@ -2,7 +2,7 @@
 // read-only replica of production (GLD-051, GLD-052; docs/IMPORT_MAPPING.md).
 //
 // The target must be a brand-new database: the command migrates it, then
-// imports every stage in one transaction (pkg/legacyimport). Without -apply it
+// imports every stage in one transaction (internal/legacyimport). Without -apply it
 // is a dry run: everything is written, checked and rolled back. Progress goes to
 // stderr as slog records (each stage, SQL step and COPY with its duration and
 // rate, a heartbeat inside long COPYs), the counts report to stdout; both carry
@@ -26,8 +26,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/legacyimport"
+	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/legacyimport"
 )
 
 // importTimeout bounds the whole run (a full import takes minutes).

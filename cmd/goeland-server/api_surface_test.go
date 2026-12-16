@@ -37,7 +37,7 @@ func TestAPISurface(t *testing.T) {
 
 // notifications covers the employee's notifications and preferences and the
 // administrators' failed mails (GLD-102); what they hold is tested in
-// pkg/integration.
+// internal/integration.
 func (s *surface) notifications() {
 	s.ok("GET", "/api/notifications?unreadOnly=true&pageSize=10", nil)
 	s.ok("POST", "/api/notifications:read", map[string]any{"all": true})
@@ -61,7 +61,7 @@ func (s *surface) notifications() {
 }
 
 // subscriptions covers one's subscriptions and digest (GLD-111); what they
-// notify is tested in pkg/integration.
+// notify is tested in internal/integration.
 func (s *surface) subscriptions() {
 	sub := s.ok("PUT", "/api/notification-subscriptions", map[string]any{"caseId": s.caseID})
 	if events := list(sub, "subscription", "events"); len(events) != 3 {
@@ -759,7 +759,7 @@ func (s *surface) bordereaux() {
 
 // portal covers the citizen view (GLD-086, GLD-101). The test servers
 // authenticate employees only, so every citizen RPC and plain endpoint refuses
-// them (the citizen's side is driven by pkg/integration's TestPortalCitizenView
+// them (the citizen's side is driven by internal/integration's TestPortalCitizenView
 // and TestPortalFiling); the staff RPCs run once with their not-found mapping.
 func (s *surface) portal() {
 	for _, path := range []string{"/api/portal/me", "/api/portal/requests", "/api/portal/requests/" + s.caseID, "/api/portal/case-types", "/api/portal/notifications", "/api/portal/notification-preferences"} {

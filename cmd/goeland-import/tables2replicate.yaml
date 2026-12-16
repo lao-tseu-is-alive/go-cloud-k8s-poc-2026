@@ -1,4 +1,4 @@
-# Legacy tables read by cmd/goeland-import (pkg/legacyimport) and
+# Legacy tables read by cmd/goeland-import (internal/legacyimport) and
 # cmd/goeland-import-orgunits on the source database.
 #
 # The source is a read-only PostgreSQL replica of the production MSSQL database:
@@ -8,8 +8,8 @@
 # personal data the import never uses (birth dates, private addresses...) out of
 # the replica.
 #
-# Source of truth: the source queries in pkg/legacyimport/sql.go and
-# pkg/legacyimport/orgunits.go (UnitSourceSQL). Keep this file in sync when they
+# Source of truth: the source queries in internal/legacyimport/sql.go and
+# internal/legacyimport/orgunits.go (UnitSourceSQL). Keep this file in sync when they
 # change. Row counts are orders of magnitude from docs/IMPORT_MAPPING.md.
 
 version: 1

@@ -9,10 +9,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/authadapter"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
-	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification/module"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // The values of GOELAND_NOTIFY_SENDER (GLD-112).

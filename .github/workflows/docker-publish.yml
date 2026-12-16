@@ -27,7 +27,7 @@ jobs:
           # Every tag: api-breaking-check compares the protos with the previous release.
           fetch-depth: 0
 
-      # The tag must equal "v" + pkg/version/version.go Version, otherwise the
+      # The tag must equal "v" + internal/version/version.go Version, otherwise the
       # image would report a version different from its tag.
       - name: Verify tag matches source version
         run: bash scripts/check_release_tag.sh "${GITHUB_REF_NAME}"
@@ -74,7 +74,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Revision and build stamp baked into the binary (pkg/version), as the
+      # Revision and build stamp baked into the binary (internal/version), as the
       # local scripts/01_build_image_locally.sh does; /goAppInfo reports them.
       - name: Compute build metadata
         id: buildinfo

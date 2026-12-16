@@ -40,7 +40,7 @@ It is **not** a re-code of legacy Goéland — it is a clean, durable core:
 > **auditability**.
 
 Stack: proto-first (buf) · ConnectRPC + Vanguard · pgx raw SQL with `db:"..."`
-tags · bundleable `pkg/<domain>/module` pattern · embedded dbmate migrations ·
+tags · bundleable `internal/<domain>/module` pattern · embedded dbmate migrations ·
 PostGIS-ready from migration 0001 · an embedded **Vue 3 + Vuetify 4 SPA**
 (`cmd/goeland-server/goeland-front`, `//go:embed`) served at `/`.
 
@@ -71,7 +71,7 @@ before changing it, and keep it true in the same change:
 
 | Before touching | Read |
 | --- | --- |
-| a domain (`pkg/<domain>`), a list, a search, a relationship panel, the legacy import | [`docs/DOMAINS.md`](docs/DOMAINS.md) |
+| a domain (`internal/<domain>`), a list, a search, a relationship panel, the legacy import | [`docs/DOMAINS.md`](docs/DOMAINS.md) |
 | authentication, rights, the access log, read filtering, roles, internal users | [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) |
 | an RPC, a REST route, the transcoder | [`docs/API.md`](docs/API.md) |
 | the SPA (`cmd/goeland-server/goeland-front`), the upload, the blob stores | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
@@ -86,9 +86,9 @@ before changing it, and keep it true in the same change:
 
 - **Domains:** a new domain is a first-class subject reusing the core primitives; keep the import
   order (casefile → proposal → circulation → task → timeline → core, casefile → retention → core,
-  portal → casefile; never the reverse); contact rules change in `pkg/actor/contacts.go` and
+  portal → casefile; never the reverse); contact rules change in `internal/actor/contacts.go` and
   `utils/contactRules.ts` together; never set `goeland.disposal` outside the elimination; a citizen
-  never reaches an employee RPC with a filter (`pkg/portal`).
+  never reaches an employee RPC with a filter (`internal/portal`).
 - **Lists and searches:** use `core.CappedPageSQL` + `core.MetadataLateralSQL` and index the sort key;
   sort through a `core.SortField` whitelist; text search through `core.PrefixTSQuery` /
   `core.TextMatchSQL`; reuse `core.RecordFilter` and `RecordFilterFields.vue`; a new relationship
@@ -111,46 +111,46 @@ before changing it, and keep it true in the same change:
 proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto  (API contract, source of truth)
 gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit)
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
-pkg/version/                 build/version metadata
-pkg/authadapter/             JWT + PAT + dev token verification (shared, ecosystem-wide)
-pkg/core/                    transversal domain
+internal/version/                 build/version metadata
+internal/authadapter/             JWT + PAT + dev token verification (shared, ecosystem-wide)
+internal/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
   │   └── db/migrations/     0001..0051 (dbmate format)
-pkg/document/                document domain (reuses core primitives)
+internal/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
+internal/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
   ├── filestore/             local-filesystem implementation (internal:// refs)
   ├── s3store/               S3-compatible implementation, tested on Garage (s3:// refs, GLD-020)
   └── blobstoretest/         conformance suite every implementation must pass
-pkg/actor/                   actor domain: persons & organizations (reuses core primitives)
+internal/actor/                   actor domain: persons & organizations (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/casefile/                case (affaire) domain: types, status lifecycle (reuses core primitives)
+internal/casefile/                case (affaire) domain: types, status lifecycle (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/thing/                   thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
+internal/thing/                   thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/orgunit/                 organizational units (ORG_UNIT subjects in one tree, dissolution)
+internal/orgunit/                 organizational units (ORG_UNIT subjects in one tree, dissolution)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/access/                  grants and security groups (AccessService; the effective level is in core)
+internal/access/                  grants and security groups (AccessService; the effective level is in core)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/caseexport/              case export jobs: ZIP archive builder, worker, expiry (CaseExportService)
+internal/caseexport/              case export jobs: ZIP archive builder, worker, expiry (CaseExportService)
   └── module/                bundleable module (NO migrations; core owns schema) + worker
-pkg/retention/               retention of closed cases: policies, snapshot at closing, holds, due list (RetentionService)
+internal/retention/               retention of closed cases: policies, snapshot at closing, holds, due list (RetentionService)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/circulation/             case circulations (recipients by step, answers in the timeline)
+internal/circulation/             case circulations (recipients by step, answers in the timeline)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
+internal/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/notification/            notifications (GLD-102): outbox consumer → notification rows, SMTP sender, NotificationService
+internal/notification/            notifications (GLD-102): outbox consumer → notification rows, SMTP sender, NotificationService
   └── module/                bundleable module (NO migrations; core owns schema) + sender loop
-pkg/portal/                  citizen view: requests, shares with the requester, answers, portal accounts
+internal/portal/                  citizen view: requests, shares with the requester, answers, portal accounts
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/task/                    case tasks (assignment history, lifecycle, "my tasks")
+internal/task/                    case tasks (assignment history, lifecycle, "my tasks")
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/timeline/                case timeline (suivis): entries, corrections, cited documents
+internal/timeline/                case timeline (suivis): entries, corrections, cited documents
   └── module/                bundleable module (NO migrations; core owns schema)
-pkg/demodata/                synthetic demo generator (GLD-079): catalogue, org chart, demo users, hero cases, through the API
-pkg/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
+internal/demodata/                synthetic demo generator (GLD-079): catalogue, org chart, demo users, hero cases, through the API
+internal/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
 cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)
   ├── upload.go              out-of-proto POST /upload + GET /{id}/content (own bearer check) + GET /config
@@ -159,9 +159,9 @@ cmd/goeland-server/          server: pool → migrate → wire the modules → o
   └── goeland-front/         Vue 3 + Vuetify 4 SPA (bun/Vite); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
-cmd/goeland-import/          one-shot legacy data import (pkg/legacyimport) into a brand-new local database
+cmd/goeland-import/          one-shot legacy data import (internal/legacyimport) into a brand-new local database
 cmd/goeland-notify/          notification mail sender apart from the server (GLD-112): one pass for cron/timer, or -watch
-pkg/runtimekit/              settings readers, DB startup/schema check, probes, process metrics shared by both binaries
+internal/runtimekit/              settings readers, DB startup/schema check, probes, process metrics shared by both binaries
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```
@@ -190,15 +190,15 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
 - **Before a release,** run the `doc-drift-audit` skill (`.claude/skills/doc-drift-audit/`,
   GLD-110) on the changes since the last tag: it reports where atlas lines, comments and docs no
   longer say what the code does. Fix the text, or the code when the text was the intent.
-- **Release:** bump `Version` in `pkg/version/version.go`, the README / roadmap / atlas
+- **Release:** bump `Version` in `internal/version/version.go`, the README / roadmap / atlas
   banners and a dated `CHANGELOG.md` section, mark released `GLD-*` tasks `[x]` and move them to
   `docs/ROADMAP_ARCHIVE.md` (`make roadmap-check`), run
   `make release-check`, commit on `main`, then `CONFIRM_RELEASE=vX.Y.Z make release`
   (guarded annotated tag + atomic push of `main` and the tag). Never push a tag by hand.
-- **DB integration tests** (`pkg/integration`) are gated on `GOELAND_TEST_DATABASE_URL`
+- **DB integration tests** (`internal/integration`) are gated on `GOELAND_TEST_DATABASE_URL`
   and skip when unset. Run them against a disposable PostGIS database (needs PostGIS/
   pgcrypto/pg_trgm/unaccent):
-  `GOELAND_TEST_DATABASE_URL='postgres://…?sslmode=disable' go test ./pkg/integration/...`.
+  `GOELAND_TEST_DATABASE_URL='postgres://…?sslmode=disable' go test ./internal/integration/...`.
   Do not point them at a working database — they migrate and write test rows.
   The same variable enables the **end-to-end scenario** `cmd/goeland-server/scenario_test.go`
   (spec v2 §50 over HTTP against the real handler) and the **API surface test**
@@ -207,13 +207,13 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   (GLD-107: `rpcMatrix` classifies every RPC as read, create, contribute, manage, full_control,
   admin, records, own, agent or citizen; each refused one runs as an employee holding only READ and
   must answer PERMISSION_DENIED, except the few exempt with their reason, covered in
-  `pkg/integration`): run them with
+  `internal/integration`): run them with
   `go test ./cmd/goeland-server -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every
   slice that changes an API, add each new RPC to the scenario or the surface test, and classify it
   in `rpcMatrix` (`TestRPCMatrixIsComplete` fails otherwise, without a database). CI runs all of them against a PostGIS
   service with `GOELAND_REQUIRE_DB_TESTS=true`, which turns a missing database into a failure
   (`coretest.TestDatabaseURL`); use that helper in any new database test.
-- **S3 blob store tests** (`pkg/blobstore/s3store`, GLD-020) are gated on `GOELAND_TEST_S3_*`
+- **S3 blob store tests** (`internal/blobstore/s3store`, GLD-020) are gated on `GOELAND_TEST_S3_*`
   (`s3storetest.Require`): start a disposable Garage with
   `scripts/garage_test_server.sh start <env-file>` (docker or podman, image pinned by digest, key
   generated for the container and written to the file, never printed), load the file, run, then
@@ -224,8 +224,8 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   (creates the database if missing, owner from `.env`; `-e` adds Git-ignored demo settings,
   `.env_demo.sample`; `-r` drops a previous demo first, only one carrying the `demo_dataset` marker;
   `-s` serves the existing demo instead) runs `goeland-server demo-seed -profile small|demo -lang fr|en|de` (`GOELAND_DEMO_PROFILE`; `demo` adds
-  the background of DEMO_SCRIPT §5, `pkg/demodata/background.go`, about two minutes)
-  (`cmd/goeland-server/demo.go`, `pkg/demodata`) writes docs/DEMO_SCRIPT.md into a brand-new
+  the background of DEMO_SCRIPT §5, `internal/demodata/background.go`, about two minutes)
+  (`cmd/goeland-server/demo.go`, `internal/demodata`) writes docs/DEMO_SCRIPT.md into a brand-new
   database through the in-process API, each request as a demo user (tokens drawn per run, never
   a listener). Every value is invented: never sample, copy or anonymize real data into it. Every
   text lives in `texts_<lang>.go` (`TestTextsAreComplete`); `TestDemoSeed` runs it per language in
@@ -249,7 +249,7 @@ Scripts table of [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)). Notable ones: `c
 role/db and enables pgcrypto/pg_trgm/unaccent/postgis as admin so the app role's
 `CREATE EXTENSION IF NOT EXISTS` is a privilege-free no-op),
 `install_go_protobuf_tools.sh`, `getAppInfo.sh` (sourced by build/release scripts
-to read `pkg/version/version.go`), `GoRunWithEnv.sh` / `GoTestWithEnv.sh` /
+to read `internal/version/version.go`), `GoRunWithEnv.sh` / `GoTestWithEnv.sh` /
 `execWithEnv.sh` (dotenv-loading wrappers), `get_jwt_token.sh`,
 `01_build_image_locally.sh`, `02_tag_new_release_github.sh`. Keep scripts POSIX-
 bash, `set -euo pipefail` where practical, and never echo secret values.
@@ -269,7 +269,7 @@ Two distinct identities; keep them separate:
   Recorded in `audit_event.actor_user_id`, `record_metadata.created_by`/`owner_user_id`,
   `subject_relationship.created_by`.
 - **Domain ACTOR** = an external person/organization (subject kind `ACTOR`), e.g. a
-  document's author. Never authenticated; managed by `ActorService` (`pkg/actor`) and
+  document's author. Never authenticated; managed by `ActorService` (`internal/actor`) and
   recorded as an `ACTOR` subject linked by a typed relationship
   (`DOCUMENT_AUTHORED_BY_ACTOR`, `CASE_HAS_ACTOR_REQUESTER`, ...). Authors go here —
   never through the operator identity.
@@ -297,28 +297,28 @@ Two distinct identities; keep them separate:
 The proto generates client/server types only. These layers are **not**
 generated and must be updated by hand when the contract changes:
 
-- DB schema: `pkg/core/module/db/migrations/*.sql` (add a new migration; never
+- DB schema: `internal/core/module/db/migrations/*.sql` (add a new migration; never
   rewrite an applied one).
-- Raw SQL + column projections: `pkg/<domain>/sql.go` (the `db.`-prefixed
+- Raw SQL + column projections: `internal/<domain>/sql.go` (the `db.`-prefixed
   projections; see the INSERT-alias note below).
-- Domain model: `pkg/<domain>/model.go` — the `db:"..."` tags drive pgx named
+- Domain model: `internal/<domain>/model.go` — the `db:"..."` tags drive pgx named
   scanning (`RowTo*ByNameLax`). Nullable columns use pointer fields.
-- Mappers: `pkg/<domain>/mappers.go` (domain ↔ proto).
-- Business rules/normalization: `pkg/<domain>/service.go`.
-- Wire adapters: `pkg/<domain>/connect_server.go`.
+- Mappers: `internal/<domain>/mappers.go` (domain ↔ proto).
+- Business rules/normalization: `internal/<domain>/service.go`.
+- Wire adapters: `internal/<domain>/connect_server.go`.
 
 ### Checklist: adding a field to Document (or similar)
 
 1. Edit `proto/goeland/v1/document.proto` (message + validation).
 2. `make generate` + `make lint`.
-3. Add a new migration under `pkg/core/module/db/migrations/`.
-4. Update the column projection + affected DML in `pkg/document/sql.go`.
-5. Add the field + `db` tag to the struct in `pkg/document/model.go`
+3. Add a new migration under `internal/core/module/db/migrations/`.
+4. Update the column projection + affected DML in `internal/document/sql.go`.
+5. Add the field + `db` tag to the struct in `internal/document/model.go`
    (and to `CreateInput`/`UpdateInput` if user-supplied).
 6. Update `DomainToProto` (and any input parsing) in `mappers.go`.
 7. Update normalization/defaults in `service.go`.
 8. Wire it in `connect_server.go`.
-9. Add/adjust tests; run `go test ./pkg/... -count=1` then `make lint`.
+9. Add/adjust tests; run `go test ./internal/... -count=1` then `make lint`.
 
 Named scanning means you usually do **not** touch individual `Scan(...)` calls —
 only the struct + SQL projection.
@@ -353,7 +353,7 @@ only the struct + SQL projection.
 
 ## Database migrations
 
-- All migration SQL lives in **one** place: `pkg/core/module/db/migrations/`,
+- All migration SQL lives in **one** place: `internal/core/module/db/migrations/`,
   embedded in the core module and applied at startup via `coremodule.Migrate`
   under a PG advisory lock keyed to `'go-cloud-k8s-poc-2026:migrations'`.
 - **The core module owns the full schema bootstrap** (core *and* document
@@ -383,7 +383,7 @@ only the struct + SQL projection.
 
 ## Module & bundle architecture
 
-Each `pkg/<domain>/module` is an importable Go package with two modes:
+Each `internal/<domain>/module` is a Go package of the monolith with two modes:
 
 - **Standalone**: `RegisterRoutes(mux)` builds a transcoder for that module.
 - **Bundle** (what `cmd/goeland-server` does): collect `VanguardServices()` from
@@ -397,10 +397,16 @@ Rules:
 - The interceptor chain (timeout → auth → protovalidate) is assembled once in
   `connectOption()`. Do not duplicate or reorder it.
 - The document domain composes atomic transactions using the exported core
-  helpers in `pkg/core/tx.go` (`InsertSubjectRefTx`, `InsertRecordMetadataTx`,
+  helpers in `internal/core/tx.go` (`InsertSubjectRefTx`, `InsertRecordMetadataTx`,
   `InsertAuditEventTx`, `LinkSubjectsTx`, …) so identity + governance + entity +
   audit are created in one tx.
-- Dependency flow is one-way: `cmd` → `pkg`. Never import `cmd` from `pkg`.
+- Dependency flow is one-way: `cmd` → `internal`. Never import `cmd` from `internal`.
+- **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
+  `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
+  (`authadapter`, `blobstore`, `version`) → core → domains by rank (the import order above) →
+  adapters (`demodata`, `legacyimport`, `integration`, `runtimekit`) → `cmd`. A package imports
+  only lower layers; a new package is classified there or the test fails. `internal/` is not a
+  place without structure: choose the layer before writing the package.
 
 ## Code quality rules (SonarQube parity)
 
@@ -438,7 +444,7 @@ enforced locally so they fail `make check` instead of reappearing on the dashboa
 - Add/update tests for behavioral changes; prefer focused `go test ./path/...`.
   Pure unit tests cover pagination, kind validation, the migration parser, and
   authadapter. DB-touching behavior is covered by the env-gated integration tests in
-  `pkg/integration` (see Commands) — extend those (or add a sibling package following
+  `internal/integration` (see Commands) — extend those (or add a sibling package following
   the same pattern) when you touch SQL, migrations, or transaction invariants.
 - Run `make lint` for Go or protobuf changes, and `make check` before handoff.
 - Do not hand-edit generated files to make tests pass.

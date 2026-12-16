@@ -29,7 +29,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
 
 // startupWorkBudget bounds the startup work after the database answered:

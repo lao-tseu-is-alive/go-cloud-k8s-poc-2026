@@ -30,7 +30,7 @@ ConnectRPC / PostgreSQL approach and the structural conventions of `go-cloud-k8s
   REST/JSON via `google.api.http` annotations (documented in the generated OpenAPI).
 - **protovalidate** enforces request validation at the edge (declarative rules in the proto).
 - **pgx (raw SQL)** with `db:"..."` struct tags and named row scanning — no ORM.
-- **Bundleable module pattern** (`pkg/<domain>/module`): each domain exposes
+- **Bundleable module pattern** (`internal/<domain>/module`): each domain exposes
   `VanguardServices()` so it can run standalone or be composed into one shared
   `http.Server` / DB pool / transcoder / auth verifier.
 - **Embedded, dbmate-compatible migrations** (numbered, commented).
@@ -49,7 +49,7 @@ ConnectRPC / PostgreSQL approach and the structural conventions of `go-cloud-k8s
 
 ## Domain model
 
-Transversal core (`pkg/core`):
+Transversal core (`internal/core`):
 
 | Table                  | Purpose |
 |------------------------|---------|
@@ -61,7 +61,7 @@ Transversal core (`pkg/core`):
 | `relationship_type`    | Catalogue of allowed typed edges (with source/target kind constraints) |
 | `subject_relationship` | Actual typed, validated, soft-deletable graph edges |
 
-Document component (`pkg/document`), a first-class subject (`document.id` **is** a
+Document component (`internal/document`), a first-class subject (`document.id` **is** a
 `subject_ref.id` of kind DOCUMENT, pinned by a composite FK):
 
 - **Document / DocumentVersion / ContentBlob** (spec v2 §15-22): the document is the logical
@@ -78,7 +78,7 @@ Document component (`pkg/document`), a first-class subject (`document.id` **is**
   accent-folded with `unaccent`) + GIN index — "chateau" matches "château";
 - controlled classification (`document_type`).
 
-Actor component (`pkg/actor`), also a first-class subject (`actor.id` **is** a
+Actor component (`internal/actor`), also a first-class subject (`actor.id` **is** a
 `subject_ref.id` of kind ACTOR), modelled from the real production `Acteur` schema:
 
 - `actor_kind` discriminates a physical **PERSON** from a moral **ORGANIZATION**
@@ -136,7 +136,7 @@ request ──► one PostgreSQL transaction ───────────�
 - **Visible and recoverable.** Administration › Outbox shows the pending, given-up and kept
   events, each consumer's failures and the last errors, and replays given-up events
   (`GET /api/outbox`, `POST /api/outbox:replay`, administrators only).
-- **First business consumer: the notifications** (GLD-102, `pkg/notification`). The consumer
+- **First business consumer: the notifications** (GLD-102, `internal/notification`). The consumer
   `notifications` turns a task, share or citizen timeline event of a case into one `notification`
   row per recipient (unique on audit event and recipient, so a redelivery adds nothing; never the
   operator but a citizen's own filing acknowledgement, never someone without READ on the case, never an event older than an hour). A sender
@@ -146,7 +146,7 @@ request ──► one PostgreSQL transaction ───────────�
   `GOELAND_NOTIFY_SENDER=worker` the servers only write the rows and `goeland-notify`
   (`cmd/goeland-notify`, one pass for cron or a timer, or `-watch`) sends them, the only process
   holding the relay's credentials; it shares its settings and database startup with the server
-  through `pkg/runtimekit` (GLD-112, PRODUCTION_READINESS §7).
+  through `internal/runtimekit` (GLD-112, PRODUCTION_READINESS §7).
 - **Subscriptions and digests** (GLD-111). An employee follows, for itself only, a case (READ on
   it) or every case of a type, for the events it ticks (new or validated timeline entry,
   document added, status, task, circulation or citizen answer, new case of the type). The same
@@ -176,44 +176,44 @@ The main directories (every file is in the [atlas](atlas.md); the paths a contri
 proto/goeland/v1/        core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto  (API contract)
 gen/goeland/v1/          generated Go + ConnectRPC          (do not edit)
 api/openapi/             generated OpenAPI (goeland.swagger.yaml, from google.api.http)
-pkg/version/             build/version metadata
-pkg/authadapter/         JWT + PAT + dev token verification (shared)
-pkg/core/                transversal domain: model, sql, storage, service, mappers, connect_server
+internal/version/             build/version metadata
+internal/authadapter/         JWT + PAT + dev token verification (shared)
+internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
       └── db/migrations/  0001..0051 (dbmate format)
-pkg/document/            document domain (reuses core primitives)
+internal/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
-pkg/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,
+internal/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,
                          s3store/ = S3-compatible (Garage), blobstoretest/ = conformance suite
-pkg/actor/               actor domain: persons & organizations (reuses core primitives)
+internal/actor/               actor domain: persons & organizations (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
-pkg/casefile/            case (affaire) domain: case types, status lifecycle, search
+internal/casefile/            case (affaire) domain: case types, status lifecycle, search
   └── module/            bundleable module (schema owned by core)
-pkg/thing/               thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
+internal/thing/               thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
   └── module/            bundleable module (schema owned by core)
-pkg/orgunit/             organizational units: tree, dissolution, unit types
+internal/orgunit/             organizational units: tree, dissolution, unit types
   └── module/            bundleable module (schema owned by core)
-pkg/circulation/         case circulations: recipients by step, answers in the timeline
+internal/circulation/         case circulations: recipients by step, answers in the timeline
   └── module/            bundleable module (schema owned by core)
-pkg/task/                case tasks: assignment history, lifecycle, "my tasks"
+internal/task/                case tasks: assignment history, lifecycle, "my tasks"
   └── module/            bundleable module (schema owned by core)
-pkg/timeline/            case timeline (suivis): drafts, validation, corrections, cited documents
+internal/timeline/            case timeline (suivis): drafts, validation, corrections, cited documents
   └── module/            bundleable module (schema owned by core)
-pkg/access/              grants and security groups (the effective level is computed in core)
+internal/access/              grants and security groups (the effective level is computed in core)
   └── module/            bundleable module (schema owned by core)
-pkg/caseexport/          case export: background ZIP archives (manifest + blobs), worker, expiry
+internal/caseexport/          case export: background ZIP archives (manifest + blobs), worker, expiry
   └── module/            bundleable module (schema owned by core) running the export worker
-pkg/retention/           retention of closed cases: policies, snapshot at closing, legal holds, due list
+internal/retention/           retention of closed cases: policies, snapshot at closing, legal holds, due list
   └── module/            bundleable module (schema owned by core)
-pkg/legacyimport/        one-shot legacy data import (set-based, deterministic ids, provenance)
-pkg/integration/         env-gated PostgreSQL integration tests (migrations, every domain, rights and read filter)
+internal/legacyimport/        one-shot legacy data import (set-based, deterministic ids, provenance)
+internal/integration/         env-gated PostgreSQL integration tests (migrations, every domain, rights and read filter)
 cmd/goeland-server/      server: pool, migrate or verify the schema, wire modules onto one shared transcoder
   ├── upload.go          out-of-proto POST /upload + GET /{id}/content endpoints
   ├── export.go          out-of-proto GET /api/case-exports/{id}/content (archive download)
   └── goeland-front/     Vue 3 + Vuetify 4 SPA (Vite/bun); dist/ is //go:embed'd (gitignored)
 cmd/doccheck/            documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/  optional import of the legacy org unit tree (structure only, dry run by default)
-cmd/goeland-import/      one-shot legacy data import into a brand-new local database (pkg/legacyimport, docs/IMPORT_MAPPING.md)
+cmd/goeland-import/      one-shot legacy data import into a brand-new local database (internal/legacyimport, docs/IMPORT_MAPPING.md)
 .github/workflows/       CI gate, Trivy CVE scan, image build/scan/publish, binary release
 docs/                    README.md (index by subject), DOCUMENTATION.md (doc contract), PRODUCTION_READINESS.md (deployment contract), RETENTION.md (retention and disposition), DEMO_SCRIPT.md (synthetic demo), one page per subject
 ```

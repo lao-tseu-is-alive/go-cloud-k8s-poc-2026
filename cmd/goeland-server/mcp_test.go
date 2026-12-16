@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 )
 
 func TestMCPCompactKeepsWhatAnAgentNeeds(t *testing.T) {

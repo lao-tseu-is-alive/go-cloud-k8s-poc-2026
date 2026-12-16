@@ -2,14 +2,14 @@
 #
 # getAppInfo.sh
 # Extract the application name, version, revision and repository from the single
-# source of truth (pkg/version/version.go) and export them as environment
+# source of truth (internal/version/version.go) and export them as environment
 # variables. Other scripts (build, deploy, release) source this file so the
 # values never drift from the Go code.
 #
 # Usage:
 #   source ./scripts/getAppInfo.sh   # exports APP_NAME, APP_VERSION, ...
 
-SOURCE_CODE=pkg/version/version.go
+SOURCE_CODE=internal/version/version.go
 echo "## Extracting app name and version from code in ${SOURCE_CODE}"
 
 # go_value NAME prints the quoted value of `NAME = "value"` in SOURCE_CODE: grep

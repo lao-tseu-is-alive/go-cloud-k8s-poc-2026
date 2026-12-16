@@ -33,9 +33,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/legacyimport"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/orgunit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/legacyimport"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit"
 )
 
 const (

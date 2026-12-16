@@ -2,7 +2,7 @@
 #
 # 02_tag_new_release_github.sh
 # Guarded release (docs/DOCUMENTATION.md, "Control chain"): tag v<Version> from
-# pkg/version/version.go and push main + the tag atomically, so the release and
+# internal/version/version.go and push main + the tag atomically, so the release and
 # docker-publish workflows fire on exactly the audited commit.
 #
 # Usage (from the repository root, after the release commit):
@@ -21,7 +21,7 @@ source ./scripts/getAppInfo.sh
 tag="v${APP_VERSION}"
 
 if [[ -z "${APP_VERSION}" ]]; then
-  echo "## 💥 ERROR: unable to read Version from pkg/version/version.go" >&2
+  echo "## 💥 ERROR: unable to read Version from internal/version/version.go" >&2
   exit 1
 fi
 if [[ "${CONFIRM_RELEASE:-}" != "${tag}" ]]; then

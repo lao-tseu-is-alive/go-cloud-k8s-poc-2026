@@ -202,7 +202,7 @@ Descriptions SHOULD distinguish an authoritative input from a generated
 artifact, test, example or operational wrapper. `doccheck` compares paths in
 both directions and rejects missing, stale, duplicated or non-canonical
 entries. It also requires the `Tracked version: **vX.Y.Z**.` banner to match
-the `Version` constant in `pkg/version/version.go`.
+the `Version` constant in `internal/version/version.go`.
 
 When a file is added, add its atlas entry in the same change. When a file is
 removed, remove its entry. When a file is renamed, update its path and review
@@ -247,7 +247,7 @@ Documentation quality also covers the claim that work has shipped:
 - a completed `GLD-*` task MUST appear in a dated, versioned changelog section;
 - a task named by a released changelog section MUST be marked complete in the
   roadmap;
-- the `Version` constant in `pkg/version/version.go`, the README
+- the `Version` constant in `internal/version/version.go`, the README
   `Current version:` banner, the roadmap and atlas `Tracked version:` banners
   and the release changelog section MUST agree for a release.
 
@@ -363,7 +363,7 @@ repository uses its defaults:
 
 | Convention | Value | `doccheck` flag |
 | --- | --- | --- |
-| Version source | `pkg/version/version.go` | `--version-file` |
+| Version source | `internal/version/version.go` | `--version-file` |
 | Version constant | `Version` (a `const`) | `--version-name` |
 | Atlas path | `docs/atlas.md` | `--atlas` |
 | Atlas banner | `Tracked version: **vX.Y.Z**.` | `--banner-prefix` |

@@ -24,7 +24,7 @@ if [[ ! -d cmd/goeland-server/goeland-front/node_modules ]]; then
     exit 1
 fi
 
-version="$(sed -n 's/^[[:space:]]*Version = "\([0-9][0-9.]*\)"/\1/p' pkg/version/version.go)"
+version="$(sed -n 's/^[[:space:]]*Version = "\([0-9][0-9.]*\)"/\1/p' internal/version/version.go)"
 name="goeland-server-${version}"
 mkdir -p "${output_dir}"
 

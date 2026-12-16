@@ -4,11 +4,11 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
 
 ## Built domains
 
-- **core** (`pkg/core`) — transversal: `subject_ref` (+ optional `business_ref` in a
+- **core** (`internal/core`) — transversal: `subject_ref` (+ optional `business_ref` in a
   namespace, allocated `YYYY-NNNNNN` by `business_ref_counter`), `record_metadata`,
   `audit_event`, `relationship_type`, `subject_relationship` → `CoreService`.
-- **document** (`pkg/document`) — modern GED entity → `DocumentService`.
-- **actor** (`pkg/actor`) — external persons & organizations → `ActorService`.
+- **document** (`internal/document`) — modern GED entity → `DocumentService`.
+- **actor** (`internal/actor`) — external persons & organizations → `ActorService`.
   Modelled from the real production `Acteur` schema (`actor_kind` PERSON/ORGANIZATION,
   typed `actor_contact`, seeded `organization_category`). Roles are NOT columns —
   actors attach via typed `CoreService` relationships (`CASE_HAS_ACTOR_*`,
@@ -16,35 +16,35 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   name, GLD-039; display name derived as "<first> <last>" when blank) plus the register link
   — no birth date, AVS number or civil-registry data. Typed complements
   ("contacts": phone, e-mail, IDE, VAT, ...) are validated and stored normalized per type
-  by `pkg/actor/contacts.go` (E.164 phones, IDE check digit, ...); the SPA mirrors the rules
+  by `internal/actor/contacts.go` (E.164 phones, IDE check digit, ...); the SPA mirrors the rules
   in `utils/contactRules.ts` — change both together (both test suites read the shared cases in
-  `pkg/actor/testdata/contact_values.json`, so a one-sided change fails `make check`). Addresses (GLD-014) are `address` rows
+  `internal/actor/testdata/contact_values.json`, so a one-sided change fails `make check`). Addresses (GLD-014) are `address` rows
   linked M:N by `actor_address` with a role (head office, branch, correspondence, billing,
   residence, other) and one principal. Replacing contacts or addresses is non-destructive (GLD-007): the
   rows that left the list are ended (`ended_at`, `ended_by`), identical ones are kept untouched, and the
   audit records only the counts (`contacts_ended`, `addresses_added`, ...). A branch acting as a
   distinct party or a contact person is another actor linked by `ACTOR_BRANCH_OF_ACTOR` /
   `ACTOR_CONTACT_PERSON_OF_ACTOR`.
-- **case** (`pkg/casefile`) — the affaire: `case_type` (with a business-reference
+- **case** (`internal/casefile`) — the affaire: `case_type` (with a business-reference
   namespace) + `case_file` → `CaseService`. Status lifecycle OPEN / IN_PROGRESS /
   SUSPENDED / CLOSED (`casefile.transitions`; closing and reopening need a reason, a
   closed case is frozen → `core.ErrInvalidState` = FAILED_PRECONDITION), independent of
   any workflow. The reference is allocated in the type namespace by default
   (`2026-000123` in namespace `OPC`). Participants, documents and related cases are typed relationships.
-- **thing** (`pkg/thing`) — business objects (parcel, building, street, tree...) →
+- **thing** (`internal/thing`) — business objects (parcel, building, street, tree...) →
   `ThingService`. Geometry is `geometry(Geometry, 2056)` (LV95) with a GIST index, exchanged
   as GeoJSON; it must be valid, inside Switzerland (rejects WGS84 degrees) and of a type
   fitting the thing type (polygonal parcel; point or polygonal building). Parcels carry commune
   OFS number + parcel number (unique) and EGRID, buildings EGID (unique), ECA number and RegBL
   status in 1:1 tables; land-rights roles are `THING_HAS_ACTOR_*` relationships.
-- **timeline** (`pkg/timeline`) — the case "suivis": `case_timeline_entry` +
+- **timeline** (`internal/timeline`) — the case "suivis": `case_timeline_entry` +
   `timeline_document_link` → `TimelineService`. Entries belong to the case (not subjects;
   audited on the CASE subject). Only a DRAFT changes; VALIDATED / LOCKED / WITHDRAWN are
   immutable (DB triggers too) and a correction is a new entry (`corrects_entry_id`). Citing a
   document links it to the case (`CASE_HAS_DOCUMENT`) and validation pins its current version.
   `casefile` calls `timeline.EnsureNoDraftsTx` before closing and `timeline.RecordSystemEntryTx`
   on every status change (timeline never imports casefile).
-- **orgunit** (`pkg/orgunit`) — internal organizational units (never ACTORs): `org_unit_type`
+- **orgunit** (`internal/orgunit`) — internal organizational units (never ACTORs): `org_unit_type`
   + `org_unit` → `OrgUnitService`, ORG_UNIT subjects in one tree without cycles (service check +
   trigger, tree mutations serialized by an advisory lock). No unique code: the abbreviation is
   inherited by sub-units; live siblings never share a label; `external_ref` keeps a source id.
@@ -52,7 +52,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   owned subject (`record_metadata.owner_org_id`, a typed FK checked by
   `core.InsertRecordMetadataTx`) or relationship (`core.LinkSubjectsTx`). Mutations need
   `goeland:admin`. `cmd/goeland-import-orgunits` imports the real tree (structure only).
-- **task** (`pkg/task`) — case tasks: `task_type` + `case_task` + `case_task_assignment` →
+- **task** (`internal/task`) — case tasks: `task_type` + `case_task` + `case_task_assignment` →
   `TaskService`. Tasks belong to the case (not subjects; audited on the CASE subject; every
   mutation guarded by `core.EnsureOpenCaseTx`). OPEN → IN_PROGRESS → DONE | CANCELLED, reopen
   with a reason (`task.moves`); one assignee (app_user or live org unit) or none, history kept;
@@ -60,7 +60,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   circulation's or a workflow's task belongs to its component). Completion / cancellation write SYSTEM timeline entries
   (`timeline.RecordSystemEntryTx`); `casefile` calls `task.EnsureNoOpenTasksTx` before closing.
   "My tasks" include the caller's units through `USER_MEMBER_OF_ORG_UNIT`.
-- **circulation** (`pkg/circulation`) — `case_circulation` + `case_circulation_recipient` →
+- **circulation** (`internal/circulation`) — `case_circulation` + `case_circulation_recipient` →
   `CirculationService`: a composition of tasks. Each recipient (user or live unit) gets a task
   (`task.CreateTx`, origin CIRCULATION) when its step opens; only the circulation completes or
   cancels it (`task.MoveTx` with `MoveOptions{ByOrigin}`). An answer writes a locked RESPONSE
@@ -68,8 +68,8 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   the last answer completes the circulation with a SYSTEM summary. `casefile` calls
   `circulation.EnsureNoOpenCirculationsTx` before closing. Import order: casefile → proposal →
   circulation → task → timeline → core (never the reverse); likewise casefile → retention → core.
-- **proposal** (`pkg/proposal`) — AI proposals with human validation (GLD-030, v2 §40) →
-  `ProposalService`, stored in `ai_action` (`core.InsertAIActionTx`, `pkg/core/aiaction.go`). Only a
+- **proposal** (`internal/proposal`) — AI proposals with human validation (GLD-030, v2 §40) →
+  `ProposalService`, stored in `ai_action` (`core.InsertAIActionTx`, `internal/core/aiaction.go`). Only a
   request carrying `core.WithAgentOrigin` proposes (PERMISSION_DENIED otherwise): a task or a link
   (CONTRIBUTE on the open case, READ on the other end, checked with `task.CheckContentTx` /
   `core.CheckLinkTx`) or the answer of a circulation step addressed to its user
@@ -79,7 +79,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   reason (the person it was made for, or MANAGE). An agent's timeline draft leaves a TIMELINE_ENTRY
   trace decided by `timeline` on validate / lock / withdraw (`core.DecideTimelineDraftTraceTx`);
   closing a case expires pending proposals (`core.ExpireCaseAIActionsTx`, AI_PROPOSALS_EXPIRED).
-- **portal** (`pkg/portal`) — the citizen view (GLD-086) → `PortalService` (citizens) and
+- **portal** (`internal/portal`) — the citizen view (GLD-086) → `PortalService` (citizens) and
   `PortalStaffService` (employees). A token carrying `core.ScopePortal` (`goeland:portal`) is a
   citizen's: `core.RecordingVerifier` keeps that scope alone and never records it as an `app_user`;
   `portal_account` maps its id to a person ACTOR, whose open `CASE_HAS_ACTOR_REQUESTER` edges are
@@ -89,7 +89,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   Its answer to a REQUEST entry is a locked RESPONSE (`timeline.RecordRequesterAnswerTx`, origin
   REQUESTER) with attachments deposited by `document.DepositTx`, shared back. Reads and downloads
   are logged with the source REQUESTER; the citizen's upload never reveals a digest or a reuse.
-  It files a new request (GLD-101, `pkg/portal/filing.go`) of a case type open to the portal
+  It files a new request (GLD-101, `internal/portal/filing.go`) of a case type open to the portal
   (`case_type.portal_open`, which needs a live `responsible_org_unit_id`): `casefile.CreateTx` with
   no creator grant, owned by that unit (MANAGE), a REQUESTER filing entry
   (`timeline.RecordRequesterFilingTx`), a shared acknowledgement and a triage task of origin PORTAL
@@ -97,13 +97,13 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   per day (`core.ErrResourceExhausted`). While that task is OPEN it may withdraw the request
   (`task.MoveTx` with `AsServer`, then `casefile.TransitionTx` to CLOSED). Import order: portal →
   casefile (never the reverse).
-- **access** (`pkg/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
+- **access** (`internal/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
   READ < CONTRIBUTE < MANAGE < FULL_CONTROL on one subject to a user, a GROUP subject or an org
   unit (covering its sub-units); changes keep history, are audited on the subject, and the last
   FULL_CONTROL is kept. Membership is `USER_MEMBER_OF_GROUP`. Groups and their members are managed
   by administrators only (GLD-090: every group RPC that changes something requires `goeland:admin`).
   The effective level lives in `core` (see [SECURITY_MODEL.md](SECURITY_MODEL.md#authorization-access-log-and-read-filtering)).
-- **caseexport** (`pkg/caseexport`) — the case export (GLD-029, v2 §51) → `CaseExportService`:
+- **caseexport** (`internal/caseexport`) — the case export (GLD-029, v2 §51) → `CaseExportService`:
   `RequestCaseExport` (MANAGE on the case, recorded as EXPORT in `access_audit_event` whether
   granted or refused, any confidentiality) queues a `case_export` row; `Service.Run`, started by
   `serve` on every replica, claims jobs with `FOR UPDATE SKIP LOCKED`, rebuilds the requester's
@@ -113,7 +113,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   the requester downloads (`GET /api/case-exports/{id}/content`, `cmd/goeland-server/export.go`)
   while it holds MANAGE, until `GOELAND_EXPORT_TTL_HOURS` (default 24) expires the bytes. It
   imports the domains; no domain imports it.
-- **retention** (`pkg/retention`) — retention of closed cases (GLD-032 step A, v2 §35-36) →
+- **retention** (`internal/retention`) — retention of closed cases (GLD-032 step A, v2 §35-36) →
   `RetentionService`: the `retention_policy` catalogue (duration, final disposition ARCHIVE /
   DESTROY / REVIEW, legal basis; `goeland:admin`, logged in `reference_change`), the case type's
   `default_retention_policy_code`, `subject_retention` (a snapshot of the policy taken at closing:
@@ -131,7 +131,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   kept 90 days), records EXPORT, locks the case and marks its retention ARCHIVED, and keeps the
   proof manifest (stored as exact text, so its SHA-256 can be recomputed); every download of a
   transfer package is logged as DOWNLOAD. Executing a DESTROY bordereau (GLD-077,
-  `pkg/retention/elimination.go`) runs `SET LOCAL goeland.disposal = 'on'` and blanks what the audit,
+  `internal/retention/elimination.go`) runs `SET LOCAL goeland.disposal = 'on'` and blanks what the audit,
   timeline and document version guards protect only through `eliminate_case_records`, a
   `SECURITY DEFINER` function of the schema owner (migrations `0037`, `0048`, GLD-105): the guards
   accept the blanking from the schema owner alone, and the function only for a case of an approved
@@ -212,7 +212,7 @@ carries each row's dates (`Authorizer.MyActivity`); the SPA list takes the `my-a
 
 ## Legacy data import
 
-**Legacy data import (GLD-051, GLD-052):** `cmd/goeland-import` (`pkg/legacyimport`) loads a
+**Legacy data import (GLD-051, GLD-052):** `cmd/goeland-import` (`internal/legacyimport`) loads a
 brand-new local database from the read-only legacy replica in one transaction (dry run = full run
 rolled back), set-based with COPY, deterministic UUIDv5 ids, a `subject_provenance` row per
 subject and one `import_batch` marker instead of per-row audit; it bypasses the domain services on

@@ -39,7 +39,7 @@ import (
 
 const (
 	defaultAtlasPath    = "docs/atlas.md"
-	defaultVersionFile  = "pkg/version/version.go"
+	defaultVersionFile  = "internal/version/version.go"
 	defaultVersionName  = "Version"
 	defaultBannerPrefix = "Tracked version: "
 )

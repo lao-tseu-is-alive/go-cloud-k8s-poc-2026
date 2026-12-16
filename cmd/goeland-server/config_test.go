@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/runtimekit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/runtimekit"
 )
 
 // configEnv lists every variable loadConfig reads. setConfigEnv blanks them all

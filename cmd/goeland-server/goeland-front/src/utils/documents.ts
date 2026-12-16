@@ -22,7 +22,7 @@ export function documentIcon (mimeType?: string): string {
 
 /**
  * Reference schemes of the blob stores Goéland writes to: the local files and
- * the S3 bucket (GLD-020, pkg/blobstore). Keep in step with the server stores.
+ * the S3 bucket (GLD-020, internal/blobstore). Keep in step with the server stores.
  */
 const HELD_SCHEMES = ['internal://', 's3://']
 

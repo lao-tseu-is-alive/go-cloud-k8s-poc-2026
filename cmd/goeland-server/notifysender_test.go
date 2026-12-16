@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core/coretest"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 )
 
 // TestNotifySenderWorkerMode covers the server's side of GLD-112 as the

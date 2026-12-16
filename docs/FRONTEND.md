@@ -41,7 +41,7 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   that **bypass the Connect interceptor** and carry their own bearer + scope check
   (`httpAuthMiddleware`): `POST /api/documents/upload` (multipart, field `file`,
   `goeland:write`) calls `document.Service.IngestContent`, which stores the bytes via
-  the configured `blobstore.Store` (`pkg/blobstore/filestore` by default, `pkg/blobstore/s3store`
+  the configured `blobstore.Store` (`internal/blobstore/filestore` by default, `internal/blobstore/s3store`
   with `GOELAND_BLOB_STORE=s3`), computes SHA-256/size
   server-side and registers a globally
   deduplicated `content_blob` (identical content → existing blob, new bytes removed); it
@@ -56,10 +56,10 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   uploader, written with the blob, migration `0047`) nor may read in a live document (GLD-104):
   a blob id alone never gives content. The upload body is read as a stream
   (`uploadPart`, never `r.FormFile`): the image has no temporary directory.
-  `VerifyDocumentContent` (GLD-021, `pkg/document/verification.go`) rereads a version's bytes
+  `VerifyDocumentContent` (GLD-021, `internal/document/verification.go`) rereads a version's bytes
   through the `blobstore.Store`, sets or clears `content_blob.verified_at` and audits the outcome on
   the document; a new store implementation must stream `Get` so this never loads a file in memory.
-  `GOELAND_BLOB_STORE` picks the backend (`file` default, `s3`: `pkg/blobstore/s3store`, GLD-020,
+  `GOELAND_BLOB_STORE` picks the backend (`file` default, `s3`: `internal/blobstore/s3store`, GLD-020,
   built in `cmd/goeland-server/blobstore.go`); the `s3` backend sits in a `blobstore.Chain` in front
   of the filestore, so `internal://` bytes stored before the move stay readable. A store owns its
   reference scheme and answers `ErrInvalidRef` for any other: the chain routes on it.

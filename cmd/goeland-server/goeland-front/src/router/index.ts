@@ -58,7 +58,7 @@ const router = createRouter({
     { path: '/tasks/mine', redirect: { path: '/home', query: { tab: 'tasks' } } },
     {
       // One's subscriptions and digest (GLD-111), linked from every digest mail
-      // (pkg/notification SubscriptionsPath).
+      // (internal/notification SubscriptionsPath).
       path: '/subscriptions',
       name: 'subscriptions',
       component: () => import('@/pages/notifications/SubscriptionsPage.vue'),

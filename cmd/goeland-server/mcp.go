@@ -22,9 +22,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/core"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/demodata"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/pkg/version"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
 
 // mcpRoute is the endpoint of one demo user: /mcp/bruno, /mcp/emma, ...

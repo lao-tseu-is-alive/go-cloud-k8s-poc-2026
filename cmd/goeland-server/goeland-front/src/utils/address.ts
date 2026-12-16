@@ -1,5 +1,5 @@
 import type { Rule } from './validation'
-/** Postal address helpers: checks mirroring pkg/actor/addresses.go and display. */
+/** Postal address helpers: checks mirroring internal/actor/addresses.go and display. */
 import type { ActorAddress } from '@/api/types'
 import type { useI18n } from 'vue-i18n'
 

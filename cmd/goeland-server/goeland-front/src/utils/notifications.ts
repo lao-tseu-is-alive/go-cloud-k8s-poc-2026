@@ -1,6 +1,6 @@
 /**
  * Notifications (GLD-102) on screen: where one leads and how it looks. The
- * link names the case by its reference, like the mail's (pkg/notification
+ * link names the case by its reference, like the mail's (internal/notification
  * Link): it survives the demo's nightly reset, which changes the ids.
  */
 import type { AppNotification, NotificationCategory } from '@/api/types'

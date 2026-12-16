@@ -2,7 +2,7 @@
 #
 # 01_build_image_locally.sh
 # Build the server container image locally from the multi-stage Dockerfile,
-# tagging it with the version read from pkg/version/version.go. Skips the build
+# tagging it with the version read from internal/version/version.go. Skips the build
 # if that image:tag already exists (bump Version in version.go to rebuild).
 #
 # Uses nerdctl (Rancher Desktop) by default; change DOCKER_BIN for docker.
@@ -32,7 +32,7 @@ echo "## APP: ${APP_NAME}, version: ${APP_VERSION}, image: ${IMAGE}:${APP_VERSIO
 # Refuse to silently overwrite an already-built image:tag.
 if $DOCKER_BIN images --format '{{.Repository}}:{{.Tag}}' | grep -qx "${IMAGE}:${APP_VERSION}"; then
   echo "## 💥 ERROR: ${IMAGE}:${APP_VERSION} already exists." >&2
-  echo "##    Bump Version in pkg/version/version.go, or remove it: ${DOCKER_BIN} rmi ${IMAGE}:${APP_VERSION}" >&2
+  echo "##    Bump Version in internal/version/version.go, or remove it: ${DOCKER_BIN} rmi ${IMAGE}:${APP_VERSION}" >&2
   exit 1
 fi
 

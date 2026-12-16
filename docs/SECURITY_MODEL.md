@@ -4,7 +4,7 @@ Level 2 of the [documentation index](README.md). How a caller is authenticated, 
 
 ## Authentication
 
-Reuses `pkg/authadapter`. `GOELAND_AUTH_MODE`:
+Reuses `internal/authadapter`. `GOELAND_AUTH_MODE`:
 
 - `jwt` (default): non-`pat_` bearer tokens verified locally by `authadapter.JWTVerifier` (HS512,
   expiry required, issuer checked; needs `JWT_SECRET` and `JWT_ISSUER_ID`, at least 16 characters,

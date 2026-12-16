@@ -57,7 +57,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 ## Scripts
 
-- `scripts/01_build_image_locally.sh` — Builds the container image tagged from `pkg/version/version.go`, with optional Trivy scan.
+- `scripts/01_build_image_locally.sh` — Builds the container image tagged from `internal/version/version.go`, with optional Trivy scan.
 - `scripts/02_tag_new_release_github.sh` — Guarded release behind `make release`: confirmation, clean `main`, `make release-check`, annotated tag, atomic push.
 - `scripts/GoRunWithEnv.sh` — Runs the server with `go run`, version ldflags and a dotenv file loaded.
 - `scripts/GoTestWithEnv.sh` — Runs `go test -race` with coverage and a dotenv file loaded.
@@ -78,7 +78,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `scripts/import_rebuild.sh` — Drops and recreates a local `goeland_import*` database (owner from `.env`, extensions as superuser) and runs the legacy import, its connections from the environment or `.env.import`; never prints credentials.
 - `scripts/create_k8s_configmap_from_env.sh` — Renders a Kubernetes ConfigMap from `.env` as a dry run.
 - `scripts/execWithEnv.sh` — Runs a compiled binary with a dotenv file loaded.
-- `scripts/getAppInfo.sh` — Exports `APP_NAME`, `APP_VERSION` and related values parsed from `pkg/version/version.go`.
+- `scripts/getAppInfo.sh` — Exports `APP_NAME`, `APP_VERSION` and related values parsed from `internal/version/version.go`.
 - `scripts/get_jwt_token.sh` — Fetches a JWT from the auth server for `jwt`-mode testing and prints it on stdout.
 - `scripts/sbom.sh` — CycloneDX SBOM and license inventory of the release with Trivy (`make sbom`, release workflow).
 - `scripts/wait_for_ci.sh` — Waits for the CI run of a commit and fails unless it passed; the release and docker-publish workflows publish only then (GLD-103).
@@ -165,14 +165,14 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/doccheck/main_test.go` — Accepted and rejected cases for the atlas, version-source and GoDoc checks.
 - `cmd/goeland-notify/main.go` — The notification mail sender apart from the server (GLD-112): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; no SPA, no API.
 - `cmd/goeland-notify/main_test.go` — Tests its settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
-- `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `pkg/integration`).
+- `cmd/goeland-server/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `internal/integration`).
 - `cmd/goeland-server/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
-- `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the shared readers of `pkg/runtimekit`.
+- `cmd/goeland-server/config.go` — Server environment configuration: defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the shared readers of `internal/runtimekit`.
 - `cmd/goeland-server/config_test.go` — Tests the configuration defaults, valid settings, every rejection and the auth server HTTP rules.
 - `cmd/goeland-import-orgunits/main.go` — Optional import of the legacy org unit tree (structure only) from a read-only replica through the org unit service; idempotent, dry run by default, counts only.
-- `cmd/goeland-import/main.go` — Legacy data import command: migrates a brand-new target and runs `pkg/legacyimport` in one transaction; dry run unless `-apply`, counts only.
-- `cmd/goeland-import/tables2replicate.yaml` — The 44 legacy tables and columns the import reads on the source replica, by area, for the tool that replicates them from MSSQL; kept in sync with the source queries of `pkg/legacyimport`.
+- `cmd/goeland-import/main.go` — Legacy data import command: migrates a brand-new target and runs `internal/legacyimport` in one transaction; dry run unless `-apply`, counts only.
+- `cmd/goeland-import/tables2replicate.yaml` — The 44 legacy tables and columns the import reads on the source replica, by area, for the tool that replicates them from MSSQL; kept in sync with the source queries of `internal/legacyimport`.
 - `cmd/goeland-server/demo.go` — The `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, refuses a database that is not brand new, writes the synthetic demo through the API without listening on a network and marks the database; the demo mode guard and its `GET /config` block (GLD-085).
 - `cmd/goeland-server/demo_clock.go` — Demo story time (GLD-079): records when each story step started, then re-dates the generated history to the story times as the schema owner (triggers disabled for that transaction), and derives the retention dates and reference counters.
 - `cmd/goeland-server/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
@@ -182,15 +182,15 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/queryparams.go` — REST bindings read from the proto descriptors and a middleware answering 400 for a query parameter that names no request field (GLD-043).
 - `cmd/goeland-server/queryparams_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
 - `cmd/goeland-server/scenario_test.go` — End-to-end spec v2 §50 scenario over HTTP against the real handler (REST, dev tokens, scopes, validation, error codes); env-gated on `GOELAND_TEST_DATABASE_URL`.
-- `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `pkg/runtimekit`) and the `migrate` command (GLD-046).
-- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes (from `pkg/runtimekit`), app info, embedded SPA.
+- `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `internal/runtimekit`) and the `migrate` command (GLD-046).
+- `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder; probes (from `internal/runtimekit`), app info, embedded SPA.
 - `cmd/goeland-server/server_test.go` — Tests the request id middleware and that the embedded frontend is complete.
 - `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
 - `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
 - `cmd/goeland-server/notify.go` — The notification settings (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`, `GOELAND_NOTIFY_SENDER`; a loopback relay only in demo mode, the public URL required to mail, no relay in serve when the worker mails) and the notification module built from them (GLD-102, GLD-112).
 - `cmd/goeland-server/notifysender_test.go` — Tests the server's side of GLD-112 as the runtime role: in worker mode it writes the mail without sending it, runs no sender, and its metrics show the queue.
-- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, the process collectors of `pkg/runtimekit`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
+- `cmd/goeland-server/metrics.go` — Prometheus metrics on their own listener: requests per RPC or route pattern, the process collectors of `internal/runtimekit`, the outbox, export and notification mail backlogs (GLD-010, GLD-112).
 - `cmd/goeland-server/portal.go` — The citizen's plain HTTP endpoints (GLD-086): upload of an answer's files (no digest, reference or reuse revealed) and download of a shared document version, logged first.
 - `cmd/goeland-server/metrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `cmd/goeland-server/tracing.go` — OpenTelemetry traces (GLD-010): request spans named by RPC, SQL query spans, OTLP/HTTP export when configured, trace ids in the logs.
@@ -202,494 +202,496 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 ## Shared Go packages
 
-- `pkg/blobstore/blobstore.go` — Domain-neutral content-bytes contract (`Store`: Put/Get/Delete) with its sentinel errors (spec v2 §23), and the `SafeExt` / `ContextReader` helpers the stores share.
-- `pkg/blobstore/blobstore_test.go` — Conformance of the chain, routing of a previous store's references, `SafeExt` cases.
-- `pkg/blobstore/chain.go` — `Chain`: writes to the primary store, reads and deletes a reference through the store that owns it (a move to S3 keeps the local bytes readable, GLD-020).
-- `pkg/blobstore/blobstoretest/blobstoretest.go` — Conformance suite of the `blobstore.Store` contract, run by every implementation.
-- `pkg/blobstore/filestore/filestore.go` — Local-filesystem `blobstore.Store` with `internal://` references and path-traversal guards.
-- `pkg/blobstore/filestore/filestore_test.go` — Runs the conformance suite plus extension, unsafe-reference and failed-write tests.
-- `pkg/blobstore/s3store/s3store.go` — S3-compatible `blobstore.Store` (Garage, GLD-020): `s3://<bucket>/<key>` references confined to a bucket and prefix, single or multipart streamed puts with SHA-256, seekable objects.
-- `pkg/blobstore/s3store/s3store_test.go` — Conformance suite, multipart round trip with range reads and failed puts against a test Garage; reference and configuration validation offline.
-- `pkg/blobstore/s3store/s3storetest/s3storetest.go` — `GOELAND_TEST_S3_*` settings of the test store, skipping without them or failing when `GOELAND_REQUIRE_S3_TESTS=true` (CI).
-- `pkg/runtimekit/doc.go` — Package comment: the building blocks shared by `goeland-server` and `goeland-notify` (GLD-112), no domain logic.
-- `pkg/runtimekit/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the database URL, the auth mode, the public URL.
-- `pkg/runtimekit/dbtransport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
-- `pkg/runtimekit/dbtransport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
-- `pkg/runtimekit/database.go` — The pgx pool (JIT off, custom plans, optional tracer), the bounded wait for the database at startup and the schema check of a process that never migrates.
-- `pkg/runtimekit/database_test.go` — Tests the bounded database wait (retries, zero timeout, cancellation).
-- `pkg/runtimekit/http.go` — JSON answers and the `/health` and `/readiness` probes.
-- `pkg/runtimekit/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
-- `pkg/runtimekit/notify.go` — The mail settings: `GOELAND_NOTIFY_LANG` and the SMTP relay (`GOELAND_SMTP_*`; a loopback relay only in demo mode, the public URL required).
-- `pkg/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
-- `pkg/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
-- `pkg/authadapter/context.go` — Authenticated user model, context storage and scope checks.
-- `pkg/authadapter/context_test.go` — Tests the authenticated-user context round trip.
-- `pkg/authadapter/doc.go` — Package documentation for the shared token verification adapter.
-- `pkg/authadapter/interceptor.go` — `TokenVerifier` interface and the Connect authentication interceptor.
-- `pkg/authadapter/interceptor_test.go` — Tests the interceptor, admin scope wildcard and composite nil handling.
-- `pkg/authadapter/jwt_verifier.go` — JWT verifier for the go-cloud-k8s-auth tokens: HS512 signature, required expiry, issuer, user claims mapped to scopes (GLD-078).
-- `pkg/authadapter/jwt_verifier_test.go` — Tests JWT claim mapping, the auth service payload format and every refusal (secret, algorithm, expiry, issuer, user).
-- `pkg/authadapter/pat_verifier.go` — Personal access token verification by cached introspection against the auth server.
-- `pkg/authadapter/pat_verifier_test.go` — Tests PAT introspection, server failure, prefix routing and the bounded cache.
-- `pkg/authadapter/verifiers.go` — `ErrInvalidToken` and the single-user dev token verifier.
-- `pkg/authadapter/verifiers_test.go` — Tests the dev token verifier.
-- `pkg/legacyimport/actors.go` — Import stages of the actors (person minimal identity, organization), their typed contacts checked by the API rules, and their correspondence address.
-- `pkg/legacyimport/cases.go` — Import stages of the case types (default confidentiality), cases (status, confidentiality, legacy number as business reference) and case grants (level mapping).
-- `pkg/legacyimport/doc.go` — Package documentation of the legacy data import: one transaction, set-based loading, deterministic ids, provenance and one batch marker.
-- `pkg/legacyimport/documents.go` — Import stages of the documents (streamed metadata, one version known by its digest, current version) and of the readers of the confidential ones.
-- `pkg/legacyimport/ids.go` — Deterministic UUIDv5 ids of imported rows and the import's source system and operator names.
-- `pkg/legacyimport/importer.go` — Import run: target checks, import batch, stage order, transaction (rolled back in a dry run), statistics, COPY helpers.
-- `pkg/legacyimport/legacyimport_test.go` — Unit tests of the import rules: ids, role codes, unit tree, case status, grants, contacts and addresses.
-- `pkg/legacyimport/orgunits.go` — Legacy org unit mapping shared with `cmd/goeland-import-orgunits` and the set-based unit stage (tree order, live units, sibling labels).
-- `pkg/legacyimport/indexes.go` — The secondary indexes of the bulk-loaded tables, dropped during the load and built again from their catalogue definition before the commit (unique indexes and primary keys stay).
-- `pkg/legacyimport/indexes_test.go` — Database tests (gated on `GOELAND_TEST_DATABASE_URL`): the set-aside indexes come back identical, the current version reference can be deferred.
-- `pkg/legacyimport/progress.go` — Progress of an import run as slog records: each step's start and end with its duration, each COPY's rows and rate, a heartbeat every 250,000 rows (names and counts only, never values); silent without a logger.
-- `pkg/legacyimport/progress_test.go` — Unit tests of the progress records on a fixed clock: step records, COPY heartbeat and rate, silent mode.
-- `pkg/legacyimport/report.go` — Counts of an import by stage: rows read, written, left out and adjusted, by reason; printed, and stored on the batch.
-- `pkg/legacyimport/roles.go` — Import stages of the actor, employee and unit roles on cases: relationship types created from the legacy roles, periods, open-edge uniqueness.
-- `pkg/legacyimport/sql.go` — Target statements and the legacy source queries of wave 1 (structural and minimal columns only).
-- `pkg/legacyimport/subjects.go` — Writes the `subject_ref`, `record_metadata` and provenance rows of imported subjects with their legacy dates and creators.
-- `pkg/legacyimport/things.go` — Import stages of the thing types and things (approximate LV95 location, parcel and building details).
-- `pkg/legacyimport/timeline.go` — Import stages of the case follow-ups (drafts, cited documents, final status) and the wave 2 link tables and role families.
-- `pkg/legacyimport/users.go` — Import stages of the employees as users, their unit and group memberships, and the security groups.
+- `internal/archtest/doc.go` — Package comment: no code, the home of the layer test of the Go packages (GLD-113).
+- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, commands) and fails on an import of the same or a higher layer or an unclassified package; `TestLayerRules` pins the rules on examples.
+- `internal/blobstore/blobstore.go` — Domain-neutral content-bytes contract (`Store`: Put/Get/Delete) with its sentinel errors (spec v2 §23), and the `SafeExt` / `ContextReader` helpers the stores share.
+- `internal/blobstore/blobstore_test.go` — Conformance of the chain, routing of a previous store's references, `SafeExt` cases.
+- `internal/blobstore/chain.go` — `Chain`: writes to the primary store, reads and deletes a reference through the store that owns it (a move to S3 keeps the local bytes readable, GLD-020).
+- `internal/blobstore/blobstoretest/blobstoretest.go` — Conformance suite of the `blobstore.Store` contract, run by every implementation.
+- `internal/blobstore/filestore/filestore.go` — Local-filesystem `blobstore.Store` with `internal://` references and path-traversal guards.
+- `internal/blobstore/filestore/filestore_test.go` — Runs the conformance suite plus extension, unsafe-reference and failed-write tests.
+- `internal/blobstore/s3store/s3store.go` — S3-compatible `blobstore.Store` (Garage, GLD-020): `s3://<bucket>/<key>` references confined to a bucket and prefix, single or multipart streamed puts with SHA-256, seekable objects.
+- `internal/blobstore/s3store/s3store_test.go` — Conformance suite, multipart round trip with range reads and failed puts against a test Garage; reference and configuration validation offline.
+- `internal/blobstore/s3store/s3storetest/s3storetest.go` — `GOELAND_TEST_S3_*` settings of the test store, skipping without them or failing when `GOELAND_REQUIRE_S3_TESTS=true` (CI).
+- `internal/runtimekit/doc.go` — Package comment: the building blocks shared by `goeland-server` and `goeland-notify` (GLD-112), no domain logic.
+- `internal/runtimekit/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the database URL, the auth mode, the public URL.
+- `internal/runtimekit/dbtransport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
+- `internal/runtimekit/dbtransport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
+- `internal/runtimekit/database.go` — The pgx pool (JIT off, custom plans, optional tracer), the bounded wait for the database at startup and the schema check of a process that never migrates.
+- `internal/runtimekit/database_test.go` — Tests the bounded database wait (retries, zero timeout, cancellation).
+- `internal/runtimekit/http.go` — JSON answers and the `/health` and `/readiness` probes.
+- `internal/runtimekit/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
+- `internal/runtimekit/notify.go` — The mail settings: `GOELAND_NOTIFY_LANG` and the SMTP relay (`GOELAND_SMTP_*`; a loopback relay only in demo mode, the public URL required).
+- `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
+- `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
+- `internal/authadapter/context.go` — Authenticated user model, context storage and scope checks.
+- `internal/authadapter/context_test.go` — Tests the authenticated-user context round trip.
+- `internal/authadapter/doc.go` — Package documentation for the shared token verification adapter.
+- `internal/authadapter/interceptor.go` — `TokenVerifier` interface and the Connect authentication interceptor.
+- `internal/authadapter/interceptor_test.go` — Tests the interceptor, admin scope wildcard and composite nil handling.
+- `internal/authadapter/jwt_verifier.go` — JWT verifier for the go-cloud-k8s-auth tokens: HS512 signature, required expiry, issuer, user claims mapped to scopes (GLD-078).
+- `internal/authadapter/jwt_verifier_test.go` — Tests JWT claim mapping, the auth service payload format and every refusal (secret, algorithm, expiry, issuer, user).
+- `internal/authadapter/pat_verifier.go` — Personal access token verification by cached introspection against the auth server.
+- `internal/authadapter/pat_verifier_test.go` — Tests PAT introspection, server failure, prefix routing and the bounded cache.
+- `internal/authadapter/verifiers.go` — `ErrInvalidToken` and the single-user dev token verifier.
+- `internal/authadapter/verifiers_test.go` — Tests the dev token verifier.
+- `internal/legacyimport/actors.go` — Import stages of the actors (person minimal identity, organization), their typed contacts checked by the API rules, and their correspondence address.
+- `internal/legacyimport/cases.go` — Import stages of the case types (default confidentiality), cases (status, confidentiality, legacy number as business reference) and case grants (level mapping).
+- `internal/legacyimport/doc.go` — Package documentation of the legacy data import: one transaction, set-based loading, deterministic ids, provenance and one batch marker.
+- `internal/legacyimport/documents.go` — Import stages of the documents (streamed metadata, one version known by its digest, current version) and of the readers of the confidential ones.
+- `internal/legacyimport/ids.go` — Deterministic UUIDv5 ids of imported rows and the import's source system and operator names.
+- `internal/legacyimport/importer.go` — Import run: target checks, import batch, stage order, transaction (rolled back in a dry run), statistics, COPY helpers.
+- `internal/legacyimport/legacyimport_test.go` — Unit tests of the import rules: ids, role codes, unit tree, case status, grants, contacts and addresses.
+- `internal/legacyimport/orgunits.go` — Legacy org unit mapping shared with `cmd/goeland-import-orgunits` and the set-based unit stage (tree order, live units, sibling labels).
+- `internal/legacyimport/indexes.go` — The secondary indexes of the bulk-loaded tables, dropped during the load and built again from their catalogue definition before the commit (unique indexes and primary keys stay).
+- `internal/legacyimport/indexes_test.go` — Database tests (gated on `GOELAND_TEST_DATABASE_URL`): the set-aside indexes come back identical, the current version reference can be deferred.
+- `internal/legacyimport/progress.go` — Progress of an import run as slog records: each step's start and end with its duration, each COPY's rows and rate, a heartbeat every 250,000 rows (names and counts only, never values); silent without a logger.
+- `internal/legacyimport/progress_test.go` — Unit tests of the progress records on a fixed clock: step records, COPY heartbeat and rate, silent mode.
+- `internal/legacyimport/report.go` — Counts of an import by stage: rows read, written, left out and adjusted, by reason; printed, and stored on the batch.
+- `internal/legacyimport/roles.go` — Import stages of the actor, employee and unit roles on cases: relationship types created from the legacy roles, periods, open-edge uniqueness.
+- `internal/legacyimport/sql.go` — Target statements and the legacy source queries of wave 1 (structural and minimal columns only).
+- `internal/legacyimport/subjects.go` — Writes the `subject_ref`, `record_metadata` and provenance rows of imported subjects with their legacy dates and creators.
+- `internal/legacyimport/things.go` — Import stages of the thing types and things (approximate LV95 location, parcel and building details).
+- `internal/legacyimport/timeline.go` — Import stages of the case follow-ups (drafts, cited documents, final status) and the wave 2 link tables and role families.
+- `internal/legacyimport/users.go` — Import stages of the employees as users, their unit and group memberships, and the security groups.
 
-## Access domain (`pkg/access`)
+## Access domain (`internal/access`)
 
-- `pkg/access/connect_server.go` — `AccessService` ConnectRPC adapter: effective access, grants, groups and members.
-- `pkg/access/doc.go` — Package documentation for the grants and security groups domain.
-- `pkg/access/mappers.go` — Access domain → proto mappers: effective access, grants, groups, members (grantee kind, level and source conversions are core's, `pkg/core/access_mappers.go`).
-- `pkg/access/model.go` — Grants, groups, members and their inputs, and the access audit event types (grantee kinds are `core.GranteeKind`).
-- `pkg/access/service.go` — Access repository interface and validation of grant, group and member operations.
-- `pkg/access/sql.go` — Raw SQL of grants (with grantee labels, current grant, FULL_CONTROL count) and of groups and members.
-- `pkg/access/storage_postgres.go` — pgx storage: audited grant set / change / revoke keeping history and the last FULL_CONTROL, groups as GROUP subjects, membership as relationships.
-- `pkg/access/audit_state_test.go` — Checks that GROUP_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
-- `pkg/access/module/module.go` — Bundleable access module: dependency validation and lifecycle.
-- `pkg/access/module/routes.go` — Access module routes: Vanguard services for bundling and standalone registration.
+- `internal/access/connect_server.go` — `AccessService` ConnectRPC adapter: effective access, grants, groups and members.
+- `internal/access/doc.go` — Package documentation for the grants and security groups domain.
+- `internal/access/mappers.go` — Access domain → proto mappers: effective access, grants, groups, members (grantee kind, level and source conversions are core's, `internal/core/access_mappers.go`).
+- `internal/access/model.go` — Grants, groups, members and their inputs, and the access audit event types (grantee kinds are `core.GranteeKind`).
+- `internal/access/service.go` — Access repository interface and validation of grant, group and member operations.
+- `internal/access/sql.go` — Raw SQL of grants (with grantee labels, current grant, FULL_CONTROL count) and of groups and members.
+- `internal/access/storage_postgres.go` — pgx storage: audited grant set / change / revoke keeping history and the last FULL_CONTROL, groups as GROUP subjects, membership as relationships.
+- `internal/access/audit_state_test.go` — Checks that GROUP_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
+- `internal/access/module/module.go` — Bundleable access module: dependency validation and lifecycle.
+- `internal/access/module/routes.go` — Access module routes: Vanguard services for bundling and standalone registration.
 
-## Case export (`pkg/caseexport`)
+## Case export (`internal/caseexport`)
 
-- `pkg/caseexport/archive.go` — Archive assembly as the requester (case, timeline, tasks, circulations, readable relationships and documents with all versions, audit, provenance, withheld counts) and ZIP streaming with digest checks.
-- `pkg/caseexport/connect_server.go` — `CaseExportService` ConnectRPC adapter: request, get and list exports.
-- `pkg/caseexport/doc.go` — Package documentation for the case export (GLD-029).
-- `pkg/caseexport/mappers.go` — Export job domain → proto mapper (the storage reference stays internal).
-- `pkg/caseexport/model.go` — Export job model and states, request input, worker configuration and archive layout constants.
-- `pkg/caseexport/service.go` — Export requests (MANAGE, EXPORT recorded granted or refused), requester-only reads and archive opening.
-- `pkg/caseexport/sql.go` — Raw SQL of the export jobs: queue claim with `SKIP LOCKED`, finish, fail, requeue, expiry, withheld counts, provenance.
-- `pkg/caseexport/worker.go` — Background worker: claims and builds exports, records EXPORT for confidential documents, expires archives.
-- `pkg/caseexport/module/module.go` — Bundleable case export module: dependency validation, worker run.
-- `pkg/caseexport/module/routes.go` — Case export module routes: Vanguard services for bundling and standalone registration.
+- `internal/caseexport/archive.go` — Archive assembly as the requester (case, timeline, tasks, circulations, readable relationships and documents with all versions, audit, provenance, withheld counts) and ZIP streaming with digest checks.
+- `internal/caseexport/connect_server.go` — `CaseExportService` ConnectRPC adapter: request, get and list exports.
+- `internal/caseexport/doc.go` — Package documentation for the case export (GLD-029).
+- `internal/caseexport/mappers.go` — Export job domain → proto mapper (the storage reference stays internal).
+- `internal/caseexport/model.go` — Export job model and states, request input, worker configuration and archive layout constants.
+- `internal/caseexport/service.go` — Export requests (MANAGE, EXPORT recorded granted or refused), requester-only reads and archive opening.
+- `internal/caseexport/sql.go` — Raw SQL of the export jobs: queue claim with `SKIP LOCKED`, finish, fail, requeue, expiry, withheld counts, provenance.
+- `internal/caseexport/worker.go` — Background worker: claims and builds exports, records EXPORT for confidential documents, expires archives.
+- `internal/caseexport/module/module.go` — Bundleable case export module: dependency validation, worker run.
+- `internal/caseexport/module/routes.go` — Case export module routes: Vanguard services for bundling and standalone registration.
 
-## Circulation domain (`pkg/circulation`)
+## Circulation domain (`internal/circulation`)
 
-- `pkg/circulation/connect_server.go` — `CirculationService` ConnectRPC adapter.
-- `pkg/circulation/doc.go` — Package documentation for the case circulations.
-- `pkg/circulation/mappers.go` — Circulation and recipient domain ↔ proto mappers (overdue and awaiting computed).
-- `pkg/circulation/model.go` — Status, response, circulation and recipient models with `db` tags and inputs.
-- `pkg/circulation/repository.go` — Circulation persistence interface.
-- `pkg/circulation/service.go` — Circulation rules: texts, recipient checks and step renumbering, required answer texts and reasons.
-- `pkg/circulation/service_test.go` — Tests step renumbering, recipient rejection, answer validation and names.
-- `pkg/circulation/sql.go` — Raw SQL: circulations, recipients with labels and task status, answers, step progress, summaries.
-- `pkg/circulation/storage_postgres.go` — Orchestration in one transaction: recipient tasks per step, answers as RESPONSE entries, next step or completion, cancellation; `EnsureNoOpenCirculationsTx`.
-- `pkg/circulation/module/module.go` — Bundleable circulation module: dependency validation and lifecycle.
-- `pkg/circulation/module/routes.go` — Circulation interceptor chain, Vanguard services and standalone routes.
+- `internal/circulation/connect_server.go` — `CirculationService` ConnectRPC adapter.
+- `internal/circulation/doc.go` — Package documentation for the case circulations.
+- `internal/circulation/mappers.go` — Circulation and recipient domain ↔ proto mappers (overdue and awaiting computed).
+- `internal/circulation/model.go` — Status, response, circulation and recipient models with `db` tags and inputs.
+- `internal/circulation/repository.go` — Circulation persistence interface.
+- `internal/circulation/service.go` — Circulation rules: texts, recipient checks and step renumbering, required answer texts and reasons.
+- `internal/circulation/service_test.go` — Tests step renumbering, recipient rejection, answer validation and names.
+- `internal/circulation/sql.go` — Raw SQL: circulations, recipients with labels and task status, answers, step progress, summaries.
+- `internal/circulation/storage_postgres.go` — Orchestration in one transaction: recipient tasks per step, answers as RESPONSE entries, next step or completion, cancellation; `EnsureNoOpenCirculationsTx`.
+- `internal/circulation/module/module.go` — Bundleable circulation module: dependency validation and lifecycle.
+- `internal/circulation/module/routes.go` — Circulation interceptor chain, Vanguard services and standalone routes.
 
-## Core domain (`pkg/core`)
+## Core domain (`internal/core`)
 
-- `pkg/core/authorizer.go` — `Authorizer`: the Connect adapters' check of the caller's level on the subject an RPC addresses.
-- `pkg/core/activity.go` — The caller's activity (GLD-088): last change and last consultation of listed subjects, `Authorizer.MyActivity` for the list responses.
-- `pkg/core/capped.go` — Capped searches and lists (GLD-053): `CappedPageSQL` (matches read in index order up to the count limit, then the page), `MetadataLateralSQL`, `CapTotal`.
-- `pkg/core/capped_test.go` — Unit tests of the capped total and of the shape of a capped query.
-- `pkg/core/sorting.go` — Sortable lists (GLD-055): `Sort`, `ParseOrderBy` (order_by against a field whitelist), sort fields and their per-sort queries, directions (NULL last).
-- `pkg/core/batch.go` — Batch loading for list pages: `GetSubjectHeadersTx`, `CollectIndexedTx`, `CollectGroupedTx`, `IDsOf`, `UniqueIDs` (one query per related kind instead of per row).
-- `pkg/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
-- `pkg/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
-- `pkg/core/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets, added as `via` to the audit metadata.
-- `pkg/core/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
-- `pkg/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
-- `pkg/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
-- `pkg/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes, and the paged, filtered log.
-- `pkg/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
-- `pkg/core/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
-- `pkg/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.
-- `pkg/core/outbox.go` — Transactional outbox model (GLD-028): `OutboxEvent`, the insert called by `InsertAuditEventTx`, the retry delay and the status / replay service methods.
-- `pkg/core/outbox_test.go` — Unit tests of the outbox retry delay, consumer names and per-consumer delivery errors.
-- `pkg/core/outbox_worker.go` — `OutboxWorker`: claims due events (SKIP LOCKED, lease), delivers them to every `OutboxConsumer`, retries, gives up, purges, and listens on `OutboxChannel`.
-- `pkg/core/recordfilter.go` — List filters shared by the domain searches: `DateRange` (days in Europe/Zurich, `DayRangeSQL` / `TimeRangeSQL`) and `RecordFilter` (creation day and creator, `RecordFilterSQL`) (GLD-074).
-- `pkg/core/recordfilter_test.go` — Unit tests of the date range parsing and the record filter arguments.
-- `pkg/core/storage_outbox.go` — Outbox status counts, failed events per consumer and replay, in PostgreSQL.
-- `pkg/core/textsearch.go` — Text query helpers: `QueryWords`, `PrefixTSQuery` (start-of-word tsquery, quoted words) and `TextMatchSQL`, shared by every search (GLD-064).
-- `pkg/core/textsearch_test.go` — Tests the word split and the start-of-word tsquery (punctuation, accents, injection, bound).
-- `pkg/core/strictjson.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
-- `pkg/core/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
-- `pkg/core/authctx.go` — Scope constants, caller requirement, server-side operator identity, timeout interceptor, error mapping.
-- `pkg/core/authctx_test.go` — Tests operator identity, error mapping and request-ID context.
-- `pkg/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
-- `pkg/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046).
-- `pkg/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
-- `pkg/core/coretest/audit_state.go` — `AssertStateCovers`: a domain's audit state holds every field of its update input (GLD-105).
-- `pkg/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
-- `pkg/core/database.go` — Shared database helpers: `InTx` (begin, commit, rollback), SQLSTATE constants, `PgErrorWithCode` and the `MapDBError` base each domain's error translation builds on.
-- `pkg/core/database_test.go` — Tests `MapDBError`, `PgErrorWithCode` and `InTx` (commit, rollback, begin and commit errors).
-- `pkg/core/doc.go` — Package documentation for the transversal core domain.
-- `pkg/core/email.go` — Shared e-mail address normalization (bare address, dotted lower-cased domain).
-- `pkg/core/errors.go` — Domain sentinel errors shared by every domain package.
-- `pkg/core/mappers.go` — Core domain ↔ proto mappers and timestamp helpers.
-- `pkg/core/model.go` — Core domain model with `db` tags: subjects, record metadata, audit events, relationships.
-- `pkg/core/pagination.go` — Page token encoding and page size normalization.
-- `pkg/core/pagination_test.go` — Tests pagination helpers and subject kind validation.
-- `pkg/core/reference.go` — Reference catalogues, the change log model, code and text validation, and `MutateReference` (change + log in one transaction).
-- `pkg/core/reference_admin_test.go` — Tests that reference administration needs `goeland:admin` and the code rule.
-- `pkg/core/reference_relationship.go` — Relationship type administration (create, update, kinds immutable) and the change log listing.
-- `pkg/core/relationship_summary.go` — Relationship groups of a subject (GLD-063): counts per type and direction as the viewer may read them, open cases, split by case or document type; details of a list's other end.
-- `pkg/core/repository.go` — Core persistence interface.
-- `pkg/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
-- `pkg/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
-- `pkg/core/requestctx.go` — Request ID propagation through the context.
-- `pkg/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
-- `pkg/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role, outbox and relationship-list projections alias-prefixed).
-- `pkg/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.
-- `pkg/core/storage_postgres.go` — pgx implementation of the core repository.
-- `pkg/core/storage_users.go` — pgx persistence of internal users: first-sight registration (USER subject, governance, audit), profile updates, batch lookup.
-- `pkg/core/tx.go` — Exported transaction-scoped helpers reused by sibling domains for atomic identity, governance and audit.
-- `pkg/core/user.go` — Internal user model, token profile and the `RecordingVerifier` that records every verified caller and sets its scopes from its stored roles (bootstrap administrators, role cache).
-- `pkg/core/user_test.go` — Tests token profiles, labels and the recording verifier (change-only writes, best effort, invalid tokens, admin scope from roles, role cache, bootstrap, fail closed).
-- `pkg/core/users_service_test.go` — Tests `BatchGetUsers` validation (blank, too many, repeated ids).
-- `pkg/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
-- `pkg/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for the domains' `*_UPDATED` audit events (GLD-105).
-- `pkg/core/audit_diff_test.go` — Unit test of `ChangedStates`.
-- `pkg/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock.
-- `pkg/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.
-- `pkg/core/module/module.go` — Bundleable core module: dependency validation, service construction, lifecycle.
-- `pkg/core/module/routes.go` — Core interceptor chain, Vanguard services and standalone route registration.
-- `pkg/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`, `RuntimeAppendOnlyTables`), the pending-migration check and the schema-owner detection.
-- `pkg/core/module/runtime_role_test.go` — Tests pending versions, role names, and that every `DELETE FROM` of the server's sources is granted.
-- `pkg/core/module/db/migrations/0001_subject_core.sql` — Schema migration: extensions, `subject_kind`, `subject_ref`, `record_metadata`, `audit_event`.
-- `pkg/core/module/db/migrations/0002_relationships.sql` — Schema migration: `relationship_type` and `subject_relationship` with active-edge uniqueness.
-- `pkg/core/module/db/migrations/0003_document.sql` — Schema migration: `document_type` and `document` with generated search vector.
-- `pkg/core/module/db/migrations/0004_seed_reference_data.sql` — Seed migration: reference document and relationship types.
-- `pkg/core/module/db/migrations/0005_document_unaccent_search.sql` — Migration: `immutable_unaccent()` and accent-insensitive document search.
-- `pkg/core/module/db/migrations/0006_actor.sql` — Schema migration: `actor`, `actor_contact` and seeded `organization_category`.
-- `pkg/core/module/db/migrations/0008_document_versions.sql` — Schema migration: `content_blob` (unique SHA-256), `document_version` with its immutability trigger, `document.current_version_id`, lossless backfill.
-- `pkg/core/module/db/migrations/0009_drop_document_file_columns.sql` — Schema migration: drops the document file/version columns superseded by 0008 (reversible from the current version).
-- `pkg/core/module/db/migrations/0016_thing.sql` — Schema migration: `thing_type`, `thing` (EPSG:2056 geometry, GIST, validity check), `thing_parcel` (EGRID), `thing_building` (EGID), land-rights roles, thing types administrable.
-- `pkg/core/module/db/migrations/0018_org_unit.sql` — Schema migration: `org_unit_type` (7 seeded types), `org_unit` (tree without cycles, sibling-unique labels, external reference, dissolution), typed `owner_org_id`, case ↔ unit roles.
-- `pkg/core/module/db/migrations/0019_task.sql` — Schema migration: `task_type` (5 seeded types), `case_task` (lifecycle stamps, one assignee, origin), `case_task_assignment` history, `USER_MEMBER_OF_ORG_UNIT`.
-- `pkg/core/module/db/migrations/0020_circulation.sql` — Schema migration: `case_circulation` (steps, status stamps) and `case_circulation_recipient` (one user or unit, task, response, timeline entry), CIRCULATION_RESPONSE task type.
-- `pkg/core/module/db/migrations/0021_append_only_logs.sql` — Schema migration: triggers making `audit_event` and `reference_change` refuse UPDATE, DELETE and TRUNCATE.
-- `pkg/core/module/db/migrations/0022_app_roles.sql` — Schema migration: `app_role` (ADMIN seeded) and the `app_user_role` history; the former admin flag migrated, `app_user.is_admin` dropped.
-- `pkg/core/module/db/migrations/0023_access_grants.sql` — Schema migration: GROUP kind and `security_group`, `USER_MEMBER_OF_GROUP`, kind-wide roles (ACTOR_MANAGER, THING_MANAGER), `access_grant` with history, grants backfilled for existing subjects.
-- `pkg/core/module/db/migrations/0024_case_type_defaults.sql` — Schema migration: a case type's default confidentiality and `case_type_default_grant` template lines.
-- `pkg/core/module/db/migrations/0025_import_provenance.sql` — Schema migration: `import_batch` (one marker per import run, with its counts) and `subject_provenance` (source system, table and id of an imported subject).
-- `pkg/core/module/db/migrations/0026_search_order_indexes.sql` — Schema migration: indexes on the sort keys of the searches and of the relationship lists of a subject (GLD-053).
-- `pkg/core/module/db/migrations/0027_sort_indexes.sql` — Schema migration: indexes on the sortable columns of the case, document and thing lists and on the business reference sort (GLD-055).
-- `pkg/core/module/db/migrations/0028_access_audit.sql` — Schema migration: append-only `access_audit_event`, the sensitive read audit of confidential subjects (GLD-033).
-- `pkg/core/module/db/migrations/0029_contact_history_relationship_kinds.sql` — Schema migration: `actor_contact.ended_at`/`ended_by` for non-destructive contact replacement (GLD-007) and the trigger checking relationship kinds (GLD-060).
-- `pkg/core/module/db/migrations/0030_case_export.sql` — Schema migration: `case_export` jobs of the case export (GLD-029): queue, archive reference and expiry.
-- `pkg/core/module/db/migrations/0034_outbox.sql` — Schema migration: `outbox_event`, one per audit event, with its delivery state and queue indexes (GLD-028).
-- `pkg/core/module/db/migrations/0035_retention.sql` — Schema migration: `retention_policy` (example policies), the case type default policy, `subject_retention`, `retention_hold`, the RECORDS_MANAGER role (GLD-032).
-- `pkg/core/module/db/migrations/0036_disposition.sql` — Schema migration: `disposition_bordereau` and `disposition_item` (approval per case), the retention outcome (ARCHIVED / DISPOSED), the TRANSFER purpose of `case_export` (GLD-032 step B1).
-- `pkg/core/module/db/migrations/0037_elimination.sql` — Schema migration: the controlled exception of the audit, timeline and document version guards during an elimination (`goeland.disposal`), destroyed files (`content_blob.disposed_at`) (GLD-077).
-- `pkg/core/module/db/migrations/0038_deferrable_current_version.sql` — Schema migration: `document.current_version_id` deferrable (initially immediate), so the legacy import writes a document with its current version before the version.
-- `pkg/core/module/db/migrations/0039_orphan_uploads.sql` — Schema migration: `content_blob.uploaded_at` and the index of the held blobs by age, for the orphan upload collection (GLD-045).
-- `pkg/core/module/db/migrations/0040_demo_dataset.sql` — Schema migration: the `demo_dataset` marker row `demo-seed` writes, without which the demo authentication mode refuses to start (GLD-085).
-- `pkg/core/module/db/migrations/0041_access_log.sql` — Schema migration: the access log takes every read (READ) and refused change (WRITE_DENIED), whatever the confidentiality (GLD-089).
-- `pkg/core/module/db/migrations/0043_user_preregistration.sql` — Schema migration: pre-registered users, without a sign-in yet (`first_seen_at` NULL) and with the administrator who registered them (GLD-093).
-- `pkg/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
-- `pkg/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
-- `pkg/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
-- `pkg/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
-- `pkg/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
-- `pkg/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
-- `pkg/core/module/db/migrations/0050_notification.sql` — Schema migration: the `USER_DISPATCHES_ORG_UNIT` relationship type (a unit's dispatcher), the `notification` table (one row per event and recipient, read mark, mail status and retries) and `notification_preference` (GLD-102).
-- `pkg/core/module/db/migrations/0051_notification_subscription.sql` — Schema migration: `notification_subscription` (a person's case or type and its events), `notification_digest` (its period and hour), the `SUBSCRIPTION` category and the `digest` flag of a notification (GLD-111).
-- `pkg/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
-- `pkg/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
-- `pkg/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
-- `pkg/core/module/db/migrations/0031_relationship_roles.sql` — Schema migration: the role a relationship type names (label, plural, end, preposition), seeded and imported types filled (GLD-063).
-- `pkg/core/module/db/migrations/0017_timeline.sql` — Schema migration: `case_timeline_entry` (lifecycle stamps, same-case corrections) and `timeline_document_link` (pinned version), with immutability triggers.
-- `pkg/core/module/db/migrations/0015_reference_change.sql` — Schema migration: the append-only `reference_change` log of reference data changes.
-- `pkg/core/module/db/migrations/0014_actor_address.sql` — Schema migration: `address` and the typed M:N `actor_address` (one principal, ended links kept), `ACTOR_BRANCH_OF_ACTOR` and `ACTOR_CONTACT_PERSON_OF_ACTOR` types.
-- `pkg/core/module/db/migrations/0013_person_identity.sql` — Schema migration: person minimal identity (salutation, last and first name, person-only) and the actor search vector over the names.
-- `pkg/core/module/db/migrations/0012_app_user.sql` — Schema migration: `app_user`, the internal users recorded from verified tokens, each a USER subject.
-- `pkg/core/module/db/migrations/0011_relationship_end.sql` — Schema migration: uniqueness on open relationships only (ended ones kept as history) and the validity-order check.
-- `pkg/core/module/db/migrations/0010_case.sql` — Schema migration: `case_type` (with reference namespace) and `case_file` (status lifecycle, closure stamps, search vector), expanded case roles.
-- `pkg/core/module/db/migrations/0007_business_ref.sql` — Schema migration: `subject_ref.business_ref` + namespace (unique per namespace) and the `business_ref_counter` allocator.
+- `internal/core/authorizer.go` — `Authorizer`: the Connect adapters' check of the caller's level on the subject an RPC addresses.
+- `internal/core/activity.go` — The caller's activity (GLD-088): last change and last consultation of listed subjects, `Authorizer.MyActivity` for the list responses.
+- `internal/core/capped.go` — Capped searches and lists (GLD-053): `CappedPageSQL` (matches read in index order up to the count limit, then the page), `MetadataLateralSQL`, `CapTotal`.
+- `internal/core/capped_test.go` — Unit tests of the capped total and of the shape of a capped query.
+- `internal/core/sorting.go` — Sortable lists (GLD-055): `Sort`, `ParseOrderBy` (order_by against a field whitelist), sort fields and their per-sort queries, directions (NULL last).
+- `internal/core/batch.go` — Batch loading for list pages: `GetSubjectHeadersTx`, `CollectIndexedTx`, `CollectGroupedTx`, `IDsOf`, `UniqueIDs` (one query per related kind instead of per row).
+- `internal/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
+- `internal/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
+- `internal/core/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets, added as `via` to the audit metadata.
+- `internal/core/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
+- `internal/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
+- `internal/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
+- `internal/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes, and the paged, filtered log.
+- `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
+- `internal/core/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
+- `internal/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.
+- `internal/core/outbox.go` — Transactional outbox model (GLD-028): `OutboxEvent`, the insert called by `InsertAuditEventTx`, the retry delay and the status / replay service methods.
+- `internal/core/outbox_test.go` — Unit tests of the outbox retry delay, consumer names and per-consumer delivery errors.
+- `internal/core/outbox_worker.go` — `OutboxWorker`: claims due events (SKIP LOCKED, lease), delivers them to every `OutboxConsumer`, retries, gives up, purges, and listens on `OutboxChannel`.
+- `internal/core/recordfilter.go` — List filters shared by the domain searches: `DateRange` (days in Europe/Zurich, `DayRangeSQL` / `TimeRangeSQL`) and `RecordFilter` (creation day and creator, `RecordFilterSQL`) (GLD-074).
+- `internal/core/recordfilter_test.go` — Unit tests of the date range parsing and the record filter arguments.
+- `internal/core/storage_outbox.go` — Outbox status counts, failed events per consumer and replay, in PostgreSQL.
+- `internal/core/textsearch.go` — Text query helpers: `QueryWords`, `PrefixTSQuery` (start-of-word tsquery, quoted words) and `TextMatchSQL`, shared by every search (GLD-064).
+- `internal/core/textsearch_test.go` — Tests the word split and the start-of-word tsquery (punctuation, accents, injection, bound).
+- `internal/core/strictjson.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
+- `internal/core/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
+- `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity, timeout interceptor, error mapping.
+- `internal/core/authctx_test.go` — Tests operator identity, error mapping and request-ID context.
+- `internal/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
+- `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046).
+- `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
+- `internal/core/coretest/audit_state.go` — `AssertStateCovers`: a domain's audit state holds every field of its update input (GLD-105).
+- `internal/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
+- `internal/core/database.go` — Shared database helpers: `InTx` (begin, commit, rollback), SQLSTATE constants, `PgErrorWithCode` and the `MapDBError` base each domain's error translation builds on.
+- `internal/core/database_test.go` — Tests `MapDBError`, `PgErrorWithCode` and `InTx` (commit, rollback, begin and commit errors).
+- `internal/core/doc.go` — Package documentation for the transversal core domain.
+- `internal/core/email.go` — Shared e-mail address normalization (bare address, dotted lower-cased domain).
+- `internal/core/errors.go` — Domain sentinel errors shared by every domain package.
+- `internal/core/mappers.go` — Core domain ↔ proto mappers and timestamp helpers.
+- `internal/core/model.go` — Core domain model with `db` tags: subjects, record metadata, audit events, relationships.
+- `internal/core/pagination.go` — Page token encoding and page size normalization.
+- `internal/core/pagination_test.go` — Tests pagination helpers and subject kind validation.
+- `internal/core/reference.go` — Reference catalogues, the change log model, code and text validation, and `MutateReference` (change + log in one transaction).
+- `internal/core/reference_admin_test.go` — Tests that reference administration needs `goeland:admin` and the code rule.
+- `internal/core/reference_relationship.go` — Relationship type administration (create, update, kinds immutable) and the change log listing.
+- `internal/core/relationship_summary.go` — Relationship groups of a subject (GLD-063): counts per type and direction as the viewer may read them, open cases, split by case or document type; details of a list's other end.
+- `internal/core/repository.go` — Core persistence interface.
+- `internal/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
+- `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
+- `internal/core/requestctx.go` — Request ID propagation through the context.
+- `internal/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
+- `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role, outbox and relationship-list projections alias-prefixed).
+- `internal/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.
+- `internal/core/storage_postgres.go` — pgx implementation of the core repository.
+- `internal/core/storage_users.go` — pgx persistence of internal users: first-sight registration (USER subject, governance, audit), profile updates, batch lookup.
+- `internal/core/tx.go` — Exported transaction-scoped helpers reused by sibling domains for atomic identity, governance and audit.
+- `internal/core/user.go` — Internal user model, token profile and the `RecordingVerifier` that records every verified caller and sets its scopes from its stored roles (bootstrap administrators, role cache).
+- `internal/core/user_test.go` — Tests token profiles, labels and the recording verifier (change-only writes, best effort, invalid tokens, admin scope from roles, role cache, bootstrap, fail closed).
+- `internal/core/users_service_test.go` — Tests `BatchGetUsers` validation (blank, too many, repeated ids).
+- `internal/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
+- `internal/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for the domains' `*_UPDATED` audit events (GLD-105).
+- `internal/core/audit_diff_test.go` — Unit test of `ChangedStates`.
+- `internal/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock.
+- `internal/core/module/migrate_test.go` — Tests migration parsing, PL/pgSQL block handling and version keys.
+- `internal/core/module/module.go` — Bundleable core module: dependency validation, service construction, lifecycle.
+- `internal/core/module/routes.go` — Core interceptor chain, Vanguard services and standalone route registration.
+- `internal/core/module/runtime_role.go` — The runtime role (GLD-046): its grants (`GrantRuntimeRole`, `RuntimeDeletableTables`, `RuntimeAppendOnlyTables`), the pending-migration check and the schema-owner detection.
+- `internal/core/module/runtime_role_test.go` — Tests pending versions, role names, and that every `DELETE FROM` of the server's sources is granted.
+- `internal/core/module/db/migrations/0001_subject_core.sql` — Schema migration: extensions, `subject_kind`, `subject_ref`, `record_metadata`, `audit_event`.
+- `internal/core/module/db/migrations/0002_relationships.sql` — Schema migration: `relationship_type` and `subject_relationship` with active-edge uniqueness.
+- `internal/core/module/db/migrations/0003_document.sql` — Schema migration: `document_type` and `document` with generated search vector.
+- `internal/core/module/db/migrations/0004_seed_reference_data.sql` — Seed migration: reference document and relationship types.
+- `internal/core/module/db/migrations/0005_document_unaccent_search.sql` — Migration: `immutable_unaccent()` and accent-insensitive document search.
+- `internal/core/module/db/migrations/0006_actor.sql` — Schema migration: `actor`, `actor_contact` and seeded `organization_category`.
+- `internal/core/module/db/migrations/0008_document_versions.sql` — Schema migration: `content_blob` (unique SHA-256), `document_version` with its immutability trigger, `document.current_version_id`, lossless backfill.
+- `internal/core/module/db/migrations/0009_drop_document_file_columns.sql` — Schema migration: drops the document file/version columns superseded by 0008 (reversible from the current version).
+- `internal/core/module/db/migrations/0016_thing.sql` — Schema migration: `thing_type`, `thing` (EPSG:2056 geometry, GIST, validity check), `thing_parcel` (EGRID), `thing_building` (EGID), land-rights roles, thing types administrable.
+- `internal/core/module/db/migrations/0018_org_unit.sql` — Schema migration: `org_unit_type` (7 seeded types), `org_unit` (tree without cycles, sibling-unique labels, external reference, dissolution), typed `owner_org_id`, case ↔ unit roles.
+- `internal/core/module/db/migrations/0019_task.sql` — Schema migration: `task_type` (5 seeded types), `case_task` (lifecycle stamps, one assignee, origin), `case_task_assignment` history, `USER_MEMBER_OF_ORG_UNIT`.
+- `internal/core/module/db/migrations/0020_circulation.sql` — Schema migration: `case_circulation` (steps, status stamps) and `case_circulation_recipient` (one user or unit, task, response, timeline entry), CIRCULATION_RESPONSE task type.
+- `internal/core/module/db/migrations/0021_append_only_logs.sql` — Schema migration: triggers making `audit_event` and `reference_change` refuse UPDATE, DELETE and TRUNCATE.
+- `internal/core/module/db/migrations/0022_app_roles.sql` — Schema migration: `app_role` (ADMIN seeded) and the `app_user_role` history; the former admin flag migrated, `app_user.is_admin` dropped.
+- `internal/core/module/db/migrations/0023_access_grants.sql` — Schema migration: GROUP kind and `security_group`, `USER_MEMBER_OF_GROUP`, kind-wide roles (ACTOR_MANAGER, THING_MANAGER), `access_grant` with history, grants backfilled for existing subjects.
+- `internal/core/module/db/migrations/0024_case_type_defaults.sql` — Schema migration: a case type's default confidentiality and `case_type_default_grant` template lines.
+- `internal/core/module/db/migrations/0025_import_provenance.sql` — Schema migration: `import_batch` (one marker per import run, with its counts) and `subject_provenance` (source system, table and id of an imported subject).
+- `internal/core/module/db/migrations/0026_search_order_indexes.sql` — Schema migration: indexes on the sort keys of the searches and of the relationship lists of a subject (GLD-053).
+- `internal/core/module/db/migrations/0027_sort_indexes.sql` — Schema migration: indexes on the sortable columns of the case, document and thing lists and on the business reference sort (GLD-055).
+- `internal/core/module/db/migrations/0028_access_audit.sql` — Schema migration: append-only `access_audit_event`, the sensitive read audit of confidential subjects (GLD-033).
+- `internal/core/module/db/migrations/0029_contact_history_relationship_kinds.sql` — Schema migration: `actor_contact.ended_at`/`ended_by` for non-destructive contact replacement (GLD-007) and the trigger checking relationship kinds (GLD-060).
+- `internal/core/module/db/migrations/0030_case_export.sql` — Schema migration: `case_export` jobs of the case export (GLD-029): queue, archive reference and expiry.
+- `internal/core/module/db/migrations/0034_outbox.sql` — Schema migration: `outbox_event`, one per audit event, with its delivery state and queue indexes (GLD-028).
+- `internal/core/module/db/migrations/0035_retention.sql` — Schema migration: `retention_policy` (example policies), the case type default policy, `subject_retention`, `retention_hold`, the RECORDS_MANAGER role (GLD-032).
+- `internal/core/module/db/migrations/0036_disposition.sql` — Schema migration: `disposition_bordereau` and `disposition_item` (approval per case), the retention outcome (ARCHIVED / DISPOSED), the TRANSFER purpose of `case_export` (GLD-032 step B1).
+- `internal/core/module/db/migrations/0037_elimination.sql` — Schema migration: the controlled exception of the audit, timeline and document version guards during an elimination (`goeland.disposal`), destroyed files (`content_blob.disposed_at`) (GLD-077).
+- `internal/core/module/db/migrations/0038_deferrable_current_version.sql` — Schema migration: `document.current_version_id` deferrable (initially immediate), so the legacy import writes a document with its current version before the version.
+- `internal/core/module/db/migrations/0039_orphan_uploads.sql` — Schema migration: `content_blob.uploaded_at` and the index of the held blobs by age, for the orphan upload collection (GLD-045).
+- `internal/core/module/db/migrations/0040_demo_dataset.sql` — Schema migration: the `demo_dataset` marker row `demo-seed` writes, without which the demo authentication mode refuses to start (GLD-085).
+- `internal/core/module/db/migrations/0041_access_log.sql` — Schema migration: the access log takes every read (READ) and refused change (WRITE_DENIED), whatever the confidentiality (GLD-089).
+- `internal/core/module/db/migrations/0043_user_preregistration.sql` — Schema migration: pre-registered users, without a sign-in yet (`first_seen_at` NULL) and with the administrator who registered them (GLD-093).
+- `internal/core/module/db/migrations/0044_ai_action.sql` — Schema migration: `ai_action`, an agent's proposal with what was proposed and applied, the person it waits for and the decision (GLD-030).
+- `internal/core/module/db/migrations/0045_portal.sql` — Schema migration: `portal_account` (a citizen's sign-in id mapped to a person actor) and the append-only `requester_share` (an entry or document version shared with the requester), access log source REQUESTER (GLD-086).
+- `internal/core/module/db/migrations/0046_portal_filing.sql` — Schema migration: a case type's responsible unit and portal settings (open, label, help), task origin PORTAL and the seeded PORTAL_TRIAGE task type (GLD-101).
+- `internal/core/module/db/migrations/0047_content_upload.sql` — Schema migration: one row per uploader of a content blob, which entitles them to attach it (GLD-104).
+- `internal/core/module/db/migrations/0048_disposal_definer.sql` — Schema migration: the guards accept the elimination's blanking from the schema owner only, through the `SECURITY DEFINER` function `eliminate_case_records` (GLD-105).
+- `internal/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
+- `internal/core/module/db/migrations/0050_notification.sql` — Schema migration: the `USER_DISPATCHES_ORG_UNIT` relationship type (a unit's dispatcher), the `notification` table (one row per event and recipient, read mark, mail status and retries) and `notification_preference` (GLD-102).
+- `internal/core/module/db/migrations/0051_notification_subscription.sql` — Schema migration: `notification_subscription` (a person's case or type and its events), `notification_digest` (its period and hour), the `SUBSCRIPTION` category and the `digest` flag of a notification (GLD-111).
+- `internal/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
+- `internal/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
+- `internal/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
+- `internal/core/module/db/migrations/0031_relationship_roles.sql` — Schema migration: the role a relationship type names (label, plural, end, preposition), seeded and imported types filled (GLD-063).
+- `internal/core/module/db/migrations/0017_timeline.sql` — Schema migration: `case_timeline_entry` (lifecycle stamps, same-case corrections) and `timeline_document_link` (pinned version), with immutability triggers.
+- `internal/core/module/db/migrations/0015_reference_change.sql` — Schema migration: the append-only `reference_change` log of reference data changes.
+- `internal/core/module/db/migrations/0014_actor_address.sql` — Schema migration: `address` and the typed M:N `actor_address` (one principal, ended links kept), `ACTOR_BRANCH_OF_ACTOR` and `ACTOR_CONTACT_PERSON_OF_ACTOR` types.
+- `internal/core/module/db/migrations/0013_person_identity.sql` — Schema migration: person minimal identity (salutation, last and first name, person-only) and the actor search vector over the names.
+- `internal/core/module/db/migrations/0012_app_user.sql` — Schema migration: `app_user`, the internal users recorded from verified tokens, each a USER subject.
+- `internal/core/module/db/migrations/0011_relationship_end.sql` — Schema migration: uniqueness on open relationships only (ended ones kept as history) and the validity-order check.
+- `internal/core/module/db/migrations/0010_case.sql` — Schema migration: `case_type` (with reference namespace) and `case_file` (status lifecycle, closure stamps, search vector), expanded case roles.
+- `internal/core/module/db/migrations/0007_business_ref.sql` — Schema migration: `subject_ref.business_ref` + namespace (unique per namespace) and the `business_ref_counter` allocator.
 
-## Document domain (`pkg/document`)
+## Document domain (`internal/document`)
 
-- `pkg/document/connect_server.go` — `DocumentService` ConnectRPC adapter over the document service.
-- `pkg/document/doc.go` — Package documentation for the GED document domain.
-- `pkg/document/mappers.go` — Document domain ↔ proto mappers.
-- `pkg/document/model.go` — Document, Version and ContentBlob models with `db` tags, create/version/ingest inputs and results, search filter.
-- `pkg/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086): final version 1, the case's governance and grants, linked to the case and its author, no creator grant.
-- `pkg/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version references after the delay, by locked batches, marking them `disposed_at`.
-- `pkg/document/reference_admin.go` — Document type administration (label, description, category, activation) over `core.MutateReference`.
-- `pkg/document/repository.go` — Document persistence interface and the `ContentStore` contract for content bytes.
-- `pkg/document/service.go` — Document business rules: content ingestion with deduplication, creation or reuse, versions, finalize, verify, link, soft delete.
-- `pkg/document/service_test.go` — Tests creation validation, operator governance, lock propagation, hash matching, ingestion cleanup and version validation.
-- `pkg/document/sql.go` — Raw SQL and alias-prefixed column projections for document tables.
-- `pkg/document/storage_postgres.go` — pgx implementation: atomic create-or-reuse, versions, blob registration and hydration over core transaction helpers.
-- `pkg/document/verification.go` — Probative content verification (GLD-021): streams a version's stored bytes through SHA-256, compares digest and size, records and audits the outcome.
-- `pkg/document/verification_test.go` — Tests the verification outcomes (verified, mismatch by digest or size, missing, not held) and their recording.
-- `pkg/document/module/module.go` — Bundleable document module: dependency validation and lifecycle.
-- `pkg/document/module/routes.go` — Document interceptor chain, Vanguard services and standalone routes.
+- `internal/document/connect_server.go` — `DocumentService` ConnectRPC adapter over the document service.
+- `internal/document/doc.go` — Package documentation for the GED document domain.
+- `internal/document/mappers.go` — Document domain ↔ proto mappers.
+- `internal/document/model.go` — Document, Version and ContentBlob models with `db` tags, create/version/ingest inputs and results, search filter.
+- `internal/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086): final version 1, the case's governance and grants, linked to the case and its author, no creator grant.
+- `internal/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version references after the delay, by locked batches, marking them `disposed_at`.
+- `internal/document/reference_admin.go` — Document type administration (label, description, category, activation) over `core.MutateReference`.
+- `internal/document/repository.go` — Document persistence interface and the `ContentStore` contract for content bytes.
+- `internal/document/service.go` — Document business rules: content ingestion with deduplication, creation or reuse, versions, finalize, verify, link, soft delete.
+- `internal/document/service_test.go` — Tests creation validation, operator governance, lock propagation, hash matching, ingestion cleanup and version validation.
+- `internal/document/sql.go` — Raw SQL and alias-prefixed column projections for document tables.
+- `internal/document/storage_postgres.go` — pgx implementation: atomic create-or-reuse, versions, blob registration and hydration over core transaction helpers.
+- `internal/document/verification.go` — Probative content verification (GLD-021): streams a version's stored bytes through SHA-256, compares digest and size, records and audits the outcome.
+- `internal/document/verification_test.go` — Tests the verification outcomes (verified, mismatch by digest or size, missing, not held) and their recording.
+- `internal/document/module/module.go` — Bundleable document module: dependency validation and lifecycle.
+- `internal/document/module/routes.go` — Document interceptor chain, Vanguard services and standalone routes.
 
-## Actor domain (`pkg/actor`)
+## Actor domain (`internal/actor`)
 
-- `pkg/actor/addresses.go` — Address types, the address model and input, and their normalization (required fields, CH postal code, one principal).
-- `pkg/actor/addresses_test.go` — Tests address defaults (country, principal) and rejected addresses.
-- `pkg/actor/connect_server.go` — `ActorService` ConnectRPC adapter over the actor service.
-- `pkg/actor/contacts.go` — Per-type validation and normalization of typed complements (E.164 phones, e-mail, website, postal box, IDE check digit, VAT, ABACUS, register).
-- `pkg/actor/contacts_test.go` — Checks the shared contact cases (accepted with their normalized form, rejected) and the OTHER label rule.
-- `pkg/actor/testdata/contact_values.json` — Contact values shared by the server and SPA test suites, so the two rule sets cannot drift apart.
-- `pkg/actor/doc.go` — Package documentation for the external persons and organizations domain.
-- `pkg/actor/mappers.go` — Actor domain ↔ proto mappers.
-- `pkg/actor/model.go` — Actor domain model with `db` tags: kinds, contact types and their names, categories, inputs, filter.
-- `pkg/actor/replace.go` — Non-destructive replacement of an actor's contacts and addresses: rows that left the list are ended, identical ones kept (GLD-007).
-- `pkg/actor/replace_test.go` — Tests the matching of current rows against the wanted list and the cross-kind update check.
-- `pkg/actor/reference_admin.go` — Organization category administration (create, update, deactivate) over `core.MutateReference`.
-- `pkg/actor/repository.go` — Actor persistence interface.
-- `pkg/actor/service.go` — Actor business rules: validation, per-type contact normalization, search, soft delete.
-- `pkg/actor/sql.go` — Raw SQL and alias-prefixed column projections for actor tables.
-- `pkg/actor/storage_postgres.go` — pgx implementation composing core transaction helpers for atomic actor mutations.
-- `pkg/actor/audit_state_test.go` — Checks that ACTOR_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
-- `pkg/actor/module/module.go` — Bundleable actor module: dependency validation and lifecycle.
-- `pkg/actor/module/routes.go` — Actor interceptor chain, Vanguard services and standalone routes.
+- `internal/actor/addresses.go` — Address types, the address model and input, and their normalization (required fields, CH postal code, one principal).
+- `internal/actor/addresses_test.go` — Tests address defaults (country, principal) and rejected addresses.
+- `internal/actor/connect_server.go` — `ActorService` ConnectRPC adapter over the actor service.
+- `internal/actor/contacts.go` — Per-type validation and normalization of typed complements (E.164 phones, e-mail, website, postal box, IDE check digit, VAT, ABACUS, register).
+- `internal/actor/contacts_test.go` — Checks the shared contact cases (accepted with their normalized form, rejected) and the OTHER label rule.
+- `internal/actor/testdata/contact_values.json` — Contact values shared by the server and SPA test suites, so the two rule sets cannot drift apart.
+- `internal/actor/doc.go` — Package documentation for the external persons and organizations domain.
+- `internal/actor/mappers.go` — Actor domain ↔ proto mappers.
+- `internal/actor/model.go` — Actor domain model with `db` tags: kinds, contact types and their names, categories, inputs, filter.
+- `internal/actor/replace.go` — Non-destructive replacement of an actor's contacts and addresses: rows that left the list are ended, identical ones kept (GLD-007).
+- `internal/actor/replace_test.go` — Tests the matching of current rows against the wanted list and the cross-kind update check.
+- `internal/actor/reference_admin.go` — Organization category administration (create, update, deactivate) over `core.MutateReference`.
+- `internal/actor/repository.go` — Actor persistence interface.
+- `internal/actor/service.go` — Actor business rules: validation, per-type contact normalization, search, soft delete.
+- `internal/actor/sql.go` — Raw SQL and alias-prefixed column projections for actor tables.
+- `internal/actor/storage_postgres.go` — pgx implementation composing core transaction helpers for atomic actor mutations.
+- `internal/actor/audit_state_test.go` — Checks that ACTOR_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
+- `internal/actor/module/module.go` — Bundleable actor module: dependency validation and lifecycle.
+- `internal/actor/module/routes.go` — Actor interceptor chain, Vanguard services and standalone routes.
 
-## Case domain (`pkg/casefile`)
+## Case domain (`internal/casefile`)
 
-- `pkg/casefile/connect_server.go` — `CaseService` ConnectRPC adapter over the case service.
-- `pkg/casefile/doc.go` — Package documentation for the case (affaire) domain.
-- `pkg/casefile/mappers.go` — Case domain ↔ proto mappers, status enum conversion.
-- `pkg/casefile/model.go` — Case and CaseType models with `db` tags, status transition table, inputs and search filter.
-- `pkg/casefile/reference_admin.go` — Case type administration (label, description, reference namespace, activation) over `core.MutateReference`.
-- `pkg/casefile/repository.go` — Case persistence interface.
-- `pkg/casefile/service.go` — Case business rules: validation, lifecycle transitions with reasons, search, relationships, soft delete.
-- `pkg/casefile/service_test.go` — Tests the transition table, reason requirements and input validation.
-- `pkg/casefile/sql.go` — Raw SQL and alias-prefixed column projections for case tables.
-- `pkg/casefile/storage_postgres.go` — pgx implementation: atomic create with business reference allocation, locked transitions, audit.
-- `pkg/casefile/module/module.go` — Bundleable case module: dependency validation and lifecycle.
-- `pkg/casefile/module/routes.go` — Case interceptor chain, Vanguard services and standalone routes.
+- `internal/casefile/connect_server.go` — `CaseService` ConnectRPC adapter over the case service.
+- `internal/casefile/doc.go` — Package documentation for the case (affaire) domain.
+- `internal/casefile/mappers.go` — Case domain ↔ proto mappers, status enum conversion.
+- `internal/casefile/model.go` — Case and CaseType models with `db` tags, status transition table, inputs and search filter.
+- `internal/casefile/reference_admin.go` — Case type administration (label, description, reference namespace, activation) over `core.MutateReference`.
+- `internal/casefile/repository.go` — Case persistence interface.
+- `internal/casefile/service.go` — Case business rules: validation, lifecycle transitions with reasons, search, relationships, soft delete.
+- `internal/casefile/service_test.go` — Tests the transition table, reason requirements and input validation.
+- `internal/casefile/sql.go` — Raw SQL and alias-prefixed column projections for case tables.
+- `internal/casefile/storage_postgres.go` — pgx implementation: atomic create with business reference allocation, locked transitions, audit.
+- `internal/casefile/module/module.go` — Bundleable case module: dependency validation and lifecycle.
+- `internal/casefile/module/routes.go` — Case interceptor chain, Vanguard services and standalone routes.
 
-## Thing domain (`pkg/thing`)
+## Thing domain (`internal/thing`)
 
-- `pkg/thing/connect_server.go` — `ThingService` ConnectRPC adapter over the thing service.
-- `pkg/thing/doc.go` — Package documentation for the thing (objet) domain.
-- `pkg/thing/geometry.go` — Geometry rules: GeoJSON type per specialization, PostGIS validity, Swiss LV95 extent; bbox parsing.
-- `pkg/thing/mappers.go` — Thing domain ↔ proto mappers, parcel and building blocks.
-- `pkg/thing/model.go` — Thing, ThingType, Parcel and Building models with `db` tags, inputs, search filter and extent.
-- `pkg/thing/reference_admin.go` — Thing type administration (generic types; code and specialization immutable) over `core.MutateReference`.
-- `pkg/thing/repository.go` — Thing persistence interface.
-- `pkg/thing/service.go` — Thing business rules: texts, detail blocks (EGRID, EGID, years), derived names, search, soft delete.
-- `pkg/thing/service_test.go` — Tests geometry types, extents, bbox parsing, detail validation and derived names.
-- `pkg/thing/sql.go` — Raw SQL: GeoJSON in/out, computed area and anchor, detail upserts, extent-filtered search.
-- `pkg/thing/storage_postgres.go` — pgx/PostGIS implementation: atomic create and update with details and audit, hydration, search.
-- `pkg/thing/module/module.go` — Bundleable thing module: dependency validation and lifecycle.
-- `pkg/thing/module/routes.go` — Thing interceptor chain, Vanguard services and standalone routes.
+- `internal/thing/connect_server.go` — `ThingService` ConnectRPC adapter over the thing service.
+- `internal/thing/doc.go` — Package documentation for the thing (objet) domain.
+- `internal/thing/geometry.go` — Geometry rules: GeoJSON type per specialization, PostGIS validity, Swiss LV95 extent; bbox parsing.
+- `internal/thing/mappers.go` — Thing domain ↔ proto mappers, parcel and building blocks.
+- `internal/thing/model.go` — Thing, ThingType, Parcel and Building models with `db` tags, inputs, search filter and extent.
+- `internal/thing/reference_admin.go` — Thing type administration (generic types; code and specialization immutable) over `core.MutateReference`.
+- `internal/thing/repository.go` — Thing persistence interface.
+- `internal/thing/service.go` — Thing business rules: texts, detail blocks (EGRID, EGID, years), derived names, search, soft delete.
+- `internal/thing/service_test.go` — Tests geometry types, extents, bbox parsing, detail validation and derived names.
+- `internal/thing/sql.go` — Raw SQL: GeoJSON in/out, computed area and anchor, detail upserts, extent-filtered search.
+- `internal/thing/storage_postgres.go` — pgx/PostGIS implementation: atomic create and update with details and audit, hydration, search.
+- `internal/thing/module/module.go` — Bundleable thing module: dependency validation and lifecycle.
+- `internal/thing/module/routes.go` — Thing interceptor chain, Vanguard services and standalone routes.
 
-## Org unit domain (`pkg/orgunit`)
+## Org unit domain (`internal/orgunit`)
 
-- `pkg/orgunit/connect_server.go` — `OrgUnitService` ConnectRPC adapter; mutations require `goeland:admin`.
-- `pkg/orgunit/doc.go` — Package documentation for the organizational units.
-- `pkg/orgunit/mappers.go` — Unit, tree node and unit type domain ↔ proto mappers.
-- `pkg/orgunit/model.go` — Unit, node, detail, unit type models with `db` tags, inputs, search filter and the display label rule.
-- `pkg/orgunit/reference_admin.go` — Unit type administration over `core.MutateReference`.
-- `pkg/orgunit/repository.go` — Org unit persistence interface.
-- `pkg/orgunit/service.go` — Org unit business rules: abbreviation, label, e-mail and external reference normalization, search, dissolution reason.
-- `pkg/orgunit/service_test.go` — Tests token and input normalization and the display label.
-- `pkg/orgunit/sql.go` — Raw SQL: unit and node projections, ancestors, children, descendants check, search, type catalogue.
-- `pkg/orgunit/storage_postgres.go` — pgx implementation: tree-locked create, update and dissolve with audit, parent checks, hydration.
-- `pkg/orgunit/audit_state_test.go` — Checks that ORG_UNIT_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
-- `pkg/orgunit/module/module.go` — Bundleable org unit module: dependency validation and lifecycle.
-- `pkg/orgunit/module/routes.go` — Org unit interceptor chain, Vanguard services and standalone routes.
+- `internal/orgunit/connect_server.go` — `OrgUnitService` ConnectRPC adapter; mutations require `goeland:admin`.
+- `internal/orgunit/doc.go` — Package documentation for the organizational units.
+- `internal/orgunit/mappers.go` — Unit, tree node and unit type domain ↔ proto mappers.
+- `internal/orgunit/model.go` — Unit, node, detail, unit type models with `db` tags, inputs, search filter and the display label rule.
+- `internal/orgunit/reference_admin.go` — Unit type administration over `core.MutateReference`.
+- `internal/orgunit/repository.go` — Org unit persistence interface.
+- `internal/orgunit/service.go` — Org unit business rules: abbreviation, label, e-mail and external reference normalization, search, dissolution reason.
+- `internal/orgunit/service_test.go` — Tests token and input normalization and the display label.
+- `internal/orgunit/sql.go` — Raw SQL: unit and node projections, ancestors, children, descendants check, search, type catalogue.
+- `internal/orgunit/storage_postgres.go` — pgx implementation: tree-locked create, update and dissolve with audit, parent checks, hydration.
+- `internal/orgunit/audit_state_test.go` — Checks that ORG_UNIT_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
+- `internal/orgunit/module/module.go` — Bundleable org unit module: dependency validation and lifecycle.
+- `internal/orgunit/module/routes.go` — Org unit interceptor chain, Vanguard services and standalone routes.
 
-## Notification domain (`pkg/notification`)
+## Notification domain (`internal/notification`)
 
-- `pkg/notification/doc.go` — Package documentation: notifications written from the outbox, mailed afterwards, read in the application (GLD-102); subscriptions and digests (GLD-111).
-- `pkg/notification/model.go` — Categories (staff and citizen), mail statuses, the citizen recipient id, the notification, preference and page models with `db` tags.
-- `pkg/notification/sql.go` — Raw SQL: audit facts, recipients by role and subscribers, idempotent insert (at once or in a digest), mail and digest leases, retries and purge, lists, read marks, preferences, subscriptions and digest periods.
-- `pkg/notification/consumer.go` — The outbox consumer: from a task, share, timeline, document, status, circulation or case creation event, who is told by role and then by subscription (never the operator, only those holding the level needed), once per event and person.
-- `pkg/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer, the digest's subject, intro, overflow, manage link and event names.
-- `pkg/notification/message.go` — The mail of a notification: subject with the case's reference and title, text and escaped HTML bodies, and the stable link (by reference, the id only without one).
-- `pkg/notification/smtp.go` — The SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
-- `pkg/notification/sender.go` — The mail sender: one pass (`RunOnce`, counted in a `Round`) leases the due notifications, then the due digests one mail per person (a case no longer readable left out), sends or skips them, retries with growing delays then gives up, and purges old notifications; `Run` repeats it.
-- `pkg/notification/service.go` — The reader's side: own notifications with the unread count (filtered by the case read right), read marks, preferences by category, the failed mails, and the mail queue's backlog for the metrics.
-- `pkg/notification/mappers.go` — Notification, delivery, preference, subscription and digest domain ↔ proto mappers.
-- `pkg/notification/connect_server.go` — `NotificationService` ConnectRPC adapter: one's own notifications, preferences, subscriptions and digest, failed mails for `goeland:admin`.
-- `pkg/notification/notification_test.go` — Unit tests: complete texts, stable links, rendering and escaping, backoff, the SMTP mailer against a fake server and its refusal of clear text, the digest's grouping, overflow and escaping.
-- `pkg/notification/subscription.go` — Subscriptions (GLD-111): the events, the defaults of a case and of a type, and the service's list, subscribe (READ on a case), unsubscribe and digest period.
-- `pkg/notification/subscribers.go` — The consumer's subscribers: the people following the case or its type for one of the change's events, due at the end of their digest period, at the level the entry's visibility needs.
-- `pkg/notification/digest.go` — The digest period (1 h to a week, 24 h at 07:00 by default) and when it ends, on the Europe/Zurich wall clock, summer time included (embedded zone data).
-- `pkg/notification/digest_test.go` — Table test of the digest due times: days at the hour, weeks on Mondays, hours on boundaries in winter and summer, periods that are not whole days, the night of the clock change.
-- `pkg/notification/digest_mail.go` — The digest mail: one person's due digest rows claimed together, the events grouped by case with stable links, at most 50 lines, the manage link.
-- `pkg/notification/module/module.go` — Bundleable notification module: dependency validation, its consumer, its sender and their lifecycle.
-- `pkg/notification/module/routes.go` — Notification interceptor chain, Vanguard services and standalone routes.
+- `internal/notification/doc.go` — Package documentation: notifications written from the outbox, mailed afterwards, read in the application (GLD-102); subscriptions and digests (GLD-111).
+- `internal/notification/model.go` — Categories (staff and citizen), mail statuses, the citizen recipient id, the notification, preference and page models with `db` tags.
+- `internal/notification/sql.go` — Raw SQL: audit facts, recipients by role and subscribers, idempotent insert (at once or in a digest), mail and digest leases, retries and purge, lists, read marks, preferences, subscriptions and digest periods.
+- `internal/notification/consumer.go` — The outbox consumer: from a task, share, timeline, document, status, circulation or case creation event, who is told by role and then by subscription (never the operator, only those holding the level needed), once per event and person.
+- `internal/notification/texts.go` — The mail texts in French, German and English: greeting, subject and sentence of each category, labels and footer, the digest's subject, intro, overflow, manage link and event names.
+- `internal/notification/message.go` — The mail of a notification: subject with the case's reference and title, text and escaped HTML bodies, and the stable link (by reference, the id only without one).
+- `internal/notification/smtp.go` — The SMTP mailer: implicit TLS or required STARTTLS (clear text on the loopback only), authentication, a multipart quoted-printable message with its headers.
+- `internal/notification/sender.go` — The mail sender: one pass (`RunOnce`, counted in a `Round`) leases the due notifications, then the due digests one mail per person (a case no longer readable left out), sends or skips them, retries with growing delays then gives up, and purges old notifications; `Run` repeats it.
+- `internal/notification/service.go` — The reader's side: own notifications with the unread count (filtered by the case read right), read marks, preferences by category, the failed mails, and the mail queue's backlog for the metrics.
+- `internal/notification/mappers.go` — Notification, delivery, preference, subscription and digest domain ↔ proto mappers.
+- `internal/notification/connect_server.go` — `NotificationService` ConnectRPC adapter: one's own notifications, preferences, subscriptions and digest, failed mails for `goeland:admin`.
+- `internal/notification/notification_test.go` — Unit tests: complete texts, stable links, rendering and escaping, backoff, the SMTP mailer against a fake server and its refusal of clear text, the digest's grouping, overflow and escaping.
+- `internal/notification/subscription.go` — Subscriptions (GLD-111): the events, the defaults of a case and of a type, and the service's list, subscribe (READ on a case), unsubscribe and digest period.
+- `internal/notification/subscribers.go` — The consumer's subscribers: the people following the case or its type for one of the change's events, due at the end of their digest period, at the level the entry's visibility needs.
+- `internal/notification/digest.go` — The digest period (1 h to a week, 24 h at 07:00 by default) and when it ends, on the Europe/Zurich wall clock, summer time included (embedded zone data).
+- `internal/notification/digest_test.go` — Table test of the digest due times: days at the hour, weeks on Mondays, hours on boundaries in winter and summer, periods that are not whole days, the night of the clock change.
+- `internal/notification/digest_mail.go` — The digest mail: one person's due digest rows claimed together, the events grouped by case with stable links, at most 50 lines, the manage link.
+- `internal/notification/module/module.go` — Bundleable notification module: dependency validation, its consumer, its sender and their lifecycle.
+- `internal/notification/module/routes.go` — Notification interceptor chain, Vanguard services and standalone routes.
 
-## Proposal domain (`pkg/proposal`)
+## Proposal domain (`internal/proposal`)
 
-- `pkg/proposal/connect_server.go` — `ProposalService` ConnectRPC adapter: case and personal lists, proposing (agents only), acceptance and rejection, unreadable labels blanked.
-- `pkg/proposal/doc.go` — Package documentation for the AI proposals with human validation.
-- `pkg/proposal/mappers.go` — Proposal and payload domain ↔ proto mappers.
-- `pkg/proposal/model.go` — Task, link, circulation answer and timeline trace payloads, their JSON form in `ai_action`, inputs and limits.
-- `pkg/proposal/model_test.go` — Tests the payload round trips, the other end of a link and the rules before the repository.
-- `pkg/proposal/service.go` — Proposal rules: only an agent proposes, rationale and reason lengths, a rejection needs a reason.
-- `pkg/proposal/storage_postgres.go` — pgx implementation: proposals checked with the real action's rules, acceptance running the domain helpers as the person (task of origin AI, link, circulation answer), rejection, lists with step labels.
-- `pkg/proposal/module/module.go` — Bundleable proposal module: dependency validation and lifecycle.
-- `pkg/proposal/module/routes.go` — Proposal interceptor chain, Vanguard services and standalone routes.
+- `internal/proposal/connect_server.go` — `ProposalService` ConnectRPC adapter: case and personal lists, proposing (agents only), acceptance and rejection, unreadable labels blanked.
+- `internal/proposal/doc.go` — Package documentation for the AI proposals with human validation.
+- `internal/proposal/mappers.go` — Proposal and payload domain ↔ proto mappers.
+- `internal/proposal/model.go` — Task, link, circulation answer and timeline trace payloads, their JSON form in `ai_action`, inputs and limits.
+- `internal/proposal/model_test.go` — Tests the payload round trips, the other end of a link and the rules before the repository.
+- `internal/proposal/service.go` — Proposal rules: only an agent proposes, rationale and reason lengths, a rejection needs a reason.
+- `internal/proposal/storage_postgres.go` — pgx implementation: proposals checked with the real action's rules, acceptance running the domain helpers as the person (task of origin AI, link, circulation answer), rejection, lists with step labels.
+- `internal/proposal/module/module.go` — Bundleable proposal module: dependency validation and lifecycle.
+- `internal/proposal/module/routes.go` — Proposal interceptor chain, Vanguard services and standalone routes.
 
-## Portal domain (`pkg/portal`)
+## Portal domain (`internal/portal`)
 
-- `pkg/portal/connect_server.go` — `PortalService` (citizens only, resolved by their portal account) and `PortalStaffService` (share needs CONTRIBUTE on the case, accounts need `goeland:admin`) ConnectRPC adapters.
-- `pkg/portal/notifications.go` — The citizen's notifications on `PortalService` (GLD-102): list, read marks and mail preferences of its own, through the notification service with its `portal:` recipient id.
-- `pkg/portal/filing.go` — Filing from the portal (GLD-101): the offered case types, a filing (case owned by the responsible unit, requester edge, attachments, filing entry, shared acknowledgement, triage task) within the daily quota, and the withdrawal while the triage task is open.
-- `pkg/portal/filing_test.go` — Unit tests of the case description excerpt and the attachment rules.
-- `pkg/portal/doc.go` — Package documentation for the citizen view: what a requester sees and how employees share with them.
-- `pkg/portal/mappers.go` — Request, detail, share and account domain ↔ proto mappers; the download name of a document.
-- `pkg/portal/model.go` — Citizen, account, request, status step, shared entry and document, answer and share models with `db` tags.
-- `pkg/portal/service.go` — Portal rules: a citizen's token and account, answer text and attachment limits, exactly one share target, account and disable reason checks.
-- `pkg/portal/sql.go` — Queries of the citizen's requests (open requester edge), status steps without reasons, shared entries and documents, shares and accounts.
-- `pkg/portal/storage_postgres.go` — pgx implementation: reads logged as REQUESTER, the answer (attachments deposited and shared back, a locked RESPONSE entry), shares audited on the case, accounts audited on the actor.
-- `pkg/portal/module/module.go` — Bundleable portal module: dependency validation, both services and the citizen resolver.
-- `pkg/portal/module/routes.go` — Portal interceptor chain, Vanguard services and standalone routes.
+- `internal/portal/connect_server.go` — `PortalService` (citizens only, resolved by their portal account) and `PortalStaffService` (share needs CONTRIBUTE on the case, accounts need `goeland:admin`) ConnectRPC adapters.
+- `internal/portal/notifications.go` — The citizen's notifications on `PortalService` (GLD-102): list, read marks and mail preferences of its own, through the notification service with its `portal:` recipient id.
+- `internal/portal/filing.go` — Filing from the portal (GLD-101): the offered case types, a filing (case owned by the responsible unit, requester edge, attachments, filing entry, shared acknowledgement, triage task) within the daily quota, and the withdrawal while the triage task is open.
+- `internal/portal/filing_test.go` — Unit tests of the case description excerpt and the attachment rules.
+- `internal/portal/doc.go` — Package documentation for the citizen view: what a requester sees and how employees share with them.
+- `internal/portal/mappers.go` — Request, detail, share and account domain ↔ proto mappers; the download name of a document.
+- `internal/portal/model.go` — Citizen, account, request, status step, shared entry and document, answer and share models with `db` tags.
+- `internal/portal/service.go` — Portal rules: a citizen's token and account, answer text and attachment limits, exactly one share target, account and disable reason checks.
+- `internal/portal/sql.go` — Queries of the citizen's requests (open requester edge), status steps without reasons, shared entries and documents, shares and accounts.
+- `internal/portal/storage_postgres.go` — pgx implementation: reads logged as REQUESTER, the answer (attachments deposited and shared back, a locked RESPONSE entry), shares audited on the case, accounts audited on the actor.
+- `internal/portal/module/module.go` — Bundleable portal module: dependency validation, both services and the citizen resolver.
+- `internal/portal/module/routes.go` — Portal interceptor chain, Vanguard services and standalone routes.
 
-## Retention domain (`pkg/retention`)
+## Retention domain (`internal/retention`)
 
-- `pkg/retention/connect_server.go` — `RetentionService` ConnectRPC adapter: policy administration, case retention (READ or records scope), holds, due list with unreadable labels left out, application.
-- `pkg/retention/elimination.go` — Elimination of an approved case: notice, blanked content and audit states, documents only it held eliminated, files destroyed after the commit (GLD-077).
-- `pkg/retention/elimination_sql.go` — Raw SQL of the elimination: documents kept or eliminated, blanking statements, destroyed files, purged exports.
-- `pkg/retention/disposition_model.go` — Bordereau, item, decision and outcome models, audit event types and the proof manifest.
-- `pkg/retention/disposition_service.go` — Bordereau rules: disposition, reason and case list checks before preparation, decisions, execution and cancellation.
-- `pkg/retention/disposition_sql.go` — Raw SQL of the bordereaux: eligibility of a due case and its approver, items with labels and transfer package, decisions, transfer queueing, outcome.
-- `pkg/retention/disposition_storage.go` — pgx implementation: preparation of locked and checked cases, approvals by MANAGE on the approver subject (never the preparer), execution (transfer package, EXPORT, frozen case, ARCHIVED) with the SHA-256 proof, cancellation.
-- `pkg/retention/doc.go` — Package documentation for the retention of closed cases.
-- `pkg/retention/mappers.go` — Policy, retention, hold and disposition domain ↔ proto mappers.
-- `pkg/retention/model.go` — Dispositions, audit event types, policy, retention snapshot, hold, due list and application models with `db` tags.
-- `pkg/retention/service.go` — Retention rules: policy validation, required hold reasons, due list day and disposition checks, application batches.
-- `pkg/retention/service_test.go` — Tests the validations before the repository and the disposition mapping.
-- `pkg/retention/sql.go` — Raw SQL: policies, retention computed from the case type's policy in Europe/Zurich days, holds, due list, closed cases without retention.
-- `pkg/retention/storage_postgres.go` — pgx implementation: policy administration over `core.MutateReference`, case retention reads, audited holds on a locked case, due list, application in batches.
-- `pkg/retention/tx.go` — Transaction helpers for the case lifecycle: `StartCaseRetentionTx`, `EndCaseRetentionTx` (audited on the case) and `EnsureActivePolicyTx`.
-- `pkg/retention/module/module.go` — Bundleable retention module: dependency validation and lifecycle.
-- `pkg/retention/module/routes.go` — Retention interceptor chain, Vanguard services and standalone routes.
+- `internal/retention/connect_server.go` — `RetentionService` ConnectRPC adapter: policy administration, case retention (READ or records scope), holds, due list with unreadable labels left out, application.
+- `internal/retention/elimination.go` — Elimination of an approved case: notice, blanked content and audit states, documents only it held eliminated, files destroyed after the commit (GLD-077).
+- `internal/retention/elimination_sql.go` — Raw SQL of the elimination: documents kept or eliminated, blanking statements, destroyed files, purged exports.
+- `internal/retention/disposition_model.go` — Bordereau, item, decision and outcome models, audit event types and the proof manifest.
+- `internal/retention/disposition_service.go` — Bordereau rules: disposition, reason and case list checks before preparation, decisions, execution and cancellation.
+- `internal/retention/disposition_sql.go` — Raw SQL of the bordereaux: eligibility of a due case and its approver, items with labels and transfer package, decisions, transfer queueing, outcome.
+- `internal/retention/disposition_storage.go` — pgx implementation: preparation of locked and checked cases, approvals by MANAGE on the approver subject (never the preparer), execution (transfer package, EXPORT, frozen case, ARCHIVED) with the SHA-256 proof, cancellation.
+- `internal/retention/doc.go` — Package documentation for the retention of closed cases.
+- `internal/retention/mappers.go` — Policy, retention, hold and disposition domain ↔ proto mappers.
+- `internal/retention/model.go` — Dispositions, audit event types, policy, retention snapshot, hold, due list and application models with `db` tags.
+- `internal/retention/service.go` — Retention rules: policy validation, required hold reasons, due list day and disposition checks, application batches.
+- `internal/retention/service_test.go` — Tests the validations before the repository and the disposition mapping.
+- `internal/retention/sql.go` — Raw SQL: policies, retention computed from the case type's policy in Europe/Zurich days, holds, due list, closed cases without retention.
+- `internal/retention/storage_postgres.go` — pgx implementation: policy administration over `core.MutateReference`, case retention reads, audited holds on a locked case, due list, application in batches.
+- `internal/retention/tx.go` — Transaction helpers for the case lifecycle: `StartCaseRetentionTx`, `EndCaseRetentionTx` (audited on the case) and `EnsureActivePolicyTx`.
+- `internal/retention/module/module.go` — Bundleable retention module: dependency validation and lifecycle.
+- `internal/retention/module/routes.go` — Retention interceptor chain, Vanguard services and standalone routes.
 
-## Task domain (`pkg/task`)
+## Task domain (`internal/task`)
 
-- `pkg/task/connect_server.go` — `TaskService` ConnectRPC adapter, including "my tasks" and the lifecycle moves.
-- `pkg/task/doc.go` — Package documentation for the case tasks.
-- `pkg/task/mappers.go` — Task, assignment and task type domain ↔ proto mappers (overdue computed at mapping time).
-- `pkg/task/model.go` — Status, origin, task, assignment, task type models with `db` tags, inputs and filters.
-- `pkg/task/reference_admin.go` — Task type administration over `core.MutateReference`.
-- `pkg/task/repository.go` — Task persistence interface.
-- `pkg/task/service.go` — Task business rules: content limits, assignee normalization, required reasons, default "my tasks" statuses.
-- `pkg/task/service_test.go` — Tests normalization, required reasons, the state machine, "my tasks" defaults and overdue.
-- `pkg/task/sql.go` — Raw SQL: task projections with case and assignee labels, lifecycle updates, "my tasks" with unit membership, assignments, types.
-- `pkg/task/storage_postgres.go` — pgx implementation: create, update, assign with history, lifecycle moves with SYSTEM timeline entries, lists.
-- `pkg/task/tx.go` — Task state machine and transaction helpers: case and task locks, assignee checks, audit on the case; exported `EnsureNoOpenTasksTx` for the case lifecycle.
-- `pkg/task/audit_state_test.go` — Checks that TASK_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
-- `pkg/task/module/module.go` — Bundleable task module: dependency validation and lifecycle.
-- `pkg/task/module/routes.go` — Task interceptor chain, Vanguard services and standalone routes.
+- `internal/task/connect_server.go` — `TaskService` ConnectRPC adapter, including "my tasks" and the lifecycle moves.
+- `internal/task/doc.go` — Package documentation for the case tasks.
+- `internal/task/mappers.go` — Task, assignment and task type domain ↔ proto mappers (overdue computed at mapping time).
+- `internal/task/model.go` — Status, origin, task, assignment, task type models with `db` tags, inputs and filters.
+- `internal/task/reference_admin.go` — Task type administration over `core.MutateReference`.
+- `internal/task/repository.go` — Task persistence interface.
+- `internal/task/service.go` — Task business rules: content limits, assignee normalization, required reasons, default "my tasks" statuses.
+- `internal/task/service_test.go` — Tests normalization, required reasons, the state machine, "my tasks" defaults and overdue.
+- `internal/task/sql.go` — Raw SQL: task projections with case and assignee labels, lifecycle updates, "my tasks" with unit membership, assignments, types.
+- `internal/task/storage_postgres.go` — pgx implementation: create, update, assign with history, lifecycle moves with SYSTEM timeline entries, lists.
+- `internal/task/tx.go` — Task state machine and transaction helpers: case and task locks, assignee checks, audit on the case; exported `EnsureNoOpenTasksTx` for the case lifecycle.
+- `internal/task/audit_state_test.go` — Checks that TASK_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
+- `internal/task/module/module.go` — Bundleable task module: dependency validation and lifecycle.
+- `internal/task/module/routes.go` — Task interceptor chain, Vanguard services and standalone routes.
 
-## Timeline domain (`pkg/timeline`)
+## Timeline domain (`internal/timeline`)
 
-- `pkg/timeline/connect_server.go` — `TimelineService` ConnectRPC adapter over the timeline service.
-- `pkg/timeline/doc.go` — Package documentation for the case timeline (suivis).
-- `pkg/timeline/mappers.go` — Timeline entry and document link domain ↔ proto mappers.
-- `pkg/timeline/model.go` — Entry types, statuses, visibilities, entry and document link models with `db` tags, inputs and list filter.
-- `pkg/timeline/repository.go` — Timeline persistence interface.
-- `pkg/timeline/service.go` — Timeline business rules: operator-creatable types, content limits, business date, document list, reasons.
-- `pkg/timeline/service_test.go` — Tests content normalization and rejection, type and status rules, list filter and withdrawal reason.
-- `pkg/timeline/sql.go` — Raw SQL: entry projections with the live correction, lifecycle updates, document links and version pinning.
-- `pkg/timeline/storage_postgres.go` — pgx implementation: create with corrections and cited documents, draft edits, freeze with pinned versions, links, hydration.
-- `pkg/timeline/tx.go` — Transaction helpers: open-case and draft locks, document citation with case link, audit on the case; exported `EnsureNoDraftsTx` and `RecordSystemEntryTx` for the case lifecycle.
-- `pkg/timeline/audit_state_test.go` — Checks that TIMELINE_ENTRY_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
-- `pkg/timeline/module/module.go` — Bundleable timeline module: dependency validation and lifecycle.
-- `pkg/timeline/module/routes.go` — Timeline interceptor chain, Vanguard services and standalone routes.
+- `internal/timeline/connect_server.go` — `TimelineService` ConnectRPC adapter over the timeline service.
+- `internal/timeline/doc.go` — Package documentation for the case timeline (suivis).
+- `internal/timeline/mappers.go` — Timeline entry and document link domain ↔ proto mappers.
+- `internal/timeline/model.go` — Entry types, statuses, visibilities, entry and document link models with `db` tags, inputs and list filter.
+- `internal/timeline/repository.go` — Timeline persistence interface.
+- `internal/timeline/service.go` — Timeline business rules: operator-creatable types, content limits, business date, document list, reasons.
+- `internal/timeline/service_test.go` — Tests content normalization and rejection, type and status rules, list filter and withdrawal reason.
+- `internal/timeline/sql.go` — Raw SQL: entry projections with the live correction, lifecycle updates, document links and version pinning.
+- `internal/timeline/storage_postgres.go` — pgx implementation: create with corrections and cited documents, draft edits, freeze with pinned versions, links, hydration.
+- `internal/timeline/tx.go` — Transaction helpers: open-case and draft locks, document citation with case link, audit on the case; exported `EnsureNoDraftsTx` and `RecordSystemEntryTx` for the case lifecycle.
+- `internal/timeline/audit_state_test.go` — Checks that TIMELINE_ENTRY_UPDATED can record every field an update changes (`coretest.AssertStateCovers`, GLD-105).
+- `internal/timeline/module/module.go` — Bundleable timeline module: dependency validation and lifecycle.
+- `internal/timeline/module/routes.go` — Timeline interceptor chain, Vanguard services and standalone routes.
 
-## Synthetic demo data (`pkg/demodata`)
+## Synthetic demo data (`internal/demodata`)
 
-- `pkg/demodata/doc.go` — Package documentation: a fictional municipality generated through the public API, one demo user at a time, every value invented (GLD-079).
-- `pkg/demodata/background.go` — The background of profile `demo` (DEMO_SCRIPT §5): actors, things and some 400 cases of the last four years drawn from a fixed seed, each created at its first use by the agent of the case's unit.
-- `pkg/demodata/background_names.go` — Invented first and last names, companies and streets of the background per language region (French-speaking for fr and en, German-speaking for de), and its map area.
-- `pkg/demodata/background_test.go` — Unit tests of the background: texts of every case type in every language, unique actor names, geometries inside the map, reference numbers.
-- `pkg/demodata/catalogue.go` — The demo's org chart, case types, document types and retention policies, and their creation (or relabelling of the seeded ones) by the demo administrator; the users' memberships and roles.
-- `pkg/demodata/consult.go` — Consultations of the stories (GLD-089): opening cases, things and documents (with the download) as a demo user, and the refusals a story expects.
-- `pkg/demodata/content.go` — Generated document bytes: one-page PDFs in WinAnsi Helvetica with the demo footer.
-- `pkg/demodata/generate.go` — `Generate`: language, profile and places checks, the order of the stories, the report.
-- `pkg/demodata/heroes.go` — The hero cases building permit (§4.1), opposition (§4.2) and citizen report (§4.6) of docs/DEMO_SCRIPT.md; fictional register identifiers, story enum shorthands.
-- `pkg/demodata/ongoing.go` — The work in progress on the generation day (§4.8 to §4.12, GLD-092): relative story times and deadlines, tasks in every state, the demo subscribers (GLD-111), the demo security groups and their grants, the English relabelling of the seeded catalogues.
-- `pkg/demodata/heroes_more.go` — The hero cases §4.3 (recurring complaint, reopened, restricted police note), §4.4 (confidential subsidy) and §4.5 (two sign cases due for disposal, one under a legal hold).
-- `pkg/demodata/places.go` — Embeds `geodata/things.geojson` and the photographs; converts the WGS84 geometries to LV95 (swisstopo approximate formulas) and checks their type and extent.
-- `pkg/demodata/assets/README.md` — Provenance of the demo photographs: AI-generated, how they were reduced, the prompt of each.
-- `pkg/demodata/assets/complaint-litter-entrance.jpg` — AI-generated photograph: litter at a building entrance (§4.3 complaint).
-- `pkg/demodata/assets/complaint-pavement-dirty.jpg` — AI-generated photograph: an uncleaned pavement and gutter (§4.3 complaint).
-- `pkg/demodata/assets/permit-heat-pump.jpg` — AI-generated photograph: a heat pump near the neighbour's house (§4.2 opposition).
-- `pkg/demodata/assets/permit-villa-lime-trees.jpg` — AI-generated photograph: the house and its two lime trees (§4.1 building permit).
-- `pkg/demodata/assets/report-streetlight-off.jpg` — AI-generated photograph: a street light out at night (§4.6 citizen report).
-- `pkg/demodata/assets/sign-cafe-du-lac.jpg` — AI-generated photograph: the « Café du Lac » sign (§4.5 disposal).
-- `pkg/demodata/assets/subsidy-heat-pump-installed.jpg` — AI-generated photograph: a heat pump installed at a renovated house (§4.4 subsidy).
-- `pkg/demodata/geodata/README.md` — How to edit the demo geometries (geojson.io or QGIS, WGS84) and what each property means.
-- `pkg/demodata/geodata/things.geojson` — Editable WGS84 positions of the things of the demo stories, one feature per story key, with what to look for.
-- `pkg/demodata/run.go` — One generation: typed API calls that stop at the first refused request, and the steps the stories use (actors, things, cases, documents, timeline, tasks, circulations).
-- `pkg/demodata/session.go` — The demo users, their bearer tokens (drawn per run for demo-seed, public for the demo mode) and verifier, and the Connect clients (plus the upload endpoint) sending each request as one user.
-- `pkg/demodata/texts.go` — The catalogue of generated texts and the supported languages.
-- `pkg/demodata/texts_background.go` — Text types of the background: case subjects per type, thing names, document lines, timeline entries.
-- `pkg/demodata/texts_background_fr.go` — French texts of the background.
-- `pkg/demodata/texts_background_en.go` — English texts of the background.
-- `pkg/demodata/texts_background_de.go` — German texts of the background (GLD-083).
-- `pkg/demodata/texts_de.go` — German texts of the demo (GLD-083), « Gemeinde Goéland-sur-Lac ».
-- `pkg/demodata/texts_en.go` — English texts of the demo.
-- `pkg/demodata/texts_ongoing.go` — Text types of the ongoing work, of the demo groups and of the seeded catalogue labels, and the seeded codes an English demo relabels.
-- `pkg/demodata/texts_ongoing_fr.go` — French texts of the ongoing work and of the demo groups.
-- `pkg/demodata/texts_ongoing_en.go` — English texts of the ongoing work and of the demo groups.
-- `pkg/demodata/texts_ongoing_de.go` — German texts of the ongoing work and of the demo groups.
-- `pkg/demodata/seeded_en.go` — English labels of the catalogues the migrations seed in French (task, org unit, thing and relationship types).
-- `pkg/demodata/seeded_de.go` — German labels of the catalogues the migrations seed in French.
-- `pkg/demodata/texts_fr.go` — French texts of the demo (default language).
-- `pkg/demodata/demodata_test.go` — Unit tests: every language complete, PDF structure and encoding, places and their conversion, photographs and their provenance, demo user tokens.
+- `internal/demodata/doc.go` — Package documentation: a fictional municipality generated through the public API, one demo user at a time, every value invented (GLD-079).
+- `internal/demodata/background.go` — The background of profile `demo` (DEMO_SCRIPT §5): actors, things and some 400 cases of the last four years drawn from a fixed seed, each created at its first use by the agent of the case's unit.
+- `internal/demodata/background_names.go` — Invented first and last names, companies and streets of the background per language region (French-speaking for fr and en, German-speaking for de), and its map area.
+- `internal/demodata/background_test.go` — Unit tests of the background: texts of every case type in every language, unique actor names, geometries inside the map, reference numbers.
+- `internal/demodata/catalogue.go` — The demo's org chart, case types, document types and retention policies, and their creation (or relabelling of the seeded ones) by the demo administrator; the users' memberships and roles.
+- `internal/demodata/consult.go` — Consultations of the stories (GLD-089): opening cases, things and documents (with the download) as a demo user, and the refusals a story expects.
+- `internal/demodata/content.go` — Generated document bytes: one-page PDFs in WinAnsi Helvetica with the demo footer.
+- `internal/demodata/generate.go` — `Generate`: language, profile and places checks, the order of the stories, the report.
+- `internal/demodata/heroes.go` — The hero cases building permit (§4.1), opposition (§4.2) and citizen report (§4.6) of docs/DEMO_SCRIPT.md; fictional register identifiers, story enum shorthands.
+- `internal/demodata/ongoing.go` — The work in progress on the generation day (§4.8 to §4.12, GLD-092): relative story times and deadlines, tasks in every state, the demo subscribers (GLD-111), the demo security groups and their grants, the English relabelling of the seeded catalogues.
+- `internal/demodata/heroes_more.go` — The hero cases §4.3 (recurring complaint, reopened, restricted police note), §4.4 (confidential subsidy) and §4.5 (two sign cases due for disposal, one under a legal hold).
+- `internal/demodata/places.go` — Embeds `geodata/things.geojson` and the photographs; converts the WGS84 geometries to LV95 (swisstopo approximate formulas) and checks their type and extent.
+- `internal/demodata/assets/README.md` — Provenance of the demo photographs: AI-generated, how they were reduced, the prompt of each.
+- `internal/demodata/assets/complaint-litter-entrance.jpg` — AI-generated photograph: litter at a building entrance (§4.3 complaint).
+- `internal/demodata/assets/complaint-pavement-dirty.jpg` — AI-generated photograph: an uncleaned pavement and gutter (§4.3 complaint).
+- `internal/demodata/assets/permit-heat-pump.jpg` — AI-generated photograph: a heat pump near the neighbour's house (§4.2 opposition).
+- `internal/demodata/assets/permit-villa-lime-trees.jpg` — AI-generated photograph: the house and its two lime trees (§4.1 building permit).
+- `internal/demodata/assets/report-streetlight-off.jpg` — AI-generated photograph: a street light out at night (§4.6 citizen report).
+- `internal/demodata/assets/sign-cafe-du-lac.jpg` — AI-generated photograph: the « Café du Lac » sign (§4.5 disposal).
+- `internal/demodata/assets/subsidy-heat-pump-installed.jpg` — AI-generated photograph: a heat pump installed at a renovated house (§4.4 subsidy).
+- `internal/demodata/geodata/README.md` — How to edit the demo geometries (geojson.io or QGIS, WGS84) and what each property means.
+- `internal/demodata/geodata/things.geojson` — Editable WGS84 positions of the things of the demo stories, one feature per story key, with what to look for.
+- `internal/demodata/run.go` — One generation: typed API calls that stop at the first refused request, and the steps the stories use (actors, things, cases, documents, timeline, tasks, circulations).
+- `internal/demodata/session.go` — The demo users, their bearer tokens (drawn per run for demo-seed, public for the demo mode) and verifier, and the Connect clients (plus the upload endpoint) sending each request as one user.
+- `internal/demodata/texts.go` — The catalogue of generated texts and the supported languages.
+- `internal/demodata/texts_background.go` — Text types of the background: case subjects per type, thing names, document lines, timeline entries.
+- `internal/demodata/texts_background_fr.go` — French texts of the background.
+- `internal/demodata/texts_background_en.go` — English texts of the background.
+- `internal/demodata/texts_background_de.go` — German texts of the background (GLD-083).
+- `internal/demodata/texts_de.go` — German texts of the demo (GLD-083), « Gemeinde Goéland-sur-Lac ».
+- `internal/demodata/texts_en.go` — English texts of the demo.
+- `internal/demodata/texts_ongoing.go` — Text types of the ongoing work, of the demo groups and of the seeded catalogue labels, and the seeded codes an English demo relabels.
+- `internal/demodata/texts_ongoing_fr.go` — French texts of the ongoing work and of the demo groups.
+- `internal/demodata/texts_ongoing_en.go` — English texts of the ongoing work and of the demo groups.
+- `internal/demodata/texts_ongoing_de.go` — German texts of the ongoing work and of the demo groups.
+- `internal/demodata/seeded_en.go` — English labels of the catalogues the migrations seed in French (task, org unit, thing and relationship types).
+- `internal/demodata/seeded_de.go` — German labels of the catalogues the migrations seed in French.
+- `internal/demodata/texts_fr.go` — French texts of the demo (default language).
+- `internal/demodata/demodata_test.go` — Unit tests: every language complete, PDF structure and encoding, places and their conversion, photographs and their provenance, demo user tokens.
 
-## Integration tests (`pkg/integration`)
+## Integration tests (`internal/integration`)
 
-- `pkg/integration/business_ref_test.go` — DB test: allocation, namespace uniqueness, free references, assignment, deleted guard, rollback and concurrent allocation.
-- `pkg/integration/append_only_test.go` — DB test: the audit trail, the reference change log and the sensitive read audit refuse UPDATE, DELETE and TRUNCATE.
-- `pkg/integration/roles_test.go` — DB test: roles granted and revoked with reasons, audited on the user, kept as history, derived admin flag and refusals.
-- `pkg/integration/access_enforcement_test.go` — DB test: access checked in the transactions of timeline entries, tasks, circulations and relationships, and a document deposited from a case.
-- `pkg/integration/proposal_test.go` — AI proposals: a task accepted after editing, a link rejected, a circulation answer only for its recipient, expiry at closing, the trace of an agent's timeline draft.
-- `pkg/integration/portal_filing_test.go` — Filing from the portal (GLD-101): opening a case type needs a responsible unit, the filed case's owner, grants, shares and triage task, the daily quota, a withdrawal, and none once the request is taken in charge.
-- `pkg/integration/portal_test.go` — Citizen view (GLD-086): only one's own requests and what was shared with them, shares refused for internal or draft entries, access log, an answer with an attachment shared back and locked, refusals after closing or when the account is disabled.
-- `pkg/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
-- `pkg/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.
-- `pkg/integration/case_export_test.go` — DB test of the case export: MANAGE and its refusal recorded, archive contents filtered and deduplicated, EXPORT rows, requester-only download, expiry, revoked MANAGE.
-- `pkg/integration/read_filter_test.go` — DB test: confidential subjects absent from searches, totals and relationship lists without a grant, governed download and reuse among readable documents, timeline visibility by level.
-- `pkg/integration/actor_address_test.go` — DB test: typed addresses with a principal, non-destructive replacement, branch linked to its head and listed from both.
-- `pkg/integration/actor_lifecycle_test.go` — DB test: seeded categories, organization lifecycle, person minimal identity (derived display name, search by names, required last name, audited update).
-- `pkg/integration/users_test.go` — DB test: user registration, unchanged refresh, audited profile change, batch lookup, concurrent first sight.
-- `pkg/integration/reference_admin_test.go` — DB test: create, update and deactivate an entry of each catalogue, conflicts, unknown codes and the change log.
-- `pkg/integration/relationship_end_test.go` — DB test: ending a relationship (history kept, relink allowed), double end, validity order, scheduled end, unlinked edge.
-- `pkg/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
-- `pkg/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
-- `pkg/integration/notification_test.go` — DB test of the notifications (GLD-102): assignee, dispatcher, small and large unit, operator, read right, old event and redelivery; share, filing acknowledgement and citizen answer; mail sent, skipped, retried and given up; list, read marks and preferences.
-- `pkg/integration/subscription_test.go` — DB test of the subscriptions (GLD-111): defaults, READ to follow a case, a type's new cases, entry visibility, a document linked on the document, the role winning, an event before the subscription never told, the period moving the waiting mails, a case no longer readable left out of the list and the digest, one digest mailed, unsubscription.
-- `pkg/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
-- `pkg/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
-- `pkg/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
-- `pkg/integration/search_batch_test.go` — Counts the queries of the case, actor, document, thing and org unit searches: a page is hydrated in a fixed number of queries.
-- `pkg/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.
-- `pkg/integration/orgunit_test.go` — Org units: seeded types, tree path, sibling labels, external references, no cycle (service and trigger), dissolution rules, owning unit and case roles.
-- `pkg/integration/orphan_uploads_test.go` — DB test of the orphan upload collection: old orphan destroyed and refused, fresh, attached, imported and being-attached blobs kept, identical upload restoring the bytes and restarting the delay (GLD-045).
-- `pkg/integration/task_test.go` — Tasks: creation, reassignment history, assignee checks, state machine, SYSTEM timeline entries, "my tasks" with unit membership, closure rules.
-- `pkg/integration/retention_test.go` — Retention: snapshot at closing, end at reopening, policy change kept out of running retentions, holds, due list, application to closed cases, inactive policy refused.
-- `pkg/integration/elimination_test.go` — Elimination: notice, blanked timeline and audit, reasons of cancelled or withdrawn work replaced by the fixed text (GLD-110), own document eliminated and file destroyed, shared document kept, guards outside an elimination, revived file; rebuilding a failed transfer package.
-- `pkg/integration/disposition_test.go` — Bordereaux: approver unit or case, preparer refused, pending execution refused, approval and rejection, ARCHIVED and frozen case, transfer package built and downloaded by records managers only, eligibility rules, cancellation.
-- `pkg/integration/timeline_test.go` — Timeline lifecycle: cited documents and case link, validation with pinned version, DB-enforced immutability, corrections, drafts blocking closure, SYSTEM entries and case audit.
-- `pkg/integration/thing_lifecycle_test.go` — DB test: parcel and building with geometry, containment, case and owner links, search by number and extent, refused geometries, unique identifiers, update.
-- `pkg/integration/content_verification_test.go` — DB test of the content verification: verified_at set and audited, altered and missing bytes clearing it, imported content writing nothing (GLD-021).
-- `pkg/integration/case_lifecycle_test.go` — DB test: seeded case types, lifecycle with reference allocation and typed roles, closed-case freeze, explicit reference and deletion.
-- `pkg/integration/case_type_defaults_test.go` — DB test: a case type's minimum confidentiality and default grants applied once (creator units, highest level kept), template checks and changes.
-- `pkg/integration/doc.go` — Package documentation for the env-gated PostgreSQL integration tests.
-- `pkg/integration/document_versions_test.go` — DB test: deduplication (incl. concurrent), automatic reuse across cases, versions sharing a blob, immutability trigger, lock guard, blob attachment rule (GLD-104), case and thing search scopes following open links only.
-- `pkg/integration/circulation_test.go` — Circulations: two steps with user and unit recipients, managed tasks, answers and next step, completion summary, closure rules, cancellation.
-- `pkg/integration/document_lifecycle_test.go` — DB test: idempotent seeded migrations and the full document lifecycle.
-- `pkg/integration/harness_test.go` — Test harness gated on `GOELAND_TEST_DATABASE_URL`: migrate and connect.
+- `internal/integration/business_ref_test.go` — DB test: allocation, namespace uniqueness, free references, assignment, deleted guard, rollback and concurrent allocation.
+- `internal/integration/append_only_test.go` — DB test: the audit trail, the reference change log and the sensitive read audit refuse UPDATE, DELETE and TRUNCATE.
+- `internal/integration/roles_test.go` — DB test: roles granted and revoked with reasons, audited on the user, kept as history, derived admin flag and refusals.
+- `internal/integration/access_enforcement_test.go` — DB test: access checked in the transactions of timeline entries, tasks, circulations and relationships, and a document deposited from a case.
+- `internal/integration/proposal_test.go` — AI proposals: a task accepted after editing, a link rejected, a circulation answer only for its recipient, expiry at closing, the trace of an agent's timeline draft.
+- `internal/integration/portal_filing_test.go` — Filing from the portal (GLD-101): opening a case type needs a responsible unit, the filed case's owner, grants, shares and triage task, the daily quota, a withdrawal, and none once the request is taken in charge.
+- `internal/integration/portal_test.go` — Citizen view (GLD-086): only one's own requests and what was shared with them, shares refused for internal or draft entries, access log, an answer with an attachment shared back and locked, refusals after closing or when the account is disabled.
+- `internal/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
+- `internal/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.
+- `internal/integration/case_export_test.go` — DB test of the case export: MANAGE and its refusal recorded, archive contents filtered and deduplicated, EXPORT rows, requester-only download, expiry, revoked MANAGE.
+- `internal/integration/read_filter_test.go` — DB test: confidential subjects absent from searches, totals and relationship lists without a grant, governed download and reuse among readable documents, timeline visibility by level.
+- `internal/integration/actor_address_test.go` — DB test: typed addresses with a principal, non-destructive replacement, branch linked to its head and listed from both.
+- `internal/integration/actor_lifecycle_test.go` — DB test: seeded categories, organization lifecycle, person minimal identity (derived display name, search by names, required last name, audited update).
+- `internal/integration/users_test.go` — DB test: user registration, unchanged refresh, audited profile change, batch lookup, concurrent first sight.
+- `internal/integration/reference_admin_test.go` — DB test: create, update and deactivate an entry of each catalogue, conflicts, unknown codes and the change log.
+- `internal/integration/relationship_end_test.go` — DB test: ending a relationship (history kept, relink allowed), double end, validity order, scheduled end, unlinked edge.
+- `internal/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
+- `internal/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
+- `internal/integration/notification_test.go` — DB test of the notifications (GLD-102): assignee, dispatcher, small and large unit, operator, read right, old event and redelivery; share, filing acknowledgement and citizen answer; mail sent, skipped, retried and given up; list, read marks and preferences.
+- `internal/integration/subscription_test.go` — DB test of the subscriptions (GLD-111): defaults, READ to follow a case, a type's new cases, entry visibility, a document linked on the document, the role winning, an event before the subscription never told, the period moving the waiting mails, a case no longer readable left out of the list and the digest, one digest mailed, unsubscription.
+- `internal/integration/subject_search_test.go` — DB test: global search by start of word, accents, exact reference, readable counts, deleted and renamed subjects, limit (GLD-064).
+- `internal/integration/runtime_role_test.go` — The runtime role reads and writes rows but cannot delete elsewhere, truncate, alter the schema, touch the triggers, record a migration, update the logs or dispose (GLD-105).
+- `internal/integration/stale_version_test.go` — An edit moves the record version and an edit based on a replaced version is refused without changing anything (GLD-106).
+- `internal/integration/search_batch_test.go` — Counts the queries of the case, actor, document, thing and org unit searches: a page is hydrated in a fixed number of queries.
+- `internal/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.
+- `internal/integration/orgunit_test.go` — Org units: seeded types, tree path, sibling labels, external references, no cycle (service and trigger), dissolution rules, owning unit and case roles.
+- `internal/integration/orphan_uploads_test.go` — DB test of the orphan upload collection: old orphan destroyed and refused, fresh, attached, imported and being-attached blobs kept, identical upload restoring the bytes and restarting the delay (GLD-045).
+- `internal/integration/task_test.go` — Tasks: creation, reassignment history, assignee checks, state machine, SYSTEM timeline entries, "my tasks" with unit membership, closure rules.
+- `internal/integration/retention_test.go` — Retention: snapshot at closing, end at reopening, policy change kept out of running retentions, holds, due list, application to closed cases, inactive policy refused.
+- `internal/integration/elimination_test.go` — Elimination: notice, blanked timeline and audit, reasons of cancelled or withdrawn work replaced by the fixed text (GLD-110), own document eliminated and file destroyed, shared document kept, guards outside an elimination, revived file; rebuilding a failed transfer package.
+- `internal/integration/disposition_test.go` — Bordereaux: approver unit or case, preparer refused, pending execution refused, approval and rejection, ARCHIVED and frozen case, transfer package built and downloaded by records managers only, eligibility rules, cancellation.
+- `internal/integration/timeline_test.go` — Timeline lifecycle: cited documents and case link, validation with pinned version, DB-enforced immutability, corrections, drafts blocking closure, SYSTEM entries and case audit.
+- `internal/integration/thing_lifecycle_test.go` — DB test: parcel and building with geometry, containment, case and owner links, search by number and extent, refused geometries, unique identifiers, update.
+- `internal/integration/content_verification_test.go` — DB test of the content verification: verified_at set and audited, altered and missing bytes clearing it, imported content writing nothing (GLD-021).
+- `internal/integration/case_lifecycle_test.go` — DB test: seeded case types, lifecycle with reference allocation and typed roles, closed-case freeze, explicit reference and deletion.
+- `internal/integration/case_type_defaults_test.go` — DB test: a case type's minimum confidentiality and default grants applied once (creator units, highest level kept), template checks and changes.
+- `internal/integration/doc.go` — Package documentation for the env-gated PostgreSQL integration tests.
+- `internal/integration/document_versions_test.go` — DB test: deduplication (incl. concurrent), automatic reuse across cases, versions sharing a blob, immutability trigger, lock guard, blob attachment rule (GLD-104), case and thing search scopes following open links only.
+- `internal/integration/circulation_test.go` — Circulations: two steps with user and unit recipients, managed tasks, answers and next step, completion summary, closure rules, cancellation.
+- `internal/integration/document_lifecycle_test.go` — DB test: idempotent seeded migrations and the full document lifecycle.
+- `internal/integration/harness_test.go` — Test harness gated on `GOELAND_TEST_DATABASE_URL`: migrate and connect.
 
 ## Embedded frontend (`cmd/goeland-server/goeland-front`)
 
