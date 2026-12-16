@@ -28,6 +28,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/mcpserver"
 	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
@@ -153,7 +154,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 
 	httpserver.MountTranscoder(mux, transcoder, routes, serviceNames, maxRequestBodyBytes)
 	// The agent endpoint of the demo (GLD-097), when enabled.
-	mountMCP(mux, config, log)
+	mountAgentEndpoint(mux, config, log)
 
 	// Serve the embedded Vuetify frontend (SPA fallback to index.html).
 	frontendFS, err := fs.Sub(frontendFiles, "goeland-front/dist")
@@ -226,6 +227,14 @@ func logDisposalMode(log *slog.Logger, enabled bool) {
 		return
 	}
 	log.Info("elimination disabled: elimination bordereaux can only be simulated (set GOELAND_DISPOSAL_ENABLED=true to enable)")
+}
+
+// mountAgentEndpoint serves the MCP endpoint of the demo (GLD-097) when
+// GOELAND_MCP_ENABLED is set, which loadConfig only allows in demo mode.
+func mountAgentEndpoint(mux *http.ServeMux, config serverConfig, log *slog.Logger) {
+	if config.MCPEnabled {
+		mcpserver.Mount(mux, config.PublicURL, config.demo, log)
+	}
 }
 
 // mountModuleRoutes mounts the routes the modules serve outside the

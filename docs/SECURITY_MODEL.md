@@ -17,7 +17,7 @@ Reuses `internal/authadapter`. `GOELAND_AUTH_MODE`:
   administrator).
 - `demo` (GLD-085): the public tokens of the demo users (`demodata.PublicSession`), listed by
   `GET /config` for the SPA's user picker; `newApplication` refuses to start unless the database
-  holds the `demo_dataset` row `demo-seed` writes (`requireDemoDataset`). Never weaken that guard:
+  holds the `demo_dataset` row `demo-seed` writes (`demodata.RequireDataset`). Never weaken that guard:
   it is what keeps real data out of a password-less mode.
 
 ## Authorization, access log and read filtering

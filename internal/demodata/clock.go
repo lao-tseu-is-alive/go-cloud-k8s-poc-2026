@@ -1,14 +1,16 @@
-package main
+package demodata
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 )
 
 // storyMark pairs the database clock when a story step started (gen) with
@@ -167,3 +169,28 @@ SELECT business_ref_namespace, split_part(business_ref, '-', 1), max(split_part(
  WHERE business_ref_namespace <> '' AND business_ref ~ '^[0-9]{4}-[0-9]{6}$'
  GROUP BY 1, 2
 ON CONFLICT (namespace, period) DO UPDATE SET last_value = greatest(c.last_value, EXCLUDED.last_value);`
+
+// Seed writes the demo through clients while a story clock records its
+// steps, then, connected as the schema owner (ownerURL), re-dates the
+// generated history to the story times and marks the database as a demo
+// (MarkDataset).
+func Seed(ctx context.Context, clients *Clients, ownerURL string, opts Options, log *slog.Logger) (Report, error) {
+	owner, err := pgxpool.New(ctx, ownerURL)
+	if err != nil {
+		return Report{}, fmt.Errorf("connect as the schema owner: %w", err)
+	}
+	defer owner.Close()
+	clock := &storyClock{pool: owner}
+	opts.Clock = clock.mark
+	started := time.Now()
+	// The stories read at story times months apart within seconds: record every read.
+	report, err := Generate(core.WithEveryAccessLogged(ctx), clients, opts)
+	log.Info("demo data written", "duration", time.Since(started).Round(time.Millisecond), "story_steps", len(clock.marks))
+	if err != nil {
+		return report, err
+	}
+	if err := redateDemo(ctx, owner, clock.marks); err != nil {
+		return report, fmt.Errorf("re-date the demo history: %w", err)
+	}
+	return report, MarkDataset(ctx, owner, report)
+}

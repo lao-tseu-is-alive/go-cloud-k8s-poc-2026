@@ -38,7 +38,7 @@ func TestDemoSeed(t *testing.T) {
 			quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 			demoCfg := cfg
 			demoCfg.AuthMode = envconf.AuthModeDemo
-			if _, err := newApplication(t.Context(), demoCfg, quiet); !errors.Is(err, errNotDemoDatabase) {
+			if _, err := newApplication(t.Context(), demoCfg, quiet); !errors.Is(err, demodata.ErrNotDemoDatabase) {
 				t.Fatalf("the demo mode must refuse a database demo-seed did not generate, got %v", err)
 			}
 
@@ -54,7 +54,7 @@ func TestDemoSeed(t *testing.T) {
 			checkDemoMode(t, demoCfg, lang, ownerDSN)
 			checkSubscriptionStory(t, ownerDSN)
 
-			if _, err := runDemoSeed(t.Context(), cfg, demodata.Options{Profile: demodata.ProfileSmall, Language: lang}, quiet); !errors.Is(err, errNotBrandNew) {
+			if _, err := runDemoSeed(t.Context(), cfg, demodata.Options{Profile: demodata.ProfileSmall, Language: lang}, quiet); !errors.Is(err, demodata.ErrNotBrandNew) {
 				t.Errorf("a second run must be refused, got %v", err)
 			}
 		})

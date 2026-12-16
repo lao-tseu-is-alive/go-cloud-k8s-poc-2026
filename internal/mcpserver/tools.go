@@ -1,4 +1,4 @@
-package main
+package mcpserver
 
 // The tools of the MCP endpoint (GLD-097): task-oriented tools over the REST
 // API, not one per RPC. Reads are marked read-only; the writes change nothing
@@ -18,6 +18,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 )
 
 // Page sizes of the list tools.
@@ -205,7 +206,7 @@ var (
 )
 
 // addMCPTools registers the tools of one demo user.
-func addMCPTools(server *mcp.Server, api *mcpAPI, userKey string, demo *demoDataset) {
+func addMCPTools(server *mcp.Server, api *mcpAPI, userKey string, demo *demodata.Dataset) {
 	addTool(server, "whoami", "The demo user you act as: identity, scopes, today's date and the demo dataset.", readOnly,
 		func(ctx context.Context, _ struct{}) (mcpToolResult, error) { return whoami(ctx, api, userKey, demo) })
 	addTool(server, "search", "Search every kind of record by words (cases, documents, actors, things, units, groups, users).", readOnly,
@@ -296,7 +297,7 @@ func mcpClient(req *mcp.CallToolRequest) (name, version string) {
 }
 
 // whoami reads the caller and adds the demo context.
-func whoami(ctx context.Context, api *mcpAPI, userKey string, demo *demoDataset) (mcpToolResult, error) {
+func whoami(ctx context.Context, api *mcpAPI, userKey string, demo *demodata.Dataset) (mcpToolResult, error) {
 	me, err := api.get(ctx, "/api/me", nil)
 	if err != nil {
 		return nil, err

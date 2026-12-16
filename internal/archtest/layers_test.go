@@ -33,8 +33,8 @@ type rank struct {
 // kernel every domain builds on; the domains follow the import order of
 // AGENTS.md (casefile → proposal → circulation → task → timeline → core,
 // casefile → retention → core, portal → casefile), a domain importing only
-// domains of a lower rank; the adapters assemble domains; cmd is imported by
-// nothing.
+// domains of a lower rank; the adapters assemble domains (the MCP server of
+// the demo above the demo data it serves); cmd is imported by nothing.
 var (
 	foundation = rank{layer: "foundation", order: 0, shared: true}
 	kernel     = rank{layer: "core", order: 1, shared: true}
@@ -45,6 +45,7 @@ var (
 	domain5    = rank{layer: "domain (rank 5)", order: 15}
 	domain6    = rank{layer: "domain (rank 6)", order: 16}
 	adapter    = rank{layer: "adapter", order: 20}
+	adapter2   = rank{layer: "adapter (rank 2)", order: 21}
 	command    = rank{layer: "cmd", order: 30}
 )
 
@@ -83,6 +84,8 @@ var layers = map[string]rank{
 	"internal/demodata":     adapter,
 	"internal/integration":  adapter,
 	"internal/legacyimport": adapter,
+
+	"internal/mcpserver": adapter2,
 
 	"cmd": command,
 }
@@ -219,6 +222,8 @@ func TestLayerRules(t *testing.T) {
 		{"internal/platform/envconf", "internal/notification", false},
 		{"internal/demodata", "internal/legacyimport", false},
 		{"internal/demodata", "cmd/goeland-server", false},
+		{"internal/mcpserver", "internal/demodata", true},
+		{"internal/demodata", "internal/mcpserver", false},
 		{"internal/core", "internal/unknown", false},
 	}
 	for _, tc := range cases {

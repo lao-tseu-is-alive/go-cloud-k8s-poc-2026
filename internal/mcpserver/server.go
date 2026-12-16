@@ -1,12 +1,11 @@
-package main
-
-// The Model Context Protocol endpoint of the synthetic demo (GLD-097): an
-// agent (a claude.ai connector, Claude Code or Desktop) works in Goéland as one
+// Package mcpserver serves the Model Context Protocol endpoint of the
+// synthetic demo (GLD-097): an agent (a claude.ai connector, Claude Code or Desktop) works in Goéland as one
 // demo user, through tools that call the REST API in-process with that user's
 // token. Rights, read filtering, the access log and the audit therefore apply
 // unchanged; this layer holds no SQL and no business rule. Every request it
 // serves itself carries core.WithAgentOrigin, which no HTTP client can set:
 // the audit says "via": "MCP" and a timeline draft keeps an agent mark.
+package mcpserver
 
 import (
 	"bytes"
@@ -24,6 +23,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
 
@@ -31,7 +31,7 @@ import (
 const mcpRoute = "/mcp/{user}"
 
 // mcpInternalBaseURL is the base of the in-process API requests; they never
-// leave the process (handlerTransport).
+// leave the process (httpserver.HandlerTransport).
 const mcpInternalBaseURL = "http://mcp.invalid"
 
 // mcpInstructions tells the agent what it works on and how to treat the data.
@@ -46,7 +46,7 @@ const mcpInstructions = `Goéland is a case management system of a fictional Swi
 	`Answers carry the url of each record in the application, give it to the user.`
 
 // demoPersistence says how long what the agent and the visitors write lasts.
-func demoPersistence(demo *demoDataset) string {
+func demoPersistence(demo *demodata.Dataset) string {
 	if demo != nil && demo.ResetAt != "" {
 		return "the demo is regenerated every night at " + demo.ResetAt +
 			" (Europe/Zurich): everything written in it, by you or anyone else, is then erased, and record ids change."
@@ -54,18 +54,17 @@ func demoPersistence(demo *demoDataset) string {
 	return "nothing written in it is meant to last; it may be regenerated at any time."
 }
 
-// mountMCP serves the MCP endpoint of every demo user when GOELAND_MCP_ENABLED
-// is set, which loadConfig only allows in demo mode. Each user has its own
-// MCP server, picked from the URL; an unknown user gets 400. The endpoint is
+// Mount serves on mux the MCP endpoint of every demo user (/mcp/{user}),
+// calling the API that mux serves; publicURL is the base of the record links
+// in the answers, demo the dataset served (its reset time). The caller mounts
+// it only in demo mode (GOELAND_MCP_ENABLED). Each user has its own MCP
+// server, picked from the URL; an unknown user gets 400. The endpoint is
 // stateless (no session to lose at a restart) and answers plain JSON.
-func mountMCP(mux *http.ServeMux, config serverConfig, log *slog.Logger) {
-	if !config.MCPEnabled {
-		return
-	}
+func Mount(mux *http.ServeMux, publicURL string, demo *demodata.Dataset, log *slog.Logger) {
 	servers := make(map[string]*mcp.Server, len(demodata.Users()))
 	for _, user := range demodata.Users() {
-		api := &mcpAPI{handler: mux, token: demodata.PublicToken(user.Key), publicURL: config.PublicURL}
-		servers[user.Key] = newMCPServer(api, user.Key, config.demo)
+		api := &mcpAPI{handler: mux, token: demodata.PublicToken(user.Key), publicURL: publicURL}
+		servers[user.Key] = newMCPServer(api, user.Key, demo)
 	}
 	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		return servers[r.PathValue("user")]
@@ -75,7 +74,7 @@ func mountMCP(mux *http.ServeMux, config serverConfig, log *slog.Logger) {
 }
 
 // newMCPServer builds the MCP server of one demo user with its tools.
-func newMCPServer(api *mcpAPI, userKey string, demo *demoDataset) *mcp.Server {
+func newMCPServer(api *mcpAPI, userKey string, demo *demodata.Dataset) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "goeland-demo", Title: "Goéland (démo)", Version: version.Version},
 		&mcp.ServerOptions{Instructions: fmt.Sprintf(mcpInstructions, demoPersistence(demo))})
 	addMCPTools(server, api, userKey, demo)
@@ -110,7 +109,7 @@ func (a *mcpAPI) call(ctx context.Context, method, path string, query url.Values
 	}
 	req.Header.Set("Authorization", "Bearer "+a.token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := handlerTransport{handler: a.handler}.RoundTrip(req)
+	resp, err := httpserver.HandlerTransport{Handler: a.handler}.RoundTrip(req)
 	if err != nil {
 		return nil, err
 	}

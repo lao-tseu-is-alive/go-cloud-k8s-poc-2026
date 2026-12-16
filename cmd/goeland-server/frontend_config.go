@@ -22,7 +22,7 @@ func frontendConfigHandler(config serverConfig) http.HandlerFunc {
 			"notificationEmail": config.notificationsMailed(),
 		}
 		if config.demo != nil {
-			body["demo"] = config.demo.frontend()
+			body["demo"] = config.demo.Frontend()
 		}
 		observability.WriteJSON(w, http.StatusOK, body)
 	}

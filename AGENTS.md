@@ -96,7 +96,7 @@ before changing it, and keep it true in the same change:
 - **Rights:** a new RPC adds its check and its class in `rpcMatrix` (GLD-107); a new primary read
   uses `Authorizer.AuditedRead`; a new list applies `core.ReadableSQL`; a new module keeps
   `core.StrictJSONOption()` and the strict codec; never weaken the demo-mode guard
-  (`requireDemoDataset`); administrators are decided in Goéland, never by the token.
+  (`demodata.RequireDataset`); administrators are decided in Goéland, never by the token.
 - **Events and side services:** never insert into `audit_event` other than through
   `core.InsertAuditEventTx`; an outbox consumer is idempotent and registers in `buildOutboxWorker`;
   an MCP tool calls the REST API and stays read-only, writes drafts or makes proposals; metrics keep
@@ -149,7 +149,9 @@ internal/task/                    case tasks (assignment history, lifecycle, "my
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/timeline/                case timeline (suivis): entries, corrections, cited documents
   └── module/                bundleable module (NO migrations; core owns schema)
-internal/demodata/                synthetic demo generator (GLD-079): catalogue, org chart, demo users, hero cases, through the API
+internal/demodata/                synthetic demo generator (GLD-079): catalogue, org chart, demo users, hero cases, through the API;
+                             the demo marker and story clock
+internal/mcpserver/          MCP endpoint of the demo (GLD-097): tools calling the REST API in-process as a demo user
 internal/integration/             env-gated DB integration tests (every domain, rights, read filter, migrations)
 cmd/goeland-server/          server: pool → migrate → wire the modules → one shared transcoder
   ├── server.go              routes; embeds + serves the SPA (SPA fallback to index.html)

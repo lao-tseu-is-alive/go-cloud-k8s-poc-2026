@@ -16,6 +16,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/s3store"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
@@ -166,7 +167,7 @@ type serverConfig struct {
 	demoOwnerURL string
 	// demo is the demo dataset served in demo mode, read from the database at
 	// startup (GLD-085); nil otherwise.
-	demo *demoDataset
+	demo *demodata.Dataset
 }
 
 // maxBootstrapAdmins bounds GOELAND_BOOTSTRAP_ADMINS.

@@ -171,8 +171,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-import-orgunits/main.go` — Optional import of the legacy org unit tree (structure only) from a read-only replica through the org unit service; idempotent, dry run by default, counts only.
 - `cmd/goeland-import/main.go` — Legacy data import command: migrates a brand-new target and runs `internal/legacyimport` in one transaction; dry run unless `-apply`, counts only.
 - `cmd/goeland-import/tables2replicate.yaml` — The 44 legacy tables and columns the import reads on the source replica, by area, for the tool that replicates them from MSSQL; kept in sync with the source queries of `internal/legacyimport`.
-- `cmd/goeland-server/demo.go` — The `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, refuses a database that is not brand new, writes the synthetic demo through the API without listening on a network and marks the database; the demo mode guard and its `GET /config` block (GLD-085).
-- `cmd/goeland-server/demo_clock.go` — Demo story time (GLD-079): records when each story step started, then re-dates the generated history to the story times as the schema owner (triggers disabled for that transaction), and derives the retention dates and reference counters.
+- `cmd/goeland-server/demo.go` — The `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, writes the synthetic demo through the API without listening on a network (`demodata.Seed`); the demo mode guard (GLD-085).
 - `cmd/goeland-server/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `cmd/goeland-server/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
 - `cmd/goeland-server/headers_test.go` — Tests the CSP per auth mode and per map source.
@@ -183,9 +182,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/schema.go` — Schema preparation (`GOELAND_DB_MIGRATE` auto, or verify through `coremodule.VerifySchema`) and the `migrate` command (GLD-046).
 - `cmd/goeland-server/server.go` — Pool, migrations and module wiring onto one Vanguard transcoder mounted by `internal/platform/httpserver` with its middlewares; probes (from `internal/platform/observability`), app info, embedded SPA.
 - `cmd/goeland-server/server_test.go` — Tests that the embedded frontend is complete.
-- `cmd/goeland-server/mcp.go` — The Model Context Protocol endpoint of the demo (GLD-097): `/mcp/{user}` in demo mode only, in-process API calls marked as an agent, answers compacted with SPA links.
-- `cmd/goeland-server/mcp_test.go` — Tests the answer compaction, and drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
-- `cmd/goeland-server/mcp_tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, and draft timeline entries only.
+- `cmd/goeland-server/mcp_test.go` — Drives the MCP endpoint of a generated demo with the SDK client (rights, agent marks, a person's draft refused).
 - `cmd/goeland-server/notify.go` — The notification settings, read from the environment for serve and for `notify` (`GOELAND_SMTP_*`, `GOELAND_NOTIFY_LANG`, `GOELAND_NOTIFY_SENDER`; a loopback relay only in demo mode, the public URL required to mail, no relay in serve when the worker mails) and the notification module built from them (GLD-102, GLD-112).
 - `cmd/goeland-server/notify_cmd.go` — `goeland-server notify [-watch]`, the notification mail sender run apart (GLD-112, GLD-114): one pass and exit (cron, systemd timer; status 0, 1 error, 2 relay refused) or `-watch` with `/health`, `/readiness` and `/metrics`; the relay is required.
 - `cmd/goeland-server/notify_cmd_test.go` — Tests the command's settings (relay required, the demo's loopback rule), the exit status of a pass, and both modes as the runtime role on a database.
@@ -226,6 +223,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/httpserver/spa.go` — `SPA`: the built single-page application's files, with the fallback to `index.html` for client-side routes.
 - `internal/platform/httpserver/tracing.go` — `Tracing`: the span of each request, continuing the caller's W3C context, with method and status but never the URL.
 - `internal/platform/httpserver/tracing_test.go` — Tests that a request span is named after its RPC or route pattern.
+- `internal/platform/httpserver/transport.go` — `HandlerTransport`: an `http.RoundTripper` serving each request with a handler of the process (demo-seed, MCP tools), nothing on the network.
+- `internal/platform/httpserver/transport_test.go` — Tests that a request reaches the handler as a server passes it and the answer comes back.
 - `internal/platform/observability/doc.go` — Package comment: what every process serves to its operators (GLD-114).
 - `internal/platform/observability/metrics.go` — The metrics every process serves: Go runtime, process, build, database pool; a registry builder and the `/metrics` handler.
 - `internal/platform/observability/probes.go` — JSON answers and the `/health` and `/readiness` probes.
@@ -621,9 +620,17 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/timeline/module/module.go` — Bundleable timeline module: dependency validation and lifecycle.
 - `internal/timeline/module/routes.go` — Timeline interceptor chain, Vanguard services and standalone routes.
 
+## MCP endpoint of the demo (`internal/mcpserver`)
+
+- `internal/mcpserver/server.go` — The Model Context Protocol endpoint of the demo (GLD-097): `Mount` serves `/mcp/{user}` (demo mode only, decided by the caller), in-process API calls marked as an agent, answers compacted with SPA links.
+- `internal/mcpserver/server_test.go` — Tests the answer compaction and the stable links by reference.
+- `internal/mcpserver/tools.go` — The MCP tools: search, cases, records, roles, tasks, dashboard, history, draft timeline entries and proposals.
+
 ## Synthetic demo data (`internal/demodata`)
 
 - `internal/demodata/doc.go` — Package documentation: a fictional municipality generated through the public API, one demo user at a time, every value invented (GLD-079).
+- `internal/demodata/clock.go` — Demo story time (GLD-079): `Seed` records when each story step started while it generates, then re-dates the generated history to the story times as the schema owner (triggers disabled for that transaction), derives the retention dates and reference counters, and marks the database.
+- `internal/demodata/dataset.go` — The demo marker (`Dataset`, `MarkDataset`, `RequireDataset`, GLD-085), the brand-new database check, and the demo block of `GET /config` (users and citizens with their public tokens).
 - `internal/demodata/background.go` — The background of profile `demo` (DEMO_SCRIPT §5): actors, things and some 400 cases of the last four years drawn from a fixed seed, each created at its first use by the agent of the case's unit.
 - `internal/demodata/background_names.go` — Invented first and last names, companies and streets of the background per language region (French-speaking for fr and en, German-speaking for de), and its map area.
 - `internal/demodata/background_test.go` — Unit tests of the background: texts of every case type in every language, unique actor names, geometries inside the map, reference numbers.

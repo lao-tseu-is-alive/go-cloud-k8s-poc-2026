@@ -230,7 +230,7 @@ are given up after `core.OutboxMaxAttempts`; administrators see and replay them 
 Outbox, `GetOutboxStatus` / `ReplayOutboxEvents`). New consumers (search indexer, notifiers, a
 NATS/Kafka bridge) register in `buildOutboxWorker`.
 
-**Agent endpoint (GLD-097):** `cmd/goeland-server/mcp.go` serves the Model Context Protocol at
+**Agent endpoint (GLD-097):** `internal/mcpserver` serves the Model Context Protocol at
 `/mcp/{user}` (official Go SDK, stateless JSON) when `GOELAND_MCP_ENABLED=true`, which `loadConfig`
 refuses outside demo mode: an agent never reaches real data. Its tools (`mcp_tools.go`) call the
 REST API in-process with the demo user's token (no SQL, no business rule) and compact the answers

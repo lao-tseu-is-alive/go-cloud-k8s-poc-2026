@@ -48,6 +48,11 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   and of the case export module (archive download). The upload limit is now part of the document
   and portal module configurations, which refuse to mount an upload without it. Same paths,
   scopes and answers.
+- The MCP endpoint of the demo moved to `internal/mcpserver` (GLD-115, step 3; `Mount`, mounted
+  by the server in demo mode only), the demo marker, the brand-new database check, the story clock
+  and the generate-re-date-mark sequence (`Seed`) to `internal/demodata`, and the in-process
+  transport they share to `httpserver.HandlerTransport`. The layer test puts `mcpserver` above
+  `demodata`. No behaviour change.
 
 ### Fixed
 
