@@ -95,11 +95,17 @@ func RequestLog(log *slog.Logger, next http.Handler) http.Handler {
 }
 
 // Recover catches panics, logs the stack, and returns a 500 JSON response.
+// It is the outermost middleware, so the request id is not in its context:
+// it reads the X-Request-ID that RequestID set on the response instead.
 func Recover(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				log.Error("HTTP panic", "panic", recovered, "request_id", requestid.FromContext(request.Context()), "stack", string(debug.Stack()))
+				id := writer.Header().Get("X-Request-ID")
+				if id == "" {
+					id = requestid.FromContext(request.Context())
+				}
+				log.Error("HTTP panic", "panic", recovered, "request_id", id, "stack", string(debug.Stack()))
 				observability.WriteJSON(writer, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 			}
 		}()

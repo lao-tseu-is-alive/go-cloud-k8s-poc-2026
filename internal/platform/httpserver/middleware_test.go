@@ -1,6 +1,8 @@
 package httpserver
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -32,5 +34,23 @@ func TestRequestIDMiddlewareKeepsOnlySafeClientIDs(t *testing.T) {
 		if (seen == c.header) != c.kept || seen == "" || rec.Header().Get("X-Request-ID") != seen {
 			t.Fatalf("X-Request-ID %q: context %q, response %q, want kept=%v", c.header, seen, rec.Header().Get("X-Request-ID"), c.kept)
 		}
+	}
+}
+
+// TestRecoverLogsTheRequestID checks that a panic below RequestID is logged
+// with the request id, although Recover sits outside it (as the server
+// chains them), and answered 500.
+func TestRecoverLogsTheRequestID(t *testing.T) {
+	var logs bytes.Buffer
+	log := slog.New(slog.NewJSONHandler(&logs, nil))
+	handler := Recover(log, RequestID(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	})))
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req.Header.Set("X-Request-ID", "req-42")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(logs.String(), `"request_id":"req-42"`) {
+		t.Fatalf("status %d, log %s", rec.Code, logs.String())
 	}
 }

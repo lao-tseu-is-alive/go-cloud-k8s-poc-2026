@@ -67,6 +67,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ### Fixed
 
+- A panic in a request was logged without its request id: the recovery sits outside the
+  middleware that sets the id, so it now reads the `X-Request-ID` of the response. The portal's
+  route guard test also covers the missing body cap its comment promised.
 - Granting the runtime role (`goeland-server migrate`, and every test building such a role)
   could fail with `tuple concurrently updated` when two grants or role cleanups ran at once on
   one database, as test packages running in parallel do: `GRANT ... ON ALL TABLES` and
