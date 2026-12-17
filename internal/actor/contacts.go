@@ -45,7 +45,7 @@ var contactNormalizers = map[ContactType]func(string) (string, error){
 }
 
 // NormalizeContactValue validates value for contactType and returns its stored
-// form, or a apperr.ErrInvalidInput error explaining the expected format.
+// form, or an apperr.ErrInvalidInput error explaining the expected format.
 func NormalizeContactValue(contactType ContactType, value string) (string, error) {
 	value = strings.TrimSpace(value)
 	normalize, ok := contactNormalizers[contactType]

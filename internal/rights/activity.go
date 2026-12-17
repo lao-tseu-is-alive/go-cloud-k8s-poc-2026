@@ -15,7 +15,7 @@ import (
 
 // The caller's activity (GLD-088, « Mon tableau de bord »): the subjects a user
 // changed (audit_event) or consulted (access log), the filter and sort of the
-// subject lists being RecordFilter.ActivityOf and MyActivitySortField.
+// subject lists being core.RecordFilter.ActivityOf and core.MyActivitySortField.
 
 // subjectActivitySQL reads the last change and the last consultation by
 // @user_id of each subject of @ids (GLD-088).

@@ -94,7 +94,7 @@ type RecordMetadata struct {
 	// OwnerOrgID is the owning ORG_UNIT subject; nil when unset.
 	OwnerOrgID *uuid.UUID `db:"owner_org_id"`
 	// ConfidentialityLevel ranges from 0 (public) to 5 (most restricted),
-	// enforced by a CHECK constraint; from ConfidentialLevel up, only an
+	// enforced by a CHECK constraint; from rights.ConfidentialLevel up, only an
 	// explicit grant gives access (rights.EffectiveAccessTx, rights.ReadableSQL).
 	ConfidentialityLevel int32 `db:"confidentiality_level"`
 	// Version starts at 1 and is incremented by every governance mutation.
@@ -321,7 +321,7 @@ type RelationshipFilter struct {
 	// RelationshipTypeCode restricts the list to one type; empty means any.
 	RelationshipTypeCode string
 	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize] with
-	// DefaultPageSize when zero.
+	// sqlkit.DefaultPageSize when zero.
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int

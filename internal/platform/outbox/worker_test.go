@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
@@ -37,8 +38,21 @@ func (c namedConsumer) Handle(context.Context, *Event) error {
 }
 
 func TestConsumerNames(t *testing.T) {
+	if _, err := NewWorker(nil, Config{}, nil, namedConsumer{name: "a"}); !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("NewWorker(nil pool) = %v, want ErrInvalidInput", err)
+	}
+	// A pool that never connects (pgxpool opens connections on first use), so
+	// the names are what NewWorker refuses.
+	pool, err := pgxpool.New(context.Background(), "postgres://outbox-test@127.0.0.1:1/none?sslmode=disable")
+	if err != nil {
+		t.Fatalf("pgxpool.New: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	if _, err := NewWorker(pool, Config{}, nil, namedConsumer{name: "a"}, namedConsumer{name: "b"}); err != nil {
+		t.Fatalf("NewWorker(distinct names) = %v, want nil", err)
+	}
 	for _, consumers := range [][]Consumer{{namedConsumer{}}, {namedConsumer{name: "a"}, namedConsumer{name: "a"}}, {nil}} {
-		if _, err := NewWorker(nil, Config{}, nil, consumers...); !errors.Is(err, apperr.ErrInvalidInput) {
+		if _, err := NewWorker(pool, Config{}, nil, consumers...); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("NewWorker(%v) = %v, want ErrInvalidInput", consumers, err)
 		}
 	}

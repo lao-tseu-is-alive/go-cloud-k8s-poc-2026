@@ -208,7 +208,7 @@ func truncateRunes(s string, n int) string {
 
 // InsertTx records a proposal in the caller's transaction. Only an
 // agent proposes: it fails with apperr.ErrPermissionDenied without an agent origin
-// (WithAgentOrigin). The channel and client come from the context; the model
+// (agentctx.WithOrigin). The channel and client come from the context; the model
 // is the agent's own claim. The caller checks the case and the payload and
 // writes the audit event.
 func InsertTx(ctx context.Context, q sqlkit.Querier, in NewAction) (*Action, error) {

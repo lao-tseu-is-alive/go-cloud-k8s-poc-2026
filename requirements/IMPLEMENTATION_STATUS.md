@@ -188,8 +188,10 @@ Not betterments, just a different-but-equivalent option chosen for consistency:
 - **Go layout** `internal/<domain>` (moved from `pkg/` on 2026-12-16, GLD-113: nothing imports the
   packages from outside the monolith) with layers enforced by `TestImportLayers`, rather than
   `internal/domain|app|infra` CQRS (spec §11). The domain-free toolkits sit in the foundation,
-  `internal/platform` (GLD-114..116: sentinel errors, SQL and RPC kits, outbox delivery), so
-  `core` keeps the subject kernel.
+  `internal/platform` (GLD-114..117: sentinel errors, SQL and RPC kits, outbox delivery, agent
+  context), so `core` keeps the subject kernel; the evaluation of rights is `internal/rights`, a rank
+  below core, and a domain's rule that lower domains apply sits at a guard rank
+  (`internal/casefile/guard`, `internal/aiaction`), GLD-117.
 - **One migrations dir** owned by the core module (`0001–…`) rather than a per-domain
   `/migrations` split — document tables FK into core, so core owns the bootstrap; splittable later.
 - **`record_metadata` actor/owner columns are `TEXT`, not `uuid`** (spec §5.4) — auth
@@ -433,7 +435,8 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
 - 🧹 **Shared database plumbing** — `sqlkit.InTx` and a `sqlkit.MapDBError` base (SQLSTATE
   constants, `PgErrorWithCode`) replace the per-domain copies; each domain keeps its messages.
 - ⚡ **Batched search hydration** — case, actor, document, thing and org unit searches load a
-  page's related rows in a fixed number of queries (`core` batch loaders), guarded by a
+  page's related rows in a fixed number of queries (`sqlkit.CollectIndexedTx` /
+  `CollectGroupedTx` batch loaders and `core.GetSubjectHeadersTx`), guarded by a
   query-counting integration test (was three to five queries per row).
 - 🧪 **API surface test** — every RPC the §50 scenario does not reach is called once over REST;
   Connect adapters 72-79 % covered (were 13-56 %), 74.8 % overall. It found GLD-043 (an unknown
@@ -615,7 +618,7 @@ first consumer (GLD-102). Not retained, with the reason:
 - **GitHub's own actions on their major tag** — decided 2026-09-30 (§3i).
 - **Documentation too heavy** — kept; its restructuring into a short first read with detailed
   documents per subject, without losing information, is to be discussed separately.
-- Deferred: splitting `internal/core`, idempotency keys for creations, moving the adapters' access
+- Deferred: splitting `internal/core` (since done: GLD-116, GLD-117), idempotency keys for creations, moving the adapters' access
   checks into the transactions (a window of milliseconds), a demo build tag.
 
 ---

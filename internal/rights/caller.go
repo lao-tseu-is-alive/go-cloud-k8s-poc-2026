@@ -53,7 +53,7 @@ const ScopeAdmin = "goeland:admin"
 const ScopeRecords = "goeland:records"
 
 // ScopePortal is the scope of a citizen on the portal (GLD-086). A token
-// carrying it is a citizen's, whatever else it claims: RecordingVerifier keeps
+// carrying it is a citizen's, whatever else it claims: core.RecordingVerifier keeps
 // that scope alone, so no employee RPC (all need goeland:read or
 // goeland:write) answers it, and never records it as an application user.
 const ScopePortal = "goeland:portal"

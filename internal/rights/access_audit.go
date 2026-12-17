@@ -117,11 +117,11 @@ type AccessAuditFilter struct {
 	From *time.Time
 	// To is the inclusive upper bound on OccurredAt; nil means unbounded.
 	To *time.Time
-	// Limit is the page size, normalized like RelationshipFilter.Limit.
+	// Limit is the page size, normalized by sqlkit.NormalizePageSize (DefaultPageSize when zero).
 	Limit int
 	// Offset is the zero-based number of rows to skip.
 	Offset int
-	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
+	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by ListAccessAudit.
 	OrderBy string
 	// Sort is the order of the log (accessAuditSortFields); the zero value is the default.
 	Sort sqlkit.Sort

@@ -29,8 +29,8 @@ Phases follow v2 §48; "v2 §N" cites
 ## Next action
 
 Released: v0.36.0 (2026-12-16). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. Next: `core`
-without its leaf toolkits (GLD-116), then the rest of `core` (GLD-117). The demo's background
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. GLD-116 and
+GLD-117 (the split of `core`) are done, unreleased (next release). The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -67,10 +67,10 @@ under `internal/` with enforced layers, the mail sender as `goeland-server notif
   `internal/casefile/guard`, both at a new guard rank under the domains, the agent context in
   `internal/platform/agentctx`. Step 2 (done, unreleased): the evaluation of rights (levels,
   effective access, `Viewer`, `ReadableSQL`, the authorizer, scopes and operator identity, the
-  access log, default grants) in `internal/rights`, a package of the kernel layer that `core`
-  imports and that does not import `core`; the administration of grants stays the `access`
+  access log, default grants) in `internal/rights`, a rank of its own below `core`, which `core`
+  imports and which cannot import `core`; the administration of grants stays the `access`
   domain. Kept in `core`, documented: identity (users,
-  roles, `RecordingVerifier`, scopes), whose RPCs belong to `CoreService` and which writes USER
+  roles, `RecordingVerifier`, which sets a caller's scopes from its stored roles), whose RPCs belong to `CoreService` and which writes USER
   subjects and audits (taking it out means splitting the service, an API break for little gain),
   and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.
 

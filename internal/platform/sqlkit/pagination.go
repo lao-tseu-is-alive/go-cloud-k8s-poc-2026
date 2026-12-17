@@ -47,7 +47,8 @@ func NextPageToken(offset, returned int, total int32) string {
 	return FormatPageToken(next)
 }
 
-// NormalizePageSize clamps a requested page size to [1, MaxPageSize], defaulting to DefaultPageSize.
+// NormalizePageSize returns size when it is in [1, MaxPageSize] and
+// DefaultPageSize for 0; any other size fails with apperr.ErrInvalidInput.
 func NormalizePageSize(size int) (int, error) {
 	if size == 0 {
 		return DefaultPageSize, nil

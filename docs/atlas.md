@@ -198,7 +198,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Shared Go packages
 
 - `internal/archtest/doc.go` — Package comment: no code, the home of the layer test of the Go packages (GLD-113).
-- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, core, domains by rank, adapters, application, commands) and fails on an import of a higher layer, of the same layer outside a shared layer (foundation, core) and the importer's own domain, or of an unclassified package; `TestThinCommands` limits `cmd/goeland-server` to `internal/app` and `internal/version`; `TestLayerRules` pins the rules on examples.
+- `internal/archtest/layers_test.go` — `TestImportLayers`: classifies every package under `internal/` and `cmd/` in a layer (foundation, rights, core, guards, domains by rank, adapters, application, commands) and fails on an import of a higher layer, of the same layer outside the shared foundation and the importer's own domain, or of an unclassified package; `TestThinCommands` limits `cmd/goeland-server` to `internal/app` and `internal/version`; `TestLayerRules` pins the rules on examples.
 - `internal/blobstore/blobstore.go` — Domain-neutral content-bytes contract (`Store`: Put/Get/Delete) with its sentinel errors (spec v2 §23), and the `SafeExt` / `ContextReader` helpers the stores share.
 - `internal/blobstore/blobstore_test.go` — Conformance of the chain, routing of a previous store's references, `SafeExt` cases.
 - `internal/blobstore/chain.go` — `Chain`: writes to the primary store, reads and deletes a reference through the store that owns it (a move to S3 keeps the local bytes readable, GLD-020).
@@ -213,7 +213,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/rpckit/doc.go` — Package comment: the RPC toolkit of every ConnectRPC adapter, without any domain (GLD-116).
 - `internal/platform/rpckit/codec.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
 - `internal/platform/rpckit/errors.go` — `MapError` (sentinel error → Connect code) and `ToConnectError` (an unexpected error logged and hidden behind Internal).
-- `internal/platform/rpckit/errors_test.go` — Tests the mapping of every sentinel error to its Connect code.
+- `internal/platform/rpckit/errors_test.go` — Tests the mapping of every sentinel error, also wrapped, to its Connect code, and that an unknown error maps to nil.
 - `internal/platform/rpckit/timeout.go` — `NewTimeoutInterceptor`, the hard per-RPC deadline.
 - `internal/platform/rpckit/time.go` — Proto timestamp helpers: `TimestampOrNil`, `TimestampPtrOrNil`, `TimePtrFromProto`.
 - `internal/platform/rpckit/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, optional ids.
@@ -345,7 +345,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 
 ## Rights (`internal/rights`)
 
-- `internal/rights/doc.go` — Package comment: the evaluation of rights, in the kernel layer beside core, importing no core type (GLD-117).
+- `internal/rights/doc.go` — Package comment: the evaluation of rights, in a rank of its own below core, which it cannot import (GLD-117).
 - `internal/rights/access.go` — Access levels, the effective level (most specific grant wins), `EnsureAccessTx`, grant copy, assignee checks, grantee kinds and `Viewer` (the read filter of a caller).
 - `internal/rights/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
 - `internal/rights/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes (exports, and every read of demo-seed, each time), the paged, filtered log (`ListAccessAudit`) and the actions that count as consulting.
@@ -368,7 +368,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/storage_outbox.go` — The outbox status and replay of the core repository, delegated to `outbox.ReadStatus` / `outbox.Replay`.
 - `internal/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
 - `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046), dropped under the schema lock.
-- `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
+- `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it, and `NewAuthorizer`, a `rights.Authorizer` on `NoDatabase` (a querier failing every call), for sibling-domain unit tests.
 - `internal/core/coretest/audit_state.go` — `AssertStateCovers`: a domain's audit state holds every field of its update input (GLD-105).
 - `internal/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
 - `internal/core/doc.go` — Package documentation for the transversal core domain.
@@ -461,7 +461,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086): final version 1, the case's governance and grants, linked to the case and its author, no creator grant.
 - `internal/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version references after the delay, by locked batches, marking them `disposed_at`.
 - `internal/document/reference_admin.go` — Document type administration (label, description, category, activation) over `core.MutateReference`.
-- `internal/document/repository.go` — Document persistence interface and the `ContentStore` contract for content bytes.
+- `internal/document/repository.go` — Document persistence interface (the content bytes are `blobstore.Store`).
 - `internal/document/service.go` — Document business rules: content ingestion with deduplication, creation or reuse, versions, finalize, verify, link, soft delete.
 - `internal/document/service_test.go` — Tests creation validation, operator governance, lock propagation, hash matching, ingestion cleanup and version validation.
 - `internal/document/sql.go` — Raw SQL and alias-prefixed column projections for document tables.

@@ -32,8 +32,9 @@ type rank struct {
 // database startup, probes and metrics, the sentinel errors, the SQL and RPC
 // kits, the outbox delivery, the agent context; the auth adapter, the blob
 // stores, the version) knows no domain and not core; core is the subject
-// kernel every domain builds on, with the evaluation of rights beside it
-// (internal/rights, which core imports and which does not import core); the guards (rank 0) are the rules a domain
+// kernel every domain builds on, resting on the evaluation of rights
+// (internal/rights, a rank of its own below core: core imports it, it imports
+// no core type, GLD-117); the guards (rank 0) are the rules a domain
 // owns but lower domains must apply (the case guard of casefile, the trace of
 // the AI proposals), so no rule of a domain stays in core to break an import
 // cycle (GLD-117); the domains follow the import order of
@@ -45,7 +46,8 @@ type rank struct {
 // command holds no more than its command line (thinCommands).
 var (
 	foundation  = rank{layer: "foundation", order: 0, shared: true}
-	kernel      = rank{layer: "core", order: 1, shared: true}
+	rights      = rank{layer: "rights", order: 1}
+	kernel      = rank{layer: "core", order: 2}
 	guards      = rank{layer: "guard (rank 0)", order: 10}
 	domain1     = rank{layer: "domain (rank 1)", order: 11}
 	domain2     = rank{layer: "domain (rank 2)", order: 12}
@@ -70,7 +72,7 @@ var layers = map[string]rank{
 	"internal/version":     foundation,
 
 	"internal/core":   kernel,
-	"internal/rights": kernel,
+	"internal/rights": rights,
 
 	"internal/aiaction":       guards,
 	"internal/casefile/guard": guards,
@@ -268,6 +270,13 @@ func TestLayerRules(t *testing.T) {
 		{"internal/demodata", "internal/app", false},
 		{"internal/demodata", "internal/mcpserver", false},
 		{"internal/core", "internal/unknown", false},
+		{"internal/core", "internal/rights", true},
+		{"internal/rights", "internal/core", false},
+		{"internal/rights", "internal/platform/sqlkit", true},
+		{"internal/casefile/guard", "internal/core", true},
+		{"internal/aiaction", "internal/casefile/guard", false},
+		{"internal/casefile/guard", "internal/casefile", false},
+		{"internal/proposal", "internal/aiaction", true},
 	}
 	for _, tc := range cases {
 		from, fromKey, ok := classify(tc.from)

@@ -36,7 +36,7 @@ const (
 type SubjectSearchFilter struct {
 	// Viewer is the caller; only the subjects it may read are found.
 	Viewer rights.Viewer
-	// Query is the user's text (QueryWords splits it).
+	// Query is the user's text (sqlkit.QueryWords splits it).
 	Query string
 	// Kinds are the kinds searched, one group each; empty means DefaultSearchKinds.
 	Kinds []SubjectKind

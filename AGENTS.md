@@ -114,7 +114,7 @@ api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from googl
 internal/version/                 build/version metadata
 internal/authadapter/             JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/rights/                  evaluation of rights (GLD-117): levels, effective access, Viewer/ReadableSQL, Authorizer,
-                             scopes and OperatorID, access log, default grants; kernel layer, imports no core type
+                             scopes and OperatorID, access log, default grants; a rank below core, never imports core
 internal/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
@@ -170,7 +170,7 @@ cmd/goeland-server/          the command line only (main.go) and the SPA embed, 
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (internal/legacyimport) into a brand-new local database
-internal/platform/           foundation, no domain (GLD-114..116): envconf (settings readers), dbrun (pool, DB wait,
+internal/platform/           foundation, no domain (GLD-114..117): envconf (settings readers), dbrun (pool, DB wait,
                              verified transport), observability (probes, process metrics, traces), httpserver
                              (middlewares, security headers, SPA, bearer check, REST routes, request metrics and span,
                              in-process transport), requestid (X-Request-ID in the context), apperr (the sentinel
@@ -419,8 +419,8 @@ Rules:
 - Dependency flow is one-way: `cmd` → `internal`. Never import `cmd` from `internal`.
 - **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
   `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
-  (`platform`, `authadapter`, `blobstore`, `version`) → core and `rights` (the kernel; `rights` imports no
-  core type) → guards (`aiaction`, `casefile/guard`: a
+  (`platform`, `authadapter`, `blobstore`, `version`) → `rights` (the evaluation of rights; its own rank,
+  so it cannot import core) → core → guards (`aiaction`, `casefile/guard`: a
   domain's rule the lower domains apply, never parked in core, GLD-117) → domains by rank (the import order above) →
   adapters (`demodata`, `legacyimport`, `integration`, then `mcpserver`) → application (`internal/app`) →
   `cmd`, `cmd/goeland-server` importing only `internal/app` and `internal/version` (`TestThinCommands`). A package imports

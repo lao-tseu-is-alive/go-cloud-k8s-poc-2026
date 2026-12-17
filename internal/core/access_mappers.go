@@ -55,7 +55,7 @@ func LevelFromProto(p goelandv1.Permission) rights.Level {
 	return rights.Level(int32(p) - 1)
 }
 
-// AccessAuditEventToProto converts a sensitive read audit row.
+// AccessAuditEventToProto converts a row of the access log (GLD-033, GLD-089).
 func AccessAuditEventToProto(e *rights.AccessAuditEvent) *goelandv1.AccessAuditEvent {
 	return &goelandv1.AccessAuditEvent{
 		Id:                   e.ID.String(),

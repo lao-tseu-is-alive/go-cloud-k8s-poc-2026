@@ -385,7 +385,8 @@ func LinkSubjectsAsServerTx(ctx context.Context, q sqlkit.Querier, in LinkInput)
 	return linkSubjectsTx(ctx, q, in, false)
 }
 
-// LinkSubjectsTx validates kind compatibility and inserts a typed relationship using q.
+// LinkSubjectsTx validates kind compatibility, checks the operator's access and
+// inserts a typed relationship using q.
 // It enforces (via the DB partial unique index) that no identical open edge exists;
 // an ended edge (valid_to set) does not block a new one.
 //
@@ -393,7 +394,10 @@ func LinkSubjectsAsServerTx(ctx context.Context, q sqlkit.Querier, in LinkInput)
 // for an inactive type, apperr.ErrKindMismatch when the subject kinds differ from the
 // type's, apperr.ErrDeleted when either end is soft-deleted (locked subjects may still
 // be linked), apperr.ErrInvalidInput when either end is a dissolved ORG_UNIT and
-// apperr.ErrConflict for a duplicate open edge. It writes no audit
+// apperr.ErrConflict for a duplicate open edge, and with apperr.ErrPermissionDenied
+// when the operator lacks the level the link needs (MANAGE on the source, CONTRIBUTE
+// for CASE_HAS_DOCUMENT, READ on the target; MANAGE on the group or unit for a
+// membership). It writes no audit
 // event: the caller records RELATIONSHIP_LINKED in the same transaction.
 func LinkSubjectsTx(ctx context.Context, q sqlkit.Querier, in LinkInput) (*SubjectRelationship, error) {
 	return linkSubjectsTx(ctx, q, in, true)

@@ -120,9 +120,9 @@ const rolesTTL = 30 * time.Second
 
 // RecordingVerifier decorates a TokenVerifier. Every successfully verified user
 // is recorded (created on first sight, updated when its profile changes), and
-// its scopes are corrected from the roles stored in Goéland: goeland:admin is
-// removed from what the token says and added back only for a holder of the
-// ADMIN role. Users named in the bootstrap list receive ADMIN on their next
+// its scopes are corrected from the roles stored in Goéland: goeland:admin and
+// goeland:records are removed from what the token says and added back only for
+// a holder of the ADMIN or RECORDS_MANAGER role (roleScopes). Users named in the bootstrap list receive ADMIN on their next
 // request (audited as system:bootstrap). It keeps the interceptor chain
 // unchanged and covers the out-of-proto HTTP endpoints too. Recording is best
 // effort; a failure to read the roles fails closed (no admin scope).

@@ -52,7 +52,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   Why: rights are the kernel's other half, not its subjects; as a package `core` imports and that
   imports no core type, they are tested and read on their own. `core` keeps the rights it applies
   itself (creator grants, the levels of a relationship change, `grants.go`), and identity (users,
-  roles, `RecordingVerifier`) stays in `core`, its RPCs being `CoreService`'s. No behaviour change.
+  roles, `RecordingVerifier`) stays in `core`, its RPCs being `CoreService`'s. `rights` has its own
+  rank of the layer test below `core`, so an import of `core` from `rights` fails `TestImportLayers`
+  (the documentation drift audit found the shared rank let it through). No behaviour change.
 
 ## [0.36.0] - 2026-12-16
 
