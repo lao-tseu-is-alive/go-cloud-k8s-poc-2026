@@ -48,7 +48,7 @@ spec:
       terminationGracePeriodSeconds: 20
       containers:
         - name: goeland-notify
-          image: ghcr.io/lao-tseu-is-alive/go-cloud-k8s-poc-2026:0.36.0
+          image: ghcr.io/lao-tseu-is-alive/go-cloud-k8s-poc-2026:0.37.0
           imagePullPolicy: IfNotPresent
           command: ["./goeland-server", "notify", "-watch"]
           ports:

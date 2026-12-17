@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.36.0**.
+Tracked version: **v0.37.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -28,9 +28,9 @@ Phases follow v2 §48; "v2 §N" cites
 
 ## Next action
 
-Released: v0.36.0 (2026-12-16). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. GLD-116 and
-GLD-117 (the split of `core`) are done, unreleased (next release). The demo's background
+Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
+`core` (GLD-116, GLD-117) shipped in v0.37.0; the next task is to be chosen. The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -48,31 +48,6 @@ zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open 
   Move the handlers, interceptors and codecs to Connect v2 together once v2 has settled (released
   2026-10-07), with the §50 scenario and API surface tests as the safety net. Dependabot ignores
   those two modules' minors until then.
-
-## Code layout follow-ups
-
-The code layout (GLD-113, GLD-114, GLD-115) shipped in v0.36.0 (see the archive): every package
-under `internal/` with enforced layers, the mail sender as `goeland-server notify`, a thin
-`cmd/goeland-server` over `internal/app`. `core` remains too large:
-
-- [~] **GLD-116 — `core` without its leaf toolkits** (after GLD-115; done, unreleased: the
-  sentinel errors in `internal/platform/apperr`, the SQL kit in `internal/platform/sqlkit`, the RPC
-  kit in `internal/platform/rpckit`, the outbox delivery in `internal/platform/outbox`): the outbox (events and
-  worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and
-  the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
-  `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.
-
-- [~] **GLD-117 — The rest of `core`** (scoped 2026-12-17): step 1, the domain leaks (done,
-  unreleased): the AI proposal records in `internal/aiaction` and the closed-case rule in
-  `internal/casefile/guard`, both at a new guard rank under the domains, the agent context in
-  `internal/platform/agentctx`. Step 2 (done, unreleased): the evaluation of rights (levels,
-  effective access, `Viewer`, `ReadableSQL`, the authorizer, scopes and operator identity, the
-  access log, default grants) in `internal/rights`, a rank of its own below `core`, which `core`
-  imports and which cannot import `core`; the administration of grants stays the `access`
-  domain. Kept in `core`, documented: identity (users,
-  roles, `RecordingVerifier`, which sets a caller's scopes from its stored roles), whose RPCs belong to `CoreService` and which writes USER
-  subjects and audits (taking it out means splitting the service, an API break for little gain),
-  and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.
 
 ## Phase 9 — Workflow (v2 §30)
 

@@ -8,6 +8,23 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-17
+
+The split of `core`, without changing what the application does (GLD-116, GLD-117): the
+domain-free toolkits (sentinel errors, SQL kit, RPC kit, outbox delivery, agent context) in
+`internal/platform`, the evaluation of rights in `internal/rights` (a layer rank of its own below
+`core`), and the rules a domain owns but lower domains apply at a new guard rank
+(`internal/aiaction`, `internal/casefile/guard`). `core` goes from 8,313 to 5,409 lines of
+production code; identity stays in it, documented. Two passes of the documentation drift audit.
+No migration; no API change.
+
+### Dependencies
+
+- Go: `modelcontextprotocol/go-sdk` 1.9.1, `golang.org/x/net` 0.65.0, `x/crypto` 0.61.0 and the
+  other `golang.org/x` modules (Dependabot #30); release workflow: `softprops/action-gh-release`
+  3.0.6, pinned by SHA (#31); SPA: vuetify 4.4.0, vue-router 5.7.1, vue-i18n 11.5.0, vite 8.4.2,
+  vue-tsc 3.4.1, eslint 10.17.0 (#32).
+
 ### Changed
 
 - **Breaking for contributors (GLD-116, step 1):** the sentinel errors left `core` for

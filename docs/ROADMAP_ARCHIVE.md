@@ -50,8 +50,9 @@ assessments (GLD-103 to GLD-108) in v0.32.0; the documentation hierarchy (GLD-10
 documentation drift audit with its fixes (GLD-110) in v0.32.1; the notifications (GLD-102) in
 v0.33.0; the mail sender apart, `goeland-notify` (GLD-112), in v0.34.0; the subscriptions and
 digests (GLD-111) in v0.35.0; the code layout (GLD-113 to GLD-115: `internal/` with enforced
-layers, `goeland-server notify`, a thin `cmd/goeland-server` over `internal/app`) in v0.36.0.
-Next: `core` without its leaf toolkits (GLD-116).
+layers, `goeland-server notify`, a thin `cmd/goeland-server` over `internal/app`) in v0.36.0;
+the split of `core` (GLD-116, GLD-117: toolkits in `internal/platform`, `internal/rights`, a guard
+rank for `internal/aiaction` and `internal/casefile/guard`) in v0.37.0. Next: to be chosen.
 
 ## Cross-cutting quality
 
@@ -1202,6 +1203,28 @@ without compatibility shims, and the changelog says why.
   environment-only settings with custom rules, a heavy dependency tree, global state).
   Done 2026-12-16 (v0.36.0): the five steps, each green on its own; `cmd/goeland-server/main.go`
   is about 100 lines, `TestThinCommands` keeps it so.
+
+- [x] **GLD-116 — `core` without its leaf toolkits** (after GLD-115: the
+  sentinel errors in `internal/platform/apperr`, the SQL kit in `internal/platform/sqlkit`, the RPC
+  kit in `internal/platform/rpckit`, the outbox delivery in `internal/platform/outbox`): the outbox (events and
+  worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and
+  the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
+  `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.
+  Done 2026-12-17 (v0.37.0): in three steps (sentinel errors and SQL kit, RPC kit, outbox delivery),
+  `core` keeping the outbox producer and its RPCs.
+
+- [x] **GLD-117 — The rest of `core`** (scoped 2026-12-17): step 1, the domain leaks: the AI
+  proposal records in `internal/aiaction` and the closed-case rule in
+  `internal/casefile/guard`, both at a new guard rank under the domains, the agent context in
+  `internal/platform/agentctx`. Step 2: the evaluation of rights (levels,
+  effective access, `Viewer`, `ReadableSQL`, the authorizer, scopes and operator identity, the
+  access log, default grants) in `internal/rights`, a rank of its own below `core`, which `core`
+  imports and which cannot import `core`; the administration of grants stays the `access`
+  domain. Kept in `core`, documented: identity (users,
+  roles, `RecordingVerifier`, which sets a caller's scopes from its stored roles), whose RPCs belong to `CoreService` and which writes USER
+  subjects and audits (taking it out means splitting the service, an API break for little gain),
+  and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.
+  Done 2026-12-17 (v0.37.0, with GLD-116): `core` went from 8,313 to 5,409 lines of production code.
 
 ## UI remarks on the demo (2026-11-26)
 
