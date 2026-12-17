@@ -182,7 +182,7 @@ internal/platform/            foundation, no domain: envconf (settings), dbrun (
                          observability (probes, metrics, traces), httpserver (middlewares, CSP, SPA, bearer
                          check, REST routes), requestid, apperr (sentinel errors), sqlkit (transactions,
                          capped pages, sorting, text search, page tokens, batches), rpckit (strict JSON,
-                         error mapping, timeout, wire helpers), outbox (worker, status, replay)
+                         error mapping, timeout, wire helpers), outbox (worker, status, replay), agentctx
 internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
 internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
@@ -195,6 +195,7 @@ internal/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; f
 internal/actor/               actor domain: persons & organizations (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 internal/casefile/            case (affaire) domain: case types, status lifecycle, search
+  ├── guard/             the closed-case rule the lower domains apply (guard rank, GLD-117)
   └── module/            bundleable module (schema owned by core)
 internal/thing/               thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
   └── module/            bundleable module (schema owned by core)
@@ -212,6 +213,7 @@ internal/caseexport/          case export: background ZIP archives (manifest + b
   └── module/            bundleable module (schema owned by core) running the export worker
 internal/retention/           retention of closed cases: policies, snapshot at closing, legal holds, due list
   └── module/            bundleable module (schema owned by core)
+internal/aiaction/            the ai_action records of the AI proposals (guard rank, GLD-117)
 internal/proposal/            AI proposals decided by a person (accept runs the domain helpers)
   └── module/            bundleable module (schema owned by core)
 internal/notification/        notifications: outbox consumer, SMTP sender, subscriptions and digests
@@ -251,12 +253,12 @@ NATS/Kafka bridge) register in `buildOutboxWorker`.
 `/mcp/{user}` (official Go SDK, stateless JSON) when `GOELAND_MCP_ENABLED=true`, which `loadConfig`
 refuses outside demo mode: an agent never reaches real data. Its tools (`internal/mcpserver/tools.go`) call the
 REST API in-process with the demo user's token (no SQL, no business rule) and compact the answers
-for an agent. Every such request carries `core.WithAgentOrigin`, which no HTTP client can set:
+for an agent. Every such request carries `agentctx.WithOrigin`, which no HTTP client can set:
 `core.InsertAuditEventTx` adds `"via": "MCP"` to the audit metadata, the timeline marks the entry
 (`metadata.origin = AGENT`, chip in the SPA), refuses an agent's change to a person's draft and
 keeps validating and locking to a person. The proposal tools (`propose_task`, `propose_link`,
 `propose_circulation_answer`, GLD-030) record the client the agent connected with (`mcpClient`:
-initialize parameters, else its User-Agent; `core.WithAgentClient`). A new tool reuses the API and
+initialize parameters, else its User-Agent; `agentctx.WithClient`). A new tool reuses the API and
 stays read-only, writes drafts or makes proposals a person decides; `TestDemoSeed` drives the
 endpoint (`checkMCP`, `checkMCPProposals`).
 

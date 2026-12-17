@@ -1,4 +1,4 @@
-package core
+package agentctx
 
 import (
 	"context"
@@ -7,16 +7,16 @@ import (
 
 func TestAgentOriginMarksAuditMetadataWithoutChangingIt(t *testing.T) {
 	ctx := context.Background()
-	if AgentOrigin(ctx) != "" || AgentOrigin(WithAgentOrigin(ctx, "")) != "" {
+	if Origin(ctx) != "" || Origin(WithOrigin(ctx, "")) != "" {
 		t.Fatal("a person's context carries no agent")
 	}
-	if got := withAgentMetadata(ctx, nil); got == nil || len(got) != 0 {
+	if got := WithMetadata(ctx, nil); got == nil || len(got) != 0 {
 		t.Fatalf("a person's change keeps empty metadata, got %v", got)
 	}
-	agent := WithAgentOrigin(ctx, AgentChannelMCP)
+	agent := WithOrigin(ctx, ChannelMCP)
 	original := map[string]any{"cause": "X"}
-	got := withAgentMetadata(agent, original)
-	if got["via"] != AgentChannelMCP || got["cause"] != "X" {
+	got := WithMetadata(agent, original)
+	if got["via"] != ChannelMCP || got["cause"] != "X" {
 		t.Fatalf("an agent's change says via MCP and keeps the rest, got %v", got)
 	}
 	if _, changed := original["via"]; changed {

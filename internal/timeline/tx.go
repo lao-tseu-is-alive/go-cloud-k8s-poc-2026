@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
@@ -66,16 +67,16 @@ func RecordSystemEntryTx(ctx context.Context, q sqlkit.Querier, in SystemEntry) 
 	return e, nil
 }
 
-// lockCaseForEntryTx locks an open case (core.EnsureOpenCaseTx) and requires
+// lockCaseForEntryTx locks an open case (guard.EnsureOpenCaseTx) and requires
 // CONTRIBUTE on it to add an entry, or the level reading audience if higher.
 func lockCaseForEntryTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID string, audience Visibility) error {
-	if err := core.EnsureOpenCaseTx(ctx, q, caseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, caseID); err != nil {
 		return err
 	}
 	return core.EnsureAccessTx(ctx, q, operatorID, caseID, max(core.LevelContribute, audience.Needs()))
 }
 
-// lockDraftTx locks the entry's case (see core.EnsureOpenCaseTx), requires the
+// lockDraftTx locks the entry's case (see guard.EnsureOpenCaseTx), requires the
 // operator's level need on it, then locks the entry itself and rejects an entry
 // that is no longer a draft. The case is locked first, in the same order as
 // entry creation, to avoid lock inversions.
@@ -84,7 +85,7 @@ func lockDraftTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID
 	if err != nil {
 		return nil, err
 	}
-	if err := core.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
 		return nil, err
 	}
 	if current.CreatedBy != operatorID {
@@ -294,7 +295,7 @@ func recordRequesterEntryTx(ctx context.Context, q sqlkit.Querier, in RequesterA
 	if in.CaseID == uuid.Nil || in.Body == "" || in.OperatorID == "" {
 		return nil, fmt.Errorf("%w: a citizen's entry needs a case, a text and an operator", apperr.ErrInvalidInput)
 	}
-	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err
 	}
 	e, err := collectEntry(q.Query(ctx, insertEntrySQL, pgx.NamedArgs{

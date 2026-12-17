@@ -1,13 +1,4 @@
-package core
-
-// AI proposals with human validation (GLD-030, v2 §39-40): the ai_action
-// table and the helpers the domains share, so the trace of an agent's work is
-// written in the transaction of the change it is about. An agent never changes
-// a case: it proposes (InsertAIActionTx, only from an agent's context), and a
-// person decides (DecideAIActionTx); a timeline draft written by an agent
-// leaves a trace decided when a person validates or withdraws it
-// (DecideTimelineDraftTraceTx); closing a case expires what is still pending
-// (ExpireCaseAIActionsTx).
+package aiaction
 
 import (
 	"context"
@@ -18,67 +9,69 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
-// AIActionKind mirrors ai_action.kind and the ProposalKind proto enum.
-type AIActionKind int16
+// Kind mirrors ai_action.kind and the ProposalKind proto enum.
+type Kind int16
 
 const (
-	// AIActionTask proposes a task on the case.
-	AIActionTask AIActionKind = 1
-	// AIActionRelationship proposes a typed link between the case and another subject.
-	AIActionRelationship AIActionKind = 2
-	// AIActionCirculationAnswer proposes the answer of a circulation step to its recipient.
-	AIActionCirculationAnswer AIActionKind = 3
-	// AIActionTimelineEntry traces a timeline draft written by an agent.
-	AIActionTimelineEntry AIActionKind = 4
+	// KindTask proposes a task on the case.
+	KindTask Kind = 1
+	// KindRelationship proposes a typed link between the case and another subject.
+	KindRelationship Kind = 2
+	// KindCirculationAnswer proposes the answer of a circulation step to its recipient.
+	KindCirculationAnswer Kind = 3
+	// KindTimelineEntry traces a timeline draft written by an agent.
+	KindTimelineEntry Kind = 4
 )
 
 // Valid reports whether k is a known kind.
-func (k AIActionKind) Valid() bool { return k >= AIActionTask && k <= AIActionTimelineEntry }
+func (k Kind) Valid() bool { return k >= KindTask && k <= KindTimelineEntry }
 
 // String returns the kind's name, used in audit states.
-func (k AIActionKind) String() string {
+func (k Kind) String() string {
 	switch k {
-	case AIActionTask:
+	case KindTask:
 		return "TASK"
-	case AIActionRelationship:
+	case KindRelationship:
 		return "RELATIONSHIP"
-	case AIActionCirculationAnswer:
+	case KindCirculationAnswer:
 		return "CIRCULATION_ANSWER"
-	case AIActionTimelineEntry:
+	case KindTimelineEntry:
 		return "TIMELINE_ENTRY"
 	default:
 		return fmt.Sprintf("KIND_%d", int16(k))
 	}
 }
 
-// AIActionStatus mirrors ai_action.status and the ProposalStatus proto enum.
-type AIActionStatus int16
+// Status mirrors ai_action.status and the ProposalStatus proto enum.
+type Status int16
 
 const (
-	// AIActionProposed waits for a person's decision.
-	AIActionProposed AIActionStatus = 1
-	// AIActionAccepted was accepted: its action ran as the person who accepted it.
-	AIActionAccepted AIActionStatus = 2
-	// AIActionRejected was refused by a person, with a reason.
-	AIActionRejected AIActionStatus = 3
-	// AIActionExpired was still pending when its case closed.
-	AIActionExpired AIActionStatus = 4
+	// StatusProposed waits for a person's decision.
+	StatusProposed Status = 1
+	// StatusAccepted was accepted: its action ran as the person who accepted it.
+	StatusAccepted Status = 2
+	// StatusRejected was refused by a person, with a reason.
+	StatusRejected Status = 3
+	// StatusExpired was still pending when its case closed.
+	StatusExpired Status = 4
 )
 
 // String returns the status name, used in audit states.
-func (s AIActionStatus) String() string {
+func (s Status) String() string {
 	switch s {
-	case AIActionProposed:
+	case StatusProposed:
 		return "PROPOSED"
-	case AIActionAccepted:
+	case StatusAccepted:
 		return "ACCEPTED"
-	case AIActionRejected:
+	case StatusRejected:
 		return "REJECTED"
-	case AIActionExpired:
+	case StatusExpired:
 		return "EXPIRED"
 	default:
 		return fmt.Sprintf("STATUS_%d", int16(s))
@@ -87,27 +80,27 @@ func (s AIActionStatus) String() string {
 
 // Bounds of the free texts of a proposal (CHECK constraints of migration 0044).
 const (
-	// MaxAIRationaleLength bounds the agent's explanation, in code points.
-	MaxAIRationaleLength = 4000
-	// MaxAIDecisionReasonLength bounds the reason of a decision, in code points.
-	MaxAIDecisionReasonLength = 2000
-	maxAIClientLength         = 200
-	maxAIClientVersionLength  = 100
-	maxAIModelLength          = 200
+	// MaxRationaleLength bounds the agent's explanation, in code points.
+	MaxRationaleLength = 4000
+	// MaxDecisionReasonLength bounds the reason of a decision, in code points.
+	MaxDecisionReasonLength  = 2000
+	maxAIClientLength        = 200
+	maxAIClientVersionLength = 100
+	maxAIModelLength         = 200
 )
 
-// AIAction is one row of ai_action: what an agent proposed on a case and what
+// Action is one row of ai_action: what an agent proposed on a case and what
 // a person decided.
-type AIAction struct {
+type Action struct {
 	// ID is the proposal identity.
 	ID uuid.UUID `db:"id"`
 	// CaseID is the case the proposal is about.
 	CaseID uuid.UUID `db:"case_id"`
 	// Kind is what is proposed.
-	Kind AIActionKind `db:"kind"`
+	Kind Kind `db:"kind"`
 	// Status is where the proposal stands.
-	Status AIActionStatus `db:"status"`
-	// Channel is how the agent reached Goéland (AgentChannelMCP).
+	Status Status `db:"status"`
+	// Channel is how the agent reached Goéland (agentctx.ChannelMCP).
 	Channel string `db:"channel"`
 	// ClientName is the client the agent connected with, as it named itself.
 	ClientName string `db:"client_name"`
@@ -139,15 +132,15 @@ type AIAction struct {
 	CaseLabel string `db:"case_label"`
 }
 
-// NewAIAction is a proposal an agent makes.
-type NewAIAction struct {
+// NewAction is a proposal an agent makes.
+type NewAction struct {
 	// CaseID is the case the proposal is about.
 	CaseID uuid.UUID
 	// Kind is what is proposed.
-	Kind AIActionKind
+	Kind Kind
 	// DeclaredModel is the model the agent says it is (truncated, unverified).
 	DeclaredModel string
-	// Rationale is the agent's explanation (at most MaxAIRationaleLength).
+	// Rationale is the agent's explanation (at most MaxRationaleLength).
 	Rationale string
 	// Proposed is the payload; required.
 	Proposed map[string]any
@@ -157,10 +150,10 @@ type NewAIAction struct {
 	ProposedFor string
 }
 
-// AIActionDecision is a person's (or the system's) decision on a pending proposal.
-type AIActionDecision struct {
-	// Status is AIActionAccepted, AIActionRejected or AIActionExpired.
-	Status AIActionStatus
+// Decision is a person's (or the system's) decision on a pending proposal.
+type Decision struct {
+	// Status is StatusAccepted, StatusRejected or StatusExpired.
+	Status Status
 	// DecidedBy is the operator id of who decided.
 	DecidedBy string
 	// Reason explains the decision (required to reject).
@@ -171,8 +164,8 @@ type AIActionDecision struct {
 	ResultID *uuid.UUID
 }
 
-// AIActionColumns is the projection of ai_action (alias a) with the case label.
-const AIActionColumns = `a.id, a.case_id, a.kind, a.status, a.channel, a.client_name, a.client_version,
+// Columns is the projection of ai_action (alias a) with the case label.
+const Columns = `a.id, a.case_id, a.kind, a.status, a.channel, a.client_name, a.client_version,
 a.declared_model, a.rationale, a.proposed, a.applied, a.target_id, a.proposed_for, a.created_at,
 a.decided_by, a.decided_at, a.decision_reason, a.result_id,
 (SELECT CASE WHEN sr.business_ref <> '' THEN concat_ws(' ', nullif(sr.business_ref_namespace, ''), sr.business_ref) || ' — ' || sr.display_label ELSE sr.display_label END
@@ -183,16 +176,16 @@ INSERT INTO ai_action AS a (case_id, kind, channel, client_name, client_version,
     rationale, proposed, target_id, proposed_for)
 VALUES (@case_id, @kind, @channel, @client_name, @client_version, @declared_model,
     @rationale, @proposed, @target_id, @proposed_for)
-RETURNING ` + AIActionColumns
+RETURNING ` + Columns
 
-const getAIActionForUpdateSQL = `SELECT ` + AIActionColumns + ` FROM ai_action a WHERE a.id = @id FOR UPDATE OF a`
+const getAIActionForUpdateSQL = `SELECT ` + Columns + ` FROM ai_action a WHERE a.id = @id FOR UPDATE OF a`
 
 const decideAIActionSQL = `
 UPDATE ai_action AS a
    SET status = @status, decided_by = @decided_by, decided_at = now(), decision_reason = @reason,
        applied = @applied, result_id = @result_id
  WHERE a.id = @id AND a.status = 1
-RETURNING ` + AIActionColumns
+RETURNING ` + Columns
 
 const decideTimelineTraceSQL = `
 UPDATE ai_action AS a
@@ -213,22 +206,22 @@ func truncateRunes(s string, n int) string {
 	return string([]rune(s)[:n])
 }
 
-// InsertAIActionTx records a proposal in the caller's transaction. Only an
+// InsertTx records a proposal in the caller's transaction. Only an
 // agent proposes: it fails with apperr.ErrPermissionDenied without an agent origin
 // (WithAgentOrigin). The channel and client come from the context; the model
 // is the agent's own claim. The caller checks the case and the payload and
 // writes the audit event.
-func InsertAIActionTx(ctx context.Context, q sqlkit.Querier, in NewAIAction) (*AIAction, error) {
-	channel := AgentOrigin(ctx)
+func InsertTx(ctx context.Context, q sqlkit.Querier, in NewAction) (*Action, error) {
+	channel := agentctx.Origin(ctx)
 	switch {
 	case channel == "":
 		return nil, fmt.Errorf("%w: only an agent makes proposals", apperr.ErrPermissionDenied)
 	case !in.Kind.Valid() || in.Proposed == nil || in.ProposedFor == "":
 		return nil, fmt.Errorf("%w: a proposal needs a kind, a payload and a user", apperr.ErrInvalidInput)
-	case utf8.RuneCountInString(in.Rationale) > MaxAIRationaleLength:
-		return nil, fmt.Errorf("%w: the rationale exceeds %d characters", apperr.ErrInvalidInput, MaxAIRationaleLength)
+	case utf8.RuneCountInString(in.Rationale) > MaxRationaleLength:
+		return nil, fmt.Errorf("%w: the rationale exceeds %d characters", apperr.ErrInvalidInput, MaxRationaleLength)
 	}
-	client, version := AgentClient(ctx)
+	client, version := agentctx.Client(ctx)
 	return collectAIAction(q.Query(ctx, insertAIActionSQL, pgx.NamedArgs{
 		"case_id": in.CaseID, "kind": int16(in.Kind), "channel": channel,
 		"client_name": truncateRunes(client, maxAIClientLength), "client_version": truncateRunes(version, maxAIClientVersionLength),
@@ -237,20 +230,20 @@ func InsertAIActionTx(ctx context.Context, q sqlkit.Querier, in NewAIAction) (*A
 	}))
 }
 
-// GetAIActionForUpdateTx loads and locks a proposal (apperr.ErrNotFound when unknown).
-func GetAIActionForUpdateTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*AIAction, error) {
+// GetForUpdateTx loads and locks a proposal (apperr.ErrNotFound when unknown).
+func GetForUpdateTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Action, error) {
 	return collectAIAction(q.Query(ctx, getAIActionForUpdateSQL, pgx.NamedArgs{"id": id}))
 }
 
-// DecideAIActionTx records the decision on a pending proposal; a proposal
+// DecideTx records the decision on a pending proposal; a proposal
 // already decided fails with apperr.ErrInvalidState. A rejection needs a reason.
-func DecideAIActionTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, d AIActionDecision) (*AIAction, error) {
+func DecideTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, d Decision) (*Action, error) {
 	switch {
-	case d.Status == AIActionRejected && d.Reason == "":
+	case d.Status == StatusRejected && d.Reason == "":
 		return nil, fmt.Errorf("%w: a rejection needs a reason", apperr.ErrInvalidInput)
-	case utf8.RuneCountInString(d.Reason) > MaxAIDecisionReasonLength:
-		return nil, fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, MaxAIDecisionReasonLength)
-	case d.Status != AIActionAccepted && d.Status != AIActionRejected && d.Status != AIActionExpired:
+	case utf8.RuneCountInString(d.Reason) > MaxDecisionReasonLength:
+		return nil, fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, MaxDecisionReasonLength)
+	case d.Status != StatusAccepted && d.Status != StatusRejected && d.Status != StatusExpired:
 		return nil, fmt.Errorf("%w: unknown decision %d", apperr.ErrInvalidInput, d.Status)
 	}
 	a, err := collectAIAction(q.Query(ctx, decideAIActionSQL, pgx.NamedArgs{
@@ -268,12 +261,12 @@ func DecideAIActionTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, d AIA
 // it, rejected when it is withdrawn. A person's draft has no trace: nothing
 // happens.
 func DecideTimelineDraftTraceTx(ctx context.Context, q sqlkit.Querier, entryID uuid.UUID, accepted bool, decidedBy, reason string) error {
-	status := AIActionRejected
+	status := StatusRejected
 	if accepted {
-		status = AIActionAccepted
+		status = StatusAccepted
 	}
 	_, err := q.Exec(ctx, decideTimelineTraceSQL, pgx.NamedArgs{
-		"entry_id": entryID, "status": int16(status), "accepted": accepted, "decided_by": decidedBy, "reason": truncateRunes(reason, MaxAIDecisionReasonLength),
+		"entry_id": entryID, "status": int16(status), "accepted": accepted, "decided_by": decidedBy, "reason": truncateRunes(reason, MaxDecisionReasonLength),
 	})
 	if err != nil {
 		return fmt.Errorf("decide the trace of timeline entry %s: %w", entryID, err)
@@ -281,10 +274,10 @@ func DecideTimelineDraftTraceTx(ctx context.Context, q sqlkit.Querier, entryID u
 	return nil
 }
 
-// ExpireCaseAIActionsTx expires the pending proposals of a case being closed
+// ExpireCaseTx expires the pending proposals of a case being closed
 // and, when there were some, writes AI_PROPOSALS_EXPIRED on the case. The case
 // lifecycle calls it in its closing transaction.
-func ExpireCaseAIActionsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID string) (int64, error) {
+func ExpireCaseTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID string) (int64, error) {
 	tag, err := q.Exec(ctx, expireCaseAIActionsSQL, pgx.NamedArgs{"case_id": caseID, "decided_by": operatorID})
 	if err != nil {
 		return 0, fmt.Errorf("expire the proposals of case %s: %w", caseID, err)
@@ -293,7 +286,7 @@ func ExpireCaseAIActionsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UU
 	if expired == 0 {
 		return 0, nil
 	}
-	_, err = InsertAuditEventTx(ctx, q, AuditEvent{
+	_, err = core.InsertAuditEventTx(ctx, q, core.AuditEvent{
 		SubjectID: caseID, EventType: "AI_PROPOSALS_EXPIRED", ActorUserID: operatorID,
 		AfterState: map[string]any{"expired": expired}, Reason: "case closed",
 	})
@@ -301,11 +294,11 @@ func ExpireCaseAIActionsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UU
 }
 
 // collectAIAction reads exactly one proposal, apperr.ErrNotFound when there is none.
-func collectAIAction(rows pgx.Rows, err error) (*AIAction, error) {
+func collectAIAction(rows pgx.Rows, err error) (*Action, error) {
 	if err != nil {
 		return nil, err
 	}
-	a, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[AIAction])
+	a, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[Action])
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, apperr.ErrNotFound
 	}

@@ -33,6 +33,16 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   worker and its queue know no subject. `core` stays the producer: `InsertAuditEventTx` writes the
   announcement with its subject's kind, and the admin RPCs still answer through `core.Service`.
   No behaviour change.
+- **Breaking for contributors (GLD-117, step 1):** the rules of a domain that `core` kept to
+  break import cycles left it: the AI proposal records for `internal/aiaction` (`aiaction.Action`,
+  `InsertTx`, `DecideTx`, `DecideTimelineDraftTraceTx`, `ExpireCaseTx`, the kinds and statuses
+  without the `AIAction` prefix; `proposal.Proposal` embeds `*aiaction.Action`), the closed-case
+  rule for `internal/casefile/guard` (`guard.EnsureOpenCaseTx`, with `guard.StatusClosed`, which
+  `casefile.StatusClosed` is now defined from), and the agent context for
+  `internal/platform/agentctx` (`agentctx.WithOrigin`, `Origin`, `WithClient`, `Client`,
+  `ChannelMCP`, `WithMetadata`). Why: `core` held a table of the proposal domain and a column of
+  the case domain. The layer test gains a guard rank between `core` and the domains for such
+  rules, owned by their domain and applied by the lower ones. No behaviour change.
 
 ## [0.36.0] - 2026-12-16
 

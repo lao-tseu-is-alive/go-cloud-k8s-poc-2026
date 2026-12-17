@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
@@ -51,7 +52,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Circu
 	var id uuid.UUID
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "create circulation", func(tx pgx.Tx) error {
-		if err := core.EnsureOpenCaseTx(ctx, tx, in.CaseID); err != nil {
+		if err := guard.EnsureOpenCaseTx(ctx, tx, in.CaseID); err != nil {
 			return err
 		}
 		if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, in.CaseID, core.LevelManage); err != nil {
@@ -392,7 +393,7 @@ func cancelPendingTasksTx(ctx context.Context, q sqlkit.Querier, circulationID u
 	return nil
 }
 
-// lockOpenTx locks the circulation's case (core.EnsureOpenCaseTx), then the
+// lockOpenTx locks the circulation's case (guard.EnsureOpenCaseTx), then the
 // circulation, and requires it to be open. The case is locked first, as on
 // creation, to avoid lock inversions.
 func lockOpenTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Circulation, error) {
@@ -400,7 +401,7 @@ func lockOpenTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Circulati
 	if err != nil {
 		return nil, err
 	}
-	if err := core.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
 		return nil, err
 	}
 	c, err := collectCirculation(q.Query(ctx, getCirculationForUpdateSQL, pgx.NamedArgs{"id": id}))

@@ -313,7 +313,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   (`declared_model`, unverified) next to the client it connected with; the spec's prompt template
   and raw inputs are not stored: the rationale is the agent's own text, and inputs are the case
   data it read through the API, already in the access log. Only an agent proposes
-  (`core.WithAgentOrigin`); the elimination of a case blanks its proposals' texts.
+  (`agentctx.WithOrigin`); the elimination of a case blanks its proposals' texts.
 
 - **Automatic document reuse on identical content (v2 §5.4, §20)** — kept as specified: an
   upload whose SHA-256 matches an existing `content_blob` reuses the blob *and* the existing

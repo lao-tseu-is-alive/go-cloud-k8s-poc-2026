@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
@@ -202,7 +203,7 @@ func TestTypeAndStatusRules(t *testing.T) {
 
 func TestAgentWritesDraftsOnly(t *testing.T) {
 	svc, _ := newTestService(t)
-	agent := core.WithAgentOrigin(context.Background(), core.AgentChannelMCP)
+	agent := agentctx.WithOrigin(context.Background(), agentctx.ChannelMCP)
 	for name, run := range map[string]func() error{
 		"validate": func() error { _, _, err := svc.Validate(agent, uuid.New(), "2", ""); return err },
 		"lock":     func() error { _, _, err := svc.Lock(agent, uuid.New(), "2", ""); return err },
@@ -215,7 +216,7 @@ func TestAgentWritesDraftsOnly(t *testing.T) {
 		t.Fatalf("a person's entry has no origin, got %v", m)
 	}
 	written := &Entry{Metadata: agentEntryMetadata(agent)}
-	if !written.WrittenByAgent() || written.Metadata["via"] != core.AgentChannelMCP {
+	if !written.WrittenByAgent() || written.Metadata["via"] != agentctx.ChannelMCP {
 		t.Fatalf("an agent's entry is marked, got %v", written.Metadata)
 	}
 	if (&Entry{Metadata: map[string]any{"event": "CASE_STATUS_CHANGED"}}).WrittenByAgent() {
@@ -231,7 +232,7 @@ func TestAgentWritesDraftsOnly(t *testing.T) {
 		{context.Background(), VisibilityUnspecified, VisibilityUnspecified},
 	} {
 		if got := agentDefaultVisibility(c.ctx, c.in); got != c.want {
-			t.Errorf("agentDefaultVisibility(agent=%v, %d) = %d, want %d", core.AgentOrigin(c.ctx) != "", c.in, got, c.want)
+			t.Errorf("agentDefaultVisibility(agent=%v, %d) = %d, want %d", agentctx.Origin(c.ctx) != "", c.in, got, c.want)
 		}
 	}
 }

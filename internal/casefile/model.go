@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
@@ -24,7 +25,7 @@ const (
 	StatusSuspended Status = 3
 	// StatusClosed is an operationally finished case; its metadata is frozen
 	// until it is reopened.
-	StatusClosed Status = 4
+	StatusClosed Status = guard.StatusClosed
 )
 
 // Valid reports whether s is a persisted status.

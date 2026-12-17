@@ -3,7 +3,7 @@
 // demo user, through tools that call the REST API in-process with that user's
 // token. Rights, read filtering, the access log and the audit therefore apply
 // unchanged; this layer holds no SQL and no business rule. Every request it
-// serves itself carries core.WithAgentOrigin, which no HTTP client can set:
+// serves itself carries agentctx.WithOrigin, which no HTTP client can set:
 // the audit says "via": "MCP" and a timeline draft keeps an agent mark.
 package mcpserver
 
@@ -21,8 +21,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/version"
 )
@@ -103,7 +103,7 @@ func (a *mcpAPI) call(ctx context.Context, method, path string, query url.Values
 	if len(query) > 0 {
 		target += "?" + query.Encode()
 	}
-	req, err := http.NewRequestWithContext(core.WithAgentOrigin(ctx, core.AgentChannelMCP), method, target, payload)
+	req, err := http.NewRequestWithContext(agentctx.WithOrigin(ctx, agentctx.ChannelMCP), method, target, payload)
 	if err != nil {
 		return nil, fmt.Errorf("build the request: %w", err)
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
@@ -158,7 +159,7 @@ func (s *Service) Withdraw(ctx context.Context, id uuid.UUID, operatorID, reason
 // refuseAgent keeps the endorsement and the freezing of an entry to a person:
 // an agent only writes drafts (GLD-097).
 func refuseAgent(ctx context.Context, verb string) error {
-	if core.AgentOrigin(ctx) != "" {
+	if agentctx.Origin(ctx) != "" {
 		return fmt.Errorf("%w: a person must %s a timeline entry, not an agent", apperr.ErrPermissionDenied, verb)
 	}
 	return nil

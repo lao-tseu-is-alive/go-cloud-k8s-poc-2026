@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
@@ -160,7 +161,7 @@ func lockAnswerableTx(ctx context.Context, tx pgx.Tx, c *Citizen, in AnswerInput
 	if _, err := collectOne[Request](tx.Query(ctx, getRequestSQL, pgx.NamedArgs{"case_id": in.CaseID, "actor_id": c.ActorID})); err != nil {
 		return "", err
 	}
-	if err := core.EnsureOpenCaseTx(ctx, tx, in.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, tx, in.CaseID); err != nil {
 		return "", err
 	}
 	var title string

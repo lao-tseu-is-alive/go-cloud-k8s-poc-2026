@@ -8,7 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
@@ -185,7 +187,7 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 		if err != nil {
 			return err
 		}
-		if core.AgentOrigin(ctx) != "" && !current.WrittenByAgent() {
+		if agentctx.Origin(ctx) != "" && !current.WrittenByAgent() {
 			return fmt.Errorf("%w: an agent changes only the drafts it wrote", apperr.ErrPermissionDenied)
 		}
 		e, err := collectEntry(tx.Query(ctx, updateEntrySQL, pgx.NamedArgs{
@@ -238,7 +240,7 @@ func (r *PostgresRepository) freeze(ctx context.Context, id uuid.UUID, statusSQL
 		if err != nil {
 			return err
 		}
-		if err := core.DecideTimelineDraftTraceTx(ctx, tx, id, true, operatorID, reason); err != nil {
+		if err := aiaction.DecideTimelineDraftTraceTx(ctx, tx, id, true, operatorID, reason); err != nil {
 			return err
 		}
 		ev, err = auditTx(ctx, tx, e, eventType, operatorID, reason,
@@ -264,7 +266,7 @@ func (r *PostgresRepository) Withdraw(ctx context.Context, id uuid.UUID, operato
 		if err != nil {
 			return err
 		}
-		if err := core.DecideTimelineDraftTraceTx(ctx, tx, id, false, operatorID, reason); err != nil {
+		if err := aiaction.DecideTimelineDraftTraceTx(ctx, tx, id, false, operatorID, reason); err != nil {
 			return err
 		}
 		ev, err = auditTx(ctx, tx, e, "TIMELINE_ENTRY_WITHDRAWN", operatorID, reason,

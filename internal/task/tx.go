@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
@@ -67,7 +68,7 @@ type MoveOptions struct {
 // writes TASK_CREATED on the case. origin and originRef name what created the
 // task (OriginManual and "" for an operator).
 func CreateTx(ctx context.Context, q sqlkit.Querier, in CreateInput, origin Origin, originRef string) (*Task, *core.AuditEvent, error) {
-	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, nil, err
 	}
 	// A manual task, or an AI proposal a person accepts, needs MANAGE on the
@@ -192,7 +193,7 @@ func countPendingTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) (in
 	return n, nil
 }
 
-// lockTaskTx locks the task's case (core.EnsureOpenCaseTx: a closed, locked or
+// lockTaskTx locks the task's case (guard.EnsureOpenCaseTx: a closed, locked or
 // deleted case refuses every change), then the task row. The case is locked
 // first, as on creation, to avoid lock inversions.
 func lockTaskTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Task, error) {
@@ -200,7 +201,7 @@ func lockTaskTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Task, err
 	if err != nil {
 		return nil, err
 	}
-	if err := core.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, current.CaseID); err != nil {
 		return nil, err
 	}
 	return collectTask(q.Query(ctx, getTaskForUpdateSQL, pgx.NamedArgs{"id": id}))

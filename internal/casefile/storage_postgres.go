@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
@@ -277,7 +278,7 @@ func followRetentionTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, from, to St
 	switch {
 	case to == StatusClosed:
 		// The agent's proposals still pending lapse with the case (GLD-030).
-		if _, err := core.ExpireCaseAIActionsTx(ctx, tx, id, in.OperatorID); err != nil {
+		if _, err := aiaction.ExpireCaseTx(ctx, tx, id, in.OperatorID); err != nil {
 			return err
 		}
 		if _, err := retention.StartCaseRetentionTx(ctx, tx, id, in.OperatorID, in.Reason); err != nil {

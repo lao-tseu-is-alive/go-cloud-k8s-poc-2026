@@ -14,7 +14,7 @@ import (
 
 // DomainToProto maps a proposal to its wire form.
 func DomainToProto(p *Proposal) *goelandv1.Proposal {
-	if p == nil || p.AIAction == nil {
+	if p == nil || p.Action == nil {
 		return nil
 	}
 	out := &goelandv1.Proposal{

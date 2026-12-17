@@ -10,7 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
@@ -58,13 +60,13 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Proposal, error) {
 
 // Propose records an agent's proposal (apperr.ErrPermissionDenied for a person).
 func (s *Service) Propose(ctx context.Context, in ProposeInput) (*Proposal, *core.AuditEvent, error) {
-	if core.AgentOrigin(ctx) == "" {
+	if agentctx.Origin(ctx) == "" {
 		return nil, nil, fmt.Errorf("%w: only an agent makes proposals", apperr.ErrPermissionDenied)
 	}
 	in.Rationale = strings.TrimSpace(in.Rationale)
 	in.DeclaredModel = strings.TrimSpace(in.DeclaredModel)
-	if utf8.RuneCountInString(in.Rationale) > core.MaxAIRationaleLength {
-		return nil, nil, fmt.Errorf("%w: the rationale exceeds %d characters", apperr.ErrInvalidInput, core.MaxAIRationaleLength)
+	if utf8.RuneCountInString(in.Rationale) > aiaction.MaxRationaleLength {
+		return nil, nil, fmt.Errorf("%w: the rationale exceeds %d characters", apperr.ErrInvalidInput, aiaction.MaxRationaleLength)
 	}
 	p, ev, err := s.repo.Propose(ctx, in)
 	if err != nil {
@@ -77,8 +79,8 @@ func (s *Service) Propose(ctx context.Context, in ProposeInput) (*Proposal, *cor
 // Accept runs a proposal's action as the operator and records the decision.
 func (s *Service) Accept(ctx context.Context, in AcceptInput) (*Proposal, *core.AuditEvent, error) {
 	in.Note = strings.TrimSpace(in.Note)
-	if utf8.RuneCountInString(in.Note) > core.MaxAIDecisionReasonLength {
-		return nil, nil, fmt.Errorf("%w: the note exceeds %d characters", apperr.ErrInvalidInput, core.MaxAIDecisionReasonLength)
+	if utf8.RuneCountInString(in.Note) > aiaction.MaxDecisionReasonLength {
+		return nil, nil, fmt.Errorf("%w: the note exceeds %d characters", apperr.ErrInvalidInput, aiaction.MaxDecisionReasonLength)
 	}
 	p, ev, err := s.repo.Accept(ctx, in)
 	if err != nil {
@@ -94,8 +96,8 @@ func (s *Service) Reject(ctx context.Context, id uuid.UUID, operatorID, reason s
 	switch {
 	case reason == "":
 		return nil, nil, fmt.Errorf("%w: a rejection needs a reason", apperr.ErrInvalidInput)
-	case utf8.RuneCountInString(reason) > core.MaxAIDecisionReasonLength:
-		return nil, nil, fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, core.MaxAIDecisionReasonLength)
+	case utf8.RuneCountInString(reason) > aiaction.MaxDecisionReasonLength:
+		return nil, nil, fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, aiaction.MaxDecisionReasonLength)
 	}
 	p, ev, err := s.repo.Reject(ctx, id, operatorID, reason)
 	if err != nil {

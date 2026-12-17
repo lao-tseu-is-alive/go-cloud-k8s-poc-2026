@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
@@ -109,19 +110,19 @@ type Content struct {
 }
 
 // Kind returns the kind of the content, 0 when not exactly one field is set.
-func (c Content) Kind() core.AIActionKind {
-	kinds := make([]core.AIActionKind, 0, 1)
+func (c Content) Kind() aiaction.Kind {
+	kinds := make([]aiaction.Kind, 0, 1)
 	if c.Task != nil {
-		kinds = append(kinds, core.AIActionTask)
+		kinds = append(kinds, aiaction.KindTask)
 	}
 	if c.Relationship != nil {
-		kinds = append(kinds, core.AIActionRelationship)
+		kinds = append(kinds, aiaction.KindRelationship)
 	}
 	if c.Answer != nil {
-		kinds = append(kinds, core.AIActionCirculationAnswer)
+		kinds = append(kinds, aiaction.KindCirculationAnswer)
 	}
 	if c.Timeline != nil {
-		kinds = append(kinds, core.AIActionTimelineEntry)
+		kinds = append(kinds, aiaction.KindTimelineEntry)
 	}
 	if len(kinds) != 1 {
 		return 0
@@ -132,13 +133,13 @@ func (c Content) Kind() core.AIActionKind {
 // payload returns the set field, to be stored as JSON.
 func (c Content) payload() any {
 	switch c.Kind() {
-	case core.AIActionTask:
+	case aiaction.KindTask:
 		return c.Task
-	case core.AIActionRelationship:
+	case aiaction.KindRelationship:
 		return c.Relationship
-	case core.AIActionCirculationAnswer:
+	case aiaction.KindCirculationAnswer:
 		return c.Answer
-	case core.AIActionTimelineEntry:
+	case aiaction.KindTimelineEntry:
 		return c.Timeline
 	default:
 		return nil
@@ -160,7 +161,7 @@ func (c Content) ToMap() (map[string]any, error) {
 }
 
 // ContentFromMap decodes a stored payload of the given kind.
-func ContentFromMap(kind core.AIActionKind, m map[string]any) (Content, error) {
+func ContentFromMap(kind aiaction.Kind, m map[string]any) (Content, error) {
 	if m == nil {
 		return Content{}, nil
 	}
@@ -170,16 +171,16 @@ func ContentFromMap(kind core.AIActionKind, m map[string]any) (Content, error) {
 	}
 	var c Content
 	switch kind {
-	case core.AIActionTask:
+	case aiaction.KindTask:
 		c.Task = &TaskPayload{}
 		err = json.Unmarshal(encoded, c.Task)
-	case core.AIActionRelationship:
+	case aiaction.KindRelationship:
 		c.Relationship = &RelationshipPayload{}
 		err = json.Unmarshal(encoded, c.Relationship)
-	case core.AIActionCirculationAnswer:
+	case aiaction.KindCirculationAnswer:
 		c.Answer = &AnswerPayload{}
 		err = json.Unmarshal(encoded, c.Answer)
-	case core.AIActionTimelineEntry:
+	case aiaction.KindTimelineEntry:
 		c.Timeline = &TimelineTrace{}
 		err = json.Unmarshal(encoded, c.Timeline)
 	default:
@@ -219,7 +220,7 @@ type AcceptInput struct {
 
 // Proposal is an ai_action row with what the lists show beside it.
 type Proposal struct {
-	*core.AIAction
+	*aiaction.Action
 	// OtherSubject is the non-case end of a RELATIONSHIP proposal.
 	OtherSubject *core.SubjectRef
 	// StepLabel names the circulation and recipient of a CIRCULATION_ANSWER proposal.

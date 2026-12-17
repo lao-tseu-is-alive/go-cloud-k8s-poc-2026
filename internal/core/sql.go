@@ -556,11 +556,6 @@ const orgUnitDissolvedSQL = `
 SELECT dissolved_at IS NOT NULL FROM org_unit
 WHERE id = @id;`
 
-// caseStatusSQL reads a case status (no row: the subject is not a case).
-const caseStatusSQL = `
-SELECT status FROM case_file
-WHERE id = @id;`
-
 // --- outbox_event (GLD-028) ----------------------------------------------------
 
 // insertOutboxEventSQL announces an audit event to the outbox consumers and

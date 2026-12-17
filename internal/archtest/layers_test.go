@@ -30,10 +30,12 @@ type rank struct {
 
 // Layers, lowest first. The foundation (internal/platform: settings readers,
 // database startup, probes and metrics, the sentinel errors, the SQL and RPC
-// kits, the outbox delivery;
-// the auth adapter, the blob stores,
-// the version) knows no domain and not core; core is the subject
-// kernel every domain builds on; the domains follow the import order of
+// kits, the outbox delivery, the agent context; the auth adapter, the blob
+// stores, the version) knows no domain and not core; core is the subject
+// kernel every domain builds on; the guards (rank 0) are the rules a domain
+// owns but lower domains must apply (the case guard of casefile, the trace of
+// the AI proposals), so no rule of a domain stays in core to break an import
+// cycle (GLD-117); the domains follow the import order of
 // AGENTS.md (casefile → proposal → circulation → task → timeline → core,
 // casefile → retention → core, portal → casefile), a domain importing only
 // domains of a lower rank; the adapters assemble domains (the MCP server of
@@ -43,6 +45,7 @@ type rank struct {
 var (
 	foundation  = rank{layer: "foundation", order: 0, shared: true}
 	kernel      = rank{layer: "core", order: 1, shared: true}
+	guards      = rank{layer: "guard (rank 0)", order: 10}
 	domain1     = rank{layer: "domain (rank 1)", order: 11}
 	domain2     = rank{layer: "domain (rank 2)", order: 12}
 	domain3     = rank{layer: "domain (rank 3)", order: 13}
@@ -66,6 +69,9 @@ var layers = map[string]rank{
 	"internal/version":     foundation,
 
 	"internal/core": kernel,
+
+	"internal/aiaction":       guards,
+	"internal/casefile/guard": guards,
 
 	"internal/access":    domain1,
 	"internal/actor":     domain1,

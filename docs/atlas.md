@@ -234,6 +234,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/dbrun/database_test.go` — Tests the bounded database wait (retries, zero timeout, cancellation).
 - `internal/platform/dbrun/transport.go` — The database transport rule (GLD-108): outside dev and demo, a remote database needs `sslmode=verify-full` unless `GOELAND_DB_INSECURE_TRANSPORT=true`.
 - `internal/platform/dbrun/transport_test.go` — Table test of the database transport rule (modes, sslmodes, loopback, sockets, fallbacks, opt-out).
+- `internal/platform/agentctx/doc.go` — Package comment: the agent behind a request, without any domain (GLD-097, GLD-117).
+- `internal/platform/agentctx/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets (`WithOrigin`, `WithClient`), added as `via` to the audit metadata (`WithMetadata`).
+- `internal/platform/agentctx/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
 - `internal/platform/envconf/doc.go` — Package comment: the environment readers of every process, without any domain (GLD-114).
 - `internal/platform/envconf/env.go` — Environment readers: values, integers in range, booleans, log level, loopback hosts, the auth mode, the public URL.
 - `internal/platform/httpserver/doc.go` — Package comment: the HTTP plumbing of the server, without domain or configuration (GLD-115).
@@ -344,9 +347,6 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/activity.go` — The caller's activity (GLD-088): last change and last consultation of listed subjects, `Authorizer.MyActivity` for the list responses.
 - `internal/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
 - `internal/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
-- `internal/core/agentctx.go` — The agent origin of a request (GLD-097): an in-process context value the MCP endpoint sets, added as `via` to the audit metadata.
-- `internal/core/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
-- `internal/core/agentctx_test.go` — Tests that an agent's change is marked without modifying the caller's metadata.
 - `internal/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
 - `internal/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes (exports, and every read of demo-seed, each time), and the paged, filtered log.
 - `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
@@ -491,6 +491,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 ## Case domain (`internal/casefile`)
 
 - `internal/casefile/connect_server.go` — `CaseService` ConnectRPC adapter over the case service.
+- `internal/casefile/guard/doc.go` — Package comment: the case rule the lower domains apply, at the guard rank (GLD-117).
+- `internal/casefile/guard/guard.go` — `EnsureOpenCaseTx` (a closed, locked or deleted case refuses every change of what belongs to it) and `StatusClosed`, which `casefile.StatusClosed` is defined from.
 - `internal/casefile/doc.go` — Package documentation for the case (affaire) domain.
 - `internal/casefile/mappers.go` — Case domain ↔ proto mappers, status enum conversion.
 - `internal/casefile/model.go` — Case and CaseType models with `db` tags, status transition table, inputs and search filter.
@@ -556,6 +558,11 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/notification/digest_mail.go` — The digest mail: one person's due digest rows claimed together, the events grouped by case with stable links, at most 50 lines, the manage link.
 - `internal/notification/module/module.go` — Bundleable notification module: dependency validation, its consumer, its sender and their lifecycle.
 - `internal/notification/module/routes.go` — Notification interceptor chain, Vanguard services and standalone routes.
+
+## AI proposal records (`internal/aiaction`)
+
+- `internal/aiaction/doc.go` — Package comment: the `ai_action` records, at the guard rank under timeline, casefile and proposal (GLD-117).
+- `internal/aiaction/aiaction.go` — The `ai_action` record of an agent's proposal (GLD-030, v2 §40): insertion with the agent's channel and client, decision, trace of an agent's timeline draft and expiry at closing.
 
 ## Proposal domain (`internal/proposal`)
 

@@ -62,11 +62,16 @@ under `internal/` with enforced layers, the mail sender as `goeland-server notif
   the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
   `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.
 
-- [ ] **GLD-117 — The rest of `core`** (to be scoped after GLD-116): rights and identity (the
-  effective access, the authorizer, the access log, default grants, users, roles, today split
-  between `core` and `access`), and the domain leaks kept in `core` to break import cycles
-  (`aiaction.go` for proposal, `EnsureOpenCaseTx`, `EnsureLiveOrgUnitTx`): injected guards, a
-  package per guard, or a documented compromise.
+- [~] **GLD-117 — The rest of `core`** (scoped 2026-12-17): step 1, the domain leaks (done,
+  unreleased): the AI proposal records in `internal/aiaction` and the closed-case rule in
+  `internal/casefile/guard`, both at a new guard rank under the domains, the agent context in
+  `internal/platform/agentctx`. Step 2: the evaluation of rights (levels, effective access,
+  `Viewer`, `ReadableSQL`, the authorizer, the access log, default grants) in `internal/rights`,
+  a package of the kernel layer that `core` imports and that does not import `core`; the
+  administration of grants stays the `access` domain. Kept in `core`, documented: identity (users,
+  roles, `RecordingVerifier`, scopes), whose RPCs belong to `CoreService` and which writes USER
+  subjects and audits (taking it out means splitting the service, an API break for little gain),
+  and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.
 
 ## Phase 9 — Workflow (v2 §30)
 

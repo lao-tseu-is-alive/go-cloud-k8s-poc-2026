@@ -10,29 +10,32 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
 // listCaseSQL lists the proposals of a case, newest first.
-const listCaseSQL = `SELECT ` + core.AIActionColumns + `
+const listCaseSQL = `SELECT ` + aiaction.Columns + `
   FROM ai_action a
  WHERE a.case_id = @case_id AND (NOT @pending_only OR a.status = 1)
  ORDER BY a.created_at DESC, a.id
  LIMIT @limit`
 
 // listMineSQL lists the pending proposals made for a user on cases it may read.
-var listMineSQL = `SELECT ` + core.AIActionColumns + `
+var listMineSQL = `SELECT ` + aiaction.Columns + `
   FROM ai_action a
  WHERE a.proposed_for = @user_id AND a.status = 1 AND ` + core.ReadableSQL("a.case_id", "") + `
  ORDER BY a.created_at DESC, a.id
  LIMIT @limit`
 
 // getSQL loads one proposal.
-const getSQL = `SELECT ` + core.AIActionColumns + ` FROM ai_action a WHERE a.id = @id`
+const getSQL = `SELECT ` + aiaction.Columns + ` FROM ai_action a WHERE a.id = @id`
 
 // stepLabelsSQL names the circulation and recipient of answer proposals.
 var stepLabelsSQL = `
@@ -89,13 +92,13 @@ func (r *PostgresRepository) list(ctx context.Context, sql string, args pgx.Name
 	if err != nil {
 		return nil, fmt.Errorf("list proposals: %w", err)
 	}
-	actions, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[core.AIAction])
+	actions, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[aiaction.Action])
 	if err != nil {
 		return nil, fmt.Errorf("list proposals: %w", err)
 	}
 	out := make([]*Proposal, len(actions))
 	for i, a := range actions {
-		out[i] = &Proposal{AIAction: a}
+		out[i] = &Proposal{Action: a}
 	}
 	return out, r.describe(ctx, out)
 }
@@ -105,11 +108,11 @@ func (r *PostgresRepository) describe(ctx context.Context, list []*Proposal) err
 	steps := map[uuid.UUID][]*Proposal{}
 	for _, p := range list {
 		switch {
-		case p.Kind == core.AIActionRelationship:
+		case p.Kind == aiaction.KindRelationship:
 			if err := r.describeLink(ctx, p); err != nil {
 				return err
 			}
-		case p.Kind == core.AIActionCirculationAnswer && p.TargetID != nil:
+		case p.Kind == aiaction.KindCirculationAnswer && p.TargetID != nil:
 			steps[*p.TargetID] = append(steps[*p.TargetID], p)
 		}
 	}
@@ -164,7 +167,7 @@ func (r *PostgresRepository) Propose(ctx context.Context, in ProposeInput) (*Pro
 		if err != nil {
 			return err
 		}
-		a, err := core.InsertAIActionTx(ctx, tx, core.NewAIAction{
+		a, err := aiaction.InsertTx(ctx, tx, aiaction.NewAction{
 			CaseID: in.CaseID, Kind: in.Content.Kind(), DeclaredModel: in.DeclaredModel, Rationale: in.Rationale,
 			Proposed: proposed, TargetID: target, ProposedFor: in.OperatorID,
 		})
@@ -194,7 +197,7 @@ func checkProposalTx(ctx context.Context, q sqlkit.Querier, in *ProposeInput) (*
 	if c.Answer != nil {
 		return checkAnswerProposalTx(ctx, q, in)
 	}
-	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err
 	}
 	if err := core.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, core.LevelContribute); err != nil {
@@ -236,7 +239,7 @@ func checkAnswerProposalTx(ctx context.Context, q sqlkit.Querier, in *ProposeInp
 		return nil, fmt.Errorf("%w: an answer is proposed only to the recipient it is addressed to", apperr.ErrPermissionDenied)
 	}
 	in.CaseID = step.CaseID
-	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
+	if err := guard.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err
 	}
 	return &answer.RecipientID, nil
@@ -251,7 +254,7 @@ func (r *PostgresRepository) Accept(ctx context.Context, in AcceptInput) (*Propo
 		if err != nil {
 			return err
 		}
-		if err := core.EnsureOpenCaseTx(ctx, tx, a.CaseID); err != nil {
+		if err := guard.EnsureOpenCaseTx(ctx, tx, a.CaseID); err != nil {
 			return err
 		}
 		applied, err := appliedContent(a, in.Applied)
@@ -266,8 +269,8 @@ func (r *PostgresRepository) Accept(ctx context.Context, in AcceptInput) (*Propo
 		if err != nil {
 			return err
 		}
-		decided, err := core.DecideAIActionTx(ctx, tx, a.ID, core.AIActionDecision{
-			Status: core.AIActionAccepted, DecidedBy: in.OperatorID, Reason: in.Note, Applied: appliedMap, ResultID: &resultID,
+		decided, err := aiaction.DecideTx(ctx, tx, a.ID, aiaction.Decision{
+			Status: aiaction.StatusAccepted, DecidedBy: in.OperatorID, Reason: in.Note, Applied: appliedMap, ResultID: &resultID,
 		})
 		if err != nil {
 			return err
@@ -298,7 +301,7 @@ func (r *PostgresRepository) Reject(ctx context.Context, id uuid.UUID, operatorI
 				return err
 			}
 		}
-		decided, err := core.DecideAIActionTx(ctx, tx, id, core.AIActionDecision{Status: core.AIActionRejected, DecidedBy: operatorID, Reason: reason})
+		decided, err := aiaction.DecideTx(ctx, tx, id, aiaction.Decision{Status: aiaction.StatusRejected, DecidedBy: operatorID, Reason: reason})
 		if err != nil {
 			return err
 		}
@@ -314,18 +317,18 @@ func (r *PostgresRepository) Reject(ctx context.Context, id uuid.UUID, operatorI
 
 // lockDecidableTx locks a pending proposal a person may decide here: never an
 // agent, never the trace of a timeline draft (decided in the timeline).
-func lockDecidableTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*core.AIAction, error) {
-	if core.AgentOrigin(ctx) != "" {
+func lockDecidableTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*aiaction.Action, error) {
+	if agentctx.Origin(ctx) != "" {
 		return nil, fmt.Errorf("%w: a person decides on a proposal, never an agent", apperr.ErrPermissionDenied)
 	}
-	a, err := core.GetAIActionForUpdateTx(ctx, q, id)
+	a, err := aiaction.GetForUpdateTx(ctx, q, id)
 	if err != nil {
 		return nil, err
 	}
 	switch {
-	case a.Status != core.AIActionProposed:
+	case a.Status != aiaction.StatusProposed:
 		return nil, fmt.Errorf("%w: the proposal is already %s", apperr.ErrInvalidState, a.Status)
-	case a.Kind == core.AIActionTimelineEntry:
+	case a.Kind == aiaction.KindTimelineEntry:
 		return nil, fmt.Errorf("%w: validate or withdraw the draft in the case timeline", apperr.ErrInvalidState)
 	}
 	return a, nil
@@ -334,7 +337,7 @@ func lockDecidableTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*core
 // appliedContent returns what is accepted: the edited content when given (of
 // the same kind; an answer keeps its recipient, a link keeps the case as one
 // end), otherwise the proposal.
-func appliedContent(a *core.AIAction, edited *Content) (Content, error) {
+func appliedContent(a *aiaction.Action, edited *Content) (Content, error) {
 	if edited == nil {
 		return ContentFromMap(a.Kind, a.Proposed)
 	}
@@ -354,7 +357,7 @@ func appliedContent(a *core.AIAction, edited *Content) (Content, error) {
 
 // applyTx runs the accepted action as operatorID through the domain helpers,
 // which check that person's rights, and returns what it produced.
-func applyTx(ctx context.Context, q sqlkit.Querier, a *core.AIAction, c Content, operatorID string) (uuid.UUID, error) {
+func applyTx(ctx context.Context, q sqlkit.Querier, a *aiaction.Action, c Content, operatorID string) (uuid.UUID, error) {
 	switch {
 	case c.Task != nil:
 		content, assignee, err := c.Task.content()
@@ -390,7 +393,7 @@ func applyTx(ctx context.Context, q sqlkit.Querier, a *core.AIAction, c Content,
 }
 
 // auditTx writes a proposal event on its case.
-func auditTx(ctx context.Context, q sqlkit.Querier, a *core.AIAction, eventType, operatorID, reason string, extra map[string]any) (*core.AuditEvent, error) {
+func auditTx(ctx context.Context, q sqlkit.Querier, a *aiaction.Action, eventType, operatorID, reason string, extra map[string]any) (*core.AuditEvent, error) {
 	after := map[string]any{"proposal_id": a.ID.String(), "kind": a.Kind.String(), "status": a.Status.String()}
 	for k, v := range extra {
 		after[k] = v

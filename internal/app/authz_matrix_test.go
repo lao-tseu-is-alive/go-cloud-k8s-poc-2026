@@ -41,7 +41,7 @@ const (
 	// classOwn is reserved to the person concerned (assignee, recipient,
 	// approver, the person a proposal is for) or to a level on the case.
 	classOwn rpcClass = "own"
-	// classAgent is reserved to an agent request (core.WithAgentOrigin).
+	// classAgent is reserved to an agent request (agentctx.WithOrigin).
 	classAgent rpcClass = "agent"
 	// classCitizen is reserved to a citizen's token (goeland:portal).
 	classCitizen rpcClass = "citizen"

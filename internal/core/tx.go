@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
@@ -147,32 +148,6 @@ func ensureLiveOrgUnitEndsTx(ctx context.Context, q sqlkit.Querier, ends ...*Sub
 	return nil
 }
 
-// caseStatusClosed is case_file.status for a closed case (casefile.StatusClosed;
-// repeated here because the case domain builds on core).
-const caseStatusClosed = 4
-
-// EnsureOpenCaseTx locks the case's governance row (rejecting a locked or
-// deleted case) and rejects a closed case (apperr.ErrInvalidState). It guards every
-// mutation of what belongs to a case (timeline entries, tasks); the governance
-// lock serializes them with the case status changes, which take it too.
-func EnsureOpenCaseTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) error {
-	if _, err := EnsureMutableTx(ctx, q, caseID, false); err != nil {
-		return err
-	}
-	var status int16
-	err := q.QueryRow(ctx, caseStatusSQL, pgx.NamedArgs{"id": caseID}).Scan(&status)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("%w: subject %s is not a case", apperr.ErrNotFound, caseID)
-	}
-	if err != nil {
-		return fmt.Errorf("read case status: %w", err)
-	}
-	if status == caseStatusClosed {
-		return fmt.Errorf("%w: a closed case must be reopened before it changes", apperr.ErrInvalidState)
-	}
-	return nil
-}
-
 // InsertAuditEventTx appends an append-only audit event using q. Every domain
 // mutation must call this within the same transaction as the mutation itself.
 // It also writes the event's outbox entry (GLD-028), so every committed change
@@ -183,7 +158,7 @@ func InsertAuditEventTx(ctx context.Context, q sqlkit.Querier, ev AuditEvent) (*
 		correlation = ev.CorrelationID
 	}
 	// A change made by an agent says so ("via", GLD-097).
-	metadata := withAgentMetadata(ctx, ev.Metadata)
+	metadata := agentctx.WithMetadata(ctx, ev.Metadata)
 	// Stamp the request id from context when the caller didn't set one explicitly,
 	// so the audit trail is correlatable with HTTP access logs.
 	requestID := ev.RequestID

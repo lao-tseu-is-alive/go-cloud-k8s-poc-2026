@@ -17,8 +17,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 )
 
 // Page sizes of the list tools.
@@ -269,7 +269,7 @@ func addTool[In any](server *mcp.Server, name, description string, annotations *
 	mcp.AddTool(server, &mcp.Tool{Name: name, Description: description, Annotations: annotations},
 		func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
 			name, version := mcpClient(req)
-			out, err := run(core.WithAgentClient(core.WithAgentOrigin(ctx, core.AgentChannelMCP), name, version), in)
+			out, err := run(agentctx.WithClient(agentctx.WithOrigin(ctx, agentctx.ChannelMCP), name, version), in)
 			if err != nil {
 				return nil, nil, err
 			}

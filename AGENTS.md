@@ -126,6 +126,7 @@ internal/blobstore/               content-bytes contract (Put/Get/Delete, spec v
 internal/actor/                   actor domain: persons & organizations (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/casefile/                case (affaire) domain: types, status lifecycle (reuses core primitives)
+  ├── guard/                 EnsureOpenCaseTx, the closed-case rule the lower domains apply (guard rank, GLD-117)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/thing/                   thing (objet) domain: parcels, buildings, LV95 PostGIS geometry
   └── module/                bundleable module (NO migrations; core owns schema)
@@ -139,6 +140,7 @@ internal/retention/               retention of closed cases: policies, snapshot 
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/circulation/             case circulations (recipients by step, answers in the timeline)
   └── module/                bundleable module (NO migrations; core owns schema)
+internal/aiaction/                the ai_action records of the AI proposals (guard rank, GLD-117): insert, decide, trace, expire
 internal/proposal/                AI proposals decided by a person (ai_action; accept runs the domain helpers)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/notification/            notifications (GLD-102): outbox consumer → notification rows, SMTP sender, NotificationService
@@ -172,7 +174,8 @@ internal/platform/           foundation, no domain (GLD-114..116): envconf (sett
                              in-process transport), requestid (X-Request-ID in the context), apperr (the sentinel
                              errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches),
                              rpckit (strict JSON codecs, error mapping, timeout interceptor, wire helpers), outbox
-                             (delivery of the transactional outbox: worker, status, replay)
+                             (delivery of the transactional outbox: worker, status, replay), agentctx (the agent
+                             behind a request)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```
@@ -414,7 +417,8 @@ Rules:
 - Dependency flow is one-way: `cmd` → `internal`. Never import `cmd` from `internal`.
 - **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
   `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
-  (`platform`, `authadapter`, `blobstore`, `version`) → core → domains by rank (the import order above) →
+  (`platform`, `authadapter`, `blobstore`, `version`) → core → guards (`aiaction`, `casefile/guard`: a
+  domain's rule the lower domains apply, never parked in core, GLD-117) → domains by rank (the import order above) →
   adapters (`demodata`, `legacyimport`, `integration`, then `mcpserver`) → application (`internal/app`) →
   `cmd`, `cmd/goeland-server` importing only `internal/app` and `internal/version` (`TestThinCommands`). A package imports
   only lower layers; a new package is classified there or the test fails. `internal/` is not a

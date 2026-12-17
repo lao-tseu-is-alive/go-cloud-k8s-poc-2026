@@ -8,9 +8,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
@@ -19,7 +20,7 @@ import (
 
 // agentContext is the context of an agent connected through MCP with a test client.
 func agentContext(ctx context.Context) context.Context {
-	return core.WithAgentClient(core.WithAgentOrigin(ctx, core.AgentChannelMCP), "test-client", "1.0")
+	return agentctx.WithClient(agentctx.WithOrigin(ctx, agentctx.ChannelMCP), "test-client", "1.0")
 }
 
 // propose makes a proposal as an agent acting for operatorID.
@@ -31,7 +32,7 @@ func propose(t *testing.T, env *testEnv, operatorID string, caseID uuid.UUID, c 
 	if err != nil {
 		t.Fatalf("propose %v: %v", c.Kind(), err)
 	}
-	if ev.EventType != "AI_PROPOSAL_CREATED" || ev.Metadata["via"] != core.AgentChannelMCP {
+	if ev.EventType != "AI_PROPOSAL_CREATED" || ev.Metadata["via"] != agentctx.ChannelMCP {
 		t.Fatalf("a proposal is audited as the agent's: %+v", ev)
 	}
 	return p
@@ -54,8 +55,8 @@ func TestAIProposals(t *testing.T) {
 	}
 
 	proposed := propose(t, env, testOperator, c.ID, taskContent)
-	if proposed.Status != core.AIActionProposed || proposed.ClientName != "test-client" || proposed.DeclaredModel != "test-model" || proposed.CaseLabel == "" {
-		t.Fatalf("a pending proposal with its agent: %+v", proposed.AIAction)
+	if proposed.Status != aiaction.StatusProposed || proposed.ClientName != "test-client" || proposed.DeclaredModel != "test-model" || proposed.CaseLabel == "" {
+		t.Fatalf("a pending proposal with its agent: %+v", proposed.Action)
 	}
 	mine, err := env.proposalSvc.ListMine(ctx, operatorViewer)
 	if err != nil || len(mine) == 0 || mine[0].ID != proposed.ID {
@@ -75,7 +76,7 @@ func assertTaskAcceptance(t *testing.T, env *testEnv, id uuid.UUID) {
 	_, _, err := env.proposalSvc.Accept(agentContext(ctx), proposal.AcceptInput{ID: id, OperatorID: testOperator})
 	denied(t, "an agent accepting", err)
 	accepted, ev, err := env.proposalSvc.Accept(ctx, proposal.AcceptInput{ID: id, Applied: &edited, Note: "titre précisé", OperatorID: testOperator})
-	if err != nil || accepted.Status != core.AIActionAccepted || accepted.ResultID == nil || ev.AfterState["edited"] != true {
+	if err != nil || accepted.Status != aiaction.StatusAccepted || accepted.ResultID == nil || ev.AfterState["edited"] != true {
 		t.Fatalf("accept the edited task: %+v / %+v (%v)", accepted, ev, err)
 	}
 	made, err := env.taskSvc.Get(ctx, *accepted.ResultID)
@@ -119,7 +120,7 @@ func assertLinkRejection(t *testing.T, env *testEnv, caseID uuid.UUID) {
 		t.Fatalf("a rejection without a reason: want ErrInvalidInput, got %v", err)
 	}
 	rejected, ev, err := env.proposalSvc.Reject(ctx, link.ID, testOperator, "requérant déjà connu")
-	if err != nil || rejected.Status != core.AIActionRejected || ev.EventType != "AI_PROPOSAL_REJECTED" || ev.Reason != "requérant déjà connu" {
+	if err != nil || rejected.Status != aiaction.StatusRejected || ev.EventType != "AI_PROPOSAL_REJECTED" || ev.Reason != "requérant déjà connu" {
 		t.Fatalf("reject: %+v / %+v (%v)", rejected, ev, err)
 	}
 }
@@ -145,7 +146,7 @@ func assertAnswerProposal(t *testing.T, env *testEnv, caseID uuid.UUID) {
 		t.Fatalf("an answer proposal belongs to the circulation's case and names its step: %+v", p)
 	}
 	accepted, _, err := env.proposalSvc.Accept(ctx, proposal.AcceptInput{ID: p.ID, OperatorID: recipient.UserID})
-	if err != nil || accepted.Status != core.AIActionAccepted {
+	if err != nil || accepted.Status != aiaction.StatusAccepted {
 		t.Fatalf("the recipient accepts its answer: %v", err)
 	}
 	answered, err := env.circulationSvc.Get(ctx, circ.ID)
@@ -160,7 +161,7 @@ func assertExpiryOnClosing(t *testing.T, env *testEnv, caseID uuid.UUID, c propo
 	pending := propose(t, env, testOperator, caseID, c)
 	transition(t, env, caseID, casefile.StatusClosed, "dossier traité")
 	expired, err := env.proposalSvc.Get(env.ctx, pending.ID)
-	if err != nil || expired.Status != core.AIActionExpired || expired.DecisionReason != "case closed" {
+	if err != nil || expired.Status != aiaction.StatusExpired || expired.DecisionReason != "case closed" {
 		t.Fatalf("closing the case expires its pending proposals: %+v (%v)", expired, err)
 	}
 	var events int
@@ -187,8 +188,8 @@ func TestAgentDraftTrace(t *testing.T) {
 		}
 		return e.ID
 	}
-	status := func(entryID uuid.UUID) core.AIActionStatus {
-		var s core.AIActionStatus
+	status := func(entryID uuid.UUID) aiaction.Status {
+		var s aiaction.Status
 		err := env.pool.QueryRow(ctx, `SELECT status FROM ai_action WHERE kind = 4 AND target_id = $1`, entryID).Scan(&s)
 		if err != nil {
 			return 0
@@ -196,7 +197,7 @@ func TestAgentDraftTrace(t *testing.T) {
 		return s
 	}
 	kept, dropped, person := draft(true), draft(true), draft(false)
-	if status(kept) != core.AIActionProposed || status(person) != 0 {
+	if status(kept) != aiaction.StatusProposed || status(person) != 0 {
 		t.Fatalf("an agent's draft is traced, a person's is not: %d / %d", status(kept), status(person))
 	}
 	if _, _, err := env.timelineSvc.Validate(ctx, kept, testOperator, ""); err != nil {
@@ -205,7 +206,7 @@ func TestAgentDraftTrace(t *testing.T) {
 	if _, _, err := env.timelineSvc.Withdraw(ctx, dropped, testOperator, "hors sujet"); err != nil {
 		t.Fatalf("withdraw: %v", err)
 	}
-	if status(kept) != core.AIActionAccepted || status(dropped) != core.AIActionRejected {
+	if status(kept) != aiaction.StatusAccepted || status(dropped) != aiaction.StatusRejected {
 		t.Fatalf("validated and withdrawn drafts decide their trace: %d / %d", status(kept), status(dropped))
 	}
 }

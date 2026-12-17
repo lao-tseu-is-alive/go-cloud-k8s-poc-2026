@@ -54,7 +54,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   `goeland:admin`. `cmd/goeland-import-orgunits` imports the real tree (structure only).
 - **task** (`internal/task`) — case tasks: `task_type` + `case_task` + `case_task_assignment` →
   `TaskService`. Tasks belong to the case (not subjects; audited on the CASE subject; every
-  mutation guarded by `core.EnsureOpenCaseTx`). OPEN → IN_PROGRESS → DONE | CANCELLED, reopen
+  mutation guarded by `guard.EnsureOpenCaseTx`). OPEN → IN_PROGRESS → DONE | CANCELLED, reopen
   with a reason (`task.moves`); one assignee (app_user or live org unit) or none, history kept;
   `origin` MANUAL, CIRCULATION, AI or PORTAL (WORKFLOW reserved; `Origin.PeopleOwned`: only a
   circulation's or a workflow's task belongs to its component). Completion / cancellation write SYSTEM timeline entries
@@ -69,16 +69,16 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   `circulation.EnsureNoOpenCirculationsTx` before closing. Import order: casefile → proposal →
   circulation → task → timeline → core (never the reverse); likewise casefile → retention → core.
 - **proposal** (`internal/proposal`) — AI proposals with human validation (GLD-030, v2 §40) →
-  `ProposalService`, stored in `ai_action` (`core.InsertAIActionTx`, `internal/core/aiaction.go`). Only a
-  request carrying `core.WithAgentOrigin` proposes (PERMISSION_DENIED otherwise): a task or a link
+  `ProposalService`, stored in `ai_action` (`aiaction.InsertTx`, `internal/aiaction`). Only a
+  request carrying `agentctx.WithOrigin` proposes (PERMISSION_DENIED otherwise): a task or a link
   (CONTRIBUTE on the open case, READ on the other end, checked with `task.CheckContentTx` /
   `core.CheckLinkTx`) or the answer of a circulation step addressed to its user
   (`circulation.AwaitingStepTx`). Accepting (possibly edited, `applied`) runs `task.CreateTx` (origin
   AI, a people-owned task like a manual one), `core.LinkSubjectsTx` or `circulation.RespondTx` as the
   person, with their rights, in the decision's transaction; an agent never decides. Rejecting needs a
   reason (the person it was made for, or MANAGE). An agent's timeline draft leaves a TIMELINE_ENTRY
-  trace decided by `timeline` on validate / lock / withdraw (`core.DecideTimelineDraftTraceTx`);
-  closing a case expires pending proposals (`core.ExpireCaseAIActionsTx`, AI_PROPOSALS_EXPIRED).
+  trace decided by `timeline` on validate / lock / withdraw (`aiaction.DecideTimelineDraftTraceTx`);
+  closing a case expires pending proposals (`aiaction.ExpireCaseTx`, AI_PROPOSALS_EXPIRED).
 - **portal** (`internal/portal`) — the citizen view (GLD-086) → `PortalService` (citizens) and
   `PortalStaffService` (employees). A token carrying `core.ScopePortal` (`goeland:portal`) is a
   citizen's: `core.RecordingVerifier` keeps that scope alone and never records it as an `app_user`;

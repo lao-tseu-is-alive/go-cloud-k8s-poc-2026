@@ -7,7 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -336,9 +338,9 @@ const (
 const OriginRequester = "REQUESTER"
 
 // agentEntryMetadata is the metadata of a new entry: its origin and channel
-// when an agent writes it (core.AgentOrigin), none for a person.
+// when an agent writes it (agentctx.Origin), none for a person.
 func agentEntryMetadata(ctx context.Context) map[string]any {
-	channel := core.AgentOrigin(ctx)
+	channel := agentctx.Origin(ctx)
 	if channel == "" {
 		return nil
 	}
@@ -349,11 +351,11 @@ func agentEntryMetadata(ctx context.Context) map[string]any {
 // agent (GLD-030): decided when a person validates or withdraws the draft.
 // A person's entry has none.
 func traceAgentDraftTx(ctx context.Context, q sqlkit.Querier, e *Entry, operatorID string) error {
-	if core.AgentOrigin(ctx) == "" {
+	if agentctx.Origin(ctx) == "" {
 		return nil
 	}
-	_, err := core.InsertAIActionTx(ctx, q, core.NewAIAction{
-		CaseID: e.CaseID, Kind: core.AIActionTimelineEntry, TargetID: &e.ID, ProposedFor: operatorID,
+	_, err := aiaction.InsertTx(ctx, q, aiaction.NewAction{
+		CaseID: e.CaseID, Kind: aiaction.KindTimelineEntry, TargetID: &e.ID, ProposedFor: operatorID,
 		Proposed: map[string]any{"entry_id": e.ID.String(), "entry_type": e.Type.String(), "title": e.Title},
 	})
 	if err != nil {
@@ -368,7 +370,7 @@ func traceAgentDraftTx(ctx context.Context, q sqlkit.Querier, e *Entry, operator
 // validating or the agent asked for it. A person's entry keeps the usual
 // default (VisibilityCaseParticipants).
 func agentDefaultVisibility(ctx context.Context, v Visibility) Visibility {
-	if v == VisibilityUnspecified && core.AgentOrigin(ctx) != "" {
+	if v == VisibilityUnspecified && agentctx.Origin(ctx) != "" {
 		return VisibilityInternal
 	}
 	return v
