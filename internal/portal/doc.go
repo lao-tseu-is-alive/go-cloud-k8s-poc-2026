@@ -1,6 +1,7 @@
 // Package portal implements the citizen view of the Goéland POC, the
 // e-guichet (roadmap GLD-086): a citizen sees its requests and what an
-// employee shared with it, and answers a request for more information.
+// employee shared with it, answers a request for more information, files a
+// new request and withdraws it while untouched (filing.go, GLD-101).
 //
 // A citizen is an ACTOR with a portal account (portal_account), a world apart
 // from the employees: its tokens carry rights.ScopePortal alone (enforced by
@@ -25,6 +26,6 @@
 // the case; never withdrawn) and the citizens' accounts (goeland:admin;
 // PORTAL_ACCOUNT_CREATED / _DISABLED audited on the actor).
 //
-// Import order: portal → document, timeline → core; no domain imports this
-// package.
+// Import order: portal → casefile (and below it document, notification, task,
+// timeline) → core; no domain imports this package.
 package portal

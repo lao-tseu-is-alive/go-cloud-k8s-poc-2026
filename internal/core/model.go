@@ -119,7 +119,7 @@ type RecordMetadata struct {
 //
 // Every mutation writes one in the same transaction as the change it records.
 // The application never updates or deletes a row (the runtime role may only
-// append, RuntimeAppendOnlyTables); only the schema owner's
+// append, coremodule.RuntimeAppendOnlyTables); only the schema owner's
 // eliminate_case_records blanks the events of a case in an approved
 // elimination (GLD-077, GLD-105).
 type AuditEvent struct {
@@ -255,7 +255,8 @@ type CreateSubjectInput struct {
 	// it becomes created_by and the audit actor.
 	OperatorID string
 	// NoCreatorGrant leaves the creator without its FULL_CONTROL grant: a
-	// citizen depositing a document on the portal (GLD-086) is no grantee.
+	// citizen depositing a document or filing a request on the portal (GLD-086,
+	// GLD-101) is no grantee.
 	NoCreatorGrant bool
 	// OwnerUserID is the initial owning user; empty leaves the subject unowned
 	// (the RPC adapters default it to the operator before calling the service).
@@ -336,7 +337,7 @@ type RelationshipFilter struct {
 	IncludeDetails bool
 	// OtherCaseStatus keeps the edges whose other end is a case "open" or "closed"; empty means any.
 	OtherCaseStatus string
-	// OtherTypeCode keeps the edges whose other end has this case or document type; empty means any.
+	// OtherTypeCode keeps the edges whose other end has this case, document or thing type; empty means any.
 	OtherTypeCode string
 	// OtherYearFrom is the first year of a case's opening or a document's
 	// official date kept; 0 is unbounded.

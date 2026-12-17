@@ -62,7 +62,7 @@ type Event struct {
 	FailedConsumers []string `db:"failed_consumers"`
 }
 
-// ConsumerStatus is the state of one registered consumer.
+// ConsumerStatus is the state of one consumer: registered, or gone with given-up events.
 type ConsumerStatus struct {
 	// Name identifies the consumer.
 	Name string `db:"name"`
@@ -80,7 +80,8 @@ type Status struct {
 	Published int32 `db:"published"`
 	// OldestPendingAt is when the oldest pending event occurred.
 	OldestPendingAt *time.Time `db:"oldest_pending_at"`
-	// Consumers are the consumers registered on this server.
+	// Consumers are the consumers registered on this server, in their order, then
+	// those no longer registered that still have given-up events.
 	Consumers []ConsumerStatus
 	// RecentFailed are the latest given-up events, newest first.
 	RecentFailed []*Event

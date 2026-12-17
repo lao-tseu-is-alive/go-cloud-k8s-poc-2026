@@ -75,7 +75,7 @@ primary read of a subject uses `AuditedRead`.
 query so pagination and totals stay exact: the adapter resolves `rights.Viewer` (user id plus its
 groups, units and their ancestors) with `Authorizer.Reader` / `ViewerOf`, the filter carries it,
 and the query adds `rights.ReadableSQL(idExpr, rmAlias)` with `viewer.AddTo(args)` (a zero Viewer
-sees public subjects only). Relationship lists drop edges whose other end is unreadable; the label
+sees only non-confidential subjects, `confidentiality_level` below `rights.ConfidentialLevel`). Relationship lists drop edges whose other end is unreadable; the label
 of another subject shown inside an answer (a cited document, an org unit's ancestors and children)
 is blanked or left out through `rights.Authorizer.Unreadable` (GLD-070). A
 timeline entry's visibility needs READ (participants), CONTRIBUTE (internal) or MANAGE

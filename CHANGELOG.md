@@ -23,8 +23,9 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   `internal/platform/rpckit`: the strict JSON codecs (`StrictJSONOption`, `NewStrictJSONCodec`),
   the error mapping (`MapError`, `ToConnectError`), the timeout interceptor and the wire helpers
   (`ParseUUID`, `OptionalUUID`, `StructFromMap`, `StructToMap`, `UUIDPtrString`). Why: a module
-  needed `core` to decode a request or map an error. The scopes, `RequireCaller`, `OperatorID` and
-  `ApplyInitialGovernance` stay in `core` (identity and governance). No behaviour change.
+  needed `core` to decode a request or map an error. `ApplyInitialGovernance` stays in `core`
+  (governance); the scopes, `RequireCaller` and `OperatorID` moved on to `internal/rights` in GLD-117
+  step 2. No behaviour change.
 - **Breaking for contributors (GLD-116, step 3):** the delivery of the outbox left `core` for
   `internal/platform/outbox`, its names without the repeated prefix: `outbox.Event`,
   `outbox.Consumer`, `outbox.Worker` / `outbox.NewWorker`, `outbox.Config`, `outbox.Channel`,

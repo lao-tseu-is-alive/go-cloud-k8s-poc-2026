@@ -17,7 +17,8 @@ import (
 )
 
 // StubRepository is a no-op core.Repository: every method succeeds with zero
-// values. It lets a core.Service be constructed in tests that never exercise
+// values, except RelationshipTypeCode, which reports every relationship as
+// unknown (apperr.ErrNotFound). It lets a core.Service be constructed in tests that never exercise
 // the core persistence paths.
 type StubRepository struct{}
 

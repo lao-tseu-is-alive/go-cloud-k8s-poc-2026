@@ -30,11 +30,11 @@ type RelationshipGroup struct {
 	Count int32
 	// OpenCount is the number of other ends that are cases not closed.
 	OpenCount int32
-	// Families splits the edges by case type or document type, by label.
+	// Families splits the edges by case, document or thing type, by label.
 	Families []RelationshipFamily
 }
 
-// RelationshipFamily is the share of a group of one case or document type.
+// RelationshipFamily is the share of a group of one case, document or thing type.
 type RelationshipFamily struct {
 	// Code is the type code.
 	Code string
@@ -69,7 +69,7 @@ type summaryRow struct {
 	Outgoing bool `db:"outgoing"`
 	// OtherKind is the kind of the other ends.
 	OtherKind SubjectKind `db:"other_kind"`
-	// FamCode is the case or document type code; empty for other kinds.
+	// FamCode is the case, document or thing type code; empty for other kinds.
 	FamCode string `db:"fam_code"`
 	// FamLabel is that type's label.
 	FamLabel string `db:"fam_label"`
@@ -89,7 +89,7 @@ func (s *Service) SummarizeRelationships(ctx context.Context, subjectID uuid.UUI
 }
 
 // SummarizeRelationships counts the edges of a subject per type, direction
-// and case or document type, keeping those whose other end viewer may read.
+// and case, document or thing type, keeping those whose other end viewer may read.
 func (r *PostgresRepository) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer rights.Viewer) ([]*RelationshipGroup, error) {
 	rows, err := r.pool.Query(ctx, summarizeRelationshipsSQL, viewer.AddTo(pgx.NamedArgs{"subject_id": subjectID}))
 	if err != nil {

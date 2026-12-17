@@ -263,7 +263,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/outbox/doc.go` — Package comment: the delivery of the transactional outbox, without any domain (GLD-028, GLD-116).
 - `internal/platform/outbox/event.go` — `Event` (a reference to an audited change), the status types, the delivery constants (`Channel`, `MaxAttempts`, `DefaultRetention`) and `RetryDelay`.
 - `internal/platform/outbox/worker.go` — `Worker`: claims due events (SKIP LOCKED, lease), delivers them to every `Consumer`, retries, gives up, purges, and listens on `Channel`.
-- `internal/platform/outbox/worker_test.go` — Unit tests of the retry delay, consumer names and per-consumer delivery errors.
+- `internal/platform/outbox/worker_test.go` — Unit tests of the retry delay, `NewWorker`'s validation (pool, distinct non-empty consumer names) and per-consumer delivery errors (a panic counts as a failure).
 - `internal/platform/outbox/status.go` — `ReadStatus` (counts, failures per consumer, latest given-up events) and `Replay` of given-up events.
 - `internal/platform/outbox/status_test.go` — Unit test of the consumers listed by the status (registered first, then the gone ones with failures).
 - `internal/platform/outbox/sql.go` — Raw SQL of the delivery: claim, publish, retry, give up, purge, status counts and replay of `outbox_event`.
@@ -354,7 +354,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/rights/caller.go` — Scope constants, the caller requirement (`RequireCaller`), the server-side operator identity (`OperatorID`), the portal token check.
 - `internal/rights/caller_test.go` — Tests the operator identity.
 - `internal/rights/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
-- `internal/rights/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), the read filter, grant copy and unit membership.
+- `internal/rights/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), the read filter, grant copy, unit membership, the default grant upserts and creator units, and the access log (windowed insert, capped sorted list).
 
 ## Core domain (`internal/core`)
 
@@ -380,7 +380,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/reference.go` — Reference catalogues, the change log model, code and text validation, and `MutateReference` (change + log in one transaction).
 - `internal/core/reference_admin_test.go` — Tests that reference administration needs `goeland:admin` and the code rule.
 - `internal/core/reference_relationship.go` — Relationship type administration (create, update, kinds immutable) and the change log listing.
-- `internal/core/relationship_summary.go` — Relationship groups of a subject (GLD-063): counts per type and direction as the viewer may read them, open cases, split by case or document type; details of a list's other end.
+- `internal/core/relationship_summary.go` — Relationship groups of a subject (GLD-063): counts per type and direction as the viewer may read them, open cases, split by case, document or thing type; details of a list's other end.
 - `internal/core/repository.go` — Core persistence interface.
 - `internal/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
 - `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
@@ -713,7 +713,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/integration/portal_filing_test.go` — Filing from the portal (GLD-101): opening a case type needs a responsible unit, the filed case's owner, grants, shares and triage task, the daily quota, a withdrawal, and none once the request is taken in charge.
 - `internal/integration/portal_test.go` — Citizen view (GLD-086): only one's own requests and what was shared with them, shares refused for internal or draft entries, access log, an answer with an attachment shared back and locked, refusals after closing or when the account is disabled.
 - `internal/integration/access_test.go` — DB test: effective level precedence (units and sub-units, groups, personal, roles, confidentiality) and grant rules (who grants, history, last FULL_CONTROL).
-- `internal/integration/access_audit_test.go` — DB test: confidential reads and downloads recorded granted or denied (with the version served), public reads not, labels hidden from non-readers, filters.
+- `internal/integration/access_audit_test.go` — DB test: every read logged granted or denied, once per user within the window (public ones too), confidential downloads with the version served, labels hidden from non-readers, filters.
 - `internal/integration/case_export_test.go` — DB test of the case export: MANAGE and its refusal recorded, archive contents filtered and deduplicated, EXPORT rows, requester-only download, expiry, revoked MANAGE.
 - `internal/integration/read_filter_test.go` — DB test: confidential subjects absent from searches, totals and relationship lists without a grant, governed download and reuse among readable documents, timeline visibility by level.
 - `internal/integration/actor_address_test.go` — DB test: typed addresses with a principal, non-destructive replacement, branch linked to its head and listed from both.
