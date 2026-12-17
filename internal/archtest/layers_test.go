@@ -29,7 +29,8 @@ type rank struct {
 }
 
 // Layers, lowest first. The foundation (internal/platform: settings readers,
-// database startup, probes and metrics, the sentinel errors, the SQL and RPC kits;
+// database startup, probes and metrics, the sentinel errors, the SQL and RPC
+// kits, the outbox delivery;
 // the auth adapter, the blob stores,
 // the version) knows no domain and not core; core is the subject
 // kernel every domain builds on; the domains follow the import order of

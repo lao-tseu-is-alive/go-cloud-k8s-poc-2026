@@ -171,7 +171,8 @@ internal/platform/           foundation, no domain (GLD-114..116): envconf (sett
                              (middlewares, security headers, SPA, bearer check, REST routes, request metrics and span,
                              in-process transport), requestid (X-Request-ID in the context), apperr (the sentinel
                              errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches),
-                             rpckit (strict JSON codecs, error mapping, timeout interceptor, wire helpers)
+                             rpckit (strict JSON codecs, error mapping, timeout interceptor, wire helpers), outbox
+                             (delivery of the transactional outbox: worker, status, replay)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```

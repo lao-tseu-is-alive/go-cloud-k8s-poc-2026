@@ -15,11 +15,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 )
 
 // TestDemoSeed generates the small demo profile in every language, each in a
@@ -548,7 +548,7 @@ func checkSubscriptionStory(t *testing.T, dsn string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	worker, err := core.NewOutboxWorker(pool, core.OutboxConfig{}, quiet, consumer)
+	worker, err := outbox.NewWorker(pool, outbox.Config{}, quiet, consumer)
 	if err != nil {
 		t.Fatal(err)
 	}

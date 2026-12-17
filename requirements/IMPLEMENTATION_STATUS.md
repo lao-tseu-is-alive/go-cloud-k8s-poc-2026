@@ -187,7 +187,9 @@ Not betterments, just a different-but-equivalent option chosen for consistency:
 
 - **Go layout** `internal/<domain>` (moved from `pkg/` on 2026-12-16, GLD-113: nothing imports the
   packages from outside the monolith) with layers enforced by `TestImportLayers`, rather than
-  `internal/domain|app|infra` CQRS (spec §11).
+  `internal/domain|app|infra` CQRS (spec §11). The domain-free toolkits sit in the foundation,
+  `internal/platform` (GLD-114..116: sentinel errors, SQL and RPC kits, outbox delivery), so
+  `core` keeps the subject kernel.
 - **One migrations dir** owned by the core module (`0001–…`) rather than a per-domain
   `/migrations` split — document tables FK into core, so core owns the bootstrap; splittable later.
 - **`record_metadata` actor/owner columns are `TEXT`, not `uuid`** (spec §5.4) — auth

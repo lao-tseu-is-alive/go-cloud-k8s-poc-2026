@@ -25,6 +25,14 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   (`ParseUUID`, `OptionalUUID`, `StructFromMap`, `StructToMap`, `UUIDPtrString`). Why: a module
   needed `core` to decode a request or map an error. The scopes, `RequireCaller`, `OperatorID` and
   `ApplyInitialGovernance` stay in `core` (identity and governance). No behaviour change.
+- **Breaking for contributors (GLD-116, step 3):** the delivery of the outbox left `core` for
+  `internal/platform/outbox`, its names without the repeated prefix: `outbox.Event`,
+  `outbox.Consumer`, `outbox.Worker` / `outbox.NewWorker`, `outbox.Config`, `outbox.Channel`,
+  `outbox.MaxAttempts`, `outbox.DefaultRetention`, `outbox.ReadStatus`, `outbox.Replay`;
+  `Event.SubjectKind` is a plain string (compare with `string(core.SubjectKindCase)`). Why: the
+  worker and its queue know no subject. `core` stays the producer: `InsertAuditEventTx` writes the
+  announcement with its subject's kind, and the admin RPCs still answer through `core.Service`.
+  No behaviour change.
 
 ## [0.36.0] - 2026-12-16
 

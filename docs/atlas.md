@@ -256,6 +256,13 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/observability/probes.go` — JSON answers and the `/health` and `/readiness` probes.
 - `internal/platform/observability/tracing.go` — OpenTelemetry traces (GLD-010): OTLP/HTTP export when configured, request span naming, SQL query spans (statement, never the arguments), trace ids in the logs.
 - `internal/platform/observability/tracing_test.go` — Unit tests of the trace ids in the logs and of the enabling variables.
+- `internal/platform/outbox/doc.go` — Package comment: the delivery of the transactional outbox, without any domain (GLD-028, GLD-116).
+- `internal/platform/outbox/event.go` — `Event` (a reference to an audited change), the status types, the delivery constants (`Channel`, `MaxAttempts`, `DefaultRetention`) and `RetryDelay`.
+- `internal/platform/outbox/worker.go` — `Worker`: claims due events (SKIP LOCKED, lease), delivers them to every `Consumer`, retries, gives up, purges, and listens on `Channel`.
+- `internal/platform/outbox/worker_test.go` — Unit tests of the retry delay, consumer names and per-consumer delivery errors.
+- `internal/platform/outbox/status.go` — `ReadStatus` (counts, failures per consumer, latest given-up events) and `Replay` of given-up events.
+- `internal/platform/outbox/status_test.go` — Unit test of the consumers listed by the status (registered first, then the gone ones with failures).
+- `internal/platform/outbox/sql.go` — Raw SQL of the delivery: claim, publish, retry, give up, purge, status counts and replay of `outbox_event`.
 - `internal/platform/requestid/requestid.go` — The request id (X-Request-ID) carried through the context down to the audit events.
 - `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
 - `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
@@ -345,12 +352,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
 - `internal/core/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
 - `internal/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.
-- `internal/core/outbox.go` — Transactional outbox model (GLD-028): `OutboxEvent`, the insert called by `InsertAuditEventTx`, the retry delay and the status / replay service methods.
-- `internal/core/outbox_test.go` — Unit tests of the outbox retry delay, consumer names and per-consumer delivery errors.
-- `internal/core/outbox_worker.go` — `OutboxWorker`: claims due events (SKIP LOCKED, lease), delivers them to every `OutboxConsumer`, retries, gives up, purges, and listens on `OutboxChannel`.
+- `internal/core/outbox.go` — The producer side of the outbox (GLD-028): the announcement written by `InsertAuditEventTx` (with its subject's kind), and the status / replay service methods over `internal/platform/outbox`.
 - `internal/core/recordfilter.go` — `RecordFilter`, the list filter shared by the domain searches: creation day and creator, and the caller's activity (`RecordFilterSQL`, `MyActivitySortField`) (GLD-074, GLD-088).
 - `internal/core/recordfilter_test.go` — Unit tests of the record filter arguments.
-- `internal/core/storage_outbox.go` — Outbox status counts, failed events per consumer and replay, in PostgreSQL.
+- `internal/core/storage_outbox.go` — The outbox status and replay of the core repository, delegated to `outbox.ReadStatus` / `outbox.Replay`.
 - `internal/core/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
 - `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity.
 - `internal/core/authctx_test.go` — Tests operator identity and request-ID context.
@@ -372,7 +377,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
 - `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
 - `internal/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
-- `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role, outbox and relationship-list projections alias-prefixed) and `MetadataLateralSQL`, the governance join of a capped match.
+- `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role and relationship-list projections alias-prefixed; the outbox announcement) and `MetadataLateralSQL`, the governance join of a capped match.
 - `internal/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.
 - `internal/core/storage_postgres.go` — pgx implementation of the core repository.
 - `internal/core/storage_users.go` — pgx persistence of internal users: first-sight registration (USER subject, governance, audit), profile updates, batch lookup.

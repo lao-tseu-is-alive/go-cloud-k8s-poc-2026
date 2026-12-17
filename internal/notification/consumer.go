@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -43,7 +44,7 @@ type ConsumerConfig struct {
 	MailEnabled bool
 }
 
-// Consumer turns outbox events into notification rows (core.OutboxConsumer).
+// Consumer turns outbox events into notification rows (outbox.Consumer).
 type Consumer struct {
 	pool *pgxpool.Pool
 	cfg  ConsumerConfig
@@ -98,7 +99,7 @@ type auditFacts struct {
 // change is an event being notified: the case it concerns, who made it and,
 // for a timeline event, the entry.
 type change struct {
-	ev     *core.OutboxEvent
+	ev     *outbox.Event
 	caseID uuid.UUID
 	facts  auditFacts
 	entry  *entryFacts
@@ -116,7 +117,7 @@ var notifiedEvents = append([]string{"TIMELINE_ENTRY_VALIDATED", "RELATIONSHIP_L
 // Handle writes the notifications of one event: by role first (immediate),
 // then to the subscribers (in their digest), one per person; other events
 // are ignored. It is idempotent: a redelivered event finds its rows already written.
-func (c *Consumer) Handle(ctx context.Context, ev *core.OutboxEvent) error {
+func (c *Consumer) Handle(ctx context.Context, ev *outbox.Event) error {
 	if c.now().Sub(ev.OccurredAt) > c.cfg.MaxAge || !slices.Contains(notifiedEvents, ev.EventType) {
 		return nil
 	}
@@ -143,7 +144,7 @@ func (c *Consumer) Handle(ctx context.Context, ev *core.OutboxEvent) error {
 // read gathers what the event says: its audit facts, its case (false for a
 // change outside a case, such as a link that is not a case's document) and
 // the timeline entry it names.
-func (c *Consumer) read(ctx context.Context, ev *core.OutboxEvent) (*change, bool, error) {
+func (c *Consumer) read(ctx context.Context, ev *outbox.Event) (*change, bool, error) {
 	rows, err := c.pool.Query(ctx, auditEventSQL, pgx.NamedArgs{"id": ev.AuditEventID})
 	if err != nil {
 		return nil, false, fmt.Errorf("notification: read audit event %s: %w", ev.AuditEventID, err)
@@ -170,9 +171,9 @@ func (c *Consumer) read(ctx context.Context, ev *core.OutboxEvent) (*change, boo
 // caseOf is the case an event concerns: its subject, or for a document linked
 // to a case (CASE_HAS_DOCUMENT, audited on the case or on the document) that
 // case; uuid.Nil otherwise.
-func caseOf(ev *core.OutboxEvent, facts auditFacts) uuid.UUID {
+func caseOf(ev *outbox.Event, facts auditFacts) uuid.UUID {
 	if ev.EventType != "RELATIONSHIP_LINKED" {
-		if ev.SubjectKind == core.SubjectKindCase {
+		if core.SubjectKind(ev.SubjectKind) == core.SubjectKindCase {
 			return ev.SubjectID
 		}
 		return uuid.Nil
@@ -180,7 +181,7 @@ func caseOf(ev *core.OutboxEvent, facts auditFacts) uuid.UUID {
 	if kind, _ := facts.AfterState["type"].(string); kind != "CASE_HAS_DOCUMENT" {
 		return uuid.Nil
 	}
-	if ev.SubjectKind == core.SubjectKindCase {
+	if core.SubjectKind(ev.SubjectKind) == core.SubjectKindCase {
 		return ev.SubjectID
 	}
 	return metadataID(facts.AfterState, "case")

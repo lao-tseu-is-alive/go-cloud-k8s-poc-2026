@@ -5,6 +5,7 @@ import (
 	"time"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -332,13 +333,13 @@ func DomainReferenceChangeToProto(c *ReferenceChange) *goelandv1.ReferenceChange
 }
 
 // OutboxEventToProto maps an outbox event (GLD-028).
-func OutboxEventToProto(e *OutboxEvent) *goelandv1.OutboxEvent {
+func OutboxEventToProto(e *outbox.Event) *goelandv1.OutboxEvent {
 	if e == nil {
 		return nil
 	}
 	return &goelandv1.OutboxEvent{
 		Id:              e.ID.String(),
-		SubjectKind:     SubjectKindToProto(e.SubjectKind),
+		SubjectKind:     SubjectKindToProto(SubjectKind(e.SubjectKind)),
 		SubjectId:       e.SubjectID.String(),
 		EventType:       e.EventType,
 		AuditEventId:    e.AuditEventID.String(),
@@ -353,14 +354,14 @@ func OutboxEventToProto(e *OutboxEvent) *goelandv1.OutboxEvent {
 }
 
 // OutboxStatusToProto maps the outbox status with the server's retention.
-func OutboxStatusToProto(s OutboxStatus, retention time.Duration) *goelandv1.GetOutboxStatusResponse {
+func OutboxStatusToProto(s outbox.Status, retention time.Duration) *goelandv1.GetOutboxStatusResponse {
 	out := &goelandv1.GetOutboxStatusResponse{
 		Pending:         s.Pending,
 		Failed:          s.Failed,
 		Published:       s.Published,
 		OldestPendingAt: TimestampPtrOrNil(s.OldestPendingAt),
 		RetentionDays:   int32(retention / (24 * time.Hour)),
-		MaxAttempts:     OutboxMaxAttempts,
+		MaxAttempts:     outbox.MaxAttempts,
 	}
 	for _, c := range s.Consumers {
 		out.Consumers = append(out.Consumers, &goelandv1.OutboxConsumerStatus{Name: c.Name, Failed: c.Failed})

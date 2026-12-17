@@ -1,4 +1,4 @@
-package core
+package outbox
 
 import (
 	"context"
@@ -14,21 +14,21 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
-// OutboxConsumer receives the outbox events (GLD-028): a search indexer, a
+// Consumer receives the outbox events (GLD-028): a search indexer, a
 // notifier, a bridge to a message broker. Delivery is at least once and in
 // no guaranteed order across subjects: Handle may see an event twice and
 // should read the current state of ev.SubjectID rather than trust the event
 // order. An error makes the worker deliver the event again later, to every
 // consumer, so a consumer must be idempotent.
-type OutboxConsumer interface {
+type Consumer interface {
 	// Name identifies the consumer in the status and the errors; unique.
 	Name() string
 	// Handle processes one event.
-	Handle(ctx context.Context, ev *OutboxEvent) error
+	Handle(ctx context.Context, ev *Event) error
 }
 
-// OutboxConfig tunes the outbox worker; zero values take the defaults.
-type OutboxConfig struct {
+// Config tunes the outbox worker; zero values take the defaults.
+type Config struct {
 	// Retention is how long delivered events are kept (default 7 days).
 	Retention time.Duration
 	// PollInterval is how often the worker looks for due events when no
@@ -61,21 +61,21 @@ UPDATE outbox_event
 SET claimed_at = NULL, attempts = greatest(attempts - 1, 0)
 WHERE id = ANY(@ids) AND published_at IS NULL AND failed_at IS NULL;`
 
-// OutboxWorker delivers the outbox events to the consumers (GLD-028). Every
+// Worker delivers the outbox events to the consumers (GLD-028). Every
 // replica runs one; they share the queue through SKIP LOCKED claims. A
-// notification on OutboxChannel wakes it as soon as a change commits, and it
+// notification on Channel wakes it as soon as a change commits, and it
 // polls as a fallback.
-type OutboxWorker struct {
+type Worker struct {
 	pool      *pgxpool.Pool
-	cfg       OutboxConfig
+	cfg       Config
 	log       *slog.Logger
-	consumers []OutboxConsumer
+	consumers []Consumer
 	lastPurge time.Time
 }
 
-// NewOutboxWorker builds a worker delivering to consumers, whose names must
+// NewWorker builds a worker delivering to consumers, whose names must
 // be unique and not empty. A nil logger falls back to slog.Default.
-func NewOutboxWorker(pool *pgxpool.Pool, cfg OutboxConfig, log *slog.Logger, consumers ...OutboxConsumer) (*OutboxWorker, error) {
+func NewWorker(pool *pgxpool.Pool, cfg Config, log *slog.Logger, consumers ...Consumer) (*Worker, error) {
 	if pool == nil {
 		return nil, fmt.Errorf("%w: pool is required", apperr.ErrInvalidInput)
 	}
@@ -89,13 +89,13 @@ func NewOutboxWorker(pool *pgxpool.Pool, cfg OutboxConfig, log *slog.Logger, con
 	if log == nil {
 		log = slog.Default()
 	}
-	cfg.Retention = orDefault(cfg.Retention, DefaultOutboxRetention)
+	cfg.Retention = orDefault(cfg.Retention, DefaultRetention)
 	cfg.PollInterval = orDefault(cfg.PollInterval, defaultOutboxPoll)
 	cfg.Lease = orDefault(cfg.Lease, defaultOutboxLease)
 	if cfg.Batch <= 0 {
 		cfg.Batch = defaultOutboxBatch
 	}
-	return &OutboxWorker{pool: pool, cfg: cfg, log: log, consumers: consumers}, nil
+	return &Worker{pool: pool, cfg: cfg, log: log, consumers: consumers}, nil
 }
 
 // orDefault returns d, or def when d is not positive.
@@ -107,7 +107,7 @@ func orDefault(d, def time.Duration) time.Duration {
 }
 
 // ConsumerNames lists the registered consumers, in registration order.
-func (w *OutboxWorker) ConsumerNames() []string {
+func (w *Worker) ConsumerNames() []string {
 	names := make([]string, len(w.consumers))
 	for i, c := range w.consumers {
 		names[i] = c.Name()
@@ -116,11 +116,11 @@ func (w *OutboxWorker) ConsumerNames() []string {
 }
 
 // Retention is how long delivered events are kept.
-func (w *OutboxWorker) Retention() time.Duration { return w.cfg.Retention }
+func (w *Worker) Retention() time.Duration { return w.cfg.Retention }
 
 // Run delivers events until ctx is cancelled: on every notification, on every
 // poll, and purges the delivered events past the retention now and then.
-func (w *OutboxWorker) Run(ctx context.Context) {
+func (w *Worker) Run(ctx context.Context) {
 	w.log.Info("outbox worker started", "consumers", w.ConsumerNames(), "poll_interval", w.cfg.PollInterval.String(),
 		"retention", w.cfg.Retention.String())
 	wake := make(chan struct{}, 1)
@@ -141,7 +141,7 @@ func (w *OutboxWorker) Run(ctx context.Context) {
 }
 
 // Drain delivers the due events batch after batch until none is left.
-func (w *OutboxWorker) Drain(ctx context.Context) {
+func (w *Worker) Drain(ctx context.Context) {
 	for ctx.Err() == nil {
 		n, err := w.ProcessBatch(ctx)
 		if err != nil {
@@ -159,9 +159,9 @@ func (w *OutboxWorker) Drain(ctx context.Context) {
 // ProcessBatch claims a batch of due events and delivers each to every
 // consumer; it returns how many events it claimed. An event every consumer
 // accepted is published; otherwise it is retried later, or given up after
-// OutboxMaxAttempts.
-func (w *OutboxWorker) ProcessBatch(ctx context.Context) (int, error) {
-	args := pgx.NamedArgs{"max_attempts": OutboxMaxAttempts, "lease": w.cfg.Lease, "batch": w.cfg.Batch}
+// MaxAttempts.
+func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
+	args := pgx.NamedArgs{"max_attempts": MaxAttempts, "lease": w.cfg.Lease, "batch": w.cfg.Batch}
 	if _, err := w.pool.Exec(ctx, failExhaustedOutboxSQL, args); err != nil {
 		return 0, fmt.Errorf("give up interrupted outbox deliveries: %w", err)
 	}
@@ -169,7 +169,7 @@ func (w *OutboxWorker) ProcessBatch(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("claim outbox events: %w", err)
 	}
-	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[OutboxEvent])
+	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[Event])
 	if err != nil {
 		return 0, fmt.Errorf("read outbox events: %w", err)
 	}
@@ -196,7 +196,7 @@ func (w *OutboxWorker) ProcessBatch(ctx context.Context) (int, error) {
 
 // deliver hands ev to every consumer and returns those that failed, with
 // their errors joined; a panicking consumer counts as failed.
-func (w *OutboxWorker) deliver(ctx context.Context, ev *OutboxEvent) ([]string, string) {
+func (w *Worker) deliver(ctx context.Context, ev *Event) ([]string, string) {
 	var failed, msgs []string
 	for _, c := range w.consumers {
 		if err := handleSafely(ctx, c, ev); err != nil {
@@ -213,7 +213,7 @@ func (w *OutboxWorker) deliver(ctx context.Context, ev *OutboxEvent) ([]string, 
 
 // handleSafely calls the consumer, turning a panic into an error so one
 // faulty consumer cannot stop the server.
-func handleSafely(ctx context.Context, c OutboxConsumer, ev *OutboxEvent) (err error) {
+func handleSafely(ctx context.Context, c Consumer, ev *Event) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panic: %v", r)
@@ -223,7 +223,7 @@ func handleSafely(ctx context.Context, c OutboxConsumer, ev *OutboxEvent) (err e
 }
 
 // publish records the events every consumer accepted.
-func (w *OutboxWorker) publish(ctx context.Context, ids []uuid.UUID) error {
+func (w *Worker) publish(ctx context.Context, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -234,13 +234,13 @@ func (w *OutboxWorker) publish(ctx context.Context, ids []uuid.UUID) error {
 }
 
 // retry records a failed delivery of ev: tried again after a growing delay,
-// or given up after OutboxMaxAttempts.
-func (w *OutboxWorker) retry(ctx context.Context, ev *OutboxEvent, failed []string, msg string) error {
+// or given up after MaxAttempts.
+func (w *Worker) retry(ctx context.Context, ev *Event, failed []string, msg string) error {
 	w.log.Warn("outbox delivery failed", "event_id", ev.ID, "event_type", ev.EventType, "attempt", ev.Attempts,
 		"consumers", failed, "error", msg)
 	_, err := w.pool.Exec(ctx, retryOutboxEventSQL, pgx.NamedArgs{
 		"id": ev.ID, "last_error": msg, "failed_consumers": failed,
-		"delay": OutboxRetryDelay(ev.Attempts), "max_attempts": OutboxMaxAttempts,
+		"delay": RetryDelay(ev.Attempts), "max_attempts": MaxAttempts,
 	})
 	if err != nil {
 		return fmt.Errorf("record failed outbox delivery %s: %w", ev.ID, err)
@@ -250,7 +250,7 @@ func (w *OutboxWorker) retry(ctx context.Context, ev *OutboxEvent, failed []stri
 
 // requeue publishes what was delivered before a shutdown and releases the
 // claims of the rest, outliving the cancelled ctx for a few seconds.
-func (w *OutboxWorker) requeue(ctx context.Context, rest []*OutboxEvent, published []uuid.UUID) error {
+func (w *Worker) requeue(ctx context.Context, rest []*Event, published []uuid.UUID) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), outboxRequeueTimeout)
 	defer cancel()
 	if err := w.publish(ctx, published); err != nil {
@@ -268,7 +268,7 @@ func (w *OutboxWorker) requeue(ctx context.Context, rest []*OutboxEvent, publish
 
 // purgeIfDue deletes the delivered events past the retention, at most every
 // outboxPurgeEvery.
-func (w *OutboxWorker) purgeIfDue(ctx context.Context) {
+func (w *Worker) purgeIfDue(ctx context.Context) {
 	if ctx.Err() != nil || time.Since(w.lastPurge) < outboxPurgeEvery {
 		return
 	}
@@ -282,7 +282,7 @@ func (w *OutboxWorker) purgeIfDue(ctx context.Context) {
 
 // Purge deletes the events delivered before the retention, in batches, and
 // returns how many it deleted.
-func (w *OutboxWorker) Purge(ctx context.Context) (int64, error) {
+func (w *Worker) Purge(ctx context.Context) (int64, error) {
 	var total int64
 	for {
 		tag, err := w.pool.Exec(ctx, purgeOutboxEventsSQL, pgx.NamedArgs{"retention": w.cfg.Retention, "batch": outboxPurgeBatch})
@@ -296,10 +296,10 @@ func (w *OutboxWorker) Purge(ctx context.Context) (int64, error) {
 	}
 }
 
-// listen wakes the worker on every notification of OutboxChannel, on a
+// listen wakes the worker on every notification of Channel, on a
 // dedicated connection (outside the pool, which it would otherwise hold for
 // good); it reconnects after an error, the poll covering the gap.
-func (w *OutboxWorker) listen(ctx context.Context, wake chan<- struct{}) {
+func (w *Worker) listen(ctx context.Context, wake chan<- struct{}) {
 	for ctx.Err() == nil {
 		err := w.listenOnce(ctx, wake)
 		if ctx.Err() != nil {
@@ -316,13 +316,13 @@ func (w *OutboxWorker) listen(ctx context.Context, wake chan<- struct{}) {
 
 // listenOnce opens the connection, listens and forwards notifications until
 // an error or the end of ctx.
-func (w *OutboxWorker) listenOnce(ctx context.Context, wake chan<- struct{}) error {
+func (w *Worker) listenOnce(ctx context.Context, wake chan<- struct{}) error {
 	conn, err := pgx.ConnectConfig(ctx, w.pool.Config().ConnConfig.Copy())
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
 	}
 	defer func() { _ = conn.Close(context.WithoutCancel(ctx)) }()
-	if _, err := conn.Exec(ctx, "LISTEN "+OutboxChannel); err != nil {
+	if _, err := conn.Exec(ctx, "LISTEN "+Channel); err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
 	for {

@@ -132,7 +132,7 @@ request ──► one PostgreSQL transaction ───────────�
 - **Delivered at least once.** A worker on every replica claims the due events (`FOR UPDATE SKIP
   LOCKED`, so replicas share the queue), is woken by `pg_notify` within milliseconds and polls as
   a fallback. A refused event is retried after 10 s, 1 min, 6 min, 36 min then hourly, and given
-  up after 10 attempts. Consumers (`core.OutboxConsumer`) must therefore be idempotent.
+  up after 10 attempts. Consumers (`outbox.Consumer`) must therefore be idempotent.
 - **Visible and recoverable.** Administration › Outbox shows the pending, given-up and kept
   events, each consumer's failures and the last errors, and replays given-up events
   (`GET /api/outbox`, `POST /api/outbox:replay`, administrators only).
@@ -182,7 +182,7 @@ internal/platform/            foundation, no domain: envconf (settings), dbrun (
                          observability (probes, metrics, traces), httpserver (middlewares, CSP, SPA, bearer
                          check, REST routes), requestid, apperr (sentinel errors), sqlkit (transactions,
                          capped pages, sorting, text search, page tokens, batches), rpckit (strict JSON,
-                         error mapping, timeout, wire helpers)
+                         error mapping, timeout, wire helpers), outbox (worker, status, replay)
 internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
 internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
@@ -237,13 +237,13 @@ docs/                    README.md (index by subject), DOCUMENTATION.md (doc con
 
 ## Implementation notes
 
-**Transactional outbox (GLD-028):** `core.InsertAuditEventTx` also writes an `outbox_event` (one per
-audit event, same transaction, reference-only payload, `pg_notify` on `core.OutboxChannel`), so a new
+**Transactional outbox (GLD-028, delivery in `internal/platform/outbox`):** `core.InsertAuditEventTx` also writes an `outbox_event` (one per
+audit event, same transaction, reference-only payload, `pg_notify` on `outbox.Channel`), so a new
 mutation announces itself as long as it writes its audit — never insert into `audit_event` another
-way. `core.OutboxWorker` (started by `serve` on every replica, built in `internal/app/outbox.go`)
-delivers to the registered `core.OutboxConsumer`s at least once and in no guaranteed order: a consumer
+way. `outbox.Worker` (started by `serve` on every replica, built in `internal/app/outbox.go`)
+delivers to the registered `outbox.Consumer`s at least once and in no guaranteed order: a consumer
 reads the current state of `SubjectID` and must be idempotent. Failures retry with a growing delay and
-are given up after `core.OutboxMaxAttempts`; administrators see and replay them (Administration ›
+are given up after `outbox.MaxAttempts`; administrators see and replay them (Administration ›
 Outbox, `GetOutboxStatus` / `ReplayOutboxEvents`). New consumers (search indexer, notifiers, a
 NATS/Kafka bridge) register in `buildOutboxWorker`.
 

@@ -16,12 +16,12 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore/s3store"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/dbrun"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 )
 
@@ -442,7 +442,7 @@ func (c *serverConfig) readExport() error {
 
 // readOutbox fills the Outbox subject: the outbox worker settings (GLD-028).
 func (c *serverConfig) readOutbox() error {
-	retentionDays, err := envconf.EnvInt64InRange("GOELAND_OUTBOX_RETENTION_DAYS", int64(core.DefaultOutboxRetention/(24*time.Hour)), 1, 365)
+	retentionDays, err := envconf.EnvInt64InRange("GOELAND_OUTBOX_RETENTION_DAYS", int64(outbox.DefaultRetention/(24*time.Hour)), 1, 365)
 	if err != nil {
 		return err
 	}

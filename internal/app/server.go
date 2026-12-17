@@ -33,6 +33,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal/module"
@@ -58,7 +59,7 @@ type application struct {
 	// notifier mails the notifications (GLD-102); serve runs its sender.
 	notifier *notificationmodule.Module
 	// outbox delivers the outbox events to the consumers (GLD-028); serve runs it.
-	outbox *core.OutboxWorker
+	outbox *outbox.Worker
 	// orphans destroys the uploads never attached to a document (GLD-045); serve runs it.
 	orphans *document.OrphanCollector
 	// metrics is served by serve on the metrics listener (GLD-010).
@@ -100,7 +101,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 	}
 	logDisposalMode(log, config.DisposalEnabled)
 
-	coreMod, outbox, notifyMod, err := buildCoreAndNotifications(ctx, config, pool, verifier, log)
+	coreMod, worker, notifyMod, err := buildCoreAndNotifications(ctx, config, pool, verifier, log)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +170,7 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 		log:      log,
 		exports:  exportMod.Service(),
 		notifier: notifyMod,
-		outbox:   outbox,
+		outbox:   worker,
 		orphans:  orphans,
 		metrics:  metrics,
 	}, nil
@@ -177,21 +178,21 @@ func newApplication(ctx context.Context, config serverConfig, log *slog.Logger) 
 
 // buildCoreAndNotifications builds the notifications (GLD-102), then the core
 // module and the outbox worker that delivers to their consumer.
-func buildCoreAndNotifications(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger) (*coremodule.Module, *core.OutboxWorker, *notificationmodule.Module, error) {
+func buildCoreAndNotifications(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger) (*coremodule.Module, *outbox.Worker, *notificationmodule.Module, error) {
 	notifyMod, err := buildNotificationModule(ctx, config, pool, verifier, log)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	coreMod, outbox, err := buildCoreModule(ctx, config, pool, verifier, log, notifyMod.Consumer())
+	coreMod, worker, err := buildCoreModule(ctx, config, pool, verifier, log, notifyMod.Consumer())
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	return coreMod, outbox, notifyMod, nil
+	return coreMod, worker, notifyMod, nil
 }
 
 // buildCoreModule builds the core module and the outbox worker it reports
 // on; a role granted or revoked through this process takes effect at once.
-func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger, consumers ...core.OutboxConsumer) (*coremodule.Module, *core.OutboxWorker, error) {
+func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Pool, verifier *core.RecordingVerifier, log *slog.Logger, consumers ...outbox.Consumer) (*coremodule.Module, *outbox.Worker, error) {
 	coreMod, err := coremodule.New(ctx, coremodule.Config{RequestTimeout: config.HTTP.RequestTimeout}, coremodule.Deps{
 		Pool:     pool,
 		Verifier: verifier,
@@ -201,12 +202,12 @@ func buildCoreModule(ctx context.Context, config serverConfig, pool *pgxpool.Poo
 		return nil, nil, fmt.Errorf("core module: %w", err)
 	}
 	coreMod.Service().OnRolesChanged(verifier.ForgetRoles)
-	outbox, err := buildOutboxWorker(config.Outbox, pool, log, consumers...)
+	worker, err := buildOutboxWorker(config.Outbox, pool, log, consumers...)
 	if err != nil {
 		return nil, nil, err
 	}
-	coreMod.Service().UseOutboxWorker(outbox)
-	return coreMod, outbox, nil
+	coreMod.Service().UseOutboxWorker(worker)
+	return coreMod, worker, nil
 }
 
 // logDisposalMode states at startup whether executing an elimination

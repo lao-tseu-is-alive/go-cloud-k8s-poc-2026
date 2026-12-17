@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 )
 
 const defaultRequestTimeout = 10 * time.Second
@@ -107,7 +108,7 @@ func New(_ context.Context, cfg Config, deps Deps) (*Module, error) {
 func (m *Module) Service() *notification.Service { return m.service }
 
 // Consumer is the outbox consumer to register in the outbox worker.
-func (m *Module) Consumer() core.OutboxConsumer { return m.consumer }
+func (m *Module) Consumer() outbox.Consumer { return m.consumer }
 
 // Sender exposes the sender (tests).
 func (m *Module) Sender() *notification.Sender { return m.sender }

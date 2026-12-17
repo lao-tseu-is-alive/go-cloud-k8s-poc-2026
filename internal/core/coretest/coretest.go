@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 )
 
 // StubRepository is a no-op core.Repository: every method succeeds with zero
@@ -82,8 +83,8 @@ func (StubRepository) UpdateRelationshipType(context.Context, string, core.Relat
 }
 
 // OutboxStatus returns an empty outbox.
-func (StubRepository) OutboxStatus(context.Context) (core.OutboxStatus, error) {
-	return core.OutboxStatus{}, nil
+func (StubRepository) OutboxStatus(context.Context, []string) (outbox.Status, error) {
+	return outbox.Status{}, nil
 }
 
 // ReplayOutbox replays nothing.

@@ -16,6 +16,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
@@ -32,7 +33,7 @@ func notifier(t *testing.T, env *testEnv, mail bool) *notification.Consumer {
 }
 
 // lastOutboxEvent is the newest outbox event of the case with this type.
-func lastOutboxEvent(t *testing.T, env *testEnv, caseID uuid.UUID, eventType string) *core.OutboxEvent {
+func lastOutboxEvent(t *testing.T, env *testEnv, caseID uuid.UUID, eventType string) *outbox.Event {
 	t.Helper()
 	rows, err := env.pool.Query(env.ctx, `
 SELECT id, subject_kind, subject_id, event_type, audit_event_id, payload, occurred_at, correlation_id, request_id, attempts
@@ -40,7 +41,7 @@ FROM outbox_event WHERE subject_id = $1 AND event_type = $2 ORDER BY occurred_at
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[core.OutboxEvent])
+	ev, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[outbox.Event])
 	if err != nil {
 		t.Fatalf("outbox event %s of %s: %v", eventType, caseID, err)
 	}
@@ -56,7 +57,7 @@ FROM outbox_event WHERE subject_id = $1 AND event_type = $2`, caseID, eventType)
 	if err != nil {
 		t.Fatal(err)
 	}
-	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[core.OutboxEvent])
+	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[outbox.Event])
 	if err != nil || len(events) == 0 {
 		t.Fatalf("outbox events %s of %s: %d (%v)", eventType, caseID, len(events), err)
 	}

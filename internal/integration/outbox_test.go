@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -33,7 +34,7 @@ func newRecordingConsumer(subjects ...uuid.UUID) *recordingConsumer {
 
 func (c *recordingConsumer) Name() string { return "it-recorder" }
 
-func (c *recordingConsumer) Handle(_ context.Context, ev *core.OutboxEvent) error {
+func (c *recordingConsumer) Handle(_ context.Context, ev *outbox.Event) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if ev.SubjectID == c.failOn {
@@ -56,7 +57,7 @@ func (c *recordingConsumer) counts() map[uuid.UUID]int {
 }
 
 // outboxOf returns the outbox events of a subject, oldest first.
-func outboxOf(t *testing.T, env *testEnv, subjectID uuid.UUID) []*core.OutboxEvent {
+func outboxOf(t *testing.T, env *testEnv, subjectID uuid.UUID) []*outbox.Event {
 	t.Helper()
 	rows, err := env.pool.Query(env.ctx, `
 SELECT id, subject_kind, subject_id, event_type, audit_event_id, payload, occurred_at, correlation_id, request_id,
@@ -65,16 +66,16 @@ FROM outbox_event WHERE subject_id = $1 ORDER BY occurred_at, id`, subjectID)
 	if err != nil {
 		t.Fatalf("read outbox: %v", err)
 	}
-	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[core.OutboxEvent])
+	events, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[outbox.Event])
 	if err != nil {
 		t.Fatalf("scan outbox: %v", err)
 	}
 	return events
 }
 
-func newOutboxWorker(t *testing.T, env *testEnv, consumers ...core.OutboxConsumer) *core.OutboxWorker {
+func newOutboxWorker(t *testing.T, env *testEnv, consumers ...outbox.Consumer) *outbox.Worker {
 	t.Helper()
-	w, err := core.NewOutboxWorker(env.pool, core.OutboxConfig{Batch: 500}, nil, consumers...)
+	w, err := outbox.NewWorker(env.pool, outbox.Config{Batch: 500}, nil, consumers...)
 	if err != nil {
 		t.Fatalf("outbox worker: %v", err)
 	}
@@ -100,7 +101,7 @@ FROM audit_event a WHERE a.subject_id = $1`, created.ID).Scan(&audits, &missing)
 	if audits == 0 || missing != 0 || len(events) != audits {
 		t.Fatalf("one outbox event per audit event: %d audits, %d without event, %d events", audits, missing, len(events))
 	}
-	if ev := events[0]; ev.SubjectKind != core.SubjectKindCase || ev.Payload["eventType"] != ev.EventType || ev.PublishedAt != nil {
+	if ev := events[0]; ev.SubjectKind != string(core.SubjectKindCase) || ev.Payload["eventType"] != ev.EventType || ev.PublishedAt != nil {
 		t.Fatalf("the event names its subject and waits for delivery: %+v", ev)
 	}
 
@@ -140,7 +141,7 @@ FROM audit_event a WHERE a.subject_id = $1`, created.ID).Scan(&audits, &missing)
 }
 
 // TestOutboxRetries covers GLD-028: a refused delivery (here a panicking
-// consumer) is retried later, given up after OutboxMaxAttempts, shown in the
+// consumer) is retried later, given up after outbox.MaxAttempts, shown in the
 // status and delivered again once replayed.
 func TestOutboxRetries(t *testing.T) {
 	env := newTestEnv(t)
@@ -164,7 +165,7 @@ func TestOutboxRetries(t *testing.T) {
 
 	// The last attempt is due now.
 	if _, err := env.pool.Exec(env.ctx, `UPDATE outbox_event SET attempts = $2, next_attempt_at = now() WHERE subject_id = $1`,
-		created.ID, core.OutboxMaxAttempts-1); err != nil {
+		created.ID, outbox.MaxAttempts-1); err != nil {
 		t.Fatal(err)
 	}
 	worker.Drain(env.ctx)
@@ -221,7 +222,7 @@ func TestOutboxConcurrentWorkers(t *testing.T) {
 	consumer := newRecordingConsumer(created.ID)
 	var wg sync.WaitGroup
 	for range 2 {
-		w, err := core.NewOutboxWorker(env.pool, core.OutboxConfig{Batch: 10}, nil, consumer)
+		w, err := outbox.NewWorker(env.pool, outbox.Config{Batch: 10}, nil, consumer)
 		if err != nil {
 			t.Fatal(err)
 		}
