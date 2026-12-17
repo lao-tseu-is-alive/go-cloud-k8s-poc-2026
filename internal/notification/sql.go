@@ -1,9 +1,11 @@
 package notification
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
+)
 
 // readableCase is "the viewer may read the notification's case" (GLD-049).
-var readableCase = core.ReadableSQL("n.case_id", "")
+var readableCase = rights.ReadableSQL("n.case_id", "")
 
 // --- consumer: the event and its recipients ---------------------------------------
 
@@ -255,7 +257,7 @@ LEFT JOIN case_type ct ON ct.id = ns.case_type_id`
 var listSubscriptionsSQL = `
 SELECT ` + subscriptionColumns + subscriptionJoins + `
 WHERE ns.user_id = @viewer_id AND (@case_id::uuid IS NULL OR ns.case_id = @case_id::uuid)
-  AND (ns.case_id IS NULL OR ` + core.ReadableSQL("ns.case_id", "") + `)
+  AND (ns.case_id IS NULL OR ` + rights.ReadableSQL("ns.case_id", "") + `)
 ORDER BY ns.case_id IS NOT NULL, ns.created_at DESC, ns.id`
 
 // getSubscriptionSQL reads one subscription.

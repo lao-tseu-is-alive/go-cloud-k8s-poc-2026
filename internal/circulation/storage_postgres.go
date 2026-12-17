@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -55,7 +56,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Circu
 		if err := guard.EnsureOpenCaseTx(ctx, tx, in.CaseID); err != nil {
 			return err
 		}
-		if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, in.CaseID, core.LevelManage); err != nil {
+		if err := rights.EnsureAccessTx(ctx, tx, in.OperatorID, in.CaseID, rights.LevelManage); err != nil {
 			return err
 		}
 		c, err := collectCirculation(tx.Query(ctx, insertCirculationSQL, pgx.NamedArgs{
@@ -116,7 +117,7 @@ func RespondTx(ctx context.Context, q sqlkit.Querier, in RespondInput) (uuid.UUI
 	if err != nil {
 		return uuid.Nil, nil, err
 	}
-	if err := core.EnsureAssigneeOrAccessTx(ctx, q, in.OperatorID, c.CaseID, rec.AssigneeUserID, rec.AssigneeOrgUnitID, core.LevelManage); err != nil {
+	if err := rights.EnsureAssigneeOrAccessTx(ctx, q, in.OperatorID, c.CaseID, rec.AssigneeUserID, rec.AssigneeOrgUnitID, rights.LevelManage); err != nil {
 		return uuid.Nil, nil, err
 	}
 	entry, err := responseEntryTx(ctx, q, c, rec, in)
@@ -177,7 +178,7 @@ func (r *PostgresRepository) Cancel(ctx context.Context, id uuid.UUID, operatorI
 		if err != nil {
 			return err
 		}
-		if err := core.EnsureAccessTx(ctx, tx, operatorID, c.CaseID, core.LevelManage); err != nil {
+		if err := rights.EnsureAccessTx(ctx, tx, operatorID, c.CaseID, rights.LevelManage); err != nil {
 			return err
 		}
 		if err := cancelPendingTasksTx(ctx, tx, c.ID, operatorID, reason); err != nil {

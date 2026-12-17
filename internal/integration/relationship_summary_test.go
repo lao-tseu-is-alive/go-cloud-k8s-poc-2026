@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/thing"
 )
 
@@ -53,7 +54,7 @@ func TestRelationshipSummary(t *testing.T) {
 	if _, _, err := env.caseSvc.Transition(env.ctx, closed.ID, casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "terminé"}); err != nil {
 		t.Fatalf("close case: %v", err)
 	}
-	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Dossier secret "+uniqueToken(), core.ConfidentialLevel))
+	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Dossier secret "+uniqueToken(), rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}

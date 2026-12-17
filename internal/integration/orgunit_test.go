@@ -10,6 +10,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // newUnit creates a unit (abbreviation TST) and fails the test on error. Roots
@@ -133,11 +134,11 @@ func assertDissolution(t *testing.T, env *testEnv, parent, child *orgunit.OrgUni
 	if _, _, err := env.orgUnitSvc.Create(ctx, under); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a child of a dissolved unit: want ErrInvalidInput, got %v", err)
 	}
-	live, err := env.orgUnitSvc.List(ctx, false, core.Viewer{})
+	live, err := env.orgUnitSvc.List(ctx, false, rights.Viewer{})
 	if err != nil || containsNode(live, child.ID) || !containsNode(live, parent.ID) {
 		t.Fatalf("the tree hides dissolved units by default (%v)", err)
 	}
-	all, err := env.orgUnitSvc.List(ctx, true, core.Viewer{})
+	all, err := env.orgUnitSvc.List(ctx, true, rights.Viewer{})
 	if err != nil || !containsNode(all, child.ID) {
 		t.Fatalf("include_dissolved returns them (%v)", err)
 	}

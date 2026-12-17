@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // CaseTypeInput is a new case type (administrators only, GLD-040).
@@ -293,7 +294,7 @@ func ensurePortalReadyTx(ctx context.Context, tx pgx.Tx, t *CaseType) error {
 // DefaultGrantsInput replaces the default grants of a case type (GLD-050).
 type DefaultGrantsInput struct {
 	// Grants is the whole new template; empty clears it.
-	Grants []core.DefaultGrant
+	Grants []rights.DefaultGrant
 	// OperatorID is the administrator, set server-side.
 	OperatorID string
 	// Reason is the justification recorded in the reference change log.
@@ -303,8 +304,8 @@ type DefaultGrantsInput struct {
 // SetDefaultGrants replaces the default grants copied onto new cases of a
 // type; existing cases keep theirs.
 func (s *Service) SetDefaultGrants(ctx context.Context, code string, in DefaultGrantsInput) (*CaseType, *core.ReferenceChange, error) {
-	if len(in.Grants) > core.MaxDefaultGrants {
-		return nil, nil, fmt.Errorf("%w: at most %d default grants", apperr.ErrInvalidInput, core.MaxDefaultGrants)
+	if len(in.Grants) > rights.MaxDefaultGrants {
+		return nil, nil, fmt.Errorf("%w: at most %d default grants", apperr.ErrInvalidInput, rights.MaxDefaultGrants)
 	}
 	return s.repo.SetDefaultGrants(ctx, strings.TrimSpace(code), in)
 }
@@ -323,7 +324,7 @@ func (r *PostgresRepository) SetDefaultGrants(ctx context.Context, code string, 
 			if err := hydrateDefaultGrantsTx(ctx, tx, []*CaseType{before}); err != nil {
 				return nil, nil, err
 			}
-			if err := core.ValidateDefaultGrantsTx(ctx, tx, in.Grants); err != nil {
+			if err := rights.ValidateDefaultGrantsTx(ctx, tx, in.Grants); err != nil {
 				return nil, nil, err
 			}
 			if err := replaceDefaultGrantsTx(ctx, tx, before.ID, in); err != nil {
@@ -357,7 +358,7 @@ func replaceDefaultGrantsTx(ctx context.Context, tx pgx.Tx, caseTypeID uuid.UUID
 type defaultGrantRow struct {
 	// CaseTypeID is the case type of the line.
 	CaseTypeID uuid.UUID `db:"case_type_id"`
-	core.DefaultGrant
+	rights.DefaultGrant
 }
 
 // hydrateDefaultGrantsTx loads the templates of types (an empty, non-nil slice without lines).
@@ -371,7 +372,7 @@ func hydrateDefaultGrantsTx(ctx context.Context, q sqlkit.Querier, types []*Case
 		return fmt.Errorf("load default grants: %w", err)
 	}
 	for _, t := range types {
-		t.DefaultGrants = make([]core.DefaultGrant, 0, len(grouped[t.ID]))
+		t.DefaultGrants = make([]rights.DefaultGrant, 0, len(grouped[t.ID]))
 		for _, row := range grouped[t.ID] {
 			t.DefaultGrants = append(t.DefaultGrants, row.DefaultGrant)
 		}

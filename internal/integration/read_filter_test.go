@@ -8,13 +8,14 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
 // viewerOf resolves a user's principals as the adapters do.
-func viewerOf(t *testing.T, env *testEnv, userID string) core.Viewer {
+func viewerOf(t *testing.T, env *testEnv, userID string) rights.Viewer {
 	t.Helper()
-	v, err := core.ViewerTx(env.ctx, env.pool, userID)
+	v, err := rights.ViewerTx(env.ctx, env.pool, userID)
 	if err != nil {
 		t.Fatalf("viewer %s: %v", userID, err)
 	}
@@ -22,7 +23,7 @@ func viewerOf(t *testing.T, env *testEnv, userID string) core.Viewer {
 }
 
 // searchCases returns the cases matching query that viewer may read.
-func searchCases(t *testing.T, env *testEnv, query string, viewer core.Viewer) casefile.SearchResult {
+func searchCases(t *testing.T, env *testEnv, query string, viewer rights.Viewer) casefile.SearchResult {
 	t.Helper()
 	res, err := env.caseSvc.Search(env.ctx, casefile.SearchFilter{Query: query, Viewer: viewer})
 	if err != nil {
@@ -38,7 +39,7 @@ func searchCases(t *testing.T, env *testEnv, query string, viewer core.Viewer) c
 func TestListsHideUnreadable(t *testing.T) {
 	env := newTestEnv(t)
 	token := uniqueToken()
-	c, _, err := env.caseSvc.Create(env.ctx, caseInput("Secret "+token, core.ConfidentialLevel))
+	c, _, err := env.caseSvc.Create(env.ctx, caseInput("Secret "+token, rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}
@@ -60,7 +61,7 @@ func TestListsHideUnreadable(t *testing.T) {
 		t.Fatalf("the public actor must not reveal the confidential case: %d (%v)", len(rels), err)
 	}
 
-	grant(t, env, c.ID, core.GranteeOrgUnit, unit.ID.String(), core.LevelRead)
+	grant(t, env, c.ID, rights.GranteeOrgUnit, unit.ID.String(), rights.LevelRead)
 	if res := searchCases(t, env, token, viewerOf(t, env, x.UserID)); len(res.Cases) != 1 {
 		t.Fatalf("a grant to the user's unit makes it searchable: %d", len(res.Cases))
 	}
@@ -80,7 +81,7 @@ func TestDocumentContentNeedsRead(t *testing.T) {
 	blob := ingest(t, env, content).Blob
 	secret, err := env.docSvc.Create(env.ctx, document.CreateInput{
 		DocumentTypeCode: "PLAN", Title: "Plan secret " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: testOperator,
-		Governance: core.CreateSubjectInput{ConfidentialityLevel: core.ConfidentialLevel},
+		Governance: core.CreateSubjectInput{ConfidentialityLevel: rights.ConfidentialLevel},
 	})
 	if err != nil {
 		t.Fatalf("create confidential document: %v", err)
@@ -123,7 +124,7 @@ func TestTimelineVisibility(t *testing.T) {
 	env := newTestEnv(t)
 	c := openCase(t, env, "Audiences "+uniqueToken())
 	reader, contributor := newUser(t, env, "Rita Audience"), newUser(t, env, "Carl Audience")
-	grant(t, env, c.ID, core.GranteeUser, contributor.UserID, core.LevelContribute)
+	grant(t, env, c.ID, rights.GranteeUser, contributor.UserID, rights.LevelContribute)
 
 	entry := func(operator string, v timeline.Visibility) (*timeline.Entry, error) {
 		e, _, err := env.timelineSvc.Create(env.ctx, timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeComment, Body: "note", Visibility: v, OperatorID: operator})
@@ -140,7 +141,7 @@ func TestTimelineVisibility(t *testing.T) {
 		t.Fatalf("an internal entry with CONTRIBUTE: %v", err)
 	}
 
-	visible := func(user string, level core.Level) int {
+	visible := func(user string, level rights.Level) int {
 		res, err := env.timelineSvc.List(env.ctx, timeline.ListFilter{
 			CaseID: c.ID, Types: []timeline.EntryType{timeline.TypeComment}, ViewerID: user, MaxVisibility: timeline.MaxVisibility(level),
 		})
@@ -149,13 +150,13 @@ func TestTimelineVisibility(t *testing.T) {
 		}
 		return len(res.Entries)
 	}
-	if n := visible(reader.UserID, core.LevelRead); n != 1 {
+	if n := visible(reader.UserID, rights.LevelRead); n != 1 {
 		t.Fatalf("READ sees the participants' entry only, got %d", n)
 	}
-	if n := visible(contributor.UserID, core.LevelContribute); n != 3 {
+	if n := visible(contributor.UserID, rights.LevelContribute); n != 3 {
 		t.Fatalf("CONTRIBUTE sees participants and internal entries (its own included), got %d", n)
 	}
-	if n := visible(testOperator, core.LevelFullControl); n != 4 {
+	if n := visible(testOperator, rights.LevelFullControl); n != 4 {
 		t.Fatalf("MANAGE sees every entry, got %d", n)
 	}
 }

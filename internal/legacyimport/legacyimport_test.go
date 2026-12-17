@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // newTestImporter is an importer with its maps, without databases.
@@ -100,7 +101,7 @@ func TestCaseStatus(t *testing.T) {
 			t.Errorf("%s: closed_at %v", tc.name, closed)
 		}
 	}
-	if s := imp.caseSubject(&sourceCase{ID: 9, Confidential: true}); s.confidentiality != core.ConfidentialLevel || s.businessRef != "9" || s.label != "Affaire 9" {
+	if s := imp.caseSubject(&sourceCase{ID: 9, Confidential: true}); s.confidentiality != rights.ConfidentialLevel || s.businessRef != "9" || s.label != "Affaire 9" {
 		t.Fatalf("confidentiality, business reference and placeholder title: %+v", s)
 	}
 }
@@ -112,10 +113,10 @@ func TestGrantRow(t *testing.T) {
 	imp.subjects[caseID], imp.subjects[unit] = core.SubjectKindCase, core.SubjectKindOrgUnit
 	imp.employees[7] = true
 	c := &StageCounts{}
-	if row := imp.grantRow(caseID, core.SubjectKindCase, "E", 7, 2, c); row == nil || row[2] != "7" || row[4] != int16(core.LevelManage) {
+	if row := imp.grantRow(caseID, core.SubjectKindCase, "E", 7, 2, c); row == nil || row[2] != "7" || row[4] != int16(rights.LevelManage) {
 		t.Fatalf("an employee grant (Edition → MANAGE): %v", row)
 	}
-	if row := imp.grantRow(caseID, core.SubjectKindCase, "O", 10, 3, c); row == nil || row[3] != unit || row[4] != int16(core.LevelContribute) {
+	if row := imp.grantRow(caseID, core.SubjectKindCase, "O", 10, 3, c); row == nil || row[3] != unit || row[4] != int16(rights.LevelContribute) {
 		t.Fatalf("a unit grant (Ajout suivis → CONTRIBUTE): %v", row)
 	}
 	for _, left := range []struct {
@@ -194,7 +195,7 @@ func TestDocumentLevels(t *testing.T) {
 	c := &StageCounts{}
 	for level, unit := range map[int32]int64{2: 1, 3: 2, 4: 3} {
 		rows := imp.documentGrantRows(doc, 7, level, c)
-		if len(rows) != 2 || rows[0][4] != int16(core.LevelFullControl) || rows[1][3] != ID(string(core.SubjectKindOrgUnit), unit) {
+		if len(rows) != 2 || rows[0][4] != int16(rights.LevelFullControl) || rows[1][3] != ID(string(core.SubjectKindOrgUnit), unit) {
 			t.Errorf("level %d opens to unit %d: %v", level, unit, rows)
 		}
 	}
@@ -203,7 +204,7 @@ func TestDocumentLevels(t *testing.T) {
 			t.Errorf("level %d: the poster only (the access lists come apart): %v", level, rows)
 		}
 	}
-	for level, want := range map[int32]int32{0: 0, 1: 1, 2: core.ConfidentialLevel, 6: core.ConfidentialLevel} {
+	for level, want := range map[int32]int32{0: 0, 1: 1, 2: rights.ConfidentialLevel, 6: rights.ConfidentialLevel} {
 		if got := imp.documentSubject(&sourceDocument{ID: 1, Title: "x", Level: level}).confidentiality; got != want {
 			t.Errorf("level %d: confidentiality %d, want %d", level, got, want)
 		}

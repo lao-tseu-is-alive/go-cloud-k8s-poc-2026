@@ -4,6 +4,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // TypeToProto converts a case type to its proto representation; nil stays nil.
@@ -29,7 +30,7 @@ func TypeToProto(t *CaseType) *goelandv1.CaseType {
 }
 
 // DefaultGrantsToProto converts a default grant template.
-func DefaultGrantsToProto(grants []core.DefaultGrant) []*goelandv1.CaseTypeDefaultGrant {
+func DefaultGrantsToProto(grants []rights.DefaultGrant) []*goelandv1.CaseTypeDefaultGrant {
 	out := make([]*goelandv1.CaseTypeDefaultGrant, len(grants))
 	for i, g := range grants {
 		out[i] = &goelandv1.CaseTypeDefaultGrant{
@@ -41,10 +42,10 @@ func DefaultGrantsToProto(grants []core.DefaultGrant) []*goelandv1.CaseTypeDefau
 }
 
 // DefaultGrantsFromProto converts and checks the shape of a template.
-func DefaultGrantsFromProto(grants []*goelandv1.CaseTypeDefaultGrant) ([]core.DefaultGrant, error) {
-	out := make([]core.DefaultGrant, 0, len(grants))
+func DefaultGrantsFromProto(grants []*goelandv1.CaseTypeDefaultGrant) ([]rights.DefaultGrant, error) {
+	out := make([]rights.DefaultGrant, 0, len(grants))
 	for _, g := range grants {
-		line, err := core.NewDefaultGrant(core.GranteeKindFromProto(g.GranteeKind), g.GranteeId, core.LevelFromProto(g.Level))
+		line, err := rights.NewDefaultGrant(core.GranteeKindFromProto(g.GranteeKind), g.GranteeId, core.LevelFromProto(g.Level))
 		if err != nil {
 			return nil, err
 		}
@@ -64,14 +65,14 @@ func DomainToProto(c *Case) *goelandv1.Case {
 		Title:          c.Title,
 		Description:    c.Description,
 		Status:         goelandv1.CaseStatus(c.Status),
-		OpenedAt:       core.TimestampOrNil(c.OpenedAt),
-		ClosedAt:       core.TimestampPtrOrNil(c.ClosedAt),
+		OpenedAt:       rpckit.TimestampOrNil(c.OpenedAt),
+		ClosedAt:       rpckit.TimestampPtrOrNil(c.ClosedAt),
 		ClosedBy:       c.ClosedBy,
 		ClosureReason:  c.ClosureReason,
 		Metadata:       rpckit.StructFromMap(c.Metadata),
-		CreatedAt:      core.TimestampOrNil(c.CreatedAt),
+		CreatedAt:      rpckit.TimestampOrNil(c.CreatedAt),
 		CreatedBy:      c.CreatedBy,
-		UpdatedAt:      core.TimestampOrNil(c.UpdatedAt),
+		UpdatedAt:      rpckit.TimestampOrNil(c.UpdatedAt),
 		RecordMetadata: core.DomainRecordMetadataToProto(c.RecordMetadata),
 	}
 }

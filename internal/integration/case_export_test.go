@@ -16,6 +16,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -82,11 +83,11 @@ func readArchive(t *testing.T, env *testEnv, id uuid.UUID, requester string) map
 }
 
 // exportRows counts the EXPORT rows of a subject per outcome.
-func exportRows(t *testing.T, env *testEnv, subject uuid.UUID) map[core.AccessOutcome]int {
+func exportRows(t *testing.T, env *testEnv, subject uuid.UUID) map[rights.AccessOutcome]int {
 	t.Helper()
-	counts := map[core.AccessOutcome]int{}
+	counts := map[rights.AccessOutcome]int{}
 	for _, e := range subjectAccessLog(t, env, subject, viewerOf(t, env, testOperator)) {
-		if e.Action == core.AccessExport {
+		if e.Action == rights.AccessExport {
 			counts[e.Outcome]++
 		}
 	}
@@ -104,8 +105,8 @@ func TestCaseExport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create case: %v", err)
 	}
-	managerGrant := grant(t, env, c.ID, core.GranteeUser, manager.UserID, core.LevelManage)
-	grant(t, env, c.ID, core.GranteeUser, reader.UserID, core.LevelRead)
+	managerGrant := grant(t, env, c.ID, rights.GranteeUser, manager.UserID, rights.LevelManage)
+	grant(t, env, c.ID, rights.GranteeUser, reader.UserID, rights.LevelRead)
 
 	plan := caseDocument(t, env, c.ID, "plan "+uniqueToken(), 0)
 	shared := ingest(t, env, "contenu partagé "+uniqueToken()).Blob
@@ -117,9 +118,9 @@ func TestCaseExport(t *testing.T) {
 	if _, _, _, err := env.docSvc.AddVersion(env.ctx, annex.ID, document.VersionInput{ContentBlobID: &shared.ID, OperatorID: testOperator}); err != nil {
 		t.Fatalf("add shared version: %v", err)
 	}
-	visibleSecret := caseDocument(t, env, c.ID, "secret lisible "+uniqueToken(), core.ConfidentialLevel)
-	grant(t, env, visibleSecret.ID, core.GranteeUser, manager.UserID, core.LevelRead)
-	caseDocument(t, env, c.ID, "secret caché "+uniqueToken(), core.ConfidentialLevel) // withheld
+	visibleSecret := caseDocument(t, env, c.ID, "secret lisible "+uniqueToken(), rights.ConfidentialLevel)
+	grant(t, env, visibleSecret.ID, rights.GranteeUser, manager.UserID, rights.LevelRead)
+	caseDocument(t, env, c.ID, "secret caché "+uniqueToken(), rights.ConfidentialLevel) // withheld
 	if _, _, err := env.timelineSvc.Create(env.ctx, timeline.CreateInput{
 		CaseID: c.ID, Type: timeline.TypeComment, Title: "Note", Body: "Pièces transmises.", Visibility: timeline.VisibilityRestricted, OperatorID: testOperator,
 	}); err != nil {
@@ -143,10 +144,10 @@ func TestCaseExport(t *testing.T) {
 		t.Fatalf("decode manifest: %v", err)
 	}
 	assertManifest(t, manifest, c.ID, plan.ID, files)
-	if got := exportRows(t, env, c.ID); got[core.AccessGranted] != 1 || got[core.AccessDenied] != 1 {
+	if got := exportRows(t, env, c.ID); got[rights.AccessGranted] != 1 || got[rights.AccessDenied] != 1 {
 		t.Fatalf("every export request is recorded, granted or refused: %v", got)
 	}
-	if got := exportRows(t, env, visibleSecret.ID); got[core.AccessGranted] != 1 {
+	if got := exportRows(t, env, visibleSecret.ID); got[rights.AccessGranted] != 1 {
 		t.Fatalf("a confidential document placed in an archive is recorded: %v", got)
 	}
 

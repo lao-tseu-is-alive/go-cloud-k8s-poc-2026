@@ -10,6 +10,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // searchSubjects runs a global search and returns the groups by kind.
@@ -36,7 +37,7 @@ func TestGlobalSearch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create public case: %v", err)
 	}
-	if _, _, err := env.caseSvc.Create(env.ctx, caseInput("Église "+token+" secrète", core.ConfidentialLevel)); err != nil {
+	if _, _, err := env.caseSvc.Create(env.ctx, caseInput("Église "+token+" secrète", rights.ConfidentialLevel)); err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}
 	deleted, _, err := env.caseSvc.Create(env.ctx, caseInput("Église "+token+" supprimée", 0))

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Relationship groups (GLD-063): a detail page shows a subject's edges grouped
@@ -80,7 +81,7 @@ type summaryRow struct {
 
 // SummarizeRelationships returns the relationship groups of a subject as
 // viewer sees them, by type label then direction.
-func (s *Service) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*RelationshipGroup, error) {
+func (s *Service) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer rights.Viewer) ([]*RelationshipGroup, error) {
 	if subjectID == uuid.Nil {
 		return nil, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
@@ -89,7 +90,7 @@ func (s *Service) SummarizeRelationships(ctx context.Context, subjectID uuid.UUI
 
 // SummarizeRelationships counts the edges of a subject per type, direction
 // and case or document type, keeping those whose other end viewer may read.
-func (r *PostgresRepository) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*RelationshipGroup, error) {
+func (r *PostgresRepository) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer rights.Viewer) ([]*RelationshipGroup, error) {
 	rows, err := r.pool.Query(ctx, summarizeRelationshipsSQL, viewer.AddTo(pgx.NamedArgs{"subject_id": subjectID}))
 	if err != nil {
 		return nil, fmt.Errorf("summarize relationships: %w", err)

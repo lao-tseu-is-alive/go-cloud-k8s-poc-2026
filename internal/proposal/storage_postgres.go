@@ -17,6 +17,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -30,7 +31,7 @@ const listCaseSQL = `SELECT ` + aiaction.Columns + `
 // listMineSQL lists the pending proposals made for a user on cases it may read.
 var listMineSQL = `SELECT ` + aiaction.Columns + `
   FROM ai_action a
- WHERE a.proposed_for = @user_id AND a.status = 1 AND ` + core.ReadableSQL("a.case_id", "") + `
+ WHERE a.proposed_for = @user_id AND a.status = 1 AND ` + rights.ReadableSQL("a.case_id", "") + `
  ORDER BY a.created_at DESC, a.id
  LIMIT @limit`
 
@@ -70,7 +71,7 @@ func (r *PostgresRepository) ListCase(ctx context.Context, caseID uuid.UUID, pen
 
 // ListMine returns the pending proposals made for the viewer on the cases it
 // may read, newest first (MaxMyProposals).
-func (r *PostgresRepository) ListMine(ctx context.Context, viewer core.Viewer) ([]*Proposal, error) {
+func (r *PostgresRepository) ListMine(ctx context.Context, viewer rights.Viewer) ([]*Proposal, error) {
 	return r.list(ctx, listMineSQL, viewer.AddTo(pgx.NamedArgs{"user_id": viewer.UserID, "limit": MaxMyProposals}))
 }
 
@@ -200,7 +201,7 @@ func checkProposalTx(ctx context.Context, q sqlkit.Querier, in *ProposeInput) (*
 	if err := guard.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err
 	}
-	if err := core.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, core.LevelContribute); err != nil {
+	if err := rights.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, rights.LevelContribute); err != nil {
 		return nil, err
 	}
 	if c.Task != nil {
@@ -214,7 +215,7 @@ func checkProposalTx(ctx context.Context, q sqlkit.Querier, in *ProposeInput) (*
 	if err != nil {
 		return nil, err
 	}
-	if err := core.EnsureAccessTx(ctx, q, in.OperatorID, other, core.LevelRead); err != nil {
+	if err := rights.EnsureAccessTx(ctx, q, in.OperatorID, other, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	return nil, core.CheckLinkTx(ctx, q, c.Relationship.link(in.OperatorID))
@@ -231,7 +232,7 @@ func checkAnswerProposalTx(ctx context.Context, q sqlkit.Querier, in *ProposeInp
 	if err != nil {
 		return nil, err
 	}
-	addressed, err := core.IsAssigneeTx(ctx, q, in.OperatorID, step.AssigneeUserID, step.AssigneeOrgUnitID)
+	addressed, err := rights.IsAssigneeTx(ctx, q, in.OperatorID, step.AssigneeUserID, step.AssigneeOrgUnitID)
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +298,7 @@ func (r *PostgresRepository) Reject(ctx context.Context, id uuid.UUID, operatorI
 			return err
 		}
 		if a.ProposedFor != operatorID {
-			if err := core.EnsureAccessTx(ctx, tx, operatorID, a.CaseID, core.LevelManage); err != nil {
+			if err := rights.EnsureAccessTx(ctx, tx, operatorID, a.CaseID, rights.LevelManage); err != nil {
 				return err
 			}
 		}

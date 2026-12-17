@@ -3,6 +3,7 @@ package casefile
 import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the case repository. Column projections are the single
@@ -106,7 +107,7 @@ WHERE (@query = ''
   AND (@include_deleted OR rm.deleted_at IS NULL)
   AND `+sqlkit.TimeRangeSQL("c.opened_at", "opened")+`
   AND `+core.RecordFilterSQL("c")+`
-  AND `+core.ReadableSQL("c.id", "rm"), caseColumns, "case_file", "c", f.Order(desc))
+  AND `+rights.ReadableSQL("c.id", "rm"), caseColumns, "case_file", "c", f.Order(desc))
 })
 
 // --- case_type administration (GLD-040) ---------------------------------------------

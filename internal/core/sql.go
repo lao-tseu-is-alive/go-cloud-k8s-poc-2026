@@ -3,6 +3,7 @@ package core
 import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the transversal core repository.
@@ -65,7 +66,7 @@ FROM subject_ref
 WHERE business_ref = @business_ref
   AND (@business_ref_namespace = '' OR business_ref_namespace = @business_ref_namespace)
   AND (@kind = '' OR kind = @kind)
-  AND ` + ReadableSQL("subject_ref.id", "") + `
+  AND ` + rights.ReadableSQL("subject_ref.id", "") + `
 ORDER BY created_at
 LIMIT @limit;`
 
@@ -74,7 +75,7 @@ LIMIT @limit;`
 const searchMetadataSQL = `LEFT JOIN LATERAL (SELECT r.deleted_at, r.confidentiality_level FROM record_metadata r WHERE r.subject_id = s.id LIMIT 1) rm ON true`
 
 // searchVisibleSQL is "subject s is not deleted and the viewer may read it".
-var searchVisibleSQL = `rm.deleted_at IS NULL AND ` + ReadableSQL("s.id", "rm")
+var searchVisibleSQL = `rm.deleted_at IS NULL AND ` + rights.ReadableSQL("s.id", "rm")
 
 // searchSubjectsSQL is the global search (GLD-064): per requested kind (in
 // order, k.ord), the subjects whose reference equals @business_ref and the
@@ -288,7 +289,7 @@ func relationshipBranchSQL(f sqlkit.SortField, order sqlkit.SortOrder, flag, sub
 FROM subject_relationship sr
 WHERE @` + flag + `::boolean AND sr.deleted_at IS NULL AND sr.` + subjectCol + ` = @subject_id
   AND (@relationship_type_code = '' OR sr.relationship_type_id = (SELECT rt.id FROM relationship_type rt WHERE rt.code = @relationship_type_code))
-  AND ` + ReadableSQL("sr."+otherCol, "") + `
+  AND ` + rights.ReadableSQL("sr."+otherCol, "") + `
   AND ` + otherEndFilterSQL("sr."+otherCol) + `
 ORDER BY ` + sqlkit.SortKeyOrder("", order) + `
 LIMIT @count_limit)`
@@ -346,7 +347,7 @@ LEFT JOIN document d ON d.id = e.other_id
 LEFT JOIN document_type dt ON dt.id = d.document_type_id
 LEFT JOIN thing t ON t.id = e.other_id
 LEFT JOIN thing_type tt ON tt.id = t.thing_type_id
-WHERE ` + ReadableSQL("e.other_id", "") + `
+WHERE ` + rights.ReadableSQL("e.other_id", "") + `
 GROUP BY e.type_id, e.outgoing, s.kind, fam_code, fam_label
 ORDER BY fam_label, fam_code;`
 

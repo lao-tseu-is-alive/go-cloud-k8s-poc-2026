@@ -32,7 +32,8 @@ type rank struct {
 // database startup, probes and metrics, the sentinel errors, the SQL and RPC
 // kits, the outbox delivery, the agent context; the auth adapter, the blob
 // stores, the version) knows no domain and not core; core is the subject
-// kernel every domain builds on; the guards (rank 0) are the rules a domain
+// kernel every domain builds on, with the evaluation of rights beside it
+// (internal/rights, which core imports and which does not import core); the guards (rank 0) are the rules a domain
 // owns but lower domains must apply (the case guard of casefile, the trace of
 // the AI proposals), so no rule of a domain stays in core to break an import
 // cycle (GLD-117); the domains follow the import order of
@@ -68,7 +69,8 @@ var layers = map[string]rank{
 	"internal/platform":    foundation,
 	"internal/version":     foundation,
 
-	"internal/core": kernel,
+	"internal/core":   kernel,
+	"internal/rights": kernel,
 
 	"internal/aiaction":       guards,
 	"internal/casefile/guard": guards,

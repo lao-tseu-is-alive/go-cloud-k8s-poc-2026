@@ -13,10 +13,10 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // exportDownloadDeadline bounds the download of one case export archive; the
@@ -35,7 +35,7 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 			return
 		}
 		user, _ := authadapter.UserFromContext(r.Context())
-		archive, err := exports.OpenArchive(r.Context(), id, core.OperatorID(user), user.HasScope(core.ScopeRecords))
+		archive, err := exports.OpenArchive(r.Context(), id, rights.OperatorID(user), user.HasScope(rights.ScopeRecords))
 		if err != nil {
 			writeExportError(w, log, err)
 			return
@@ -71,6 +71,6 @@ func writeExportError(w http.ResponseWriter, log *slog.Logger, err error) {
 // MountHTTP mounts the archive download on mux (read scope; the service
 // checks MANAGE on the case or the records scope).
 func (m *Module) MountHTTP(mux *http.ServeMux) {
-	mux.Handle("GET /api/case-exports/{id}/content", httpserver.BearerAuth(m.deps.Verifier, m.deps.Logger, core.ScopeRead,
+	mux.Handle("GET /api/case-exports/{id}/content", httpserver.BearerAuth(m.deps.Verifier, m.deps.Logger, rights.ScopeRead,
 		exportContentHandler(m.service, m.deps.Logger)))
 }

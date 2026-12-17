@@ -1,8 +1,9 @@
-package core
+package rights
 
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 
 	"connectrpc.com/connect"
@@ -42,4 +43,23 @@ func OperatorID(user *authadapter.AuthenticatedUser) string {
 		return strconv.FormatInt(user.AppUserID, 10)
 	}
 	return ""
+}
+
+// ScopeAdmin is the administrator scope; authadapter treats it as a wildcard
+// satisfying every other scope check.
+const ScopeAdmin = "goeland:admin"
+
+// ScopeRecords is the records manager scope (retention, GLD-032).
+const ScopeRecords = "goeland:records"
+
+// ScopePortal is the scope of a citizen on the portal (GLD-086). A token
+// carrying it is a citizen's, whatever else it claims: RecordingVerifier keeps
+// that scope alone, so no employee RPC (all need goeland:read or
+// goeland:write) answers it, and never records it as an application user.
+const ScopePortal = "goeland:portal"
+
+// IsPortalUser reports a citizen's token (one carrying ScopePortal itself; the
+// administrator wildcard does not count).
+func IsPortalUser(user *authadapter.AuthenticatedUser) bool {
+	return user != nil && slices.Contains(user.Scopes, ScopePortal)
 }

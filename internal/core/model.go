@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SubjectKind mirrors the subject_kind.code controlled list and the SubjectKind proto enum.
@@ -70,7 +71,7 @@ type SubjectRef struct {
 // Nullable timestamp columns use pointers so pgx can scan SQL NULLs.
 //
 // Operator identifiers (*By fields, OwnerUserID) always come from the
-// authenticated caller via OperatorID, never from request payloads; an empty
+// authenticated caller via rights.OperatorID, never from request payloads; an empty
 // string means "not set" because those columns are NOT NULL DEFAULT ”.
 type RecordMetadata struct {
 	// SubjectID is the governed subject; also this row's primary key.
@@ -94,7 +95,7 @@ type RecordMetadata struct {
 	OwnerOrgID *uuid.UUID `db:"owner_org_id"`
 	// ConfidentialityLevel ranges from 0 (public) to 5 (most restricted),
 	// enforced by a CHECK constraint; from ConfidentialLevel up, only an
-	// explicit grant gives access (EffectiveAccessTx, ReadableSQL).
+	// explicit grant gives access (rights.EffectiveAccessTx, rights.ReadableSQL).
 	ConfidentialityLevel int32 `db:"confidentiality_level"`
 	// Version starts at 1 and is incremented by every governance mutation.
 	Version int32 `db:"version"`
@@ -130,7 +131,7 @@ type AuditEvent struct {
 	// DOCUMENT_FINALIZED.
 	EventType string `db:"event_type"`
 	// ActorUserID is the authenticated operator who caused the event (not a
-	// domain ACTOR subject), derived server-side via OperatorID.
+	// domain ACTOR subject), derived server-side via rights.OperatorID.
 	ActorUserID string `db:"actor_user_id"`
 	// OccurredAt is the database time of the event.
 	OccurredAt time.Time `db:"occurred_at"`
@@ -250,7 +251,7 @@ type CreateSubjectInput struct {
 	DisplayLabel string
 	// CanonicalURL is an optional stable link to the subject.
 	CanonicalURL string
-	// OperatorID is the authenticated caller, set server-side from OperatorID;
+	// OperatorID is the authenticated caller, set server-side from rights.OperatorID;
 	// it becomes created_by and the audit actor.
 	OperatorID string
 	// NoCreatorGrant leaves the creator without its FULL_CONTROL grant: a
@@ -311,7 +312,7 @@ type EndInput struct {
 // Unlinked (soft-deleted) edges are excluded; ended edges are returned as history.
 type RelationshipFilter struct {
 	// Viewer is who lists: edges whose other end it may not read are left out (GLD-049).
-	Viewer Viewer
+	Viewer rights.Viewer
 	// SubjectID is the subject whose edges are listed.
 	SubjectID uuid.UUID
 	// Outgoing selects edges whose source is SubjectID when true, and edges

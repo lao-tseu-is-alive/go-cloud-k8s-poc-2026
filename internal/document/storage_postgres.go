@@ -15,6 +15,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // caseHasDocumentCode is the relationship type used by document creation for
@@ -127,7 +128,7 @@ func createNew(ctx context.Context, tx pgx.Tx, in CreateInput, blob *ContentBlob
 	if rel != nil {
 		// Deposited from a case: the document starts with the case's grants (a
 		// copy made once, not a live inheritance; GLD-017).
-		if err := core.CopyGrantsTx(ctx, tx, *in.LinkToCaseID, ref.ID, in.OperatorID); err != nil {
+		if err := rights.CopyGrantsTx(ctx, tx, *in.LinkToCaseID, ref.ID, in.OperatorID); err != nil {
 			return CreateResult{}, err
 		}
 	}
@@ -349,11 +350,11 @@ func (r *PostgresRepository) ListVersions(ctx context.Context, documentID uuid.U
 // its refusal, is recorded in the access log as DOWNLOAD with the version served
 // (GLD-033, GLD-089).
 func (r *PostgresRepository) Content(ctx context.Context, operatorID string, documentID uuid.UUID, versionID *uuid.UUID) (*Version, error) {
-	access, err := core.EffectiveAccessTx(ctx, r.pool, operatorID, documentID)
+	access, err := rights.EffectiveAccessTx(ctx, r.pool, operatorID, documentID)
 	if err != nil {
 		return nil, err
 	}
-	if err := core.RequireAuditedTx(ctx, r.pool, operatorID, access, core.LevelRead, core.AccessDownload); err != nil {
+	if err := rights.RequireAuditedTx(ctx, r.pool, operatorID, access, rights.LevelRead, rights.AccessDownload); err != nil {
 		return nil, err
 	}
 	rows, err := r.pool.Query(ctx, contentVersionSQL, pgx.NamedArgs{"document_id": documentID, "version_id": versionID})
@@ -370,7 +371,7 @@ func (r *PostgresRepository) Content(ctx context.Context, operatorID string, doc
 	if version.Content == nil || version.Content.StorageRef == "" {
 		return version, nil // no bytes to serve: nothing downloaded, nothing to record
 	}
-	return version, core.RecordGrantedAccessTx(ctx, r.pool, operatorID, access, core.AccessDownload, &version.ID)
+	return version, rights.RecordGrantedAccessTx(ctx, r.pool, operatorID, access, rights.AccessDownload, &version.ID)
 }
 
 // VersionContent loads a version of the document (the current one when
@@ -807,7 +808,7 @@ func hydrateVersions(ctx context.Context, q sqlkit.Querier, versions []*Version)
 // apperr.ErrInvalidState when its bytes were destroyed (an upload never attached
 // within the orphan delay, GLD-045, or an elimination): upload the file again.
 func lockBlobForVersion(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string) (*ContentBlob, error) {
-	viewer, err := core.ViewerTx(ctx, q, operatorID)
+	viewer, err := rights.ViewerTx(ctx, q, operatorID)
 	if err != nil {
 		return nil, err
 	}
@@ -843,7 +844,7 @@ type entitledBlob struct {
 // operatorID may read, or nil: content alone never reveals, nor attaches, a
 // document the operator cannot read (GLD-049).
 func findReusableDocument(ctx context.Context, q sqlkit.Querier, blobID uuid.UUID, operatorID string) (*Document, error) {
-	viewer, err := core.ViewerTx(ctx, q, operatorID)
+	viewer, err := rights.ViewerTx(ctx, q, operatorID)
 	if err != nil {
 		return nil, err
 	}

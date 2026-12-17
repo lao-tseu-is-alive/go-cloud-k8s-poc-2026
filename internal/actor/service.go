@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -93,7 +94,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Actor, error) {
 // Relationships returns the relationships of an actor in both directions:
 // incoming roles (CASE_HAS_ACTOR_*, DOCUMENT_*_ACTOR) and actor-to-actor links
 // such as ACTOR_BRANCH_OF_ACTOR or ACTOR_CONTACT_PERSON_OF_ACTOR.
-func (s *Service) Relationships(ctx context.Context, id uuid.UUID, viewer core.Viewer) ([]*core.SubjectRelationship, error) {
+func (s *Service) Relationships(ctx context.Context, id uuid.UUID, viewer rights.Viewer) ([]*core.SubjectRelationship, error) {
 	return s.coreSvc.SubjectRelationships(ctx, id, viewer)
 }
 

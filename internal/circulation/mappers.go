@@ -4,7 +4,6 @@ import (
 	"time"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
@@ -23,15 +22,15 @@ func DomainToProto(c *Circulation, now time.Time) *goelandv1.Circulation {
 		CaseId:             c.CaseID.String(),
 		Title:              c.Title,
 		Message:            c.Message,
-		DueAt:              core.TimestampPtrOrNil(c.DueAt),
+		DueAt:              rpckit.TimestampPtrOrNil(c.DueAt),
 		Overdue:            c.Overdue(now),
 		Status:             goelandv1.CirculationStatus(c.Status),
 		CurrentStep:        c.CurrentStep,
 		StepCount:          c.StepCount,
-		CreatedAt:          core.TimestampOrNil(c.CreatedAt),
+		CreatedAt:          rpckit.TimestampOrNil(c.CreatedAt),
 		CreatedBy:          c.CreatedBy,
-		CompletedAt:        core.TimestampPtrOrNil(c.CompletedAt),
-		CancelledAt:        core.TimestampPtrOrNil(c.CancelledAt),
+		CompletedAt:        rpckit.TimestampPtrOrNil(c.CompletedAt),
+		CancelledAt:        rpckit.TimestampPtrOrNil(c.CancelledAt),
 		CancelledBy:        c.CancelledBy,
 		CancellationReason: c.CancellationReason,
 		Recipients:         recipients,
@@ -57,7 +56,7 @@ func RecipientToProto(rec *Recipient, c *Circulation) *goelandv1.CirculationReci
 		TaskId:            rpckit.UUIDPtrString(rec.TaskID),
 		Awaiting:          rec.Awaiting(c),
 		ResponseText:      rec.ResponseText,
-		RespondedAt:       core.TimestampPtrOrNil(rec.RespondedAt),
+		RespondedAt:       rpckit.TimestampPtrOrNil(rec.RespondedAt),
 		RespondedBy:       rec.RespondedBy,
 		ResponseEntryId:   rpckit.UUIDPtrString(rec.ResponseEntryID),
 	}

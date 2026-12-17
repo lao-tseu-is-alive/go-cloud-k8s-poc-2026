@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated OrgUnitService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedOrgUnitServiceHandler
 }
 
 // NewConnectServer builds an OrgUnitService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("org unit service is required")
 	}
@@ -121,7 +122,7 @@ func (s *ConnectServer) GetOrgUnit(ctx context.Context, req *connect.Request[goe
 
 // CreateOrgUnit adds a unit (administrators only).
 func (s *ConnectServer) CreateOrgUnit(ctx context.Context, req *connect.Request[goelandv1.CreateOrgUnitRequest]) (*connect.Response[goelandv1.CreateOrgUnitResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +135,7 @@ func (s *ConnectServer) CreateOrgUnit(ctx context.Context, req *connect.Request[
 		ExternalRef: m.ExternalRef,
 		Input: Input{
 			TypeCode: m.OrgUnitTypeCode, Abbreviation: m.Abbreviation, Label: m.Label, Description: m.Description, Email: m.Email,
-			ParentID: parentID, OperatorID: core.OperatorID(user), Reason: m.Reason,
+			ParentID: parentID, OperatorID: rights.OperatorID(user), Reason: m.Reason,
 		},
 	})
 	if err != nil {
@@ -145,7 +146,7 @@ func (s *ConnectServer) CreateOrgUnit(ctx context.Context, req *connect.Request[
 
 // UpdateOrgUnit replaces the editable fields of a live unit (administrators only).
 func (s *ConnectServer) UpdateOrgUnit(ctx context.Context, req *connect.Request[goelandv1.UpdateOrgUnitRequest]) (*connect.Response[goelandv1.UpdateOrgUnitResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +161,7 @@ func (s *ConnectServer) UpdateOrgUnit(ctx context.Context, req *connect.Request[
 	}
 	u, ev, err := s.service.Update(ctx, id, Input{
 		TypeCode: m.OrgUnitTypeCode, Abbreviation: m.Abbreviation, Label: m.Label, Description: m.Description, Email: m.Email,
-		ParentID: parentID, OperatorID: core.OperatorID(user), Reason: m.Reason, ExpectedVersion: m.ExpectedVersion,
+		ParentID: parentID, OperatorID: rights.OperatorID(user), Reason: m.Reason, ExpectedVersion: m.ExpectedVersion,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -170,7 +171,7 @@ func (s *ConnectServer) UpdateOrgUnit(ctx context.Context, req *connect.Request[
 
 // DissolveOrgUnit dissolves a unit (administrators only).
 func (s *ConnectServer) DissolveOrgUnit(ctx context.Context, req *connect.Request[goelandv1.DissolveOrgUnitRequest]) (*connect.Response[goelandv1.DissolveOrgUnitResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +179,7 @@ func (s *ConnectServer) DissolveOrgUnit(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
-	u, ev, err := s.service.Dissolve(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	u, ev, err := s.service.Dissolve(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -187,7 +188,7 @@ func (s *ConnectServer) DissolveOrgUnit(ctx context.Context, req *connect.Reques
 
 // ListOrgUnitTypes returns the unit type catalogue.
 func (s *ConnectServer) ListOrgUnitTypes(ctx context.Context, req *connect.Request[goelandv1.ListOrgUnitTypesRequest]) (*connect.Response[goelandv1.ListOrgUnitTypesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListTypes(ctx, req.Msg.OnlyActive)
@@ -203,12 +204,12 @@ func (s *ConnectServer) ListOrgUnitTypes(ctx context.Context, req *connect.Reque
 
 // CreateOrgUnitType adds a unit type (administrators only).
 func (s *ConnectServer) CreateOrgUnitType(ctx context.Context, req *connect.Request[goelandv1.CreateOrgUnitTypeRequest]) (*connect.Response[goelandv1.CreateOrgUnitTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.CreateType(ctx, TypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.CreateType(ctx, TypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -217,12 +218,12 @@ func (s *ConnectServer) CreateOrgUnitType(ctx context.Context, req *connect.Requ
 
 // UpdateOrgUnitType changes a unit type (administrators only).
 func (s *ConnectServer) UpdateOrgUnitType(ctx context.Context, req *connect.Request[goelandv1.UpdateOrgUnitTypeRequest]) (*connect.Response[goelandv1.UpdateOrgUnitTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.UpdateType(ctx, m.Code, TypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.UpdateType(ctx, m.Code, TypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

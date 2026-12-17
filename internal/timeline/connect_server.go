@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated TimelineService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedTimelineServiceHandler
 }
 
 // NewConnectServer builds a TimelineService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("timeline service is required")
 	}
@@ -59,7 +60,7 @@ func (s *ConnectServer) ListTimelineEntries(ctx context.Context, req *connect.Re
 		CaseID:           caseID,
 		Types:            types,
 		IncludeWithdrawn: req.Msg.IncludeWithdrawn,
-		ViewerID:         core.OperatorID(user),
+		ViewerID:         rights.OperatorID(user),
 		MaxVisibility:    MaxVisibility(access.Level),
 		Limit:            int(req.Msg.PageSize),
 		Offset:           offset,
@@ -80,7 +81,7 @@ func (s *ConnectServer) ListTimelineEntries(ctx context.Context, req *connect.Re
 
 // CreateTimelineEntry adds a draft entry to a case.
 func (s *ConnectServer) CreateTimelineEntry(ctx context.Context, req *connect.Request[goelandv1.CreateTimelineEntryRequest]) (*connect.Response[goelandv1.CreateTimelineEntryResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -107,10 +108,10 @@ func (s *ConnectServer) CreateTimelineEntry(ctx context.Context, req *connect.Re
 		Title:           msg.Title,
 		Body:            msg.Body,
 		Visibility:      Visibility(msg.Visibility),
-		OccurredAt:      core.TimePtrFromProto(msg.OccurredAt),
+		OccurredAt:      rpckit.TimePtrFromProto(msg.OccurredAt),
 		CorrectsEntryID: corrects,
 		DocumentIDs:     documentIDs,
-		OperatorID:      core.OperatorID(user),
+		OperatorID:      rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -123,7 +124,7 @@ func (s *ConnectServer) CreateTimelineEntry(ctx context.Context, req *connect.Re
 
 // GetTimelineEntry retrieves one entry with its documents.
 func (s *ConnectServer) GetTimelineEntry(ctx context.Context, req *connect.Request[goelandv1.GetTimelineEntryRequest]) (*connect.Response[goelandv1.GetTimelineEntryResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -136,8 +137,8 @@ func (s *ConnectServer) GetTimelineEntry(ctx context.Context, req *connect.Reque
 		return nil, s.mapError(err)
 	}
 	need := e.Visibility.Needs()
-	if e.CreatedBy == core.OperatorID(user) {
-		need = core.LevelRead
+	if e.CreatedBy == rights.OperatorID(user) {
+		need = rights.LevelRead
 	}
 	if err := s.authz.Require(ctx, user, e.CaseID, need); err != nil {
 		return nil, err
@@ -150,7 +151,7 @@ func (s *ConnectServer) GetTimelineEntry(ctx context.Context, req *connect.Reque
 
 // UpdateTimelineEntry replaces the content of a draft.
 func (s *ConnectServer) UpdateTimelineEntry(ctx context.Context, req *connect.Request[goelandv1.UpdateTimelineEntryRequest]) (*connect.Response[goelandv1.UpdateTimelineEntryResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -164,8 +165,8 @@ func (s *ConnectServer) UpdateTimelineEntry(ctx context.Context, req *connect.Re
 		Title:      msg.Title,
 		Body:       msg.Body,
 		Visibility: Visibility(msg.Visibility),
-		OccurredAt: core.TimePtrFromProto(msg.OccurredAt),
-		OperatorID: core.OperatorID(user),
+		OccurredAt: rpckit.TimePtrFromProto(msg.OccurredAt),
+		OperatorID: rights.OperatorID(user),
 		Reason:     msg.Reason,
 	})
 	if err != nil {
@@ -209,7 +210,7 @@ type statusChange func(ctx context.Context, id uuid.UUID, operatorID, reason str
 
 // changeStatus authorizes a write, parses the entry id and runs a status change.
 func (s *ConnectServer) changeStatus(ctx context.Context, rawID, reason string, change statusChange) (*Entry, *core.AuditEvent, error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -217,7 +218,7 @@ func (s *ConnectServer) changeStatus(ctx context.Context, rawID, reason string, 
 	if err != nil {
 		return nil, nil, err
 	}
-	e, ev, err := change(ctx, id, core.OperatorID(user), reason)
+	e, ev, err := change(ctx, id, rights.OperatorID(user), reason)
 	if err != nil {
 		return nil, nil, s.mapError(err)
 	}
@@ -285,7 +286,7 @@ func (s *ConnectServer) UnlinkTimelineDocument(ctx context.Context, req *connect
 // linkArgs authorizes a write and returns the operator with the parsed entry
 // and document ids.
 func (s *ConnectServer) linkArgs(ctx context.Context, rawEntryID, rawDocumentID string) (string, uuid.UUID, uuid.UUID, error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return "", uuid.Nil, uuid.Nil, err
 	}
@@ -294,7 +295,7 @@ func (s *ConnectServer) linkArgs(ctx context.Context, rawEntryID, rawDocumentID 
 		return "", uuid.Nil, uuid.Nil, err
 	}
 	documentID, err := rpckit.ParseUUID(rawDocumentID)
-	return core.OperatorID(user), entryID, documentID, err
+	return rights.OperatorID(user), entryID, documentID, err
 }
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.

@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -78,7 +79,7 @@ func TestNotificationSubscriptions(t *testing.T) {
 	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &cs.ID, Events: []notification.SubscriptionEvent{notification.EventCaseOpened}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a case subscription does not follow new cases: %v", err)
 	}
-	secret, _, err := env.caseSvc.Create(ctx, caseInput("Abonnement confidentiel "+uniqueToken(), core.ConfidentialLevel))
+	secret, _, err := env.caseSvc.Create(ctx, caseInput("Abonnement confidentiel "+uniqueToken(), rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +111,7 @@ func TestNotificationSubscriptions(t *testing.T) {
 	assertDigestMailed(t, env, svc, follower, cs.ID)
 	assertAccessWithdrawn(t, env, svc, c)
 
-	list, digest, err := svc.Subscriptions(ctx, core.Viewer{UserID: watcher.UserID}, nil)
+	list, digest, err := svc.Subscriptions(ctx, rights.Viewer{UserID: watcher.UserID}, nil)
 	if err != nil || len(list) != 1 || digest != notification.DefaultDigest() {
 		t.Fatalf("the watcher's subscriptions and default digest: %+v %+v (%v)", list, digest, err)
 	}
@@ -120,7 +121,7 @@ func TestNotificationSubscriptions(t *testing.T) {
 	if err := svc.Unsubscribe(ctx, watcher.UserID, typeSub.ID); err != nil {
 		t.Fatal(err)
 	}
-	if list, _, err := svc.Subscriptions(ctx, core.Viewer{UserID: watcher.UserID}, nil); err != nil || len(list) != 0 {
+	if list, _, err := svc.Subscriptions(ctx, rights.Viewer{UserID: watcher.UserID}, nil); err != nil || len(list) != 0 {
 		t.Fatalf("unsubscribed: %+v (%v)", list, err)
 	}
 }
@@ -240,10 +241,10 @@ func assertAccessWithdrawn(t *testing.T, env *testEnv, svc *notification.Service
 	if got := rowsOf(t, env, cs.ID, follower.UserID); len(got) != 1 || !got[0].digest {
 		t.Fatalf("the entry waits in the digest: %+v", got)
 	}
-	if _, err := env.pool.Exec(ctx, `UPDATE record_metadata SET confidentiality_level = $2 WHERE subject_id = $1`, cs.ID, core.ConfidentialLevel); err != nil {
+	if _, err := env.pool.Exec(ctx, `UPDATE record_metadata SET confidentiality_level = $2 WHERE subject_id = $1`, cs.ID, rights.ConfidentialLevel); err != nil {
 		t.Fatal(err)
 	}
-	if list, _, err := svc.Subscriptions(ctx, core.Viewer{UserID: follower.UserID}, nil); err != nil || len(list) != 0 {
+	if list, _, err := svc.Subscriptions(ctx, rights.Viewer{UserID: follower.UserID}, nil); err != nil || len(list) != 0 {
 		t.Fatalf("a case no longer readable leaves the list: %+v (%v)", list, err)
 	}
 	if _, err := env.pool.Exec(ctx, `UPDATE notification SET next_attempt_at = now() WHERE recipient_id = $1 AND digest`, follower.UserID); err != nil {

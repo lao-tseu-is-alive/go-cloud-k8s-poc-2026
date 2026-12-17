@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Status mirrors the document.status column and the DocumentStatus proto enum.
@@ -282,7 +283,7 @@ type SearchFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
-	Viewer core.Viewer
+	Viewer rights.Viewer
 	// Query is an accent-insensitive full-text query over title and
 	// description; empty matches every document.
 	Query string

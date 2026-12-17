@@ -56,13 +56,13 @@ done < <(find cmd/goeland-server internal -name '*.go' ! -name '*_test.go' ! -pa
 require_literal internal/platform/envconf/env.go 'DefaultAuthMode = "jwt"' 'default auth mode source'
 require_literal docs/SECURITY_MODEL.md '- `jwt` (default):' 'default auth mode security model'
 require_literal AGENTS.md '`GOELAND_AUTH_MODE` is `jwt` (default)' 'default auth mode agent contract'
-require_literal internal/core/authctx.go 'ScopeRead = "goeland:read"' 'read scope source'
-require_literal internal/core/authctx.go 'ScopeWrite = "goeland:write"' 'write scope source'
+require_literal internal/rights/caller.go 'ScopeRead = "goeland:read"' 'read scope source'
+require_literal internal/rights/caller.go 'ScopeWrite = "goeland:write"' 'write scope source'
 require_literal docs/SECURITY_MODEL.md 'Scopes: `goeland:read` (read RPCs), `goeland:write` (mutations).' 'scopes security model'
 
 # The operator identity is derived server-side only; requests cannot forge it.
-require_literal internal/core/authctx.go 'func OperatorID(user *authadapter.AuthenticatedUser) string {' 'operator identity source'
-require_literal AGENTS.md 'ALWAYS derived server-side via `core.OperatorID(user)` — never from the request' 'operator identity agent contract'
+require_literal internal/rights/caller.go 'func OperatorID(user *authadapter.AuthenticatedUser) string {' 'operator identity source'
+require_literal AGENTS.md 'ALWAYS derived server-side via `rights.OperatorID(user)` — never from the request' 'operator identity agent contract'
 
 # The French README states the same version as the source (the English one is checked by
 # make version-check).

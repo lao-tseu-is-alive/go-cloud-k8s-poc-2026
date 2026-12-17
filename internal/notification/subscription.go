@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // CategorySubscription is an event of a case or a type the person follows
@@ -120,7 +120,7 @@ func (in SubscriptionInput) events() ([]SubscriptionEvent, error) {
 // Subscriptions lists the viewer's subscriptions (types first, then cases,
 // newest first, a case it may no longer read left out), or the subscription
 // of one case when caseID is set, and its digest period.
-func (s *Service) Subscriptions(ctx context.Context, viewer core.Viewer, caseID *uuid.UUID) ([]*Subscription, Digest, error) {
+func (s *Service) Subscriptions(ctx context.Context, viewer rights.Viewer, caseID *uuid.UUID) ([]*Subscription, Digest, error) {
 	userID := viewer.UserID
 	rows, err := s.pool.Query(ctx, listSubscriptionsSQL, viewer.AddTo(pgx.NamedArgs{"case_id": caseID}))
 	if err != nil {
@@ -143,11 +143,11 @@ func (s *Service) Subscribe(ctx context.Context, userID string, in SubscriptionI
 		return nil, err
 	}
 	if in.CaseID != nil {
-		access, err := core.EffectiveAccessTx(ctx, s.pool, userID, *in.CaseID)
+		access, err := rights.EffectiveAccessTx(ctx, s.pool, userID, *in.CaseID)
 		if err != nil {
 			return nil, err
 		}
-		if access.Level < core.LevelRead {
+		if access.Level < rights.LevelRead {
 			return nil, fmt.Errorf("%w: case %s", apperr.ErrNotFound, *in.CaseID)
 		}
 	}

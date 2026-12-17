@@ -65,10 +65,11 @@ under `internal/` with enforced layers, the mail sender as `goeland-server notif
 - [~] **GLD-117 — The rest of `core`** (scoped 2026-12-17): step 1, the domain leaks (done,
   unreleased): the AI proposal records in `internal/aiaction` and the closed-case rule in
   `internal/casefile/guard`, both at a new guard rank under the domains, the agent context in
-  `internal/platform/agentctx`. Step 2: the evaluation of rights (levels, effective access,
-  `Viewer`, `ReadableSQL`, the authorizer, the access log, default grants) in `internal/rights`,
-  a package of the kernel layer that `core` imports and that does not import `core`; the
-  administration of grants stays the `access` domain. Kept in `core`, documented: identity (users,
+  `internal/platform/agentctx`. Step 2 (done, unreleased): the evaluation of rights (levels,
+  effective access, `Viewer`, `ReadableSQL`, the authorizer, scopes and operator identity, the
+  access log, default grants) in `internal/rights`, a package of the kernel layer that `core`
+  imports and that does not import `core`; the administration of grants stays the `access`
+  domain. Kept in `core`, documented: identity (users,
   roles, `RecordingVerifier`, scopes), whose RPCs belong to `CoreService` and which writes USER
   subjects and audits (taking it out means splitting the service, an API break for little gain),
   and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.

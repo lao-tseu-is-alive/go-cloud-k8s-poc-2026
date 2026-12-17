@@ -43,6 +43,16 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   `ChannelMCP`, `WithMetadata`). Why: `core` held a table of the proposal domain and a column of
   the case domain. The layer test gains a guard rank between `core` and the domains for such
   rules, owned by their domain and applied by the lower ones. No behaviour change.
+- **Breaking for contributors (GLD-117, step 2):** the evaluation of rights left `core` for
+  `internal/rights`: the levels (`rights.LevelRead`…), the effective access (`EffectiveAccessTx`,
+  `EnsureAccessTx`, `Access`), the read filter (`Viewer`, `ViewerTx`, `ReadableSQL`), the
+  `Authorizer`, the scopes, `RequireCaller` and `OperatorID`, the access log and the default
+  grants. `rights.Access.Kind` and `AccessAuditEvent.SubjectKind` are plain strings (a
+  `core.SubjectKind`). The proto timestamp helpers moved to `rpckit` (`rpckit.TimestampOrNil`…).
+  Why: rights are the kernel's other half, not its subjects; as a package `core` imports and that
+  imports no core type, they are tested and read on their own. `core` keeps the rights it applies
+  itself (creator grants, the levels of a relationship change, `grants.go`), and identity (users,
+  roles, `RecordingVerifier`) stays in `core`, its RPCs being `CoreService`'s. No behaviour change.
 
 ## [0.36.0] - 2026-12-16
 

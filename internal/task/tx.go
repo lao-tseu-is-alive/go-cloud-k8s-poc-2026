@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -75,7 +76,7 @@ func CreateTx(ctx context.Context, q sqlkit.Querier, in CreateInput, origin Orig
 	// case; a task created by another component (circulation, portal, ...) is
 	// authorized by that component.
 	if origin.createdByPerson() {
-		if err := core.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, core.LevelManage); err != nil {
+		if err := rights.EnsureAccessTx(ctx, q, in.OperatorID, in.CaseID, rights.LevelManage); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -158,9 +159,9 @@ func MoveTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, move Move, oper
 // reopening need MANAGE.
 func ensureMoveAccessTx(ctx context.Context, q sqlkit.Querier, operatorID string, t *Task, move Move) error {
 	if move == MoveStart || move == MoveComplete {
-		return core.EnsureAssigneeOrAccessTx(ctx, q, operatorID, t.CaseID, t.AssigneeUserID, t.AssigneeOrgUnitID, core.LevelContribute)
+		return rights.EnsureAssigneeOrAccessTx(ctx, q, operatorID, t.CaseID, t.AssigneeUserID, t.AssigneeOrgUnitID, rights.LevelContribute)
 	}
-	return core.EnsureAccessTx(ctx, q, operatorID, t.CaseID, core.LevelManage)
+	return rights.EnsureAccessTx(ctx, q, operatorID, t.CaseID, rights.LevelManage)
 }
 
 // ensureManualTx refuses a direct change to a task another component manages.
@@ -226,7 +227,7 @@ func lockManualPendingTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, op
 	if err != nil {
 		return nil, err
 	}
-	if err := core.EnsureAccessTx(ctx, q, operatorID, t.CaseID, core.LevelManage); err != nil {
+	if err := rights.EnsureAccessTx(ctx, q, operatorID, t.CaseID, rights.LevelManage); err != nil {
 		return nil, err
 	}
 	return t, ensureManualTx(t)
@@ -241,11 +242,11 @@ func lockEditablePendingTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, 
 	if err != nil {
 		return nil, err
 	}
-	need := core.LevelManage
+	need := rights.LevelManage
 	if t.CreatedBy == operatorID {
-		need = core.LevelContribute
+		need = rights.LevelContribute
 	}
-	if err := core.EnsureAccessTx(ctx, q, operatorID, t.CaseID, need); err != nil {
+	if err := rights.EnsureAccessTx(ctx, q, operatorID, t.CaseID, need); err != nil {
 		return nil, err
 	}
 	return t, ensureManualTx(t)

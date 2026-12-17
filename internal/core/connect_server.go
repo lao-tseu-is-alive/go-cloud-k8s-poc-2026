@@ -8,24 +8,25 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated CoreService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedCoreServiceHandler
 }
 
 // NewConnectServer builds a CoreService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("core service is required")
 	}
@@ -40,7 +41,7 @@ func NewConnectServer(service *Service, authz *Authorizer, log *slog.Logger) (*C
 
 // CreateSubjectRef creates a subject identity + governance record.
 func (s *ConnectServer) CreateSubjectRef(ctx context.Context, req *connect.Request[goelandv1.CreateSubjectRefRequest]) (*connect.Response[goelandv1.CreateSubjectRefResponse], error) {
-	user, err := RequireCaller(ctx, ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ func (s *ConnectServer) CreateSubjectRef(ctx context.Context, req *connect.Reque
 		Kind:         SubjectKindFromProto(msg.Kind),
 		DisplayLabel: msg.DisplayLabel,
 		CanonicalURL: msg.CanonicalUrl,
-		OperatorID:   OperatorID(user),
+		OperatorID:   rights.OperatorID(user),
 		BusinessRef:  BusinessRefRequestFromProto(msg.BusinessRef),
 	}
 	if err := ApplyInitialGovernance(&in, msg.InitialMetadata); err != nil {
@@ -75,7 +76,7 @@ func (s *ConnectServer) GetSubjectRef(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, ScopeRead, id, LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	ref, md, audit, err := s.service.GetSubjectRef(ctx, id, req.Msg.IncludeMetadata, req.Msg.IncludeAuditSummary)
@@ -91,7 +92,7 @@ func (s *ConnectServer) GetSubjectRef(ctx context.Context, req *connect.Request[
 
 // LinkSubjects creates a typed, validated relationship.
 func (s *ConnectServer) LinkSubjects(ctx context.Context, req *connect.Request[goelandv1.LinkSubjectsRequest]) (*connect.Response[goelandv1.LinkSubjectsResponse], error) {
-	user, err := RequireCaller(ctx, ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -111,8 +112,8 @@ func (s *ConnectServer) LinkSubjects(ctx context.Context, req *connect.Request[g
 		TargetSubjectID:      targetID,
 		RelationshipTypeCode: req.Msg.RelationshipTypeCode,
 		RoleDetail:           req.Msg.RoleDetail,
-		OperatorID:           OperatorID(user),
-		ValidFrom:            TimePtrFromProto(req.Msg.ValidFrom),
+		OperatorID:           rights.OperatorID(user),
+		ValidFrom:            rpckit.TimePtrFromProto(req.Msg.ValidFrom),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -129,11 +130,11 @@ func (s *ConnectServer) AssignBusinessRef(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, ScopeWrite, id, LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
-	ref, ev, err := s.service.AssignBusinessRef(ctx, id, BusinessRefRequestFromProto(req.Msg.BusinessRef), OperatorID(user), req.Msg.Reason)
+	ref, ev, err := s.service.AssignBusinessRef(ctx, id, BusinessRefRequestFromProto(req.Msg.BusinessRef), rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -189,7 +190,7 @@ func (s *ConnectServer) SearchSubjects(ctx context.Context, req *connect.Request
 
 // UnlinkSubjects soft-deletes an existing relationship.
 func (s *ConnectServer) UnlinkSubjects(ctx context.Context, req *connect.Request[goelandv1.UnlinkSubjectsRequest]) (*connect.Response[goelandv1.UnlinkSubjectsResponse], error) {
-	user, err := RequireCaller(ctx, ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +201,7 @@ func (s *ConnectServer) UnlinkSubjects(ctx context.Context, req *connect.Request
 	if err := s.requireMembershipAdminFor(ctx, user, id); err != nil {
 		return nil, err
 	}
-	_, ev, err := s.service.UnlinkSubjects(ctx, id, OperatorID(user), req.Msg.Reason)
+	_, ev, err := s.service.UnlinkSubjects(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -212,7 +213,7 @@ func (s *ConnectServer) UnlinkSubjects(ctx context.Context, req *connect.Request
 
 // EndRelationship records the business end of an open relationship.
 func (s *ConnectServer) EndRelationship(ctx context.Context, req *connect.Request[goelandv1.EndRelationshipRequest]) (*connect.Response[goelandv1.EndRelationshipResponse], error) {
-	user, err := RequireCaller(ctx, ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -225,8 +226,8 @@ func (s *ConnectServer) EndRelationship(ctx context.Context, req *connect.Reques
 	}
 	rel, ev, err := s.service.EndRelationship(ctx, EndInput{
 		RelationshipID: id,
-		ValidTo:        TimePtrFromProto(req.Msg.ValidTo),
-		OperatorID:     OperatorID(user),
+		ValidTo:        rpckit.TimePtrFromProto(req.Msg.ValidTo),
+		OperatorID:     rights.OperatorID(user),
 		Reason:         req.Msg.Reason,
 	})
 	if err != nil {
@@ -244,7 +245,7 @@ func (s *ConnectServer) ListRelationships(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, ScopeRead, id, LevelRead)
+	user, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +291,7 @@ func (s *ConnectServer) SummarizeRelationships(ctx context.Context, req *connect
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, ScopeRead, id, LevelRead)
+	user, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +308,7 @@ func (s *ConnectServer) SummarizeRelationships(ctx context.Context, req *connect
 
 // ListRelationshipTypes lists the catalogue of allowed relationship types.
 func (s *ConnectServer) ListRelationshipTypes(ctx context.Context, req *connect.Request[goelandv1.ListRelationshipTypesRequest]) (*connect.Response[goelandv1.ListRelationshipTypesResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListRelationshipTypes(ctx, req.Msg.OnlyActive,
@@ -328,7 +329,7 @@ func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, ScopeRead, id, LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
@@ -338,8 +339,8 @@ func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Reques
 	result, err := s.service.ListAuditEvents(ctx, AuditFilter{
 		SubjectID: id,
 		EventType: req.Msg.EventType,
-		From:      TimePtrFromProto(req.Msg.From),
-		To:        TimePtrFromProto(req.Msg.To),
+		From:      rpckit.TimePtrFromProto(req.Msg.From),
+		To:        rpckit.TimePtrFromProto(req.Msg.To),
 		Limit:     int(req.Msg.PageSize),
 		Offset:    offset,
 	})
@@ -360,7 +361,7 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 
 // GetCurrentUser describes the authenticated caller.
 func (s *ConnectServer) GetCurrentUser(ctx context.Context, _ *connect.Request[goelandv1.GetCurrentUserRequest]) (*connect.Response[goelandv1.GetCurrentUserResponse], error) {
-	user, err := RequireCaller(ctx, ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +377,7 @@ func (s *ConnectServer) GetCurrentUser(ctx context.Context, _ *connect.Request[g
 
 // BatchGetUsers resolves operator ids to users.
 func (s *ConnectServer) BatchGetUsers(ctx context.Context, req *connect.Request[goelandv1.BatchGetUsersRequest]) (*connect.Response[goelandv1.BatchGetUsersResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	users, err := s.service.BatchGetUsers(ctx, req.Msg.UserIds)
@@ -388,7 +389,7 @@ func (s *ConnectServer) BatchGetUsers(ctx context.Context, req *connect.Request[
 
 // SearchUsers finds internal users by name or e-mail.
 func (s *ConnectServer) SearchUsers(ctx context.Context, req *connect.Request[goelandv1.SearchUsersRequest]) (*connect.Response[goelandv1.SearchUsersResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	users, err := s.service.SearchUsers(ctx, req.Msg.Query, int(req.Msg.PageSize))
@@ -400,7 +401,7 @@ func (s *ConnectServer) SearchUsers(ctx context.Context, req *connect.Request[go
 
 // ListAppRoles lists the application role catalogue.
 func (s *ConnectServer) ListAppRoles(ctx context.Context, _ *connect.Request[goelandv1.ListAppRolesRequest]) (*connect.Response[goelandv1.ListAppRolesResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	roles, err := s.service.ListAppRoles(ctx)
@@ -416,7 +417,7 @@ func (s *ConnectServer) ListAppRoles(ctx context.Context, _ *connect.Request[goe
 
 // ListRoleHolders lists the users currently holding a role.
 func (s *ConnectServer) ListRoleHolders(ctx context.Context, req *connect.Request[goelandv1.ListRoleHoldersRequest]) (*connect.Response[goelandv1.ListRoleHoldersResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	users, err := s.service.ListRoleHolders(ctx, req.Msg.RoleCode)
@@ -428,7 +429,7 @@ func (s *ConnectServer) ListRoleHolders(ctx context.Context, req *connect.Reques
 
 // ListUserRoles lists a user's role assignments.
 func (s *ConnectServer) ListUserRoles(ctx context.Context, req *connect.Request[goelandv1.ListUserRolesRequest]) (*connect.Response[goelandv1.ListUserRolesResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	roles, err := s.service.ListUserRoles(ctx, req.Msg.UserId, req.Msg.IncludeRevoked)
@@ -440,13 +441,13 @@ func (s *ConnectServer) ListUserRoles(ctx context.Context, req *connect.Request[
 
 // RegisterUser pre-registers an employee (administrators only, GLD-093).
 func (s *ConnectServer) RegisterUser(ctx context.Context, req *connect.Request[goelandv1.RegisterUserRequest]) (*connect.Response[goelandv1.RegisterUserResponse], error) {
-	admin, err := RequireCaller(ctx, ScopeAdmin)
+	admin, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
 	user, ev, err := s.service.RegisterUser(ctx, RegisterUserInput{
-		UserID: m.UserId, DisplayName: m.DisplayName, Email: m.Email, Reason: m.Reason, OperatorID: OperatorID(admin),
+		UserID: m.UserId, DisplayName: m.DisplayName, Email: m.Email, Reason: m.Reason, OperatorID: rights.OperatorID(admin),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -456,12 +457,12 @@ func (s *ConnectServer) RegisterUser(ctx context.Context, req *connect.Request[g
 
 // GrantUserRole grants an application role (administrators only).
 func (s *ConnectServer) GrantUserRole(ctx context.Context, req *connect.Request[goelandv1.GrantUserRoleRequest]) (*connect.Response[goelandv1.GrantUserRoleResponse], error) {
-	user, err := RequireCaller(ctx, ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	role, ev, err := s.service.GrantUserRole(ctx, RoleChangeInput{UserID: m.UserId, RoleCode: m.RoleCode, Reason: m.Reason, OperatorID: OperatorID(user)})
+	role, ev, err := s.service.GrantUserRole(ctx, RoleChangeInput{UserID: m.UserId, RoleCode: m.RoleCode, Reason: m.Reason, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -470,12 +471,12 @@ func (s *ConnectServer) GrantUserRole(ctx context.Context, req *connect.Request[
 
 // RevokeUserRole revokes an application role (administrators only).
 func (s *ConnectServer) RevokeUserRole(ctx context.Context, req *connect.Request[goelandv1.RevokeUserRoleRequest]) (*connect.Response[goelandv1.RevokeUserRoleResponse], error) {
-	user, err := RequireCaller(ctx, ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	role, ev, err := s.service.RevokeUserRole(ctx, RoleChangeInput{UserID: m.UserId, RoleCode: m.RoleCode, Reason: m.Reason, OperatorID: OperatorID(user)})
+	role, ev, err := s.service.RevokeUserRole(ctx, RoleChangeInput{UserID: m.UserId, RoleCode: m.RoleCode, Reason: m.Reason, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -493,7 +494,7 @@ func userRolesToProto(roles []*UserRole) []*goelandv1.UserRole {
 
 // CreateRelationshipType adds a relationship type (administrators only).
 func (s *ConnectServer) CreateRelationshipType(ctx context.Context, req *connect.Request[goelandv1.CreateRelationshipTypeRequest]) (*connect.Response[goelandv1.CreateRelationshipTypeResponse], error) {
-	user, err := RequireCaller(ctx, ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -502,7 +503,7 @@ func (s *ConnectServer) CreateRelationshipType(ctx context.Context, req *connect
 		Code: m.Code, Label: m.Label, SourceKind: SubjectKindFromProto(m.SourceKind), TargetKind: SubjectKindFromProto(m.TargetKind),
 		IsDirected: m.IsDirected, InverseLabel: m.InverseLabel, Description: m.Description,
 		Role:       RoleInput{Label: m.RoleLabel, Plural: m.RoleLabelPlural, End: RoleEndFromProto(m.RoleEnd), Preposition: m.RolePreposition},
-		OperatorID: OperatorID(user), Reason: m.Reason,
+		OperatorID: rights.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -514,7 +515,7 @@ func (s *ConnectServer) CreateRelationshipType(ctx context.Context, req *connect
 
 // UpdateRelationshipType changes a relationship type (administrators only).
 func (s *ConnectServer) UpdateRelationshipType(ctx context.Context, req *connect.Request[goelandv1.UpdateRelationshipTypeRequest]) (*connect.Response[goelandv1.UpdateRelationshipTypeResponse], error) {
-	user, err := RequireCaller(ctx, ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -523,7 +524,7 @@ func (s *ConnectServer) UpdateRelationshipType(ctx context.Context, req *connect
 		Label: m.Label, InverseLabel: m.InverseLabel, Description: m.Description, IsActive: m.IsActive,
 		RoleLabel: m.RoleLabel, RoleLabelPlural: m.RoleLabelPlural, RoleEnd: optionalRoleEnd(m.RoleEnd),
 		RolePreposition: m.RolePreposition,
-		OperatorID:      OperatorID(user), Reason: m.Reason,
+		OperatorID:      rights.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -542,15 +543,15 @@ func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
-	user, err := RequireCaller(ctx, ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	if !user.HasScope(ScopeAdmin) {
+	if !user.HasScope(rights.ScopeAdmin) {
 		if subjectID == nil {
 			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("the whole access log needs goeland:admin; name a subject"))
 		}
-		if err := s.authz.Require(ctx, user, *subjectID, LevelRead); err != nil {
+		if err := s.authz.Require(ctx, user, *subjectID, rights.LevelRead); err != nil {
 			return nil, err
 		}
 	}
@@ -562,10 +563,10 @@ func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	result, err := s.service.ListAccessAudit(ctx, AccessAuditFilter{
+	result, err := s.service.ListAccessAudit(ctx, rights.AccessAuditFilter{
 		Viewer: viewer, SubjectID: subjectID, UserID: req.Msg.UserId,
-		Action: AccessAction(req.Msg.Action), Outcome: AccessOutcome(req.Msg.Outcome),
-		From: TimePtrFromProto(req.Msg.From), To: TimePtrFromProto(req.Msg.To),
+		Action: rights.AccessAction(req.Msg.Action), Outcome: rights.AccessOutcome(req.Msg.Outcome),
+		From: rpckit.TimePtrFromProto(req.Msg.From), To: rpckit.TimePtrFromProto(req.Msg.To),
 		Limit: int(req.Msg.PageSize), Offset: offset, OrderBy: req.Msg.OrderBy,
 	})
 	if err != nil {
@@ -583,7 +584,7 @@ func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.
 
 // ListReferenceChanges pages the reference change log (administrators only).
 func (s *ConnectServer) ListReferenceChanges(ctx context.Context, req *connect.Request[goelandv1.ListReferenceChangesRequest]) (*connect.Response[goelandv1.ListReferenceChangesResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeAdmin); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeAdmin); err != nil {
 		return nil, err
 	}
 	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
@@ -614,7 +615,7 @@ func optionalRoleEnd(e *goelandv1.RoleEnd) *RoleEnd {
 
 // GetOutboxStatus describes the transactional outbox (administrators only, GLD-028).
 func (s *ConnectServer) GetOutboxStatus(ctx context.Context, _ *connect.Request[goelandv1.GetOutboxStatusRequest]) (*connect.Response[goelandv1.GetOutboxStatusResponse], error) {
-	if _, err := RequireCaller(ctx, ScopeAdmin); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeAdmin); err != nil {
 		return nil, err
 	}
 	status, err := s.service.OutboxStatus(ctx)
@@ -626,7 +627,7 @@ func (s *ConnectServer) GetOutboxStatus(ctx context.Context, _ *connect.Request[
 
 // ReplayOutboxEvents puts failed outbox events back in the queue (administrators only, GLD-028).
 func (s *ConnectServer) ReplayOutboxEvents(ctx context.Context, req *connect.Request[goelandv1.ReplayOutboxEventsRequest]) (*connect.Response[goelandv1.ReplayOutboxEventsResponse], error) {
-	user, err := RequireCaller(ctx, ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -638,7 +639,7 @@ func (s *ConnectServer) ReplayOutboxEvents(ctx context.Context, req *connect.Req
 		}
 		ids = append(ids, id)
 	}
-	n, err := s.service.ReplayOutbox(ctx, OperatorID(user), ids, req.Msg.AllFailed)
+	n, err := s.service.ReplayOutbox(ctx, rights.OperatorID(user), ids, req.Msg.AllFailed)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -654,7 +655,7 @@ var errMembershipNeedsAdmin = errors.New("the members of org units and security 
 // security groups are managed by administrators only (GLD-090), whatever level
 // a user holds on the unit or group.
 func requireMembershipAdmin(user *authadapter.AuthenticatedUser, typeCode string) error {
-	if membershipTypes[typeCode] && !user.HasScope(ScopeAdmin) {
+	if membershipTypes[typeCode] && !user.HasScope(rights.ScopeAdmin) {
 		return connect.NewError(connect.CodePermissionDenied, errMembershipNeedsAdmin)
 	}
 	return nil
@@ -663,17 +664,12 @@ func requireMembershipAdmin(user *authadapter.AuthenticatedUser, typeCode string
 // requireMembershipAdminFor is requireMembershipAdmin for an existing
 // relationship; an unknown one is left to the service (NOT_FOUND).
 func (s *ConnectServer) requireMembershipAdminFor(ctx context.Context, user *authadapter.AuthenticatedUser, relationshipID uuid.UUID) error {
-	var code string
-	err := s.authz.q.QueryRow(ctx, relationshipCodeSQL, pgx.NamedArgs{"id": relationshipID}).Scan(&code)
-	if errors.Is(err, pgx.ErrNoRows) {
+	code, err := s.service.Repo().RelationshipTypeCode(ctx, relationshipID)
+	if errors.Is(err, apperr.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
-		return rpckit.ToConnectError(s.authz.log, "relationship", err)
+		return rpckit.ToConnectError(s.log, "relationship", err)
 	}
 	return requireMembershipAdmin(user, code)
 }
-
-// relationshipCodeSQL reads the type code of a relationship.
-const relationshipCodeSQL = `
-SELECT rt.code FROM subject_relationship r JOIN relationship_type rt ON rt.id = r.relationship_type_id WHERE r.id = @id;`

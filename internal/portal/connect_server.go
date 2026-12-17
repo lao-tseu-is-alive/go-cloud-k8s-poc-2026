@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes the citizen's side through the generated PortalService contract.
@@ -199,13 +200,13 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 // PortalStaffService contract.
 type StaffConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedPortalStaffServiceHandler
 }
 
 // NewStaffConnectServer builds a PortalStaffService ConnectServer. A nil logger falls back to slog.Default.
-func NewStaffConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*StaffConnectServer, error) {
+func NewStaffConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*StaffConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("portal service is required")
 	}
@@ -220,7 +221,7 @@ func NewStaffConnectServer(service *Service, authz *core.Authorizer, log *slog.L
 
 // ShareWithRequester shares an entry or a document version with the requester of a case.
 func (s *StaffConnectServer) ShareWithRequester(ctx context.Context, req *connect.Request[goelandv1.ShareWithRequesterRequest]) (*connect.Response[goelandv1.ShareWithRequesterResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +229,7 @@ func (s *StaffConnectServer) ShareWithRequester(ctx context.Context, req *connec
 	if err != nil {
 		return nil, err
 	}
-	in.OperatorID = core.OperatorID(user)
+	in.OperatorID = rights.OperatorID(user)
 	share, ev, err := s.service.Share(ctx, in)
 	if err != nil {
 		return nil, s.mapError(err)
@@ -265,7 +266,7 @@ func (s *StaffConnectServer) ListRequesterShares(ctx context.Context, req *conne
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, caseID, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, caseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	shares, portal, err := s.service.ListShares(ctx, caseID)
@@ -305,7 +306,7 @@ func (s *StaffConnectServer) blankUnreadableDocuments(ctx context.Context, share
 
 // CreatePortalAccount gives a citizen a portal account (administrators).
 func (s *StaffConnectServer) CreatePortalAccount(ctx context.Context, req *connect.Request[goelandv1.CreatePortalAccountRequest]) (*connect.Response[goelandv1.CreatePortalAccountResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +314,7 @@ func (s *StaffConnectServer) CreatePortalAccount(ctx context.Context, req *conne
 	if err != nil {
 		return nil, err
 	}
-	account, ev, err := s.service.CreateAccount(ctx, actorID, req.Msg.ExternalId, core.OperatorID(user))
+	account, ev, err := s.service.CreateAccount(ctx, actorID, req.Msg.ExternalId, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -322,7 +323,7 @@ func (s *StaffConnectServer) CreatePortalAccount(ctx context.Context, req *conne
 
 // DisablePortalAccount disables a portal account (administrators).
 func (s *StaffConnectServer) DisablePortalAccount(ctx context.Context, req *connect.Request[goelandv1.DisablePortalAccountRequest]) (*connect.Response[goelandv1.DisablePortalAccountResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -330,7 +331,7 @@ func (s *StaffConnectServer) DisablePortalAccount(ctx context.Context, req *conn
 	if err != nil {
 		return nil, err
 	}
-	account, ev, err := s.service.DisableAccount(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	account, ev, err := s.service.DisableAccount(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -339,7 +340,7 @@ func (s *StaffConnectServer) DisablePortalAccount(ctx context.Context, req *conn
 
 // ListPortalAccounts returns the portal accounts of an actor (administrators).
 func (s *StaffConnectServer) ListPortalAccounts(ctx context.Context, req *connect.Request[goelandv1.ListPortalAccountsRequest]) (*connect.Response[goelandv1.ListPortalAccountsResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeAdmin); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeAdmin); err != nil {
 		return nil, err
 	}
 	actorID, err := rpckit.ParseUUID(req.Msg.ActorId)

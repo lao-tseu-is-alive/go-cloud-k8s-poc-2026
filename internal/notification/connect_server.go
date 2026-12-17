@@ -10,21 +10,21 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated NotificationService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedNotificationServiceHandler
 }
 
 // NewConnectServer builds a NotificationService ConnectServer; authz resolves
 // the reader's READ filter. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("notification service is required")
 	}
@@ -89,11 +89,11 @@ func (s *ConnectServer) MarkNotificationsRead(ctx context.Context, req *connect.
 
 // GetMyNotificationPreferences returns the caller's preferences.
 func (s *ConnectServer) GetMyNotificationPreferences(ctx context.Context, _ *connect.Request[goelandv1.GetMyNotificationPreferencesRequest]) (*connect.Response[goelandv1.GetMyNotificationPreferencesResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	prefs, err := s.service.Preferences(ctx, core.OperatorID(user), StaffCategories)
+	prefs, err := s.service.Preferences(ctx, rights.OperatorID(user), StaffCategories)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -102,11 +102,11 @@ func (s *ConnectServer) GetMyNotificationPreferences(ctx context.Context, _ *con
 
 // UpdateMyNotificationPreferences records the caller's preferences.
 func (s *ConnectServer) UpdateMyNotificationPreferences(ctx context.Context, req *connect.Request[goelandv1.UpdateMyNotificationPreferencesRequest]) (*connect.Response[goelandv1.UpdateMyNotificationPreferencesResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	prefs, err := s.service.UpdatePreferences(ctx, core.OperatorID(user), StaffCategories, PreferencesFromProto(req.Msg.Preferences))
+	prefs, err := s.service.UpdatePreferences(ctx, rights.OperatorID(user), StaffCategories, PreferencesFromProto(req.Msg.Preferences))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -140,7 +140,7 @@ func (s *ConnectServer) ListMyNotificationSubscriptions(ctx context.Context, req
 
 // SetMyNotificationSubscription subscribes the caller, for itself only.
 func (s *ConnectServer) SetMyNotificationSubscription(ctx context.Context, req *connect.Request[goelandv1.SetMyNotificationSubscriptionRequest]) (*connect.Response[goelandv1.SetMyNotificationSubscriptionResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +152,7 @@ func (s *ConnectServer) SetMyNotificationSubscription(ctx context.Context, req *
 		}
 		in.CaseID = &id
 	}
-	sub, err := s.service.Subscribe(ctx, core.OperatorID(user), in)
+	sub, err := s.service.Subscribe(ctx, rights.OperatorID(user), in)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -161,7 +161,7 @@ func (s *ConnectServer) SetMyNotificationSubscription(ctx context.Context, req *
 
 // DeleteMyNotificationSubscription ends one of the caller's subscriptions.
 func (s *ConnectServer) DeleteMyNotificationSubscription(ctx context.Context, req *connect.Request[goelandv1.DeleteMyNotificationSubscriptionRequest]) (*connect.Response[goelandv1.DeleteMyNotificationSubscriptionResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +169,7 @@ func (s *ConnectServer) DeleteMyNotificationSubscription(ctx context.Context, re
 	if err != nil {
 		return nil, err
 	}
-	if err := s.service.Unsubscribe(ctx, core.OperatorID(user), id); err != nil {
+	if err := s.service.Unsubscribe(ctx, rights.OperatorID(user), id); err != nil {
 		return nil, s.mapError(err)
 	}
 	return connect.NewResponse(&goelandv1.DeleteMyNotificationSubscriptionResponse{}), nil
@@ -177,12 +177,12 @@ func (s *ConnectServer) DeleteMyNotificationSubscription(ctx context.Context, re
 
 // UpdateMyNotificationDigest records the caller's digest period.
 func (s *ConnectServer) UpdateMyNotificationDigest(ctx context.Context, req *connect.Request[goelandv1.UpdateMyNotificationDigestRequest]) (*connect.Response[goelandv1.UpdateMyNotificationDigestResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
 	d := req.Msg.GetDigest()
-	digest, err := s.service.SetDigest(ctx, core.OperatorID(user), Digest{PeriodHours: d.GetPeriodHours(), SendHour: d.GetSendHour()})
+	digest, err := s.service.SetDigest(ctx, rights.OperatorID(user), Digest{PeriodHours: d.GetPeriodHours(), SendHour: d.GetSendHour()})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -191,7 +191,7 @@ func (s *ConnectServer) UpdateMyNotificationDigest(ctx context.Context, req *con
 
 // ListFailedNotifications pages the given-up e-mails for administrators.
 func (s *ConnectServer) ListFailedNotifications(ctx context.Context, req *connect.Request[goelandv1.ListFailedNotificationsRequest]) (*connect.Response[goelandv1.ListFailedNotificationsResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeAdmin); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeAdmin); err != nil {
 		return nil, err
 	}
 	list, next, err := s.service.ListFailed(ctx, int(req.Msg.PageSize), req.Msg.PageToken)

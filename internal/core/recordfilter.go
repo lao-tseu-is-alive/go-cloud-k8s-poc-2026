@@ -3,6 +3,7 @@ package core
 import (
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // RecordFilter is what every subject list filters on besides its own fields
@@ -44,13 +45,9 @@ func RecordFilterSQL(alias string) string {
         SELECT ae.subject_id FROM audit_event ae WHERE ae.actor_user_id = @activity_of
         UNION
         SELECT aa.subject_id FROM access_audit_event aa
-         WHERE aa.user_id = @activity_of AND aa.outcome = 'GRANTED' AND aa.action IN ` + consultedActionsSQL + `))
+         WHERE aa.user_id = @activity_of AND aa.outcome = 'GRANTED' AND aa.action IN ` + rights.ConsultedActionsSQL + `))
   AND ` + sqlkit.TimeRangeSQL(alias+".created_at", "created")
 }
-
-// consultedActionsSQL lists the access log actions that count as consulting a
-// subject (GLD-088): reading it (READ_SENSITIVE before GLD-089) or downloading it.
-const consultedActionsSQL = `('READ', 'READ_SENSITIVE', 'DOWNLOAD')`
 
 // MyActivitySort is the order_by of a list of the caller's activity without
 // one (GLD-088): its last activity first.
@@ -63,7 +60,7 @@ func MyActivitySortField(idExpr string) sqlkit.SortField {
 	return sqlkit.SortField{Nullable: true, Expr: `greatest(
     (SELECT max(ae.occurred_at) FROM audit_event ae WHERE ae.subject_id = ` + idExpr + ` AND ae.actor_user_id = @activity_of),
     (SELECT max(aa.occurred_at) FROM access_audit_event aa
-      WHERE aa.subject_id = ` + idExpr + ` AND aa.user_id = @activity_of AND aa.outcome = 'GRANTED' AND aa.action IN ` + consultedActionsSQL + `))`}
+      WHERE aa.subject_id = ` + idExpr + ` AND aa.user_id = @activity_of AND aa.outcome = 'GRANTED' AND aa.action IN ` + rights.ConsultedActionsSQL + `))`}
 }
 
 // MyActivityRequest applies a list request's my_activity flag (GLD-088): the

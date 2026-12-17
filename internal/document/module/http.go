@@ -21,12 +21,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // uploadFormField is the multipart form field carrying the file bytes.
@@ -63,7 +63,7 @@ type uploadResponse struct {
 func uploadHandler(docs *document.Service, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, _ := authadapter.UserFromContext(r.Context())
-		res, ok := IngestUpload(w, r, docs, core.OperatorID(user), log)
+		res, ok := IngestUpload(w, r, docs, rights.OperatorID(user), log)
 		if !ok {
 			return
 		}
@@ -102,7 +102,7 @@ func contentHandler(docs *document.Service, store blobstore.Store, log *slog.Log
 			return
 		}
 		user, _ := authadapter.UserFromContext(r.Context())
-		blob, err := docs.Content(r.Context(), core.OperatorID(user), documentID, versionID)
+		blob, err := docs.Content(r.Context(), rights.OperatorID(user), documentID, versionID)
 		if err != nil {
 			writeContentError(w, log, err)
 			return
@@ -293,9 +293,9 @@ func (m *Module) MountHTTP(mux *http.ServeMux) error {
 		return errors.New("document module: a BlobStore is required to mount the upload and content routes")
 	}
 	log := m.deps.Logger
-	mux.Handle("POST /api/documents/upload", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopeWrite,
+	mux.Handle("POST /api/documents/upload", httpserver.BearerAuth(m.deps.Verifier, log, rights.ScopeWrite,
 		http.MaxBytesHandler(uploadHandler(m.service, log), m.cfg.MaxUploadBytes)))
-	mux.Handle("GET /api/documents/{id}/content", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopeRead,
+	mux.Handle("GET /api/documents/{id}/content", httpserver.BearerAuth(m.deps.Verifier, log, rights.ScopeRead,
 		contentHandler(m.service, m.deps.BlobStore, log)))
 	return nil
 }

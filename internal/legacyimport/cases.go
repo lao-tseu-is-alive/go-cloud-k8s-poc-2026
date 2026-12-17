@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -31,11 +32,11 @@ const (
 
 // grantLevels maps the legacy IdDroit to the POC levels; 5 (Aucun accès) has
 // no equivalent (there is no deny level) and is left out.
-var grantLevels = map[int16]core.Level{
-	1: core.LevelFullControl, // Contrôle total
-	2: core.LevelManage,      // Edition
-	3: core.LevelContribute,  // Ajout suivis/documents
-	4: core.LevelRead,        // Consultation affaire confidentielle
+var grantLevels = map[int16]rights.Level{
+	1: rights.LevelFullControl, // Contrôle total
+	2: rights.LevelManage,      // Edition
+	3: rights.LevelContribute,  // Ajout suivis/documents
+	4: rights.LevelRead,        // Consultation affaire confidentielle
 }
 
 // sourceCaseType is a legacy case type with its share of confidential cases.
@@ -71,7 +72,7 @@ func (imp *Importer) importCaseTypes(ctx context.Context, c *StageCounts) error 
 		}
 		level := 0
 		if t.ConfidentialShare > confidentialTypeShare {
-			level = core.ConfidentialLevel
+			level = rights.ConfidentialLevel
 			c.adjust("confidential by default")
 		}
 		rows = append(rows, []any{id, "LEG_" + strconv.FormatInt(t.ID, 10), label, t.Description, t.Active, level})
@@ -159,7 +160,7 @@ func (imp *Importer) caseSubject(a *sourceCase) subject {
 	s.createdAt, s.updatedAt, s.createdBy = a.CreatedAt, a.UpdatedAt, imp.operator(a.CreatorID)
 	s.businessRef, s.businessRefNS = strconv.FormatInt(a.ID, 10), CaseRefNamespace
 	if a.Confidential {
-		s.confidentiality = core.ConfidentialLevel
+		s.confidentiality = rights.ConfidentialLevel
 	}
 	return s
 }
@@ -236,11 +237,11 @@ func (imp *Importer) grantRow(caseID uuid.UUID, subjectKind core.SubjectKind, ki
 			c.skip("unknown employee")
 			return nil
 		}
-		return []any{caseID, string(core.GranteeUser), strconv.FormatInt(granteeID, 10), nil, int16(level), OperatorID, grantReason}
+		return []any{caseID, string(rights.GranteeUser), strconv.FormatInt(granteeID, 10), nil, int16(level), OperatorID, grantReason}
 	case "O", "G":
-		granteeSubject, granteeKind := core.SubjectKindOrgUnit, core.GranteeOrgUnit
+		granteeSubject, granteeKind := core.SubjectKindOrgUnit, rights.GranteeOrgUnit
 		if kind == "G" {
-			granteeSubject, granteeKind = core.SubjectKindGroup, core.GranteeGroup
+			granteeSubject, granteeKind = core.SubjectKindGroup, rights.GranteeGroup
 		}
 		grantee := ID(string(granteeSubject), granteeID)
 		if !imp.known(grantee, granteeSubject) {

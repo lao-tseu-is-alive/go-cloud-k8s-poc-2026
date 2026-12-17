@@ -11,11 +11,12 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Repository persists grants and groups; PostgresRepository implements it.
 type Repository interface {
-	MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (core.Access, error)
+	MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (rights.Access, error)
 	ListGrants(ctx context.Context, operatorID string, subjectID uuid.UUID, includeRevoked bool) ([]*Grant, error)
 	SetGrant(ctx context.Context, in SetGrantInput) (*Grant, *core.AuditEvent, error)
 	RevokeGrant(ctx context.Context, grantID uuid.UUID, operatorID, reason string) (*Grant, *core.AuditEvent, error)
@@ -46,7 +47,7 @@ func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 }
 
 // MyAccess returns the caller's effective level on a subject.
-func (s *Service) MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (core.Access, error) {
+func (s *Service) MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (rights.Access, error) {
 	return s.repo.MyAccess(ctx, userID, subjectID)
 }
 
@@ -59,7 +60,7 @@ func (s *Service) ListGrants(ctx context.Context, operatorID string, subjectID u
 func (s *Service) SetGrant(ctx context.Context, in SetGrantInput) (*Grant, *core.AuditEvent, error) {
 	in.GranteeID, in.Reason = strings.TrimSpace(in.GranteeID), strings.TrimSpace(in.Reason)
 	switch {
-	case in.GranteeKind != core.GranteeUser && in.GranteeKind != core.GranteeGroup && in.GranteeKind != core.GranteeOrgUnit:
+	case in.GranteeKind != rights.GranteeUser && in.GranteeKind != rights.GranteeGroup && in.GranteeKind != rights.GranteeOrgUnit:
 		return nil, nil, fmt.Errorf("%w: unknown grantee kind %q", apperr.ErrInvalidInput, in.GranteeKind)
 	case in.GranteeID == "":
 		return nil, nil, fmt.Errorf("%w: grantee id is required", apperr.ErrInvalidInput)

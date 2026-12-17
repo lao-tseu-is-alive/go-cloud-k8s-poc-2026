@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Repository persists transversal core entities: subjects, governance metadata,
@@ -20,7 +21,9 @@ type Repository interface {
 	UnlinkSubjects(ctx context.Context, relationshipID uuid.UUID, operatorID, reason string) (*SubjectRelationship, *AuditEvent, error)
 	EndRelationship(ctx context.Context, in EndInput) (*SubjectRelationship, *AuditEvent, error)
 	ListRelationships(ctx context.Context, filter RelationshipFilter) (RelationshipResult, error)
-	SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*RelationshipGroup, error)
+	// RelationshipTypeCode returns the type code of a relationship (apperr.ErrNotFound when unknown).
+	RelationshipTypeCode(ctx context.Context, id uuid.UUID) (string, error)
+	SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer rights.Viewer) ([]*RelationshipGroup, error)
 	ListRelationshipTypes(ctx context.Context, onlyActive bool, sourceKind, targetKind SubjectKind) ([]*RelationshipType, error)
 	AppendAuditEvent(ctx context.Context, ev AuditEvent) (*AuditEvent, error)
 	CreateRelationshipType(ctx context.Context, in RelationshipTypeInput) (*RelationshipType, *ReferenceChange, error)
@@ -31,7 +34,7 @@ type Repository interface {
 	OutboxStatus(ctx context.Context, registered []string) (outbox.Status, error)
 	// ReplayOutbox puts failed outbox events back in the queue: those of ids, or all.
 	ReplayOutbox(ctx context.Context, ids []uuid.UUID, all bool) (int32, error)
-	ListAccessAudit(ctx context.Context, filter AccessAuditFilter) (AccessAuditResult, error)
+	ListAccessAudit(ctx context.Context, filter rights.AccessAuditFilter) (rights.AccessAuditResult, error)
 	RecordUser(ctx context.Context, profile UserProfile) (*AppUser, error)
 	RegisterUser(ctx context.Context, in RegisterUserInput) (*AppUser, *AuditEvent, error)
 	GetUsers(ctx context.Context, userIDs []string) ([]*AppUser, error)

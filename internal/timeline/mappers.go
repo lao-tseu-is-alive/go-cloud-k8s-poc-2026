@@ -2,7 +2,6 @@ package timeline
 
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
@@ -24,19 +23,19 @@ func DomainToProto(e *Entry) *goelandv1.TimelineEntry {
 		Title:              e.Title,
 		Body:               e.Body,
 		Visibility:         goelandv1.TimelineVisibility(e.Visibility),
-		OccurredAt:         core.TimestampOrNil(e.OccurredAt),
+		OccurredAt:         rpckit.TimestampOrNil(e.OccurredAt),
 		CorrectsEntryId:    rpckit.UUIDPtrString(e.CorrectsEntryID),
 		CorrectedByEntryId: rpckit.UUIDPtrString(e.CorrectedByEntryID),
 		Documents:          documents,
-		CreatedAt:          core.TimestampOrNil(e.CreatedAt),
+		CreatedAt:          rpckit.TimestampOrNil(e.CreatedAt),
 		CreatedBy:          e.CreatedBy,
-		UpdatedAt:          core.TimestampPtrOrNil(e.UpdatedAt),
+		UpdatedAt:          rpckit.TimestampPtrOrNil(e.UpdatedAt),
 		UpdatedBy:          e.UpdatedBy,
-		ValidatedAt:        core.TimestampPtrOrNil(e.ValidatedAt),
+		ValidatedAt:        rpckit.TimestampPtrOrNil(e.ValidatedAt),
 		ValidatedBy:        e.ValidatedBy,
-		LockedAt:           core.TimestampPtrOrNil(e.LockedAt),
+		LockedAt:           rpckit.TimestampPtrOrNil(e.LockedAt),
 		LockedBy:           e.LockedBy,
-		WithdrawnAt:        core.TimestampPtrOrNil(e.WithdrawnAt),
+		WithdrawnAt:        rpckit.TimestampPtrOrNil(e.WithdrawnAt),
 		WithdrawnBy:        e.WithdrawnBy,
 		WithdrawalReason:   e.WithdrawalReason,
 		Metadata:           rpckit.StructFromMap(e.Metadata),
@@ -67,7 +66,7 @@ func LinkToProto(link *DocumentLink) *goelandv1.TimelineDocumentLink {
 		DocumentLabel:     link.DocumentLabel,
 		DocumentVersionId: rpckit.UUIDPtrString(link.DocumentVersionID),
 		DocumentVersionNo: versionNo,
-		CreatedAt:         core.TimestampOrNil(link.CreatedAt),
+		CreatedAt:         rpckit.TimestampOrNil(link.CreatedAt),
 		CreatedBy:         link.CreatedBy,
 	}
 }

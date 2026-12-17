@@ -8,6 +8,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -73,7 +74,7 @@ func FormatAllocatedBusinessRef(period string, sequence int64) string {
 // LookupFilter selects subjects by business reference.
 type LookupFilter struct {
 	// Viewer is who looks up: only the subjects it may read are returned (GLD-049).
-	Viewer Viewer
+	Viewer rights.Viewer
 	// BusinessRef is the required, exact reference to find.
 	BusinessRef string
 	// Namespace restricts the match to one namespace; empty matches any namespace,

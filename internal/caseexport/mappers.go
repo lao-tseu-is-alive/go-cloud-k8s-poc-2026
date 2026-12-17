@@ -2,7 +2,7 @@ package caseexport
 
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // statusToProto maps a job state to its proto enum.
@@ -25,10 +25,10 @@ func ToProto(exp *Export) *goelandv1.CaseExport {
 		Status:      statusToProto[exp.Status],
 		RequestedBy: exp.RequestedBy,
 		Reason:      exp.Reason,
-		RequestedAt: core.TimestampOrNil(exp.RequestedAt),
-		StartedAt:   core.TimestampPtrOrNil(exp.StartedAt),
-		FinishedAt:  core.TimestampPtrOrNil(exp.FinishedAt),
-		ExpiresAt:   core.TimestampPtrOrNil(exp.ExpiresAt),
+		RequestedAt: rpckit.TimestampOrNil(exp.RequestedAt),
+		StartedAt:   rpckit.TimestampPtrOrNil(exp.StartedAt),
+		FinishedAt:  rpckit.TimestampPtrOrNil(exp.FinishedAt),
+		ExpiresAt:   rpckit.TimestampPtrOrNil(exp.ExpiresAt),
 		SizeBytes:   exp.SizeBytes,
 		Sha256:      exp.SHA256,
 		Error:       exp.Error,

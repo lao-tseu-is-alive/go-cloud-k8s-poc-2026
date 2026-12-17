@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // recentAuditLimit bounds the number of audit events returned inline with a subject.
@@ -206,7 +207,7 @@ func (s *Service) ListRelationships(ctx context.Context, filter RelationshipFilt
 // SubjectRelationships returns the non-unlinked relationships of a subject in
 // both directions (outgoing first), up to sqlkit.MaxPageSize each, for detail pages,
 // leaving out those whose other end viewer may not read.
-func (s *Service) SubjectRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*SubjectRelationship, error) {
+func (s *Service) SubjectRelationships(ctx context.Context, subjectID uuid.UUID, viewer rights.Viewer) ([]*SubjectRelationship, error) {
 	var all []*SubjectRelationship
 	for _, outgoing := range []bool{true, false} {
 		res, err := s.ListRelationships(ctx, RelationshipFilter{SubjectID: subjectID, Outgoing: outgoing, Limit: sqlkit.MaxPageSize, Viewer: viewer})
@@ -302,4 +303,10 @@ func (s *Service) BatchGetUsers(ctx context.Context, userIDs []string) ([]*AppUs
 		return nil, fmt.Errorf("%w: at most %d user ids", apperr.ErrInvalidInput, MaxBatchUsers)
 	}
 	return s.repo.GetUsers(ctx, ids)
+}
+
+// ListAccessAudit pages the access log (rights.ListAccessAudit); the caller has
+// checked who may read it.
+func (s *Service) ListAccessAudit(ctx context.Context, filter rights.AccessAuditFilter) (rights.AccessAuditResult, error) {
+	return s.repo.ListAccessAudit(ctx, filter)
 }

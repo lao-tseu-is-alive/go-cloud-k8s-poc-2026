@@ -9,8 +9,8 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated CaseExportService contract.
@@ -38,11 +38,11 @@ func (s *ConnectServer) RequestCaseExport(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
-	exp, err := s.service.RequestExport(ctx, RequestInput{CaseID: caseID, Reason: req.Msg.Reason, OperatorID: core.OperatorID(user)})
+	exp, err := s.service.RequestExport(ctx, RequestInput{CaseID: caseID, Reason: req.Msg.Reason, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -55,11 +55,11 @@ func (s *ConnectServer) GetCaseExport(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	exp, err := s.service.Get(ctx, id, core.OperatorID(user), user.HasScope(core.ScopeAdmin))
+	exp, err := s.service.Get(ctx, id, rights.OperatorID(user), user.HasScope(rights.ScopeAdmin))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -72,11 +72,11 @@ func (s *ConnectServer) ListCaseExports(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	list, err := s.service.List(ctx, caseID, core.OperatorID(user), user.HasScope(core.ScopeAdmin))
+	list, err := s.service.List(ctx, caseID, rights.OperatorID(user), user.HasScope(rights.ScopeAdmin))
 	if err != nil {
 		return nil, s.mapError(err)
 	}

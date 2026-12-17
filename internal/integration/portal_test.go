@@ -18,6 +18,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -84,13 +85,13 @@ func TestPortalCitizenView(t *testing.T) {
 	f := newPortalFixture(t, env)
 	ctx := env.ctx
 
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopeRead, core.ScopeWrite, core.ScopeAdmin)); !errors.Is(err, apperr.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, rights.ScopeRead, rights.ScopeWrite, rights.ScopeAdmin)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("an employee's token is not a citizen's: %v", err)
 	}
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, "8"+f.external, core.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, "8"+f.external, rights.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("a citizen without an account is refused: %v", err)
 	}
-	c, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal))
+	c, err := f.svc.Citizen(ctx, citizenToken(t, f.external, rights.ScopePortal))
 	if err != nil || c.ActorID != f.actorID || c.OperatorID() != "portal:"+f.actorID.String() {
 		t.Fatalf("the citizen: %+v (%v)", c, err)
 	}
@@ -248,7 +249,7 @@ func assertClosedAndDisabled(t *testing.T, env *testEnv, f *portalFixture, reque
 	if _, _, err := f.svc.DisableAccount(ctx, accounts[0].ID, testOperator, "départ"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, rights.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("a disabled account is refused: %v", err)
 	}
 }

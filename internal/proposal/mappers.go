@@ -22,7 +22,7 @@ func DomainToProto(p *Proposal) *goelandv1.Proposal {
 		Kind: goelandv1.ProposalKind(p.Kind), Status: goelandv1.ProposalStatus(p.Status),
 		Channel: p.Channel, ClientName: p.ClientName, ClientVersion: p.ClientVersion, DeclaredModel: p.DeclaredModel,
 		Rationale: p.Rationale, ProposedFor: p.ProposedFor, CreatedAt: timestamppb.New(p.CreatedAt),
-		DecidedAt: core.TimestampPtrOrNil(p.DecidedAt), DecisionReason: p.DecisionReason, StepLabel: p.StepLabel,
+		DecidedAt: rpckit.TimestampPtrOrNil(p.DecidedAt), DecisionReason: p.DecisionReason, StepLabel: p.StepLabel,
 	}
 	if proposed, err := ContentFromMap(p.Kind, p.Proposed); err == nil {
 		out.Proposed = ContentToProto(proposed)
@@ -56,7 +56,7 @@ func ContentToProto(c Content) *goelandv1.ProposalContent {
 	switch {
 	case c.Task != nil:
 		t := c.Task
-		wire := &goelandv1.TaskProposal{TaskTypeCode: t.TypeCode, Title: t.Title, Description: t.Description, DueAt: core.TimestampPtrOrNil(t.DueAt)}
+		wire := &goelandv1.TaskProposal{TaskTypeCode: t.TypeCode, Title: t.Title, Description: t.Description, DueAt: rpckit.TimestampPtrOrNil(t.DueAt)}
 		if t.AssigneeUserID != nil {
 			wire.AssigneeUserId = *t.AssigneeUserID
 		}
@@ -114,7 +114,7 @@ func TaskFromProto(in *goelandv1.TaskProposal) (*TaskPayload, error) {
 		return nil, err
 	}
 	out := &TaskPayload{TypeCode: in.TaskTypeCode, Title: in.Title, Description: in.Description,
-		DueAt: core.TimePtrFromProto(in.DueAt), AssigneeOrgUnitID: unit}
+		DueAt: rpckit.TimePtrFromProto(in.DueAt), AssigneeOrgUnitID: unit}
 	if in.AssigneeUserId != "" {
 		out.AssigneeUserID = &in.AssigneeUserId
 	}

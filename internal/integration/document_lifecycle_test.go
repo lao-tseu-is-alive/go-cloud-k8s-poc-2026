@@ -11,13 +11,14 @@ import (
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const testOperator = "integration-operator"
 
 // operatorViewer reads as the test operator without groups or units: it sees
 // what is public and what testOperator created (its creator grant).
-var operatorViewer = core.Viewer{UserID: testOperator}
+var operatorViewer = rights.Viewer{UserID: testOperator}
 
 // TestMigrationsIdempotentAndSeeded asserts the embedded schema applies cleanly a
 // second time and that the reference data (document types) is present afterwards.

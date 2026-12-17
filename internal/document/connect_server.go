@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated DocumentService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedDocumentServiceHandler
 }
 
 // NewConnectServer builds a DocumentService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("document service is required")
 	}
@@ -38,7 +39,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // CreateDocument registers a new document.
 func (s *ConnectServer) CreateDocument(ctx context.Context, req *connect.Request[goelandv1.CreateDocumentRequest]) (*connect.Response[goelandv1.CreateDocumentResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +70,7 @@ func (s *ConnectServer) CreateDocument(ctx context.Context, req *connect.Request
 		Language:         msg.Language,
 		PageCount:        msg.PageCount,
 		Metadata:         rpckit.StructToMap(msg.Metadata),
-		OperatorID:       core.OperatorID(user),
+		OperatorID:       rights.OperatorID(user),
 		LinkToCaseID:     linkCase,
 	}
 	if err := core.ApplyInitialGovernance(&in.Governance, msg.InitialGovernance); err != nil {
@@ -96,7 +97,7 @@ func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +111,7 @@ func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Req
 		IsRecord:      req.Msg.IsRecord,
 		PageCount:     req.Msg.PageCount,
 		Metadata:      rpckit.StructToMap(req.Msg.Metadata),
-		OperatorID:    core.OperatorID(user),
+		OperatorID:    rights.OperatorID(user),
 		Reason:        req.Msg.Reason,
 	})
 	if err != nil {
@@ -129,7 +130,7 @@ func (s *ConnectServer) ListDocumentVersions(ctx context.Context, req *connect.R
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, id, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	versions, err := s.service.ListVersions(ctx, id)
@@ -185,7 +186,7 @@ func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +200,7 @@ func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect
 		OfficialDate:    officialDate,
 		Language:        req.Msg.Language,
 		Metadata:        rpckit.StructToMap(req.Msg.Metadata),
-		OperatorID:      core.OperatorID(user),
+		OperatorID:      rights.OperatorID(user),
 		Reason:          req.Msg.Reason,
 		ExpectedVersion: req.Msg.ExpectedVersion,
 	})
@@ -218,11 +219,11 @@ func (s *ConnectServer) FinalizeDocument(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
-	doc, ev, err := s.service.Finalize(ctx, id, core.OperatorID(user), req.Msg.Reason, req.Msg.AlsoLockGovernance)
+	doc, ev, err := s.service.Finalize(ctx, id, rights.OperatorID(user), req.Msg.Reason, req.Msg.AlsoLockGovernance)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -240,7 +241,7 @@ func (s *ConnectServer) VerifyDocumentIntegrity(ctx context.Context, req *connec
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, id, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	doc, verified, err := s.service.Verify(ctx, id, req.Msg.ExpectedSha256)
@@ -250,7 +251,7 @@ func (s *ConnectServer) VerifyDocumentIntegrity(ctx context.Context, req *connec
 	resp := &goelandv1.VerifyDocumentIntegrityResponse{Verified: verified}
 	if doc.CurrentVersion != nil && doc.CurrentVersion.Content != nil {
 		resp.ActualSha256 = doc.CurrentVersion.Content.SHA256
-		resp.VerifiedAt = core.TimestampPtrOrNil(doc.CurrentVersion.Content.VerifiedAt)
+		resp.VerifiedAt = rpckit.TimestampPtrOrNil(doc.CurrentVersion.Content.VerifiedAt)
 	}
 	// storage_ref_checked is left empty on purpose: no storage bytes were read.
 	return connect.NewResponse(resp), nil
@@ -269,11 +270,11 @@ func (s *ConnectServer) VerifyDocumentContent(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelRead)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelRead)
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.service.VerifyContent(ctx, id, versionID, core.OperatorID(user))
+	res, err := s.service.VerifyContent(ctx, id, versionID, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -349,7 +350,7 @@ func (s *ConnectServer) LinkDocument(ctx context.Context, req *connect.Request[g
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, docID, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, docID, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +363,7 @@ func (s *ConnectServer) LinkDocument(ctx context.Context, req *connect.Request[g
 		TargetSubjectID:      targetID,
 		RelationshipTypeCode: req.Msg.RelationshipTypeCode,
 		RoleDetail:           req.Msg.RoleDetail,
-		OperatorID:           core.OperatorID(user),
+		OperatorID:           rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -379,11 +380,11 @@ func (s *ConnectServer) DeleteDocument(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelFullControl)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelFullControl)
 	if err != nil {
 		return nil, err
 	}
-	ev, err := s.service.SoftDelete(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	ev, err := s.service.SoftDelete(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -395,7 +396,7 @@ func (s *ConnectServer) DeleteDocument(ctx context.Context, req *connect.Request
 
 // ListDocumentTypes returns the document type catalogue.
 func (s *ConnectServer) ListDocumentTypes(ctx context.Context, req *connect.Request[goelandv1.ListDocumentTypesRequest]) (*connect.Response[goelandv1.ListDocumentTypesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListTypes(ctx, req.Msg.OnlyActive)
@@ -416,12 +417,12 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 
 // CreateDocumentType adds a document type (administrators only).
 func (s *ConnectServer) CreateDocumentType(ctx context.Context, req *connect.Request[goelandv1.CreateDocumentTypeRequest]) (*connect.Response[goelandv1.CreateDocumentTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.CreateDocumentType(ctx, DocumentTypeInput{Code: m.Code, Label: m.Label, Description: m.Description, Category: m.Category, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.CreateDocumentType(ctx, DocumentTypeInput{Code: m.Code, Label: m.Label, Description: m.Description, Category: m.Category, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -430,12 +431,12 @@ func (s *ConnectServer) CreateDocumentType(ctx context.Context, req *connect.Req
 
 // UpdateDocumentType changes a document type (administrators only).
 func (s *ConnectServer) UpdateDocumentType(ctx context.Context, req *connect.Request[goelandv1.UpdateDocumentTypeRequest]) (*connect.Response[goelandv1.UpdateDocumentTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.UpdateDocumentType(ctx, m.Code, DocumentTypeUpdate{Label: m.Label, Description: m.Description, Category: m.Category, IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.UpdateDocumentType(ctx, m.Code, DocumentTypeUpdate{Label: m.Label, Description: m.Description, Category: m.Category, IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

@@ -1,8 +1,8 @@
 package orgunit
 
 import (
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the org unit repository. Column projections are the single
@@ -53,7 +53,7 @@ SELECT ` + nodeColumns + `
 FROM org_unit u
 JOIN org_unit_type t ON t.id = u.org_unit_type_id
 WHERE (@include_dissolved OR u.dissolved_at IS NULL)
-  AND ` + core.ReadableSQL("u.id", "") + `
+  AND ` + rights.ReadableSQL("u.id", "") + `
 ORDER BY t.sort_order, u.label, u.id;`
 
 // ancestorsSQL walks up from a unit to the root; the recursion depth orders
@@ -101,7 +101,7 @@ WHERE (@query = ''
        OR lower(u.abbreviation) = lower(@query)
        OR (u.external_ref <> '' AND u.external_ref = @query))
   AND (@include_dissolved OR u.dissolved_at IS NULL)
-  AND ` + core.ReadableSQL("u.id", "") + `
+  AND ` + rights.ReadableSQL("u.id", "") + `
 ORDER BY u.label, u.id
 LIMIT @limit OFFSET @offset;`
 

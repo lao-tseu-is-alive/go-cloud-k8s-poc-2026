@@ -11,19 +11,20 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated AccessService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedAccessServiceHandler
 }
 
 // NewConnectServer builds an AccessService ConnectServer; authz logs the detail
 // read of a group (GLD-089). A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("access service is required")
 	}
@@ -43,16 +44,16 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 
 // caller returns the authenticated operator id for scope.
 func caller(ctx context.Context, scope string) (string, error) {
-	user, err := core.RequireCaller(ctx, scope)
+	user, err := rights.RequireCaller(ctx, scope)
 	if err != nil {
 		return "", err
 	}
-	return core.OperatorID(user), nil
+	return rights.OperatorID(user), nil
 }
 
 // GetMyAccess returns the caller's effective level on a subject.
 func (s *ConnectServer) GetMyAccess(ctx context.Context, req *connect.Request[goelandv1.GetMyAccessRequest]) (*connect.Response[goelandv1.GetMyAccessResponse], error) {
-	operator, err := caller(ctx, core.ScopeRead)
+	operator, err := caller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +70,7 @@ func (s *ConnectServer) GetMyAccess(ctx context.Context, req *connect.Request[go
 
 // ListGrants lists a subject's grants.
 func (s *ConnectServer) ListGrants(ctx context.Context, req *connect.Request[goelandv1.ListGrantsRequest]) (*connect.Response[goelandv1.ListGrantsResponse], error) {
-	operator, err := caller(ctx, core.ScopeRead)
+	operator, err := caller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func (s *ConnectServer) ListGrants(ctx context.Context, req *connect.Request[goe
 
 // SetGrant gives or changes a grant.
 func (s *ConnectServer) SetGrant(ctx context.Context, req *connect.Request[goelandv1.SetGrantRequest]) (*connect.Response[goelandv1.SetGrantResponse], error) {
-	operator, err := caller(ctx, core.ScopeWrite)
+	operator, err := caller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func (s *ConnectServer) SetGrant(ctx context.Context, req *connect.Request[goela
 
 // RevokeGrant revokes a grant.
 func (s *ConnectServer) RevokeGrant(ctx context.Context, req *connect.Request[goelandv1.RevokeGrantRequest]) (*connect.Response[goelandv1.RevokeGrantResponse], error) {
-	operator, err := caller(ctx, core.ScopeWrite)
+	operator, err := caller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +129,7 @@ func (s *ConnectServer) RevokeGrant(ctx context.Context, req *connect.Request[go
 
 // ListGroups lists the security groups.
 func (s *ConnectServer) ListGroups(ctx context.Context, req *connect.Request[goelandv1.ListGroupsRequest]) (*connect.Response[goelandv1.ListGroupsResponse], error) {
-	operator, err := caller(ctx, core.ScopeRead)
+	operator, err := caller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +155,7 @@ func (s *ConnectServer) GetGroup(ctx context.Context, req *connect.Request[goela
 	if err != nil {
 		return nil, err
 	}
-	group, members, err := s.service.GetGroup(ctx, core.OperatorID(user), id)
+	group, members, err := s.service.GetGroup(ctx, rights.OperatorID(user), id)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -169,7 +170,7 @@ func (s *ConnectServer) GetGroup(ctx context.Context, req *connect.Request[goela
 // administrators only (GLD-090): every change of a group or of its members
 // requires goeland:admin.
 func (s *ConnectServer) CreateGroup(ctx context.Context, req *connect.Request[goelandv1.CreateGroupRequest]) (*connect.Response[goelandv1.CreateGroupResponse], error) {
-	operator, err := caller(ctx, core.ScopeAdmin)
+	operator, err := caller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +183,7 @@ func (s *ConnectServer) CreateGroup(ctx context.Context, req *connect.Request[go
 
 // UpdateGroup renames or redescribes a group.
 func (s *ConnectServer) UpdateGroup(ctx context.Context, req *connect.Request[goelandv1.UpdateGroupRequest]) (*connect.Response[goelandv1.UpdateGroupResponse], error) {
-	operator, err := caller(ctx, core.ScopeAdmin)
+	operator, err := caller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +201,7 @@ func (s *ConnectServer) UpdateGroup(ctx context.Context, req *connect.Request[go
 
 // ArchiveGroup archives a group.
 func (s *ConnectServer) ArchiveGroup(ctx context.Context, req *connect.Request[goelandv1.ArchiveGroupRequest]) (*connect.Response[goelandv1.ArchiveGroupResponse], error) {
-	operator, err := caller(ctx, core.ScopeAdmin)
+	operator, err := caller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +218,7 @@ func (s *ConnectServer) ArchiveGroup(ctx context.Context, req *connect.Request[g
 
 // AddGroupMember adds a user to a group.
 func (s *ConnectServer) AddGroupMember(ctx context.Context, req *connect.Request[goelandv1.AddGroupMemberRequest]) (*connect.Response[goelandv1.AddGroupMemberResponse], error) {
-	operator, err := caller(ctx, core.ScopeAdmin)
+	operator, err := caller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +235,7 @@ func (s *ConnectServer) AddGroupMember(ctx context.Context, req *connect.Request
 
 // RemoveGroupMember removes a member from a group.
 func (s *ConnectServer) RemoveGroupMember(ctx context.Context, req *connect.Request[goelandv1.RemoveGroupMemberRequest]) (*connect.Response[goelandv1.RemoveGroupMemberResponse], error) {
-	operator, err := caller(ctx, core.ScopeAdmin)
+	operator, err := caller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}

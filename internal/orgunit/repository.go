@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Repository persists organizational units and their type catalogue. Unit
@@ -13,7 +14,7 @@ import (
 type Repository interface {
 	Create(ctx context.Context, in CreateInput) (*OrgUnit, *core.AuditEvent, error)
 	Get(ctx context.Context, id uuid.UUID) (*Detail, error)
-	List(ctx context.Context, includeDissolved bool, viewer core.Viewer) ([]*Node, error)
+	List(ctx context.Context, includeDissolved bool, viewer rights.Viewer) ([]*Node, error)
 	Search(ctx context.Context, filter SearchFilter) (SearchResult, error)
 	Update(ctx context.Context, id uuid.UUID, in Input) (*OrgUnit, *core.AuditEvent, error)
 	Dissolve(ctx context.Context, id uuid.UUID, operatorID, reason string) (*OrgUnit, *core.AuditEvent, error)

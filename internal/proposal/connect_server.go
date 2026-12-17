@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated ProposalService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedProposalServiceHandler
 }
 
 // NewConnectServer builds a ProposalService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("proposal service is required")
 	}
@@ -42,7 +43,7 @@ func (s *ConnectServer) ListCaseProposals(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, caseID, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, caseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	list, err := s.service.ListCase(ctx, caseID, req.Msg.PendingOnly)
@@ -73,7 +74,7 @@ func (s *ConnectServer) ListMyProposals(ctx context.Context, _ *connect.Request[
 
 // GetProposal returns one proposal (READ on its case).
 func (s *ConnectServer) GetProposal(ctx context.Context, req *connect.Request[goelandv1.GetProposalRequest]) (*connect.Response[goelandv1.GetProposalResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +86,7 @@ func (s *ConnectServer) GetProposal(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, s.mapError(err)
 	}
-	if err := s.authz.Require(ctx, user, p.CaseID, core.LevelRead); err != nil {
+	if err := s.authz.Require(ctx, user, p.CaseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	if err := s.hideUnreadable(ctx, []*Proposal{p}); err != nil {
@@ -146,11 +147,11 @@ func (s *ConnectServer) ProposeCirculationAnswer(ctx context.Context, req *conne
 
 // propose records a proposal for the caller and returns its wire form.
 func (s *ConnectServer) propose(ctx context.Context, in ProposeInput) (*goelandv1.Proposal, error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
-	in.OperatorID = core.OperatorID(user)
+	in.OperatorID = rights.OperatorID(user)
 	p, _, err := s.service.Propose(ctx, in)
 	if err != nil {
 		return nil, s.mapError(err)
@@ -163,7 +164,7 @@ func (s *ConnectServer) propose(ctx context.Context, in ProposeInput) (*goelandv
 
 // AcceptProposal runs a proposal's action as the caller.
 func (s *ConnectServer) AcceptProposal(ctx context.Context, req *connect.Request[goelandv1.AcceptProposalRequest]) (*connect.Response[goelandv1.AcceptProposalResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +176,7 @@ func (s *ConnectServer) AcceptProposal(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, s.mapError(err)
 	}
-	p, ev, err := s.service.Accept(ctx, AcceptInput{ID: id, Applied: applied, Note: req.Msg.Note, OperatorID: core.OperatorID(user)})
+	p, ev, err := s.service.Accept(ctx, AcceptInput{ID: id, Applied: applied, Note: req.Msg.Note, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -187,7 +188,7 @@ func (s *ConnectServer) AcceptProposal(ctx context.Context, req *connect.Request
 
 // RejectProposal refuses a proposal with a reason.
 func (s *ConnectServer) RejectProposal(ctx context.Context, req *connect.Request[goelandv1.RejectProposalRequest]) (*connect.Response[goelandv1.RejectProposalResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +196,7 @@ func (s *ConnectServer) RejectProposal(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	p, ev, err := s.service.Reject(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	p, ev, err := s.service.Reject(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}

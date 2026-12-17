@@ -3,6 +3,7 @@ package document
 import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the document repository. Column projections are the single
@@ -61,7 +62,7 @@ FROM document d
 JOIN record_metadata rm ON rm.subject_id = d.id
 WHERE rm.deleted_at IS NULL
   AND EXISTS (SELECT 1 FROM document_version v WHERE v.document_id = d.id AND v.content_blob_id = @content_blob_id)
-  AND ` + core.ReadableSQL("d.id", "rm") + `
+  AND ` + rights.ReadableSQL("d.id", "rm") + `
 ORDER BY d.created_at
 LIMIT 1;`
 
@@ -175,7 +176,7 @@ SELECT ` + blobColumns + `,
         JOIN record_metadata rm ON rm.subject_id = v.document_id
         WHERE v.content_blob_id = b.id
           AND rm.deleted_at IS NULL
-          AND ` + core.ReadableSQL("v.document_id", "rm") + `
+          AND ` + rights.ReadableSQL("v.document_id", "rm") + `
     ) AS entitled
 FROM content_blob b
 WHERE b.id = @id
@@ -243,7 +244,7 @@ WHERE (@query = '' OR ` + sqlkit.TextMatchSQL("d.search_vector") + `)
   AND ` + sqlkit.DayRangeSQL("d.official_date", "official") + `
   AND ` + core.RecordFilterSQL("d") + `
 ` + scope + `
-  AND ` + core.ReadableSQL("d.id", "rm")
+  AND ` + rights.ReadableSQL("d.id", "rm")
 }
 
 // documentScope selects the documents of a case, a thing, both or none.

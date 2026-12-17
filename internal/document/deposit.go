@@ -10,6 +10,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // DepositInput is a document the server deposits on a case on its own
@@ -84,7 +85,7 @@ func DepositTx(ctx context.Context, tx pgx.Tx, in DepositInput) (*Document, *Ver
 	if err := depositLinkTx(ctx, tx, in.CaseID, ref.ID, caseHasDocumentCode, in.OperatorID); err != nil {
 		return nil, nil, err
 	}
-	if err := core.CopyGrantsTx(ctx, tx, in.CaseID, ref.ID, in.OperatorID); err != nil {
+	if err := rights.CopyGrantsTx(ctx, tx, in.CaseID, ref.ID, in.OperatorID); err != nil {
 		return nil, nil, err
 	}
 	if in.AuthorActorID != nil {

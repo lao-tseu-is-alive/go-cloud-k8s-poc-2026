@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Limits of a citizen's answer or filing (the proto validates them too).
@@ -76,10 +77,10 @@ func NewService(repo Repository, log *slog.Logger, opts Options) (*Service, erro
 }
 
 // Citizen resolves an authenticated caller as a citizen: its token must carry
-// core.ScopePortal itself (an employee's, even an administrator's, is refused)
+// rights.ScopePortal itself (an employee's, even an administrator's, is refused)
 // and its id an active portal account.
 func (s *Service) Citizen(ctx context.Context, user *authadapter.AuthenticatedUser) (*Citizen, error) {
-	if !core.IsPortalUser(user) || user.AppUserID <= 0 {
+	if !rights.IsPortalUser(user) || user.AppUserID <= 0 {
 		return nil, fmt.Errorf("%w: the portal is for citizens", apperr.ErrPermissionDenied)
 	}
 	return s.repo.Citizen(ctx, strconv.FormatInt(user.AppUserID, 10))

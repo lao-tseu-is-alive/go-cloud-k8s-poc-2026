@@ -215,6 +215,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/rpckit/errors.go` — `MapError` (sentinel error → Connect code) and `ToConnectError` (an unexpected error logged and hidden behind Internal).
 - `internal/platform/rpckit/errors_test.go` — Tests the mapping of every sentinel error to its Connect code.
 - `internal/platform/rpckit/timeout.go` — `NewTimeoutInterceptor`, the hard per-RPC deadline.
+- `internal/platform/rpckit/time.go` — Proto timestamp helpers: `TimestampOrNil`, `TimestampPtrOrNil`, `TimePtrFromProto`.
 - `internal/platform/rpckit/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, optional ids.
 - `internal/platform/sqlkit/doc.go` — Package comment: the SQL toolkit of the domains, knowing no table of theirs (GLD-116).
 - `internal/platform/sqlkit/database.go` — `Querier`, `InTx` (begin, commit, rollback), SQLSTATE constants, `PgErrorWithCode` and the `MapDBError` base each domain's error translation builds on.
@@ -266,6 +267,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/outbox/status.go` — `ReadStatus` (counts, failures per consumer, latest given-up events) and `Replay` of given-up events.
 - `internal/platform/outbox/status_test.go` — Unit test of the consumers listed by the status (registered first, then the gone ones with failures).
 - `internal/platform/outbox/sql.go` — Raw SQL of the delivery: claim, publish, retry, give up, purge, status counts and replay of `outbox_event`.
+- `internal/platform/requestid/requestid_test.go` — Tests the request id round trip through the context (an empty id is not stored).
 - `internal/platform/requestid/requestid.go` — The request id (X-Request-ID) carried through the context down to the audit events.
 - `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
 - `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
@@ -305,7 +307,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/access/connect_server.go` — `AccessService` ConnectRPC adapter: effective access, grants, groups and members.
 - `internal/access/doc.go` — Package documentation for the grants and security groups domain.
 - `internal/access/mappers.go` — Access domain → proto mappers: effective access, grants, groups, members (grantee kind, level and source conversions are core's, `internal/core/access_mappers.go`).
-- `internal/access/model.go` — Grants, groups, members and their inputs, and the access audit event types (grantee kinds are `core.GranteeKind`).
+- `internal/access/model.go` — Grants, groups, members and their inputs, and the access audit event types (grantee kinds are `rights.GranteeKind`).
 - `internal/access/service.go` — Access repository interface and validation of grant, group and member operations.
 - `internal/access/sql.go` — Raw SQL of grants (with grantee labels, current grant, FULL_CONTROL count) and of groups and members.
 - `internal/access/storage_postgres.go` — pgx storage: audited grant set / change / revoke keeping history and the last FULL_CONTROL, groups as GROUP subjects, membership as relationships.
@@ -341,24 +343,29 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/circulation/module/module.go` — Bundleable circulation module: dependency validation and lifecycle.
 - `internal/circulation/module/routes.go` — Circulation interceptor chain, Vanguard services and standalone routes.
 
+## Rights (`internal/rights`)
+
+- `internal/rights/doc.go` — Package comment: the evaluation of rights, in the kernel layer beside core, importing no core type (GLD-117).
+- `internal/rights/access.go` — Access levels, the effective level (most specific grant wins), `EnsureAccessTx`, grant copy, assignee checks, grantee kinds and `Viewer` (the read filter of a caller).
+- `internal/rights/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
+- `internal/rights/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes (exports, and every read of demo-seed, each time), the paged, filtered log (`ListAccessAudit`) and the actions that count as consulting.
+- `internal/rights/activity.go` — The caller's activity (GLD-088): last change and last consultation of listed subjects, `Authorizer.MyActivity` for the list responses.
+- `internal/rights/authorizer.go` — `Authorizer`: the Connect adapters' check of the caller's level on the subject an RPC addresses, the audited read, the caller's `Viewer`.
+- `internal/rights/caller.go` — Scope constants, the caller requirement (`RequireCaller`), the server-side operator identity (`OperatorID`), the portal token check.
+- `internal/rights/caller_test.go` — Tests the operator identity.
+- `internal/rights/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
+- `internal/rights/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), the read filter, grant copy and unit membership.
+
 ## Core domain (`internal/core`)
 
-- `internal/core/authorizer.go` — `Authorizer`: the Connect adapters' check of the caller's level on the subject an RPC addresses.
-- `internal/core/activity.go` — The caller's activity (GLD-088): last change and last consultation of listed subjects, `Authorizer.MyActivity` for the list responses.
 - `internal/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
 - `internal/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
-- `internal/core/access.go` — Access levels, the effective level (most specific grant wins) and `EnsureAccessTx`, creator grants, link and relationship-change rules, grant copy, assignee checks.
-- `internal/core/access_audit.go` — Access log (GLD-033, GLD-089): reads, downloads, exports and refused changes recorded, granted or denied, once per 15 minutes (exports, and every read of demo-seed, each time), and the paged, filtered log.
-- `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows, shared by the access and case domains.
-- `internal/core/default_grants.go` — Default grant templates: line shape and grantee checks, creator units resolved and grants applied once at creation.
+- `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows (types of `internal/rights`), shared by the access and case domains.
 - `internal/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.
 - `internal/core/outbox.go` — The producer side of the outbox (GLD-028): the announcement written by `InsertAuditEventTx` (with its subject's kind), and the status / replay service methods over `internal/platform/outbox`.
 - `internal/core/recordfilter.go` — `RecordFilter`, the list filter shared by the domain searches: creation day and creator, and the caller's activity (`RecordFilterSQL`, `MyActivitySortField`) (GLD-074, GLD-088).
 - `internal/core/recordfilter_test.go` — Unit tests of the record filter arguments.
 - `internal/core/storage_outbox.go` — The outbox status and replay of the core repository, delegated to `outbox.ReadStatus` / `outbox.Replay`.
-- `internal/core/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
-- `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity.
-- `internal/core/authctx_test.go` — Tests operator identity and request-ID context.
 - `internal/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
 - `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046), dropped under the schema lock.
 - `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
@@ -366,7 +373,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
 - `internal/core/doc.go` — Package documentation for the transversal core domain.
 - `internal/core/email.go` — Shared e-mail address normalization (bare address, dotted lower-cased domain).
-- `internal/core/mappers.go` — Core domain ↔ proto mappers, timestamp helpers and `ApplyInitialGovernance` (the governance a create request may set).
+- `internal/core/grants.go` — The rights core applies itself (GLD-117): the grants of a new subject's creator and owning unit, the levels a new or changed relationship needs, memberships managed from the group or unit.
+- `internal/core/mappers.go` — Core domain ↔ proto mappers and `ApplyInitialGovernance` (the governance a create request may set).
 - `internal/core/model.go` — Core domain model with `db` tags: subjects, record metadata, audit events, relationships.
 - `internal/core/model_test.go` — Tests subject kind validation.
 - `internal/core/reference.go` — Reference catalogues, the change log model, code and text validation, and `MutateReference` (change + log in one transaction).
@@ -378,7 +386,6 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
 - `internal/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
 - `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role and relationship-list projections alias-prefixed; the outbox announcement) and `MetadataLateralSQL`, the governance join of a capped match.
-- `internal/core/sql_access.go` — Raw SQL of the effective level (units walked to the root, groups, roles), creator grants, grant copy and unit membership.
 - `internal/core/storage_postgres.go` — pgx implementation of the core repository.
 - `internal/core/storage_users.go` — pgx persistence of internal users: first-sight registration (USER subject, governance, audit), profile updates, batch lookup.
 - `internal/core/tx.go` — Exported transaction-scoped helpers reused by sibling domains for atomic identity, governance and audit, and `GetSubjectHeadersTx` (the identities and governance of a page of subjects).

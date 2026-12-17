@@ -8,6 +8,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // TestAuditLogsAreAppendOnly checks that the database itself refuses to rewrite,
@@ -23,11 +24,11 @@ func TestAuditLogsAreAppendOnly(t *testing.T) {
 		t.Fatalf("create case type: %v", err)
 	}
 	// A sensitive read of its own, so the access_audit_event statements touch a row.
-	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Lecture inaltérable "+uniqueToken(), core.ConfidentialLevel))
+	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Lecture inaltérable "+uniqueToken(), rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}
-	if _, err := core.AuditedAccessTx(env.ctx, env.pool, testOperator, secret.ID, core.LevelRead, core.AccessReadSensitive); err != nil {
+	if _, err := rights.AuditedAccessTx(env.ctx, env.pool, testOperator, secret.ID, rights.LevelRead, rights.AccessReadSensitive); err != nil {
 		t.Fatalf("audited read: %v", err)
 	}
 	statements := []string{

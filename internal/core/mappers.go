@@ -7,7 +7,6 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // kindToProto maps domain subject kinds to the proto enum.
@@ -42,31 +41,6 @@ func SubjectKindFromProto(k goelandv1.SubjectKind) SubjectKind {
 	return kindFromProto[k]
 }
 
-// TimestampOrNil returns a proto timestamp, or nil for the zero time.
-func TimestampOrNil(t time.Time) *timestamppb.Timestamp {
-	if t.IsZero() {
-		return nil
-	}
-	return timestamppb.New(t)
-}
-
-// TimestampPtrOrNil returns a proto timestamp from a *time.Time, or nil.
-func TimestampPtrOrNil(t *time.Time) *timestamppb.Timestamp {
-	if t == nil || t.IsZero() {
-		return nil
-	}
-	return timestamppb.New(*t)
-}
-
-// TimePtrFromProto converts a proto timestamp to a *time.Time (nil when unset).
-func TimePtrFromProto(ts *timestamppb.Timestamp) *time.Time {
-	if ts == nil {
-		return nil
-	}
-	t := ts.AsTime()
-	return &t
-}
-
 // DomainSubjectRefToProto converts a domain SubjectRef to its proto representation.
 func DomainSubjectRefToProto(ref *SubjectRef) *goelandv1.SubjectRef {
 	if ref == nil {
@@ -77,7 +51,7 @@ func DomainSubjectRefToProto(ref *SubjectRef) *goelandv1.SubjectRef {
 		Kind:         SubjectKindToProto(ref.Kind),
 		DisplayLabel: ref.DisplayLabel,
 		CanonicalUrl: ref.CanonicalURL,
-		CreatedAt:    TimestampOrNil(ref.CreatedAt),
+		CreatedAt:    rpckit.TimestampOrNil(ref.CreatedAt),
 
 		BusinessRef:          ref.BusinessRef,
 		BusinessRefNamespace: ref.BusinessRefNamespace,
@@ -104,18 +78,18 @@ func DomainRecordMetadataToProto(md *RecordMetadata) *goelandv1.RecordMetadata {
 	}
 	return &goelandv1.RecordMetadata{
 		SubjectId:            md.SubjectID.String(),
-		CreatedAt:            TimestampOrNil(md.CreatedAt),
+		CreatedAt:            rpckit.TimestampOrNil(md.CreatedAt),
 		CreatedBy:            md.CreatedBy,
-		UpdatedAt:            TimestampPtrOrNil(md.UpdatedAt),
+		UpdatedAt:            rpckit.TimestampPtrOrNil(md.UpdatedAt),
 		UpdatedBy:            md.UpdatedBy,
-		DeletedAt:            TimestampPtrOrNil(md.DeletedAt),
+		DeletedAt:            rpckit.TimestampPtrOrNil(md.DeletedAt),
 		DeletedBy:            md.DeletedBy,
 		OwnerUserId:          md.OwnerUserID,
 		OwnerOrgId:           rpckit.UUIDPtrString(md.OwnerOrgID),
 		ConfidentialityLevel: md.ConfidentialityLevel,
 		Version:              md.Version,
 		IsLocked:             md.IsLocked,
-		LockedAt:             TimestampPtrOrNil(md.LockedAt),
+		LockedAt:             rpckit.TimestampPtrOrNil(md.LockedAt),
 		LockedBy:             md.LockedBy,
 		RetentionUntil:       md.RetentionUntil,
 		SortFinal:            md.SortFinal,
@@ -137,7 +111,7 @@ func DomainAuditEventToProto(ev *AuditEvent) *goelandv1.AuditEvent {
 		SubjectId:     ev.SubjectID.String(),
 		EventType:     ev.EventType,
 		ActorUserId:   ev.ActorUserID,
-		OccurredAt:    TimestampOrNil(ev.OccurredAt),
+		OccurredAt:    rpckit.TimestampOrNil(ev.OccurredAt),
 		BeforeState:   rpckit.StructFromMap(ev.BeforeState),
 		AfterState:    rpckit.StructFromMap(ev.AfterState),
 		Reason:        ev.Reason,
@@ -205,11 +179,11 @@ func DomainRelationshipToProto(rel *SubjectRelationship) *goelandv1.SubjectRelat
 		Target:           DomainSubjectRefToProto(rel.Target),
 		RelationshipType: DomainRelationshipTypeToProto(rel.RelationshipType),
 		RoleDetail:       rel.RoleDetail,
-		ValidFrom:        TimestampPtrOrNil(rel.ValidFrom),
-		ValidTo:          TimestampPtrOrNil(rel.ValidTo),
-		CreatedAt:        TimestampOrNil(rel.CreatedAt),
+		ValidFrom:        rpckit.TimestampPtrOrNil(rel.ValidFrom),
+		ValidTo:          rpckit.TimestampPtrOrNil(rel.ValidTo),
+		CreatedAt:        rpckit.TimestampOrNil(rel.CreatedAt),
 		CreatedBy:        rel.CreatedBy,
-		DeletedAt:        TimestampPtrOrNil(rel.DeletedAt),
+		DeletedAt:        rpckit.TimestampPtrOrNil(rel.DeletedAt),
 		OtherDetail:      RelatedDetailToProto(rel.OtherDetail),
 	}
 }
@@ -274,8 +248,8 @@ func DomainUserToProto(u *AppUser) *goelandv1.User {
 		DisplayName:  u.DisplayName,
 		Email:        u.Email,
 		IsAdmin:      u.IsAdmin,
-		FirstSeenAt:  TimestampPtrOrNil(u.FirstSeenAt),
-		LastSeenAt:   TimestampPtrOrNil(u.LastSeenAt),
+		FirstSeenAt:  rpckit.TimestampPtrOrNil(u.FirstSeenAt),
+		LastSeenAt:   rpckit.TimestampPtrOrNil(u.LastSeenAt),
 		RegisteredBy: u.RegisteredBy,
 		Roles:        slices.Clone(u.Roles),
 	}
@@ -305,8 +279,8 @@ func DomainUserRoleToProto(r *UserRole) *goelandv1.UserRole {
 	}
 	out := &goelandv1.UserRole{
 		Id: r.ID.String(), UserId: r.UserID, RoleCode: r.RoleCode,
-		GrantedAt: TimestampOrNil(r.GrantedAt), GrantedBy: r.GrantedBy, GrantReason: r.GrantReason,
-		RevokedAt: TimestampPtrOrNil(r.RevokedAt), RevokeReason: r.RevokeReason,
+		GrantedAt: rpckit.TimestampOrNil(r.GrantedAt), GrantedBy: r.GrantedBy, GrantReason: r.GrantReason,
+		RevokedAt: rpckit.TimestampPtrOrNil(r.RevokedAt), RevokeReason: r.RevokeReason,
 	}
 	if r.RevokedBy != nil {
 		out.RevokedBy = *r.RevokedBy
@@ -325,7 +299,7 @@ func DomainReferenceChangeToProto(c *ReferenceChange) *goelandv1.ReferenceChange
 		Code:        c.Code,
 		EventType:   c.EventType,
 		ActorUserId: c.ActorUserID,
-		OccurredAt:  TimestampOrNil(c.OccurredAt),
+		OccurredAt:  rpckit.TimestampOrNil(c.OccurredAt),
 		BeforeState: rpckit.StructFromMap(c.BeforeState),
 		AfterState:  rpckit.StructFromMap(c.AfterState),
 		Reason:      c.Reason,
@@ -343,11 +317,11 @@ func OutboxEventToProto(e *outbox.Event) *goelandv1.OutboxEvent {
 		SubjectId:       e.SubjectID.String(),
 		EventType:       e.EventType,
 		AuditEventId:    e.AuditEventID.String(),
-		OccurredAt:      TimestampOrNil(e.OccurredAt),
+		OccurredAt:      rpckit.TimestampOrNil(e.OccurredAt),
 		Attempts:        e.Attempts,
-		NextAttemptAt:   TimestampOrNil(e.NextAttemptAt),
-		PublishedAt:     TimestampPtrOrNil(e.PublishedAt),
-		FailedAt:        TimestampPtrOrNil(e.FailedAt),
+		NextAttemptAt:   rpckit.TimestampOrNil(e.NextAttemptAt),
+		PublishedAt:     rpckit.TimestampPtrOrNil(e.PublishedAt),
+		FailedAt:        rpckit.TimestampPtrOrNil(e.FailedAt),
 		LastError:       e.LastError,
 		FailedConsumers: e.FailedConsumers,
 	}
@@ -359,7 +333,7 @@ func OutboxStatusToProto(s outbox.Status, retention time.Duration) *goelandv1.Ge
 		Pending:         s.Pending,
 		Failed:          s.Failed,
 		Published:       s.Published,
-		OldestPendingAt: TimestampPtrOrNil(s.OldestPendingAt),
+		OldestPendingAt: rpckit.TimestampPtrOrNil(s.OldestPendingAt),
 		RetentionDays:   int32(retention / (24 * time.Hour)),
 		MaxAttempts:     outbox.MaxAttempts,
 	}

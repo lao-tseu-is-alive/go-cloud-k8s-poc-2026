@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // storyMark pairs the database clock when a story step started (gen) with
@@ -184,7 +184,7 @@ func Seed(ctx context.Context, clients *Clients, ownerURL string, opts Options, 
 	opts.Clock = clock.mark
 	started := time.Now()
 	// The stories read at story times months apart within seconds: record every read.
-	report, err := Generate(core.WithEveryAccessLogged(ctx), clients, opts)
+	report, err := Generate(rights.WithEveryAccessLogged(ctx), clients, opts)
 	log.Info("demo data written", "duration", time.Since(started).Round(time.Millisecond), "story_steps", len(clock.marks))
 	if err != nil {
 		return report, err

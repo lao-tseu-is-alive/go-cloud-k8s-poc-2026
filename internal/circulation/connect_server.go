@@ -11,13 +11,14 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
 // ConnectServer exposes Service through the generated CirculationService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	// now is the clock deciding whether a circulation is overdue.
 	now func() time.Time
@@ -25,7 +26,7 @@ type ConnectServer struct {
 }
 
 // NewConnectServer builds a CirculationService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("circulation service is required")
 	}
@@ -44,7 +45,7 @@ func (s *ConnectServer) ListCaseCirculations(ctx context.Context, req *connect.R
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, caseID, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, caseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	list, err := s.service.ListCase(ctx, caseID)
@@ -56,7 +57,7 @@ func (s *ConnectServer) ListCaseCirculations(ctx context.Context, req *connect.R
 
 // GetCirculation retrieves one circulation.
 func (s *ConnectServer) GetCirculation(ctx context.Context, req *connect.Request[goelandv1.GetCirculationRequest]) (*connect.Response[goelandv1.GetCirculationResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +69,7 @@ func (s *ConnectServer) GetCirculation(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, s.mapError(err)
 	}
-	if err := s.authz.Require(ctx, user, c.CaseID, core.LevelRead); err != nil {
+	if err := s.authz.Require(ctx, user, c.CaseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&goelandv1.GetCirculationResponse{Circulation: DomainToProto(c, s.now())}), nil
@@ -76,7 +77,7 @@ func (s *ConnectServer) GetCirculation(ctx context.Context, req *connect.Request
 
 // CreateCirculation sends a case to recipients.
 func (s *ConnectServer) CreateCirculation(ctx context.Context, req *connect.Request[goelandv1.CreateCirculationRequest]) (*connect.Response[goelandv1.CreateCirculationResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -90,8 +91,8 @@ func (s *ConnectServer) CreateCirculation(ctx context.Context, req *connect.Requ
 		return nil, err
 	}
 	c, ev, err := s.service.Create(ctx, CreateInput{
-		CaseID: caseID, Title: m.Title, Message: m.Message, DueAt: core.TimePtrFromProto(m.DueAt),
-		Recipients: recipients, OperatorID: core.OperatorID(user),
+		CaseID: caseID, Title: m.Title, Message: m.Message, DueAt: rpckit.TimePtrFromProto(m.DueAt),
+		Recipients: recipients, OperatorID: rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -101,7 +102,7 @@ func (s *ConnectServer) CreateCirculation(ctx context.Context, req *connect.Requ
 
 // RespondToCirculation records the answer of a recipient.
 func (s *ConnectServer) RespondToCirculation(ctx context.Context, req *connect.Request[goelandv1.RespondToCirculationRequest]) (*connect.Response[goelandv1.RespondToCirculationResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +111,7 @@ func (s *ConnectServer) RespondToCirculation(ctx context.Context, req *connect.R
 		return nil, err
 	}
 	c, ev, err := s.service.Respond(ctx, RespondInput{
-		RecipientID: id, Response: Response(req.Msg.Response), Text: req.Msg.Text, OperatorID: core.OperatorID(user),
+		RecipientID: id, Response: Response(req.Msg.Response), Text: req.Msg.Text, OperatorID: rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -120,7 +121,7 @@ func (s *ConnectServer) RespondToCirculation(ctx context.Context, req *connect.R
 
 // CancelCirculation stops an open circulation.
 func (s *ConnectServer) CancelCirculation(ctx context.Context, req *connect.Request[goelandv1.CancelCirculationRequest]) (*connect.Response[goelandv1.CancelCirculationResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +129,7 @@ func (s *ConnectServer) CancelCirculation(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	c, ev, err := s.service.Cancel(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	c, ev, err := s.service.Cancel(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}

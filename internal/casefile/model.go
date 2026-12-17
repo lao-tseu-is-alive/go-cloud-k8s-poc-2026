@@ -8,6 +8,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile/guard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Status mirrors the case_file.status column and the CaseStatus proto enum.
@@ -89,7 +90,7 @@ type CaseType struct {
 	PortalHelp string `db:"portal_help"`
 	// DefaultGrants are copied once onto every new case of this type; hydrated
 	// on the catalogue paths only.
-	DefaultGrants []core.DefaultGrant `db:"-"`
+	DefaultGrants []rights.DefaultGrant `db:"-"`
 }
 
 // Case is the case-specific projection (1:1 with a CASE subject_ref). The
@@ -190,7 +191,7 @@ type SearchFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
-	Viewer core.Viewer
+	Viewer rights.Viewer
 	// Query is matched accent-insensitively against title and description, or
 	// exactly against the business reference; empty matches every case.
 	Query string

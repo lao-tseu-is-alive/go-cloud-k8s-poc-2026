@@ -1,4 +1,4 @@
-package core
+package rights
 
 import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 
@@ -51,16 +51,6 @@ SELECT sr.kind,
 FROM subject_ref sr
 LEFT JOIN record_metadata rm ON rm.subject_id = sr.id
 WHERE sr.id = @subject_id;`
-
-const insertUserGrantSQL = `
-INSERT INTO access_grant (subject_id, grantee_kind, grantee_user_id, level, granted_by, grant_reason)
-VALUES (@subject_id, 'USER', @user_id, @level, @granted_by, @reason);`
-
-const insertSubjectGrantSQL = `
-INSERT INTO access_grant (subject_id, grantee_kind, grantee_subject_id, level, granted_by, grant_reason)
-VALUES (@subject_id, @grantee_kind, @grantee_subject_id, @level, @granted_by, @reason);`
-
-const relationshipTypeCodeSQL = `SELECT code FROM relationship_type WHERE id = @id;`
 
 // copyGrantsSQL copies the current grants of @from to @to, skipping the
 // grantees that already have a current grant on @to.

@@ -1,4 +1,4 @@
-package core
+package rights
 
 import (
 	"context"
@@ -23,7 +23,7 @@ const subjectActivitySQL = `
 SELECT s.id AS subject_id,
        (SELECT max(ae.occurred_at) FROM audit_event ae WHERE ae.subject_id = s.id AND ae.actor_user_id = @user_id) AS last_changed_at,
        (SELECT max(aa.occurred_at) FROM access_audit_event aa
-         WHERE aa.subject_id = s.id AND aa.user_id = @user_id AND aa.outcome = 'GRANTED' AND aa.action IN ` + consultedActionsSQL + `) AS last_viewed_at
+         WHERE aa.subject_id = s.id AND aa.user_id = @user_id AND aa.outcome = 'GRANTED' AND aa.action IN ` + ConsultedActionsSQL + `) AS last_viewed_at
   FROM unnest(@ids::uuid[]) AS s(id);`
 
 // SubjectActivity is a user's last activity on a subject (GLD-088).
@@ -58,7 +58,7 @@ func SubjectActivitiesToProto(activities []SubjectActivity) []*goelandv1.Subject
 	out := make([]*goelandv1.SubjectActivity, len(activities))
 	for i, a := range activities {
 		out[i] = &goelandv1.SubjectActivity{
-			SubjectId: a.SubjectID.String(), LastChangedAt: TimestampPtrOrNil(a.LastChangedAt), LastViewedAt: TimestampPtrOrNil(a.LastViewedAt),
+			SubjectId: a.SubjectID.String(), LastChangedAt: rpckit.TimestampPtrOrNil(a.LastChangedAt), LastViewedAt: rpckit.TimestampPtrOrNil(a.LastViewedAt),
 		}
 	}
 	return out

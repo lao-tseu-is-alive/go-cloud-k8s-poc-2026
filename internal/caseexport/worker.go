@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // requeueTimeout bounds putting back a job interrupted by a shutdown.
@@ -116,18 +116,18 @@ func (s *Service) build(ctx context.Context, exp *Export) error {
 // builder returns who reads the case for the archive and at which level: the
 // system for a transfer package (the bordereau execution recorded the EXPORT),
 // otherwise the requester, who must still hold MANAGE.
-func (s *Service) builder(ctx context.Context, exp *Export) (core.Viewer, core.Level, error) {
+func (s *Service) builder(ctx context.Context, exp *Export) (rights.Viewer, rights.Level, error) {
 	if exp.Purpose == PurposeTransfer {
-		return core.SystemViewer(exp.RequestedBy), core.LevelFullControl, nil
+		return rights.SystemViewer(exp.RequestedBy), rights.LevelFullControl, nil
 	}
-	access, err := core.EffectiveAccessTx(ctx, s.pool, exp.RequestedBy, exp.CaseID)
+	access, err := rights.EffectiveAccessTx(ctx, s.pool, exp.RequestedBy, exp.CaseID)
 	if err != nil {
-		return core.Viewer{}, 0, err
+		return rights.Viewer{}, 0, err
 	}
-	if err := access.Require(core.LevelManage); err != nil {
-		return core.Viewer{}, 0, err
+	if err := access.Require(rights.LevelManage); err != nil {
+		return rights.Viewer{}, 0, err
 	}
-	viewer, err := core.ViewerTx(ctx, s.pool, exp.RequestedBy)
+	viewer, err := rights.ViewerTx(ctx, s.pool, exp.RequestedBy)
 	return viewer, access.Level, err
 }
 
@@ -152,11 +152,11 @@ func (s *Service) finish(ctx context.Context, exp *Export, a *assembly, stored b
 			return nil
 		}
 		for _, id := range a.documents {
-			access, err := core.EffectiveAccessTx(ctx, tx, exp.RequestedBy, id)
+			access, err := rights.EffectiveAccessTx(ctx, tx, exp.RequestedBy, id)
 			if err != nil {
 				return err
 			}
-			if err := core.RecordGrantedAccessTx(ctx, tx, exp.RequestedBy, access, core.AccessExport, nil); err != nil {
+			if err := rights.RecordGrantedAccessTx(ctx, tx, exp.RequestedBy, access, rights.AccessExport, nil); err != nil {
 				return err
 			}
 		}

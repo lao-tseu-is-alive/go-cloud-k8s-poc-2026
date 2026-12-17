@@ -13,18 +13,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated RetentionService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedRetentionServiceHandler
 }
 
 // NewConnectServer builds a RetentionService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("retention service is required")
 	}
@@ -39,7 +40,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // ListRetentionPolicies returns the retention schedule.
 func (s *ConnectServer) ListRetentionPolicies(ctx context.Context, req *connect.Request[goelandv1.ListRetentionPoliciesRequest]) (*connect.Response[goelandv1.ListRetentionPoliciesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	policies, err := s.service.ListPolicies(ctx, req.Msg.OnlyActive)
@@ -55,7 +56,7 @@ func (s *ConnectServer) ListRetentionPolicies(ctx context.Context, req *connect.
 
 // CreateRetentionPolicy adds a policy (administrators only).
 func (s *ConnectServer) CreateRetentionPolicy(ctx context.Context, req *connect.Request[goelandv1.CreateRetentionPolicyRequest]) (*connect.Response[goelandv1.CreateRetentionPolicyResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +64,7 @@ func (s *ConnectServer) CreateRetentionPolicy(ctx context.Context, req *connect.
 	entry, change, err := s.service.CreatePolicy(ctx, PolicyInput{
 		Code: m.Code, Label: m.Label, Description: m.Description, LegalBasis: m.LegalBasis,
 		DurationYears: m.DurationYears, FinalDisposition: DispositionFromProto(m.FinalDisposition),
-		OperatorID: core.OperatorID(user), Reason: m.Reason,
+		OperatorID: rights.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -73,14 +74,14 @@ func (s *ConnectServer) CreateRetentionPolicy(ctx context.Context, req *connect.
 
 // UpdateRetentionPolicy changes a policy (administrators only).
 func (s *ConnectServer) UpdateRetentionPolicy(ctx context.Context, req *connect.Request[goelandv1.UpdateRetentionPolicyRequest]) (*connect.Response[goelandv1.UpdateRetentionPolicyResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
 	in := PolicyUpdate{
 		Label: m.Label, Description: m.Description, LegalBasis: m.LegalBasis, DurationYears: m.DurationYears,
-		IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason,
+		IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason,
 	}
 	if m.FinalDisposition != nil {
 		d := DispositionFromProto(*m.FinalDisposition)
@@ -100,12 +101,12 @@ func (s *ConnectServer) GetCaseRetention(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	if !user.HasScope(core.ScopeRecords) {
-		if err := s.authz.Require(ctx, user, caseID, core.LevelRead); err != nil {
+	if !user.HasScope(rights.ScopeRecords) {
+		if err := s.authz.Require(ctx, user, caseID, rights.LevelRead); err != nil {
 			return nil, err
 		}
 	}
@@ -148,17 +149,17 @@ func holdInput(ctx context.Context, rawCaseID, reason string) (HoldInput, error)
 	if err != nil {
 		return HoldInput{}, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeRecords)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRecords)
 	if err != nil {
 		return HoldInput{}, err
 	}
-	return HoldInput{CaseID: caseID, Reason: reason, OperatorID: core.OperatorID(user)}, nil
+	return HoldInput{CaseID: caseID, Reason: reason, OperatorID: rights.OperatorID(user)}, nil
 }
 
 // ListDueRetentions pages the due retentions (records manager or administrator);
 // the label of a case the caller may not read is left out.
 func (s *ConnectServer) ListDueRetentions(ctx context.Context, req *connect.Request[goelandv1.ListDueRetentionsRequest]) (*connect.Response[goelandv1.ListDueRetentionsResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRecords); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRecords); err != nil {
 		return nil, err
 	}
 	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
@@ -199,11 +200,11 @@ func (s *ConnectServer) ListDueRetentions(ctx context.Context, req *connect.Requ
 // ApplyCaseTypeRetention gives a case type's policy to its closed cases
 // without retention (administrators only).
 func (s *ConnectServer) ApplyCaseTypeRetention(ctx context.Context, req *connect.Request[goelandv1.ApplyCaseTypeRetentionRequest]) (*connect.Response[goelandv1.ApplyCaseTypeRetentionResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.service.ApplyCaseType(ctx, ApplyInput{CaseTypeCode: req.Msg.CaseTypeCode, Reason: req.Msg.Reason, OperatorID: core.OperatorID(user)})
+	res, err := s.service.ApplyCaseType(ctx, ApplyInput{CaseTypeCode: req.Msg.CaseTypeCode, Reason: req.Msg.Reason, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -212,7 +213,7 @@ func (s *ConnectServer) ApplyCaseTypeRetention(ctx context.Context, req *connect
 
 // CreateDispositionBordereau prepares a bordereau of due cases (records manager).
 func (s *ConnectServer) CreateDispositionBordereau(ctx context.Context, req *connect.Request[goelandv1.CreateDispositionBordereauRequest]) (*connect.Response[goelandv1.CreateDispositionBordereauResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRecords)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRecords)
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +226,7 @@ func (s *ConnectServer) CreateDispositionBordereau(ctx context.Context, req *con
 		ids = append(ids, id)
 	}
 	b, err := s.service.CreateBordereau(ctx, BordereauInput{
-		Disposition: DispositionFromProto(req.Msg.FinalDisposition), Reason: req.Msg.Reason, CaseIDs: ids, OperatorID: core.OperatorID(user),
+		Disposition: DispositionFromProto(req.Msg.FinalDisposition), Reason: req.Msg.Reason, CaseIDs: ids, OperatorID: rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -239,7 +240,7 @@ func (s *ConnectServer) CreateDispositionBordereau(ctx context.Context, req *con
 
 // ListDispositionBordereaux pages the bordereaux (records manager).
 func (s *ConnectServer) ListDispositionBordereaux(ctx context.Context, req *connect.Request[goelandv1.ListDispositionBordereauxRequest]) (*connect.Response[goelandv1.ListDispositionBordereauxResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRecords); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRecords); err != nil {
 		return nil, err
 	}
 	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
@@ -278,11 +279,11 @@ func (s *ConnectServer) GetDispositionBordereau(ctx context.Context, req *connec
 
 // ListMyDispositionApprovals lists the cases waiting for the caller's decision.
 func (s *ConnectServer) ListMyDispositionApprovals(ctx context.Context, _ *connect.Request[goelandv1.ListMyDispositionApprovalsRequest]) (*connect.Response[goelandv1.ListMyDispositionApprovalsResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
-	approvals, err := s.service.MyApprovals(ctx, core.OperatorID(user))
+	approvals, err := s.service.MyApprovals(ctx, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -304,11 +305,11 @@ func (s *ConnectServer) DecideDispositionItem(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
-	item, err := s.service.Decide(ctx, DecisionInput{ItemID: id, Approve: req.Msg.Approve, Reason: req.Msg.Reason, OperatorID: core.OperatorID(user)})
+	item, err := s.service.Decide(ctx, DecisionInput{ItemID: id, Approve: req.Msg.Approve, Reason: req.Msg.Reason, OperatorID: rights.OperatorID(user)})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -325,8 +326,8 @@ func (s *ConnectServer) ExecuteDispositionBordereau(ctx context.Context, req *co
 	if err != nil {
 		return nil, err
 	}
-	user, _ := core.RequireCaller(ctx, core.ScopeRecords)
-	b, err := s.service.Execute(ctx, id, core.OperatorID(user))
+	user, _ := rights.RequireCaller(ctx, rights.ScopeRecords)
+	b, err := s.service.Execute(ctx, id, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -343,8 +344,8 @@ func (s *ConnectServer) SimulateElimination(ctx context.Context, req *connect.Re
 	if err != nil {
 		return nil, err
 	}
-	user, _ := core.RequireCaller(ctx, core.ScopeRecords)
-	out, err := s.service.SimulateElimination(ctx, id, core.OperatorID(user))
+	user, _ := rights.RequireCaller(ctx, rights.ScopeRecords)
+	out, err := s.service.SimulateElimination(ctx, id, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -357,8 +358,8 @@ func (s *ConnectServer) CancelDispositionBordereau(ctx context.Context, req *con
 	if err != nil {
 		return nil, err
 	}
-	user, _ := core.RequireCaller(ctx, core.ScopeRecords)
-	b, err := s.service.Cancel(ctx, id, req.Msg.Reason, core.OperatorID(user))
+	user, _ := rights.RequireCaller(ctx, rights.ScopeRecords)
+	b, err := s.service.Cancel(ctx, id, req.Msg.Reason, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -375,8 +376,8 @@ func (s *ConnectServer) RebuildTransferPackage(ctx context.Context, req *connect
 	if err != nil {
 		return nil, err
 	}
-	user, _ := core.RequireCaller(ctx, core.ScopeRecords)
-	item, err := s.service.RebuildTransfer(ctx, id, core.OperatorID(user))
+	user, _ := rights.RequireCaller(ctx, rights.ScopeRecords)
+	item, err := s.service.RebuildTransfer(ctx, id, rights.OperatorID(user))
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -393,7 +394,7 @@ func (s *ConnectServer) bordereauID(ctx context.Context, raw string) (uuid.UUID,
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if _, err := core.RequireCaller(ctx, core.ScopeRecords); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRecords); err != nil {
 		return uuid.Nil, err
 	}
 	return id, nil

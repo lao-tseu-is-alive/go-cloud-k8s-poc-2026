@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -34,7 +34,7 @@ func (c *Consumer) subscribers(ctx context.Context, ch *change) ([]recipient, er
 	if err != nil {
 		return nil, err
 	}
-	level := core.LevelRead
+	level := rights.LevelRead
 	if ch.entry != nil {
 		level = timeline.Visibility(ch.entry.Visibility).Needs()
 	}

@@ -3,7 +3,7 @@
 // employee shared with it, and answers a request for more information.
 //
 // A citizen is an ACTOR with a portal account (portal_account), a world apart
-// from the employees: its tokens carry core.ScopePortal alone (enforced by
+// from the employees: its tokens carry rights.ScopePortal alone (enforced by
 // core.RecordingVerifier), it is never an application user and no employee
 // role, grant, unit or group applies to it. Its operator id in the audit and
 // the access log is "portal:<actor id>" (Citizen.OperatorID).

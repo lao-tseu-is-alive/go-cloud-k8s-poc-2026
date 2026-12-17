@@ -21,6 +21,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -35,7 +36,7 @@ type assembly struct {
 
 // assemble reads the case as the requester (viewer, with level on the case)
 // and builds the manifest.
-func (s *Service) assemble(ctx context.Context, exp *Export, viewer core.Viewer, level core.Level) (*assembly, error) {
+func (s *Service) assemble(ctx context.Context, exp *Export, viewer rights.Viewer, level rights.Level) (*assembly, error) {
 	c, err := s.sources.Cases.Get(ctx, exp.CaseID)
 	if err != nil {
 		return nil, fmt.Errorf("read case: %w", err)
@@ -69,7 +70,7 @@ func (s *Service) assemble(ctx context.Context, exp *Export, viewer core.Viewer,
 }
 
 // addCaseContents adds the timeline, tasks and circulations of the case.
-func (s *Service) addCaseContents(ctx context.Context, m *goelandv1.CaseExportManifest, exp *Export, level core.Level, now time.Time) error {
+func (s *Service) addCaseContents(ctx context.Context, m *goelandv1.CaseExportManifest, exp *Export, level rights.Level, now time.Time) error {
 	entries, err := collectPages(func(offset int) ([]*timeline.Entry, error) {
 		res, err := s.sources.Timeline.List(ctx, timeline.ListFilter{
 			CaseID: exp.CaseID, IncludeWithdrawn: true, ViewerID: exp.RequestedBy,

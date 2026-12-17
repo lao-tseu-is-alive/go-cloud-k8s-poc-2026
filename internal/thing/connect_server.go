@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated ThingService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedThingServiceHandler
 }
 
 // NewConnectServer builds a ThingService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("thing service is required")
 	}
@@ -38,7 +39,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // CreateThing registers a thing.
 func (s *ConnectServer) CreateThing(ctx context.Context, req *connect.Request[goelandv1.CreateThingRequest]) (*connect.Response[goelandv1.CreateThingResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +47,7 @@ func (s *ConnectServer) CreateThing(ctx context.Context, req *connect.Request[go
 	in := CreateInput{
 		TypeCode: msg.ThingTypeCode, Name: msg.Name, Description: msg.Description, ExternalRef: msg.ExternalRef,
 		GeometryGeoJSON: msg.GeometryGeojson, Parcel: parcelFromProto(msg.GetParcel()), Building: buildingFromProto(msg.GetBuilding()),
-		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user),
+		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: rights.OperatorID(user),
 	}
 	if err := core.ApplyInitialGovernance(&in.Governance, msg.InitialGovernance); err != nil {
 		return nil, err
@@ -100,7 +101,7 @@ func (s *ConnectServer) UpdateThing(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func (s *ConnectServer) UpdateThing(ctx context.Context, req *connect.Request[go
 	t, ev, err := s.service.Update(ctx, id, UpdateInput{
 		Name: msg.Name, Description: msg.Description, ExternalRef: msg.ExternalRef, GeometryGeoJSON: msg.GeometryGeojson,
 		Parcel: parcelFromProto(msg.GetParcel()), Building: buildingFromProto(msg.GetBuilding()),
-		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user), Reason: msg.Reason,
+		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: rights.OperatorID(user), Reason: msg.Reason,
 		ExpectedVersion: msg.ExpectedVersion,
 	})
 	if err != nil {
@@ -169,11 +170,11 @@ func (s *ConnectServer) DeleteThing(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelFullControl)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelFullControl)
 	if err != nil {
 		return nil, err
 	}
-	ev, err := s.service.SoftDelete(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	ev, err := s.service.SoftDelete(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -182,7 +183,7 @@ func (s *ConnectServer) DeleteThing(ctx context.Context, req *connect.Request[go
 
 // ListThingTypes returns the thing type catalogue.
 func (s *ConnectServer) ListThingTypes(ctx context.Context, req *connect.Request[goelandv1.ListThingTypesRequest]) (*connect.Response[goelandv1.ListThingTypesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListTypes(ctx, req.Msg.OnlyActive)
@@ -198,12 +199,12 @@ func (s *ConnectServer) ListThingTypes(ctx context.Context, req *connect.Request
 
 // CreateThingType adds a generic thing type (administrators only).
 func (s *ConnectServer) CreateThingType(ctx context.Context, req *connect.Request[goelandv1.CreateThingTypeRequest]) (*connect.Response[goelandv1.CreateThingTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.CreateThingType(ctx, ThingTypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.CreateThingType(ctx, ThingTypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -212,12 +213,12 @@ func (s *ConnectServer) CreateThingType(ctx context.Context, req *connect.Reques
 
 // UpdateThingType changes a thing type (administrators only).
 func (s *ConnectServer) UpdateThingType(ctx context.Context, req *connect.Request[goelandv1.UpdateThingTypeRequest]) (*connect.Response[goelandv1.UpdateThingTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.UpdateThingType(ctx, m.Code, ThingTypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.UpdateThingType(ctx, m.Code, ThingTypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

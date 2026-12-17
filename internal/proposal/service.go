@@ -14,12 +14,13 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Repository is the storage of proposals.
 type Repository interface {
 	ListCase(ctx context.Context, caseID uuid.UUID, pendingOnly bool) ([]*Proposal, error)
-	ListMine(ctx context.Context, viewer core.Viewer) ([]*Proposal, error)
+	ListMine(ctx context.Context, viewer rights.Viewer) ([]*Proposal, error)
 	Get(ctx context.Context, id uuid.UUID) (*Proposal, error)
 	Propose(ctx context.Context, in ProposeInput) (*Proposal, *core.AuditEvent, error)
 	Accept(ctx context.Context, in AcceptInput) (*Proposal, *core.AuditEvent, error)
@@ -49,7 +50,7 @@ func (s *Service) ListCase(ctx context.Context, caseID uuid.UUID, pendingOnly bo
 }
 
 // ListMine returns the pending proposals made for the viewer.
-func (s *Service) ListMine(ctx context.Context, viewer core.Viewer) ([]*Proposal, error) {
+func (s *Service) ListMine(ctx context.Context, viewer rights.Viewer) ([]*Proposal, error) {
 	return s.repo.ListMine(ctx, viewer)
 }
 

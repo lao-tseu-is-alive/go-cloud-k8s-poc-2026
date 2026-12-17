@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Global search (GLD-064): one query field over every kind of subject.
@@ -34,7 +35,7 @@ const (
 // SubjectSearchFilter selects a global search.
 type SubjectSearchFilter struct {
 	// Viewer is the caller; only the subjects it may read are found.
-	Viewer Viewer
+	Viewer rights.Viewer
 	// Query is the user's text (QueryWords splits it).
 	Query string
 	// Kinds are the kinds searched, one group each; empty means DefaultSearchKinds.

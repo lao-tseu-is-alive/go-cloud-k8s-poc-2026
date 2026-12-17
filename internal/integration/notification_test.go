@@ -18,6 +18,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -145,7 +146,7 @@ func TestNotificationsOfTasks(t *testing.T) {
 	}
 
 	self := openCase(t, env, "Notification à soi "+uniqueToken())
-	grant(t, env, self.ID, core.GranteeUser, alice.UserID, core.LevelManage)
+	grant(t, env, self.ID, rights.GranteeUser, alice.UserID, rights.LevelManage)
 	if _, _, err := env.taskSvc.Create(env.ctx, task.CreateInput{CaseID: self.ID, Content: task.Content{TypeCode: "OTHER", Title: "Pour moi"},
 		Assignee: task.Assignee{UserID: &alice.UserID}, OperatorID: alice.UserID}); err != nil {
 		t.Fatal(err)
@@ -179,7 +180,7 @@ func TestNotificationsOfTasks(t *testing.T) {
 		t.Fatalf("a large unit without dispatcher notifies nobody: %v", got)
 	}
 
-	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Notification confidentielle "+uniqueToken(), core.ConfidentialLevel))
+	secret, _, err := env.caseSvc.Create(env.ctx, caseInput("Notification confidentielle "+uniqueToken(), rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +211,7 @@ func TestNotificationsOfCitizens(t *testing.T) {
 	ctx := env.ctx
 	c := notifier(t, env, false)
 	f := newPortalFixture(t, env)
-	citizen, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal))
+	citizen, err := f.svc.Citizen(ctx, citizenToken(t, f.external, rights.ScopePortal))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated CaseService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedCaseServiceHandler
 }
 
 // NewConnectServer builds a CaseService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("case service is required")
 	}
@@ -38,7 +39,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // CreateCase opens a new case.
 func (s *ConnectServer) CreateCase(ctx context.Context, req *connect.Request[goelandv1.CreateCaseRequest]) (*connect.Response[goelandv1.CreateCaseResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ func (s *ConnectServer) CreateCase(ctx context.Context, req *connect.Request[goe
 		Description:  msg.Description,
 		Metadata:     rpckit.StructToMap(msg.Metadata),
 		BusinessRef:  core.BusinessRefRequestFromProto(msg.BusinessRef),
-		OperatorID:   core.OperatorID(user),
+		OperatorID:   rights.OperatorID(user),
 	}
 	if err := core.ApplyInitialGovernance(&in.Governance, msg.InitialGovernance); err != nil {
 		return nil, err
@@ -103,7 +104,7 @@ func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goe
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goe
 		Title:           req.Msg.Title,
 		Description:     req.Msg.Description,
 		Metadata:        rpckit.StructToMap(req.Msg.Metadata),
-		OperatorID:      core.OperatorID(user),
+		OperatorID:      rights.OperatorID(user),
 		Reason:          req.Msg.Reason,
 		ExpectedVersion: req.Msg.ExpectedVersion,
 	})
@@ -127,13 +128,13 @@ func (s *ConnectServer) TransitionCase(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
 	c, ev, err := s.service.Transition(ctx, id, TransitionInput{
 		Target:     Status(req.Msg.TargetStatus),
-		OperatorID: core.OperatorID(user),
+		OperatorID: rights.OperatorID(user),
 		Reason:     req.Msg.Reason,
 	})
 	if err != nil {
@@ -199,11 +200,11 @@ func (s *ConnectServer) DeleteCase(ctx context.Context, req *connect.Request[goe
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelFullControl)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelFullControl)
 	if err != nil {
 		return nil, err
 	}
-	ev, err := s.service.SoftDelete(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	ev, err := s.service.SoftDelete(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -212,7 +213,7 @@ func (s *ConnectServer) DeleteCase(ctx context.Context, req *connect.Request[goe
 
 // ListCaseTypes returns the case type catalogue.
 func (s *ConnectServer) ListCaseTypes(ctx context.Context, req *connect.Request[goelandv1.ListCaseTypesRequest]) (*connect.Response[goelandv1.ListCaseTypesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListTypes(ctx, req.Msg.OnlyActive)
@@ -233,7 +234,7 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 
 // CreateCaseType adds a case type (administrators only).
 func (s *ConnectServer) CreateCaseType(ctx context.Context, req *connect.Request[goelandv1.CreateCaseTypeRequest]) (*connect.Response[goelandv1.CreateCaseTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +247,7 @@ func (s *ConnectServer) CreateCaseType(ctx context.Context, req *connect.Request
 		Code: m.Code, Label: m.Label, Description: m.Description, BusinessRefNamespace: m.BusinessRefNamespace,
 		DefaultConfidentialityLevel: m.DefaultConfidentialityLevel, DefaultRetentionPolicyCode: m.DefaultRetentionPolicyCode,
 		Portal:     PortalSettings{ResponsibleOrgUnitID: unit, Open: m.PortalOpen, Label: m.PortalLabel, Help: m.PortalHelp},
-		OperatorID: core.OperatorID(user), Reason: m.Reason,
+		OperatorID: rights.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -256,7 +257,7 @@ func (s *ConnectServer) CreateCaseType(ctx context.Context, req *connect.Request
 
 // UpdateCaseType changes a case type (administrators only).
 func (s *ConnectServer) UpdateCaseType(ctx context.Context, req *connect.Request[goelandv1.UpdateCaseTypeRequest]) (*connect.Response[goelandv1.UpdateCaseTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +269,7 @@ func (s *ConnectServer) UpdateCaseType(ctx context.Context, req *connect.Request
 	entry, change, err := s.service.UpdateCaseType(ctx, m.Code, CaseTypeUpdate{
 		Label: m.Label, Description: m.Description, BusinessRefNamespace: m.BusinessRefNamespace, IsActive: m.IsActive,
 		DefaultConfidentialityLevel: m.DefaultConfidentialityLevel, DefaultRetentionPolicyCode: m.DefaultRetentionPolicyCode,
-		Portal: portal, OperatorID: core.OperatorID(user), Reason: m.Reason,
+		Portal: portal, OperatorID: rights.OperatorID(user), Reason: m.Reason,
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -296,7 +297,7 @@ func portalUpdateFromProto(m *goelandv1.UpdateCaseTypeRequest) (PortalUpdate, er
 
 // SetCaseTypeDefaultGrants replaces the default grants of a case type (administrators only).
 func (s *ConnectServer) SetCaseTypeDefaultGrants(ctx context.Context, req *connect.Request[goelandv1.SetCaseTypeDefaultGrantsRequest]) (*connect.Response[goelandv1.SetCaseTypeDefaultGrantsResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +305,7 @@ func (s *ConnectServer) SetCaseTypeDefaultGrants(ctx context.Context, req *conne
 	if err != nil {
 		return nil, s.mapError(err)
 	}
-	entry, change, err := s.service.SetDefaultGrants(ctx, req.Msg.Code, DefaultGrantsInput{Grants: grants, OperatorID: core.OperatorID(user), Reason: req.Msg.Reason})
+	entry, change, err := s.service.SetDefaultGrants(ctx, req.Msg.Code, DefaultGrantsInput{Grants: grants, OperatorID: rights.OperatorID(user), Reason: req.Msg.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

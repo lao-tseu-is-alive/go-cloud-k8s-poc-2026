@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // EnsureNoDraftsTx fails with apperr.ErrInvalidState when the case still has
@@ -73,14 +74,14 @@ func lockCaseForEntryTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID,
 	if err := guard.EnsureOpenCaseTx(ctx, q, caseID); err != nil {
 		return err
 	}
-	return core.EnsureAccessTx(ctx, q, operatorID, caseID, max(core.LevelContribute, audience.Needs()))
+	return rights.EnsureAccessTx(ctx, q, operatorID, caseID, max(rights.LevelContribute, audience.Needs()))
 }
 
 // lockDraftTx locks the entry's case (see guard.EnsureOpenCaseTx), requires the
 // operator's level need on it, then locks the entry itself and rejects an entry
 // that is no longer a draft. The case is locked first, in the same order as
 // entry creation, to avoid lock inversions.
-func lockDraftTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string, need core.Level) (*Entry, error) {
+func lockDraftTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string, need rights.Level) (*Entry, error) {
 	current, err := collectEntry(q.Query(ctx, getEntrySQL, pgx.NamedArgs{"id": id}))
 	if err != nil {
 		return nil, err
@@ -91,7 +92,7 @@ func lockDraftTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID
 	if current.CreatedBy != operatorID {
 		need = max(need, current.Visibility.Needs()) // an entry beyond the operator's audience stays out of reach
 	}
-	if err := core.EnsureAccessTx(ctx, q, operatorID, current.CaseID, need); err != nil {
+	if err := rights.EnsureAccessTx(ctx, q, operatorID, current.CaseID, need); err != nil {
 		return nil, err
 	}
 	e, err := collectEntry(q.Query(ctx, getEntryForUpdateSQL, pgx.NamedArgs{"id": id}))

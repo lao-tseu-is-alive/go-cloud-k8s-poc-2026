@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -37,7 +38,7 @@ const (
 	levelUnit         = 4
 	explicitListLevel = 5
 	// internalConfidentiality is the POC level of an internal document: read by
-	// every employee (below core.ConfidentialLevel).
+	// every employee (below rights.ConfidentialLevel).
 	internalConfidentiality = 1
 )
 
@@ -229,7 +230,7 @@ func (imp *Importer) documentSubject(d *sourceDocument) subject {
 	s.createdAt, s.updatedAt, s.createdBy = d.CreatedAt, d.UpdatedAt, imp.operator(d.PosterID)
 	switch {
 	case d.Level >= levelDirection:
-		s.confidentiality = core.ConfidentialLevel
+		s.confidentiality = rights.ConfidentialLevel
 	case d.Level == levelInternal:
 		s.confidentiality = internalConfidentiality
 	}
@@ -348,7 +349,7 @@ func (imp *Importer) documentGrantRows(docID uuid.UUID, posterID int64, level in
 		c.skip("unknown poster (no grant)")
 		return nil
 	}
-	rows := [][]any{{docID, string(core.GranteeUser), strconv.FormatInt(posterID, 10), nil, int16(core.LevelFullControl), OperatorID, grantReason}}
+	rows := [][]any{{docID, string(rights.GranteeUser), strconv.FormatInt(posterID, 10), nil, int16(rights.LevelFullControl), OperatorID, grantReason}}
 	if level >= explicitListLevel {
 		return rows
 	}
@@ -357,7 +358,7 @@ func (imp *Importer) documentGrantRows(docID uuid.UUID, posterID int64, level in
 		c.adjust("poster without a known unit, poster only")
 		return rows
 	}
-	return append(rows, []any{docID, string(core.GranteeOrgUnit), nil, unit, int16(core.LevelRead), OperatorID, grantReason})
+	return append(rows, []any{docID, string(rights.GranteeOrgUnit), nil, unit, int16(rights.LevelRead), OperatorID, grantReason})
 }
 
 // posterUnit is the poster's direct unit, or for a direction or service

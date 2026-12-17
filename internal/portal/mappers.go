@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // RequestToProto maps a request to its wire form.
@@ -19,8 +19,8 @@ func RequestToProto(r *Request) *goelandv1.PortalRequest {
 	return &goelandv1.PortalRequest{
 		CaseId: r.CaseID.String(), BusinessRefNamespace: r.Namespace, BusinessRef: r.BusinessRef, Title: r.Title,
 		CaseTypeLabel: r.CaseTypeLabel, Status: goelandv1.CaseStatus(r.Status), OpenedAt: timestamppb.New(r.OpenedAt),
-		ClosedAt: core.TimestampPtrOrNil(r.ClosedAt), ServiceLabel: r.ServiceLabel,
-		LastSharedAt: core.TimestampPtrOrNil(r.LastSharedAt), AwaitingAnswer: r.AwaitingAnswer, Withdrawable: r.Withdrawable,
+		ClosedAt: rpckit.TimestampPtrOrNil(r.ClosedAt), ServiceLabel: r.ServiceLabel,
+		LastSharedAt: rpckit.TimestampPtrOrNil(r.LastSharedAt), AwaitingAnswer: r.AwaitingAnswer, Withdrawable: r.Withdrawable,
 	}
 }
 
@@ -127,7 +127,7 @@ func AccountToProto(a *Account) *goelandv1.PortalAccount {
 	}
 	return &goelandv1.PortalAccount{
 		Id: a.ID.String(), ActorId: a.ActorID.String(), ExternalId: a.ExternalID,
-		CreatedAt: timestamppb.New(a.CreatedAt), CreatedBy: a.CreatedBy, DisabledAt: core.TimestampPtrOrNil(a.DisabledAt),
+		CreatedAt: timestamppb.New(a.CreatedAt), CreatedBy: a.CreatedBy, DisabledAt: rpckit.TimestampPtrOrNil(a.DisabledAt),
 	}
 }
 

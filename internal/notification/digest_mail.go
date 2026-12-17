@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -88,11 +88,11 @@ func (s *Sender) readableOnly(ctx context.Context, batch []claimed) ([]claimed, 
 	for _, n := range batch {
 		ok, seen := readable[n.CaseID]
 		if !seen {
-			access, err := core.EffectiveAccessTx(ctx, s.pool, n.RecipientID, n.CaseID)
+			access, err := rights.EffectiveAccessTx(ctx, s.pool, n.RecipientID, n.CaseID)
 			if err != nil {
 				return nil, fmt.Errorf("digest of %s: access to %s: %w", n.RecipientID, n.CaseID, err)
 			}
-			ok = access.Level >= core.LevelRead
+			ok = access.Level >= rights.LevelRead
 			readable[n.CaseID] = ok
 		}
 		if ok {

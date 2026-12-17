@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -63,7 +64,7 @@ func TestPortalFiling(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := env.ctx
 	f := newPortalFixture(t, env)
-	c, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal))
+	c, err := f.svc.Citizen(ctx, citizenToken(t, f.external, rights.ScopePortal))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +135,7 @@ func assertFiled(t *testing.T, env *testEnv, c *portal.Citizen, unit uuid.UUID, 
 	if err := env.pool.QueryRow(ctx, `SELECT
 		count(*) FILTER (WHERE grantee_user_id = $2),
 		count(*) FILTER (WHERE grantee_subject_id = $3 AND level = $4 AND revoked_at IS NULL)
-		FROM access_grant WHERE subject_id = $1`, r.CaseID, c.OperatorID(), unit, int16(core.LevelManage)).Scan(&citizenGrants, &unitManage); err != nil {
+		FROM access_grant WHERE subject_id = $1`, r.CaseID, c.OperatorID(), unit, int16(rights.LevelManage)).Scan(&citizenGrants, &unitManage); err != nil {
 		t.Fatal(err)
 	}
 	if citizenGrants != 0 || unitManage != 1 {

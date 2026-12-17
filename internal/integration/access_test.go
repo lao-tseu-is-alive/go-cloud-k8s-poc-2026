@@ -10,10 +10,11 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // grant gives a level on subject as the test operator (its creator) and fails on error.
-func grant(t *testing.T, env *testEnv, subject uuid.UUID, kind core.GranteeKind, grantee string, level core.Level) *access.Grant {
+func grant(t *testing.T, env *testEnv, subject uuid.UUID, kind rights.GranteeKind, grantee string, level rights.Level) *access.Grant {
 	t.Helper()
 	g, _, err := env.accessSvc.SetGrant(env.ctx, access.SetGrantInput{
 		SubjectID: subject, GranteeKind: kind, GranteeID: grantee, Level: level, Reason: "test", OperatorID: testOperator,
@@ -25,7 +26,7 @@ func grant(t *testing.T, env *testEnv, subject uuid.UUID, kind core.GranteeKind,
 }
 
 // expectAccess checks a user's effective level and its source on a subject.
-func expectAccess(t *testing.T, env *testEnv, user string, subject uuid.UUID, level core.Level, source core.AccessSource) {
+func expectAccess(t *testing.T, env *testEnv, user string, subject uuid.UUID, level rights.Level, source rights.AccessSource) {
 	t.Helper()
 	a, err := env.accessSvc.MyAccess(env.ctx, user, subject)
 	if err != nil || a.Level != level || a.Source != source {
@@ -54,12 +55,12 @@ func TestAccessPrecedence(t *testing.T) {
 	service := newUnit(t, env, "SERVICE", "Service accès "+uniqueToken(), &direction.ID)
 	member(t, env, x, service.ID, "USER_MEMBER_OF_ORG_UNIT")
 
-	expectAccess(t, env, testOperator, c.ID, core.LevelFullControl, core.SourcePersonal)
-	expectAccess(t, env, x.UserID, c.ID, core.LevelRead, core.SourceBaseline)
-	grant(t, env, c.ID, core.GranteeOrgUnit, direction.ID.String(), core.LevelManage)
-	expectAccess(t, env, x.UserID, c.ID, core.LevelManage, core.SourceOrgUnit) // a unit grant covers its sub-units
-	grant(t, env, c.ID, core.GranteeOrgUnit, service.ID.String(), core.LevelRead)
-	expectAccess(t, env, x.UserID, c.ID, core.LevelRead, core.SourceOrgUnit) // the nearest unit wins, even lower
+	expectAccess(t, env, testOperator, c.ID, rights.LevelFullControl, rights.SourcePersonal)
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelRead, rights.SourceBaseline)
+	grant(t, env, c.ID, rights.GranteeOrgUnit, direction.ID.String(), rights.LevelManage)
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelManage, rights.SourceOrgUnit) // a unit grant covers its sub-units
+	grant(t, env, c.ID, rights.GranteeOrgUnit, service.ID.String(), rights.LevelRead)
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelRead, rights.SourceOrgUnit) // the nearest unit wins, even lower
 
 	group, _, err := env.accessSvc.CreateGroup(env.ctx, access.GroupInput{Name: "Commission " + uniqueToken(), OperatorID: testOperator})
 	if err != nil {
@@ -68,10 +69,10 @@ func TestAccessPrecedence(t *testing.T) {
 	if _, _, err := env.accessSvc.AddMember(env.ctx, access.MemberInput{GroupID: group.ID, UserID: x.UserID, OperatorID: testOperator}); err != nil {
 		t.Fatalf("add member: %v", err)
 	}
-	grant(t, env, c.ID, core.GranteeGroup, group.ID.String(), core.LevelContribute)
-	expectAccess(t, env, x.UserID, c.ID, core.LevelContribute, core.SourceGroup) // groups before units
-	personal := grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelRead)
-	expectAccess(t, env, x.UserID, c.ID, core.LevelRead, core.SourcePersonal) // personal before everything
+	grant(t, env, c.ID, rights.GranteeGroup, group.ID.String(), rights.LevelContribute)
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelContribute, rights.SourceGroup) // groups before units
+	personal := grant(t, env, c.ID, rights.GranteeUser, x.UserID, rights.LevelRead)
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelRead, rights.SourcePersonal) // personal before everything
 
 	if _, _, err := env.accessSvc.RevokeGrant(env.ctx, personal.ID, testOperator, "fin"); err != nil {
 		t.Fatalf("revoke personal grant: %v", err)
@@ -79,7 +80,7 @@ func TestAccessPrecedence(t *testing.T) {
 	if _, _, err := env.accessSvc.ArchiveGroup(env.ctx, group.ID, testOperator, "commission dissoute"); err != nil {
 		t.Fatalf("archive group: %v", err)
 	}
-	expectAccess(t, env, x.UserID, c.ID, core.LevelRead, core.SourceOrgUnit) // an archived group grants nothing
+	expectAccess(t, env, x.UserID, c.ID, rights.LevelRead, rights.SourceOrgUnit) // an archived group grants nothing
 	checkRolesAndConfidentiality(t, env, c)
 }
 
@@ -89,25 +90,25 @@ func checkRolesAndConfidentiality(t *testing.T, env *testEnv, c *casefile.Case) 
 	t.Helper()
 	admin := newUser(t, env, "Ada Admin Accès")
 	grantAdmin(t, env, admin)
-	expectAccess(t, env, admin.UserID, c.ID, core.LevelFullControl, core.SourceRole)
+	expectAccess(t, env, admin.UserID, c.ID, rights.LevelFullControl, rights.SourceRole)
 
 	secret, _, err := env.caseSvc.Create(env.ctx, casefile.CreateInput{
 		CaseTypeCode: "GENERIC_REQUEST", Title: "Affaire confidentielle " + uniqueToken(), OperatorID: testOperator,
-		Governance: core.CreateSubjectInput{ConfidentialityLevel: core.ConfidentialLevel},
+		Governance: core.CreateSubjectInput{ConfidentialityLevel: rights.ConfidentialLevel},
 	})
 	if err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}
-	expectAccess(t, env, admin.UserID, secret.ID, core.LevelNone, core.SourceBaseline) // no administrator bypass
-	expectAccess(t, env, testOperator, secret.ID, core.LevelFullControl, core.SourcePersonal)
+	expectAccess(t, env, admin.UserID, secret.ID, rights.LevelNone, rights.SourceBaseline) // no administrator bypass
+	expectAccess(t, env, testOperator, secret.ID, rights.LevelFullControl, rights.SourcePersonal)
 
 	manager := newUser(t, env, "Marc Gestionnaire")
 	if _, _, err := env.coreSvc.GrantUserRole(env.ctx, core.RoleChangeInput{UserID: manager.UserID, RoleCode: "ACTOR_MANAGER", Reason: "test", OperatorID: testOperator}); err != nil {
 		t.Fatalf("grant ACTOR_MANAGER: %v", err)
 	}
 	actor := newActor(t, env)
-	expectAccess(t, env, manager.UserID, actor.ID, core.LevelManage, core.SourceRole)
-	expectAccess(t, env, manager.UserID, c.ID, core.LevelRead, core.SourceBaseline) // the role covers actors only
+	expectAccess(t, env, manager.UserID, actor.ID, rights.LevelManage, rights.SourceRole)
+	expectAccess(t, env, manager.UserID, c.ID, rights.LevelRead, rights.SourceBaseline) // the role covers actors only
 }
 
 // TestGrantRules covers who may grant, the history of a changed grant and the
@@ -118,18 +119,18 @@ func TestGrantRules(t *testing.T) {
 	c := openCase(t, env, "Règles d'accès "+uniqueToken())
 	x := newUser(t, env, "Xénia Règles")
 
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelFullControl, Reason: "moi", OperatorID: x.UserID}); !errors.Is(err, apperr.ErrPermissionDenied) {
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: rights.GranteeUser, GranteeID: x.UserID, Level: rights.LevelFullControl, Reason: "moi", OperatorID: x.UserID}); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("granting without FULL_CONTROL: want ErrPermissionDenied, got %v", err)
 	}
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: "it-never-seen", Level: core.LevelRead, Reason: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: rights.GranteeUser, GranteeID: "it-never-seen", Level: rights.LevelRead, Reason: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("a user who never signed in: want ErrNotFound, got %v", err)
 	}
-	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelRead)
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelRead, Reason: "encore", OperatorID: testOperator}); !errors.Is(err, apperr.ErrConflict) {
+	grant(t, env, c.ID, rights.GranteeUser, x.UserID, rights.LevelRead)
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: rights.GranteeUser, GranteeID: x.UserID, Level: rights.LevelRead, Reason: "encore", OperatorID: testOperator}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("the same level again: want ErrConflict, got %v", err)
 	}
-	changed, ev, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelFullControl, Reason: "co-responsable", OperatorID: testOperator})
-	if err != nil || ev.EventType != access.EventAccessChanged || changed.Level != core.LevelFullControl {
+	changed, ev, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: rights.GranteeUser, GranteeID: x.UserID, Level: rights.LevelFullControl, Reason: "co-responsable", OperatorID: testOperator})
+	if err != nil || ev.EventType != access.EventAccessChanged || changed.Level != rights.LevelFullControl {
 		t.Fatalf("change a level: %+v %+v (%v)", changed, ev, err)
 	}
 	history, err := env.accessSvc.ListGrants(ctx, testOperator, c.ID, true)

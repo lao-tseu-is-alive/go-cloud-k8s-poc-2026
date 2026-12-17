@@ -185,6 +185,7 @@ internal/platform/            foundation, no domain: envconf (settings), dbrun (
                          error mapping, timeout, wire helpers), outbox (worker, status, replay), agentctx
 internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
 internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
+internal/rights/              evaluation of rights: levels, effective access, read filter, Authorizer, scopes, access log
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
       └── db/migrations/  0001..0051 (dbmate format)
@@ -207,7 +208,7 @@ internal/task/                case tasks: assignment history, lifecycle, "my tas
   └── module/            bundleable module (schema owned by core)
 internal/timeline/            case timeline (suivis): drafts, validation, corrections, cited documents
   └── module/            bundleable module (schema owned by core)
-internal/access/              grants and security groups (the effective level is computed in core)
+internal/access/              grants and security groups (the effective level is computed in internal/rights)
   └── module/            bundleable module (schema owned by core)
 internal/caseexport/          case export: background ZIP archives (manifest + blobs), worker, expiry
   └── module/            bundleable module (schema owned by core) running the export worker
@@ -272,6 +273,13 @@ endpoint is set (`OTEL_EXPORTER_OTLP_ENDPOINT`): the request span is renamed by 
 middleware after the RPC, SQL queries are child spans (statement only, never arguments), and the
 `observability.NewTraceLogHandler` adds `trace_id` to logs written with a context (`log.InfoContext`). Spans never
 carry a URL, a query string or a request body.
+
+**What `core` keeps (GLD-117):** the subjects, their governance, the audit and the relationship
+graph; the internal users and roles (their RPCs are `CoreService`'s, and they write USER subjects
+and their audit; moving them out means splitting the service, an API break for little gain); and
+`EnsureLiveOrgUnitTx`, applied by `core`'s own governance. Its toolkits are in `internal/platform`,
+the evaluation of rights in `internal/rights`, and the rules a domain owns but lower domains apply
+at the guard rank (`internal/aiaction`, `internal/casefile/guard`), never in `core`.
 
 ## Design rules honoured
 

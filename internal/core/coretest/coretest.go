@@ -11,7 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // StubRepository is a no-op core.Repository: every method succeeds with zero
@@ -98,8 +100,8 @@ func (StubRepository) ListReferenceChanges(context.Context, core.ReferenceFilter
 }
 
 // ListAccessAudit returns an empty page.
-func (StubRepository) ListAccessAudit(context.Context, core.AccessAuditFilter) (core.AccessAuditResult, error) {
-	return core.AccessAuditResult{}, nil
+func (StubRepository) ListAccessAudit(context.Context, rights.AccessAuditFilter) (rights.AccessAuditResult, error) {
+	return rights.AccessAuditResult{}, nil
 }
 
 // RecordUser returns zero values.
@@ -158,13 +160,18 @@ func (StubRepository) EndRelationship(context.Context, core.EndInput) (*core.Sub
 }
 
 // SummarizeRelationships returns no group.
-func (StubRepository) SummarizeRelationships(context.Context, uuid.UUID, core.Viewer) ([]*core.RelationshipGroup, error) {
+func (StubRepository) SummarizeRelationships(context.Context, uuid.UUID, rights.Viewer) ([]*core.RelationshipGroup, error) {
 	return nil, nil
 }
 
 // ListRelationships returns an empty result.
 func (StubRepository) ListRelationships(context.Context, core.RelationshipFilter) (core.RelationshipResult, error) {
 	return core.RelationshipResult{}, nil
+}
+
+// RelationshipTypeCode reports every relationship as unknown.
+func (StubRepository) RelationshipTypeCode(context.Context, uuid.UUID) (string, error) {
+	return "", apperr.ErrNotFound
 }
 
 // ListRelationshipTypes returns zero values.
@@ -185,7 +192,7 @@ func (StubRepository) ListAuditEvents(context.Context, core.AuditFilter) (core.A
 // errNoDatabase is returned by NoDatabase for every call.
 var errNoDatabase = errors.New("coretest: no database in a unit test")
 
-// NoDatabase is a sqlkit.Querier that fails every call: it lets an Authorizer be
+// NoDatabase is a sqlkit.Querier that fails every call: it lets a rights.Authorizer be
 // built for adapter unit tests that never reach an access check.
 type NoDatabase struct{}
 
@@ -210,10 +217,10 @@ type failingRow struct{}
 // Scan fails.
 func (failingRow) Scan(...any) error { return errNoDatabase }
 
-// NewAuthorizer returns an Authorizer on NoDatabase.
-func NewAuthorizer(t *testing.T) *core.Authorizer {
+// NewAuthorizer returns a rights.Authorizer on NoDatabase.
+func NewAuthorizer(t *testing.T) *rights.Authorizer {
 	t.Helper()
-	a, err := core.NewAuthorizer(NoDatabase{}, nil)
+	a, err := rights.NewAuthorizer(NoDatabase{}, nil)
 	if err != nil {
 		t.Fatalf("authorizer: %v", err)
 	}

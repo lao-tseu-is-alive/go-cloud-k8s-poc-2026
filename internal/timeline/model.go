@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/aiaction"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // EntryType mirrors the case_timeline_entry.entry_type column and the
@@ -97,23 +97,23 @@ func (v Visibility) Valid() bool {
 // Needs is the level on the case that reads (or writes for) audience v: READ
 // for the case participants, CONTRIBUTE for internal entries and MANAGE for
 // restricted ones (GLD-049). An entry is always visible to its author.
-func (v Visibility) Needs() core.Level {
+func (v Visibility) Needs() rights.Level {
 	switch v {
 	case VisibilityInternal:
-		return core.LevelContribute
+		return rights.LevelContribute
 	case VisibilityRestricted:
-		return core.LevelManage
+		return rights.LevelManage
 	default:
-		return core.LevelRead
+		return rights.LevelRead
 	}
 }
 
 // MaxVisibility is the widest audience a level on the case reads.
-func MaxVisibility(level core.Level) Visibility {
+func MaxVisibility(level rights.Level) Visibility {
 	switch {
-	case level >= core.LevelManage:
+	case level >= rights.LevelManage:
 		return VisibilityRestricted
-	case level >= core.LevelContribute:
+	case level >= rights.LevelContribute:
 		return VisibilityInternal
 	default:
 		return VisibilityCaseParticipants

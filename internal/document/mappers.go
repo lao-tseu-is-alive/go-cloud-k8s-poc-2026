@@ -47,9 +47,9 @@ func DomainToProto(doc *Document) *goelandv1.Document {
 		Language:       doc.Language,
 		Status:         goelandv1.DocumentStatus(doc.Status),
 		Metadata:       rpckit.StructFromMap(doc.Metadata),
-		CreatedAt:      core.TimestampOrNil(doc.CreatedAt),
+		CreatedAt:      rpckit.TimestampOrNil(doc.CreatedAt),
 		CreatedBy:      doc.CreatedBy,
-		UpdatedAt:      core.TimestampOrNil(doc.UpdatedAt),
+		UpdatedAt:      rpckit.TimestampOrNil(doc.UpdatedAt),
 		RecordMetadata: core.DomainRecordMetadataToProto(doc.RecordMetadata),
 		CurrentVersion: VersionToProto(doc.CurrentVersion),
 	}
@@ -68,10 +68,10 @@ func VersionToProto(v *Version) *goelandv1.DocumentVersion {
 		PageCount:   v.PageCount,
 		IsFinal:     v.IsFinal,
 		IsRecord:    v.IsRecord,
-		ValidatedAt: core.TimestampPtrOrNil(v.ValidatedAt),
+		ValidatedAt: rpckit.TimestampPtrOrNil(v.ValidatedAt),
 		ValidatedBy: v.ValidatedBy,
 		Metadata:    rpckit.StructFromMap(v.Metadata),
-		CreatedAt:   core.TimestampOrNil(v.CreatedAt),
+		CreatedAt:   rpckit.TimestampOrNil(v.CreatedAt),
 		CreatedBy:   v.CreatedBy,
 	}
 }
@@ -87,9 +87,9 @@ func BlobToProto(b *ContentBlob) *goelandv1.ContentBlob {
 		StorageRef:    b.StorageRef,
 		MimeType:      b.MimeType,
 		FileSizeBytes: b.FileSizeBytes,
-		CreatedAt:     core.TimestampOrNil(b.CreatedAt),
+		CreatedAt:     rpckit.TimestampOrNil(b.CreatedAt),
 		CreatedBy:     b.CreatedBy,
-		VerifiedAt:    core.TimestampPtrOrNil(b.VerifiedAt),
+		VerifiedAt:    rpckit.TimestampPtrOrNil(b.VerifiedAt),
 	}
 }
 
@@ -129,7 +129,7 @@ func VerificationToProto(res ContentVerification) *goelandv1.VerifyDocumentConte
 		ComputedSha256:    res.ComputedSHA256,
 		ComputedSizeBytes: res.ComputedSize,
 		StorageRefChecked: res.StorageRefChecked,
-		VerifiedAt:        core.TimestampPtrOrNil(res.VerifiedAt),
+		VerifiedAt:        rpckit.TimestampPtrOrNil(res.VerifiedAt),
 		AuditEvent:        core.DomainAuditEventToProto(res.Event),
 	}
 	if res.Version != nil {
@@ -138,7 +138,7 @@ func VerificationToProto(res ContentVerification) *goelandv1.VerifyDocumentConte
 			out.RegisteredSha256 = blob.SHA256
 			out.RegisteredSizeBytes = blob.FileSizeBytes
 			if res.Outcome == OutcomeNotHeld {
-				out.VerifiedAt = core.TimestampPtrOrNil(blob.VerifiedAt)
+				out.VerifiedAt = rpckit.TimestampPtrOrNil(blob.VerifiedAt)
 			}
 		}
 	}

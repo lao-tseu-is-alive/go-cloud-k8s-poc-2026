@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // PostgresRepository implements Repository with pgx. Row scanning uses pgx named
@@ -489,3 +490,22 @@ func mapConflict(err error) error {
 	}
 	return err
 }
+
+// ListAccessAudit returns a page of the access log (rights.ListAccessAudit).
+func (r *PostgresRepository) ListAccessAudit(ctx context.Context, filter rights.AccessAuditFilter) (rights.AccessAuditResult, error) {
+	return rights.ListAccessAudit(ctx, r.pool, filter)
+}
+
+// RelationshipTypeCode returns the type code of relationship id, apperr.ErrNotFound
+// when there is no such relationship.
+func (r *PostgresRepository) RelationshipTypeCode(ctx context.Context, id uuid.UUID) (string, error) {
+	var code string
+	if err := r.pool.QueryRow(ctx, relationshipCodeSQL, pgx.NamedArgs{"id": id}).Scan(&code); err != nil {
+		return "", sqlkit.MapDBError(err, nil)
+	}
+	return code, nil
+}
+
+// relationshipCodeSQL reads the type code of a relationship.
+const relationshipCodeSQL = `
+SELECT rt.code FROM subject_relationship r JOIN relationship_type rt ON rt.id = r.relationship_type_id WHERE r.id = @id;`

@@ -12,6 +12,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -43,7 +44,7 @@ func TestCaseWorkNeedsAccess(t *testing.T) {
 	note := timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeComment, Body: "note", OperatorID: x.UserID}
 	_, _, err := env.timelineSvc.Create(ctx, note)
 	denied(t, "a timeline entry with READ only", err)
-	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelContribute)
+	grant(t, env, c.ID, rights.GranteeUser, x.UserID, rights.LevelContribute)
 	entry, _, err := env.timelineSvc.Create(ctx, note)
 	if err != nil {
 		t.Fatalf("a timeline entry with CONTRIBUTE: %v", err)
@@ -90,12 +91,12 @@ func assertTaskEditors(t *testing.T, env *testEnv, caseID, assignedID uuid.UUID,
 	denied(t, "the assignee rewriting its task", err)
 
 	z := newUser(t, env, "Zoé Rédactrice")
-	grant(t, env, caseID, core.GranteeUser, z.UserID, core.LevelManage)
+	grant(t, env, caseID, rights.GranteeUser, z.UserID, rights.LevelManage)
 	own, _, err := env.taskSvc.Create(ctx, task.CreateInput{CaseID: caseID, Content: task.Content{TypeCode: "OTHER", Title: "de Zoé"}, OperatorID: z.UserID})
 	if err != nil {
 		t.Fatalf("a manager creates a task: %v", err)
 	}
-	grant(t, env, caseID, core.GranteeUser, z.UserID, core.LevelContribute)
+	grant(t, env, caseID, rights.GranteeUser, z.UserID, rights.LevelContribute)
 	edit.OperatorID = z.UserID
 	if _, _, err := env.taskSvc.Update(ctx, own.ID, edit); err != nil {
 		t.Fatalf("the creator rewrites its task with CONTRIBUTE: %v", err)
@@ -119,7 +120,7 @@ func TestRelationshipsNeedAccess(t *testing.T) {
 	link := core.LinkInput{SourceSubjectID: c.ID, TargetSubjectID: a.ID, RelationshipTypeCode: "CASE_HAS_ACTOR_REQUESTER", OperatorID: x.UserID}
 	_, _, err := env.coreSvc.LinkSubjects(ctx, link)
 	denied(t, "linking from a case with READ", err)
-	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelManage)
+	grant(t, env, c.ID, rights.GranteeUser, x.UserID, rights.LevelManage)
 	if _, _, err := env.coreSvc.LinkSubjects(ctx, link); err != nil {
 		t.Fatalf("linking with MANAGE on the case and READ on the actor: %v", err)
 	}
@@ -141,12 +142,12 @@ func TestDepositFromCaseCopiesAccess(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := env.ctx
 	x, reader := newUser(t, env, "Xavier Dépôt"), newUser(t, env, "Rita Lectrice")
-	c, _, err := env.caseSvc.Create(ctx, caseInput("Dépôt confidentiel "+uniqueToken(), core.ConfidentialLevel))
+	c, _, err := env.caseSvc.Create(ctx, caseInput("Dépôt confidentiel "+uniqueToken(), rights.ConfidentialLevel))
 	if err != nil {
 		t.Fatalf("create confidential case: %v", err)
 	}
-	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelContribute)
-	grant(t, env, c.ID, core.GranteeUser, reader.UserID, core.LevelRead)
+	grant(t, env, c.ID, rights.GranteeUser, x.UserID, rights.LevelContribute)
+	grant(t, env, c.ID, rights.GranteeUser, reader.UserID, rights.LevelRead)
 
 	blob := ingestAs(t, env, "dépôt "+uniqueToken(), x.UserID).Blob
 	deposited, err := env.docSvc.Create(ctx, document.CreateInput{
@@ -156,15 +157,15 @@ func TestDepositFromCaseCopiesAccess(t *testing.T) {
 		t.Fatalf("deposit from the case: %v", err)
 	}
 	doc := deposited.Document
-	if doc.RecordMetadata == nil || doc.RecordMetadata.ConfidentialityLevel != core.ConfidentialLevel {
+	if doc.RecordMetadata == nil || doc.RecordMetadata.ConfidentialityLevel != rights.ConfidentialLevel {
 		t.Fatalf("the deposited document takes the case's confidentiality: %+v", doc.RecordMetadata)
 	}
-	expectAccess(t, env, x.UserID, doc.ID, core.LevelFullControl, core.SourcePersonal) // its depositor
-	expectAccess(t, env, reader.UserID, doc.ID, core.LevelRead, core.SourcePersonal)   // copied from the case
+	expectAccess(t, env, x.UserID, doc.ID, rights.LevelFullControl, rights.SourcePersonal) // its depositor
+	expectAccess(t, env, reader.UserID, doc.ID, rights.LevelRead, rights.SourcePersonal)   // copied from the case
 
 	public := newVersionedDocument(t, env)
 	if _, _, err := env.coreSvc.LinkSubjects(ctx, core.LinkInput{SourceSubjectID: c.ID, TargetSubjectID: public.ID, RelationshipTypeCode: "CASE_HAS_DOCUMENT", OperatorID: x.UserID}); err != nil {
 		t.Fatalf("attaching a public document with CONTRIBUTE on the case: %v", err)
 	}
-	expectAccess(t, env, reader.UserID, public.ID, core.LevelRead, core.SourceBaseline) // still public, nothing copied
+	expectAccess(t, env, reader.UserID, public.ID, rights.LevelRead, rights.SourceBaseline) // still public, nothing copied
 }

@@ -5,7 +5,7 @@ package module
 // the files of an answer, then calls AnswerMyRequest with the returned
 // content blob ids; it downloads only the document versions shared with it.
 // Both carry their own bearer check (httpserver.BearerAuth with
-// core.ScopePortal) and resolve the caller as a citizen with an active portal
+// rights.ScopePortal) and resolve the caller as a citizen with an active portal
 // account; an employee's token is refused.
 
 import (
@@ -17,7 +17,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
@@ -25,6 +24,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // portalUploadResponse is what a citizen learns of its upload: never the
@@ -103,7 +103,7 @@ func portalCitizen(w http.ResponseWriter, r *http.Request, citizens *Module) (*p
 }
 
 // MountHTTP mounts the citizen's upload (body capped at Config.MaxUploadBytes)
-// and download on mux, both for a portal token only (core.ScopePortal); it
+// and download on mux, both for a portal token only (rights.ScopePortal); it
 // needs Deps.Documents and Deps.BlobStore.
 func (m *Module) MountHTTP(mux *http.ServeMux) error {
 	if m.deps.Documents == nil || m.deps.BlobStore == nil {
@@ -113,9 +113,9 @@ func (m *Module) MountHTTP(mux *http.ServeMux) error {
 		return errors.New("portal module: MaxUploadBytes must be positive to mount the upload")
 	}
 	log := m.deps.Logger
-	mux.Handle("POST /api/portal/uploads", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopePortal,
+	mux.Handle("POST /api/portal/uploads", httpserver.BearerAuth(m.deps.Verifier, log, rights.ScopePortal,
 		http.MaxBytesHandler(portalUploadHandler(m.deps.Documents, m, log), m.cfg.MaxUploadBytes)))
-	mux.Handle("GET /api/portal/documents/{version_id}/content", httpserver.BearerAuth(m.deps.Verifier, log, core.ScopePortal,
+	mux.Handle("GET /api/portal/documents/{version_id}/content", httpserver.BearerAuth(m.deps.Verifier, log, rights.ScopePortal,
 		portalContentHandler(m.service, m, m.deps.BlobStore, log)))
 	return nil
 }

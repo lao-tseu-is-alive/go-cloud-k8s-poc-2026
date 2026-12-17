@@ -3,6 +3,7 @@ package actor
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // DomainCategoryToProto converts an organization category to its proto representation.
@@ -47,7 +48,7 @@ func DomainAddressToProto(a *Address) *goelandv1.ActorAddress {
 		Locality:     a.Locality,
 		CountryCode:  a.CountryCode,
 		Label:        a.Label,
-		CreatedAt:    core.TimestampOrNil(a.CreatedAt),
+		CreatedAt:    rpckit.TimestampOrNil(a.CreatedAt),
 	}
 }
 
@@ -63,9 +64,9 @@ func DomainToProto(act *Actor) *goelandv1.Actor {
 		NameForSearch:   act.NameForSearch,
 		IsActive:        act.IsActive,
 		PublicationCode: act.PublicationCode,
-		CreatedAt:       core.TimestampOrNil(act.CreatedAt),
+		CreatedAt:       rpckit.TimestampOrNil(act.CreatedAt),
 		CreatedBy:       act.CreatedBy,
-		UpdatedAt:       core.TimestampOrNil(act.UpdatedAt),
+		UpdatedAt:       rpckit.TimestampOrNil(act.UpdatedAt),
 		RecordMetadata:  core.DomainRecordMetadataToProto(act.RecordMetadata),
 	}
 	switch act.ActorKind {

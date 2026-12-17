@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // TestReferenceAdministrationRequiresAdmin checks that writing reference data
@@ -20,7 +21,7 @@ func TestReferenceAdministrationRequiresAdmin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writer := authadapter.ContextWithUser(t.Context(), &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{core.ScopeRead, core.ScopeWrite}})
+	writer := authadapter.ContextWithUser(t.Context(), &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{rights.ScopeRead, rights.ScopeWrite}})
 	calls := map[string]func(ctx context.Context) error{
 		"create": func(ctx context.Context) error {
 			_, err := server.CreateRelationshipType(ctx, connect.NewRequest(&goelandv1.CreateRelationshipTypeRequest{Code: "X_Y", Label: "x"}))
@@ -40,7 +41,7 @@ func TestReferenceAdministrationRequiresAdmin(t *testing.T) {
 			t.Fatalf("%s as a writer: want PERMISSION_DENIED, got %v", name, err)
 		}
 	}
-	admin := authadapter.ContextWithUser(t.Context(), &authadapter.AuthenticatedUser{AppUserID: 1, Scopes: []string{core.ScopeAdmin}})
+	admin := authadapter.ContextWithUser(t.Context(), &authadapter.AuthenticatedUser{AppUserID: 1, Scopes: []string{rights.ScopeAdmin}})
 	if err := calls["log"](admin); err != nil {
 		t.Fatalf("log as an admin: %v", err)
 	}

@@ -3,6 +3,7 @@ package actor
 import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the actor repository. Column projections are the single
@@ -128,7 +129,7 @@ WHERE (@query = '' OR `+sqlkit.TextMatchSQL("a.search_vector")+`)
   AND (NOT @only_active OR a.is_active = true)
   AND (@include_deleted OR rm.deleted_at IS NULL)
   AND `+core.RecordFilterSQL("a")+`
-  AND `+core.ReadableSQL("a.id", "rm"), actorColumns, "actor", "a", f.Order(desc))
+  AND `+rights.ReadableSQL("a.id", "rm"), actorColumns, "actor", "a", f.Order(desc))
 })
 
 // --- address / actor_address ---------------------------------------------------

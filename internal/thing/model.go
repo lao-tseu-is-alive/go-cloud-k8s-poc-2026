@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Specialization selects the detail block of a thing type; it mirrors the
@@ -184,7 +185,7 @@ type SearchFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
-	Viewer core.Viewer
+	Viewer rights.Viewer
 	// Query matches name, description and external reference accent-insensitively,
 	// or exactly a parcel number, EGRID or EGID; empty matches every thing.
 	Query string

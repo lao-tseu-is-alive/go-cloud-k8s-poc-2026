@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // OrgUnitType is a controlled classification of units (seeded from the seven
@@ -139,7 +140,7 @@ type CreateInput struct {
 // SearchFilter controls unit search, ordered by label.
 type SearchFilter struct {
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
-	Viewer core.Viewer
+	Viewer rights.Viewer
 	// Query is matched accent-insensitively against abbreviation, label and
 	// description, or exactly against the abbreviation (any case) or the
 	// external reference.

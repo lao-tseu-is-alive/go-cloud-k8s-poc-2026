@@ -15,6 +15,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // eligibility is what eligibleCaseSQL reads about a case to put in a bordereau.
@@ -164,11 +165,11 @@ func (r *PostgresRepository) MyApprovals(ctx context.Context, operatorID string)
 		}
 		ok, seen := manages[p.ApproverSubjectID]
 		if !seen {
-			access, err := core.EffectiveAccessTx(ctx, r.pool, operatorID, p.ApproverSubjectID)
+			access, err := rights.EffectiveAccessTx(ctx, r.pool, operatorID, p.ApproverSubjectID)
 			if err != nil {
 				return nil, err
 			}
-			ok = access.Level >= core.LevelManage
+			ok = access.Level >= rights.LevelManage
 			manages[p.ApproverSubjectID] = ok
 		}
 		if ok {
@@ -224,7 +225,7 @@ func checkDeciderTx(ctx context.Context, tx pgx.Tx, b *Bordereau, item *Item, op
 	if b.PreparedBy == operatorID {
 		return fmt.Errorf("%w: the preparer of a bordereau does not approve it", apperr.ErrPermissionDenied)
 	}
-	return core.EnsureAccessTx(ctx, tx, operatorID, item.ApproverSubjectID, core.LevelManage)
+	return rights.EnsureAccessTx(ctx, tx, operatorID, item.ApproverSubjectID, rights.LevelManage)
 }
 
 // Execute handles the approved cases of a fully decided bordereau and keeps
@@ -382,11 +383,11 @@ func queueTransferTx(ctx context.Context, tx pgx.Tx, item *Item, reason, operato
 	if _, err := tx.Exec(ctx, setItemExportSQL, pgx.NamedArgs{"id": item.ID, "export_id": exportID}); err != nil {
 		return uuid.Nil, fmt.Errorf("link transfer package: %w", err)
 	}
-	access, err := core.EffectiveAccessTx(ctx, tx, operatorID, item.CaseID)
+	access, err := rights.EffectiveAccessTx(ctx, tx, operatorID, item.CaseID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return exportID, core.RecordAccessTx(ctx, tx, operatorID, access, core.AccessExport, core.AccessGranted)
+	return exportID, rights.RecordAccessTx(ctx, tx, operatorID, access, rights.AccessExport, rights.AccessGranted)
 }
 
 // RebuildTransfer queues again the transfer package of a transferred case

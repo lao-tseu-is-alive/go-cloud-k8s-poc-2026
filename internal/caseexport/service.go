@@ -20,6 +20,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -75,18 +76,18 @@ func (s *Service) RequestExport(ctx context.Context, in RequestInput) (*Export, 
 	var created *Export
 	var refusal error // committed with its DENIED row, returned after the transaction
 	err := sqlkit.InTx(ctx, s.pool, "request export", func(tx pgx.Tx) error {
-		access, err := core.EffectiveAccessTx(ctx, tx, in.OperatorID, in.CaseID)
+		access, err := rights.EffectiveAccessTx(ctx, tx, in.OperatorID, in.CaseID)
 		if err != nil {
 			return err
 		}
-		if access.Kind != core.SubjectKindCase {
+		if access.Kind != string(core.SubjectKindCase) {
 			return fmt.Errorf("%w: only a case can be exported", apperr.ErrInvalidInput)
 		}
-		if denied := access.Require(core.LevelManage); denied != nil {
+		if denied := access.Require(rights.LevelManage); denied != nil {
 			refusal = denied
-			return core.RecordAccessTx(ctx, tx, in.OperatorID, access, core.AccessExport, core.AccessDenied)
+			return rights.RecordAccessTx(ctx, tx, in.OperatorID, access, rights.AccessExport, rights.AccessDenied)
 		}
-		if err := core.RecordAccessTx(ctx, tx, in.OperatorID, access, core.AccessExport, core.AccessGranted); err != nil {
+		if err := rights.RecordAccessTx(ctx, tx, in.OperatorID, access, rights.AccessExport, rights.AccessGranted); err != nil {
 			return err
 		}
 		created, err = collectOne(tx.Query(ctx, insertExportSQL, pgx.NamedArgs{
@@ -161,7 +162,7 @@ func (s *Service) OpenArchive(ctx context.Context, id uuid.UUID, operatorID stri
 		if err := s.recordTransferDownload(ctx, operatorID, exp.CaseID); err != nil {
 			return nil, err
 		}
-	} else if err := core.EnsureAccessTx(ctx, s.pool, operatorID, exp.CaseID, core.LevelManage); err != nil {
+	} else if err := rights.EnsureAccessTx(ctx, s.pool, operatorID, exp.CaseID, rights.LevelManage); err != nil {
 		return nil, err
 	}
 	obj, err := s.store.Get(ctx, exp.StorageRef)
@@ -175,11 +176,11 @@ func (s *Service) OpenArchive(ctx context.Context, id uuid.UUID, operatorID stri
 // in the sensitive read audit, whatever the case's confidentiality: the
 // package holds the whole case, confidential content included (GLD-032).
 func (s *Service) recordTransferDownload(ctx context.Context, operatorID string, caseID uuid.UUID) error {
-	access, err := core.EffectiveAccessTx(ctx, s.pool, operatorID, caseID)
+	access, err := rights.EffectiveAccessTx(ctx, s.pool, operatorID, caseID)
 	if err != nil {
 		return err
 	}
-	return core.RecordAccessTx(ctx, s.pool, operatorID, access, core.AccessDownload, core.AccessGranted)
+	return rights.RecordAccessTx(ctx, s.pool, operatorID, access, rights.AccessDownload, rights.AccessGranted)
 }
 
 // collectOne scans exactly one export row.

@@ -94,7 +94,7 @@ before changing it, and keep it true in the same change:
   `sqlkit.TextMatchSQL`; reuse `core.RecordFilter` and `RecordFilterFields.vue`; a new relationship
   type names its role.
 - **Rights:** a new RPC adds its check and its class in `rpcMatrix` (GLD-107); a new primary read
-  uses `Authorizer.AuditedRead`; a new list applies `core.ReadableSQL`; a new module keeps
+  uses `Authorizer.AuditedRead`; a new list applies `rights.ReadableSQL`; a new module keeps
   `rpckit.StrictJSONOption()` and the strict codec; never weaken the demo-mode guard
   (`demodata.RequireDataset`); administrators are decided in Goéland, never by the token.
 - **Events and side services:** never insert into `audit_event` other than through
@@ -113,6 +113,8 @@ gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
 internal/version/                 build/version metadata
 internal/authadapter/             JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
+internal/rights/                  evaluation of rights (GLD-117): levels, effective access, Viewer/ReadableSQL, Authorizer,
+                             scopes and OperatorID, access log, default grants; kernel layer, imports no core type
 internal/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
@@ -132,7 +134,7 @@ internal/thing/                   thing (objet) domain: parcels, buildings, LV95
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/orgunit/                 organizational units (ORG_UNIT subjects in one tree, dissolution)
   └── module/                bundleable module (NO migrations; core owns schema)
-internal/access/                  grants and security groups (AccessService; the effective level is in core)
+internal/access/                  grants and security groups (AccessService; the effective level is internal/rights)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/caseexport/              case export jobs: ZIP archive builder, worker, expiry (CaseExportService)
   └── module/                bundleable module (NO migrations; core owns schema) + worker
@@ -278,7 +280,7 @@ access log and the read filter are in [`docs/SECURITY_MODEL.md`](docs/SECURITY_M
 Two distinct identities; keep them separate:
 
 - **Operator** = the authenticated system user (employee) performing a mutation.
-  ALWAYS derived server-side via `core.OperatorID(user)` — never from the request
+  ALWAYS derived server-side via `rights.OperatorID(user)` — never from the request
   (requests carry no `actor_user_id`; the field was removed to prevent forgery).
   Recorded in `audit_event.actor_user_id`, `record_metadata.created_by`/`owner_user_id`,
   `subject_relationship.created_by`.
@@ -417,7 +419,8 @@ Rules:
 - Dependency flow is one-way: `cmd` → `internal`. Never import `cmd` from `internal`.
 - **Layers (GLD-113):** every package under `internal/` and `cmd/` is classified in
   `internal/archtest/layers_test.go` (`TestImportLayers`, run by `make test`): foundation
-  (`platform`, `authadapter`, `blobstore`, `version`) → core → guards (`aiaction`, `casefile/guard`: a
+  (`platform`, `authadapter`, `blobstore`, `version`) → core and `rights` (the kernel; `rights` imports no
+  core type) → guards (`aiaction`, `casefile/guard`: a
   domain's rule the lower domains apply, never parked in core, GLD-117) → domains by rank (the import order above) →
   adapters (`demodata`, `legacyimport`, `integration`, then `mcpserver`) → application (`internal/app`) →
   `cmd`, `cmd/goeland-server` importing only `internal/app` and `internal/version` (`TestThinCommands`). A package imports

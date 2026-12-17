@@ -12,18 +12,19 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated ActorService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	goelandv1connect.UnimplementedActorServiceHandler
 }
 
 // NewConnectServer builds an ActorService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("actor service is required")
 	}
@@ -38,7 +39,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // CreateActor registers a new person or organization actor.
 func (s *ConnectServer) CreateActor(ctx context.Context, req *connect.Request[goelandv1.CreateActorRequest]) (*connect.Response[goelandv1.CreateActorResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ func (s *ConnectServer) CreateActor(ctx context.Context, req *connect.Request[go
 		PublicationCode: msg.PublicationCode,
 		Contacts:        protoContactsToDomain(msg.Contacts),
 		Addresses:       protoAddressesToDomain(msg.Addresses),
-		OperatorID:      core.OperatorID(user),
+		OperatorID:      rights.OperatorID(user),
 	}
 	if org := msg.GetOrganization(); org != nil {
 		in.LegalName = org.LegalName
@@ -119,7 +120,7 @@ func (s *ConnectServer) UpdateActor(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelManage)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelManage)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +132,7 @@ func (s *ConnectServer) UpdateActor(ctx context.Context, req *connect.Request[go
 		Contacts:         protoContactsToDomain(msg.Contacts),
 		ReplaceAddresses: msg.ReplaceAddresses,
 		Addresses:        protoAddressesToDomain(msg.Addresses),
-		OperatorID:       core.OperatorID(user),
+		OperatorID:       rights.OperatorID(user),
 		Reason:           msg.Reason,
 	}
 	// display_name is a plain string: a non-empty value signals an intended change.
@@ -212,11 +213,11 @@ func (s *ConnectServer) DeleteActor(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.authz.Caller(ctx, core.ScopeWrite, id, core.LevelFullControl)
+	user, err := s.authz.Caller(ctx, rights.ScopeWrite, id, rights.LevelFullControl)
 	if err != nil {
 		return nil, err
 	}
-	ev, err := s.service.SoftDelete(ctx, id, core.OperatorID(user), req.Msg.Reason)
+	ev, err := s.service.SoftDelete(ctx, id, rights.OperatorID(user), req.Msg.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -228,7 +229,7 @@ func (s *ConnectServer) DeleteActor(ctx context.Context, req *connect.Request[go
 
 // ListOrganizationCategories returns the organization category catalogue.
 func (s *ConnectServer) ListOrganizationCategories(ctx context.Context, req *connect.Request[goelandv1.ListOrganizationCategoriesRequest]) (*connect.Response[goelandv1.ListOrganizationCategoriesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	cats, err := s.service.ListCategories(ctx, req.Msg.OnlyActive)
@@ -249,12 +250,12 @@ func (s *ConnectServer) mapError(err error) *connect.Error {
 
 // CreateOrganizationCategory adds a organization category (administrators only).
 func (s *ConnectServer) CreateOrganizationCategory(ctx context.Context, req *connect.Request[goelandv1.CreateOrganizationCategoryRequest]) (*connect.Response[goelandv1.CreateOrganizationCategoryResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.CreateOrganizationCategory(ctx, OrganizationCategoryInput{Code: m.Code, Label: m.Label, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.CreateOrganizationCategory(ctx, OrganizationCategoryInput{Code: m.Code, Label: m.Label, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -263,12 +264,12 @@ func (s *ConnectServer) CreateOrganizationCategory(ctx context.Context, req *con
 
 // UpdateOrganizationCategory changes a organization category (administrators only).
 func (s *ConnectServer) UpdateOrganizationCategory(ctx context.Context, req *connect.Request[goelandv1.UpdateOrganizationCategoryRequest]) (*connect.Response[goelandv1.UpdateOrganizationCategoryResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.UpdateOrganizationCategory(ctx, m.Code, OrganizationCategoryUpdate{Label: m.Label, IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.UpdateOrganizationCategory(ctx, m.Code, OrganizationCategoryUpdate{Label: m.Label, IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

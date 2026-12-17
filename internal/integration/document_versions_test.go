@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/thing"
 )
 
@@ -247,7 +248,7 @@ func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
 	blob := ingest(t, env, content).Blob
 	created, err := env.docSvc.Create(env.ctx, document.CreateInput{
 		DocumentTypeCode: "PLAN", Title: "Plan confidentiel " + uniqueToken(), ContentBlobID: &blob.ID, OperatorID: testOperator,
-		Governance: core.CreateSubjectInput{ConfidentialityLevel: core.ConfidentialLevel},
+		Governance: core.CreateSubjectInput{ConfidentialityLevel: rights.ConfidentialLevel},
 	})
 	if err != nil {
 		t.Fatalf("the uploader creates the document: %v", err)
@@ -273,7 +274,7 @@ func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
 		t.Fatalf("nor add it as a version, got %v", err)
 	}
 
-	grant(t, env, created.Document.ID, core.GranteeUser, x.UserID, core.LevelRead)
+	grant(t, env, created.Document.ID, rights.GranteeUser, x.UserID, rights.LevelRead)
 	if err := attach(x.UserID); err != nil {
 		t.Fatalf("a reader of a document holding the content may attach it: %v", err)
 	}

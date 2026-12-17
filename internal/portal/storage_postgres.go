@@ -15,6 +15,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -85,7 +86,7 @@ func (r *PostgresRepository) RequestDetail(ctx context.Context, c *Citizen, case
 		if err != nil {
 			return err
 		}
-		return core.RecordGrantedAccessTx(ctx, tx, c.OperatorID(), requesterAccess(caseID, core.SubjectKindCase, detail.Request.Confidentiality), core.AccessRead, nil)
+		return rights.RecordGrantedAccessTx(ctx, tx, c.OperatorID(), requesterAccess(caseID, core.SubjectKindCase, detail.Request.Confidentiality), rights.AccessRead, nil)
 	})
 	return detail, err
 }
@@ -116,10 +117,10 @@ func requestDetailTx(ctx context.Context, q sqlkit.Querier, c *Citizen, caseID u
 
 // requesterAccess is the access a citizen has to its own request (or a
 // document shared with it on one), as the access log records it.
-func requesterAccess(id uuid.UUID, kind core.SubjectKind, confidentiality int32) core.Access {
-	return core.Access{
-		SubjectID: id, Kind: kind, Confidentiality: confidentiality, Confidential: confidentiality >= core.ConfidentialLevel,
-		Level: core.LevelRead, Source: core.SourceRequester,
+func requesterAccess(id uuid.UUID, kind core.SubjectKind, confidentiality int32) rights.Access {
+	return rights.Access{
+		SubjectID: id, Kind: string(kind), Confidentiality: confidentiality, Confidential: confidentiality >= rights.ConfidentialLevel,
+		Level: rights.LevelRead, Source: rights.SourceRequester,
 	}
 }
 
@@ -186,7 +187,7 @@ func (r *PostgresRepository) SharedContent(ctx context.Context, c *Citizen, vers
 		if err != nil {
 			return err
 		}
-		return core.RecordGrantedAccessTx(ctx, tx, c.OperatorID(), requesterAccess(content.DocumentID, core.SubjectKindDocument, content.Confidentiality), core.AccessDownload, &content.VersionID)
+		return rights.RecordGrantedAccessTx(ctx, tx, c.OperatorID(), requesterAccess(content.DocumentID, core.SubjectKindDocument, content.Confidentiality), rights.AccessDownload, &content.VersionID)
 	})
 	return content, err
 }
@@ -197,7 +198,7 @@ func (r *PostgresRepository) Share(ctx context.Context, in ShareInput) (*Share, 
 	var share *Share
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "share with requester", func(tx pgx.Tx) error {
-		if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, in.CaseID, core.LevelContribute); err != nil {
+		if err := rights.EnsureAccessTx(ctx, tx, in.OperatorID, in.CaseID, rights.LevelContribute); err != nil {
 			return err
 		}
 		documentID, err := checkShareableTx(ctx, tx, in)
@@ -242,7 +243,7 @@ func checkShareableTx(ctx context.Context, tx pgx.Tx, in ShareInput) (*uuid.UUID
 	if err != nil {
 		return nil, fmt.Errorf("read the version: %w", err)
 	}
-	if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, documentID, core.LevelRead); err != nil {
+	if err := rights.EnsureAccessTx(ctx, tx, in.OperatorID, documentID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	return &documentID, nil

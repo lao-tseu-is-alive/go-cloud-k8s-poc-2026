@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 const (
@@ -96,7 +97,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Case, error) {
 
 // Relationships returns the case's active relationships in both directions:
 // outgoing (actors, documents, things, child cases) then incoming (parent cases).
-func (s *Service) Relationships(ctx context.Context, id uuid.UUID, viewer core.Viewer) ([]*core.SubjectRelationship, error) {
+func (s *Service) Relationships(ctx context.Context, id uuid.UUID, viewer rights.Viewer) ([]*core.SubjectRelationship, error) {
 	return s.coreSvc.SubjectRelationships(ctx, id, viewer)
 }
 

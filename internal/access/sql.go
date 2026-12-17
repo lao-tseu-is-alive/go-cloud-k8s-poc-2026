@@ -1,6 +1,8 @@
 package access
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
+)
 
 // --- grants -------------------------------------------------------------------------------
 
@@ -76,7 +78,7 @@ SELECT ` + groupColumns + `
 FROM security_group sg
 WHERE (@include_archived OR sg.archived_at IS NULL)
   AND (@query = '' OR immutable_unaccent(lower(sg.name)) LIKE '%' || immutable_unaccent(lower(@query)) || '%')
-  AND ` + core.ReadableSQL("sg.id", "") + `
+  AND ` + rights.ReadableSQL("sg.id", "") + `
 ORDER BY lower(sg.name), sg.id;`
 
 const getGroupSQL = `

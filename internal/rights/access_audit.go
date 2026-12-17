@@ -1,4 +1,4 @@
-package core
+package rights
 
 import (
 	"context"
@@ -77,8 +77,8 @@ type AccessAuditEvent struct {
 	UserID string `db:"user_id"`
 	// SubjectID is the subject read.
 	SubjectID uuid.UUID `db:"subject_id"`
-	// SubjectKind is the subject's kind.
-	SubjectKind SubjectKind `db:"subject_kind"`
+	// SubjectKind is the subject's kind (a core.SubjectKind).
+	SubjectKind string `db:"subject_kind"`
 	// Action is what the access did.
 	Action AccessAction `db:"action"`
 	// Outcome tells whether it was allowed.
@@ -199,7 +199,7 @@ func insertAccessAuditTx(ctx context.Context, q sqlkit.Querier, userID string, a
 }
 
 // ListAccessAudit pages the access log; the caller has checked who may read it.
-func (s *Service) ListAccessAudit(ctx context.Context, filter AccessAuditFilter) (AccessAuditResult, error) {
+func ListAccessAudit(ctx context.Context, q sqlkit.Querier, filter AccessAuditFilter) (AccessAuditResult, error) {
 	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return AccessAuditResult{}, err
@@ -208,12 +208,7 @@ func (s *Service) ListAccessAudit(ctx context.Context, filter AccessAuditFilter)
 	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(accessAuditSortFields), defaultAccessAuditSort); err != nil {
 		return AccessAuditResult{}, err
 	}
-	return s.repo.ListAccessAudit(ctx, filter)
-}
-
-// ListAccessAudit returns a page of the access log.
-func (r *PostgresRepository) ListAccessAudit(ctx context.Context, filter AccessAuditFilter) (AccessAuditResult, error) {
-	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(listAccessAuditSQL, filter.Sort, defaultAccessAuditSort), filter.Viewer.AddTo(pgx.NamedArgs{
+	rows, err := q.Query(ctx, sqlkit.SortedQuery(listAccessAuditSQL, filter.Sort, defaultAccessAuditSort), filter.Viewer.AddTo(pgx.NamedArgs{
 		"subject_id": filter.SubjectID, "user_id": filter.UserID, "action": string(filter.Action),
 		"outcome": string(filter.Outcome), "from": filter.From, "to": filter.To,
 		"count_limit": sqlkit.CountLimit, "limit": filter.Limit, "offset": filter.Offset,
@@ -238,3 +233,7 @@ func (r *PostgresRepository) ListAccessAudit(ctx context.Context, filter AccessA
 	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, nil
 }
+
+// ConsultedActionsSQL lists the access log actions that count as consulting a
+// subject (GLD-088): reading it (READ_SENSITIVE before GLD-089) or downloading it.
+const ConsultedActionsSQL = `('READ', 'READ_SENSITIVE', 'DOWNLOAD')`

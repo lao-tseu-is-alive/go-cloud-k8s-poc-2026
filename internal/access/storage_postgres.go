@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // PostgresRepository stores grants and groups in PostgreSQL.
@@ -35,13 +36,13 @@ func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepos
 }
 
 // MyAccess computes userID's effective level on subjectID.
-func (r *PostgresRepository) MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (core.Access, error) {
-	return core.EffectiveAccessTx(ctx, r.pool, userID, subjectID)
+func (r *PostgresRepository) MyAccess(ctx context.Context, userID string, subjectID uuid.UUID) (rights.Access, error) {
+	return rights.EffectiveAccessTx(ctx, r.pool, userID, subjectID)
 }
 
 // ListGrants returns a subject's grants for a caller holding READ on it.
 func (r *PostgresRepository) ListGrants(ctx context.Context, operatorID string, subjectID uuid.UUID, includeRevoked bool) ([]*Grant, error) {
-	if err := core.EnsureAccessTx(ctx, r.pool, operatorID, subjectID, core.LevelRead); err != nil {
+	if err := rights.EnsureAccessTx(ctx, r.pool, operatorID, subjectID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	rows, err := r.pool.Query(ctx, listGrantsSQL, pgx.NamedArgs{"subject_id": subjectID, "include_revoked": includeRevoked})
@@ -92,13 +93,13 @@ func (r *PostgresRepository) SetGrant(ctx context.Context, in SetGrantInput) (*G
 // serializes the subject's grant changes and resolves the grantee (a known
 // user, signed in or pre-registered (GLD-093), a live group or a live unit).
 func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*string, *uuid.UUID, error) {
-	if err := core.EnsureAccessTx(ctx, tx, in.OperatorID, in.SubjectID, core.LevelFullControl); err != nil {
+	if err := rights.EnsureAccessTx(ctx, tx, in.OperatorID, in.SubjectID, rights.LevelFullControl); err != nil {
 		return nil, nil, err
 	}
 	if _, err := tx.Exec(ctx, lockSubjectGrantsSQL, pgx.NamedArgs{"subject_id": in.SubjectID}); err != nil {
 		return nil, nil, fmt.Errorf("lock grants: %w", err)
 	}
-	if in.GranteeKind == core.GranteeUser {
+	if in.GranteeKind == rights.GranteeUser {
 		var known bool
 		if err := tx.QueryRow(ctx, userKnownSQL, pgx.NamedArgs{"user_id": in.GranteeID}).Scan(&known); err != nil {
 			return nil, nil, fmt.Errorf("check user: %w", err)
@@ -112,7 +113,7 @@ func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*strin
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: grantee id must be a UUID", apperr.ErrInvalidInput)
 	}
-	if in.GranteeKind == core.GranteeOrgUnit {
+	if in.GranteeKind == rights.GranteeOrgUnit {
 		return nil, &id, core.EnsureLiveOrgUnitTx(ctx, tx, id)
 	}
 	return nil, &id, ensureLiveGroupTx(ctx, tx, id)
@@ -130,7 +131,7 @@ func (r *PostgresRepository) RevokeGrant(ctx context.Context, grantID uuid.UUID,
 		if err != nil {
 			return fmt.Errorf("get grant: %w", err)
 		}
-		if err := core.EnsureAccessTx(ctx, tx, operatorID, current.SubjectID, core.LevelFullControl); err != nil {
+		if err := rights.EnsureAccessTx(ctx, tx, operatorID, current.SubjectID, rights.LevelFullControl); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, lockSubjectGrantsSQL, pgx.NamedArgs{"subject_id": current.SubjectID}); err != nil {
@@ -156,7 +157,7 @@ func revokeTx(ctx context.Context, tx pgx.Tx, g *Grant, operatorID, reason strin
 	if _, err := tx.Exec(ctx, revokeGrantSQL, pgx.NamedArgs{"id": g.ID, "revoked_by": operatorID, "revoke_reason": reason}); err != nil {
 		return fmt.Errorf("revoke grant: %w", err)
 	}
-	if g.Level != core.LevelFullControl {
+	if g.Level != rights.LevelFullControl {
 		return nil
 	}
 	var left int
@@ -197,7 +198,7 @@ func ensureLiveGroupTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) erro
 
 // ListGroups returns the groups operatorID may read matching query, by name.
 func (r *PostgresRepository) ListGroups(ctx context.Context, operatorID, query string, includeArchived bool) ([]*Group, error) {
-	viewer, err := core.ViewerTx(ctx, r.pool, operatorID)
+	viewer, err := rights.ViewerTx(ctx, r.pool, operatorID)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +215,7 @@ func (r *PostgresRepository) ListGroups(ctx context.Context, operatorID, query s
 
 // GetGroup returns a group (READ on it) and its current members.
 func (r *PostgresRepository) GetGroup(ctx context.Context, operatorID string, id uuid.UUID) (*Group, []*Member, error) {
-	if err := core.EnsureAccessTx(ctx, r.pool, operatorID, id, core.LevelRead); err != nil {
+	if err := rights.EnsureAccessTx(ctx, r.pool, operatorID, id, rights.LevelRead); err != nil {
 		return nil, nil, err
 	}
 	group, err := collectGroup(r.pool.Query(ctx, getGroupSQL, pgx.NamedArgs{"id": id}))
@@ -263,7 +264,7 @@ func (r *PostgresRepository) UpdateGroup(ctx context.Context, id uuid.UUID, in G
 	var group *Group
 	var ev *core.AuditEvent
 	err := sqlkit.InTx(ctx, r.pool, "update group", func(tx pgx.Tx) error {
-		before, err := lockLiveGroupTx(ctx, tx, in.OperatorID, id, core.LevelManage)
+		before, err := lockLiveGroupTx(ctx, tx, in.OperatorID, id, rights.LevelManage)
 		if err != nil {
 			return err
 		}
@@ -295,7 +296,7 @@ func (r *PostgresRepository) ArchiveGroup(ctx context.Context, id uuid.UUID, ope
 	var group *Group
 	var ev *core.AuditEvent
 	err := sqlkit.InTx(ctx, r.pool, "archive group", func(tx pgx.Tx) error {
-		before, err := lockLiveGroupTx(ctx, tx, operatorID, id, core.LevelFullControl)
+		before, err := lockLiveGroupTx(ctx, tx, operatorID, id, rights.LevelFullControl)
 		if err != nil {
 			return err
 		}
@@ -320,7 +321,7 @@ func (r *PostgresRepository) AddMember(ctx context.Context, in MemberInput) (*Me
 	var member *Member
 	var ev *core.AuditEvent
 	err := sqlkit.InTx(ctx, r.pool, "add group member", func(tx pgx.Tx) error {
-		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, core.LevelManage); err != nil {
+		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, rights.LevelManage); err != nil {
 			return err
 		}
 		userSubject, err := userSubjectTx(ctx, tx, in.UserID)
@@ -345,7 +346,7 @@ func (r *PostgresRepository) AddMember(ctx context.Context, in MemberInput) (*Me
 func (r *PostgresRepository) RemoveMember(ctx context.Context, in MemberInput) (*core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := sqlkit.InTx(ctx, r.pool, "remove group member", func(tx pgx.Tx) error {
-		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, core.LevelManage); err != nil {
+		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, rights.LevelManage); err != nil {
 			return err
 		}
 		member, err := collectMember(tx.Query(ctx, getMemberSQL, pgx.NamedArgs{"group_id": in.GroupID, "user_id": in.UserID}))
@@ -362,8 +363,8 @@ func (r *PostgresRepository) RemoveMember(ctx context.Context, in MemberInput) (
 }
 
 // lockLiveGroupTx checks the operator's level on the group and locks the live group row.
-func lockLiveGroupTx(ctx context.Context, tx pgx.Tx, operatorID string, id uuid.UUID, need core.Level) (*Group, error) {
-	if err := core.EnsureAccessTx(ctx, tx, operatorID, id, need); err != nil {
+func lockLiveGroupTx(ctx context.Context, tx pgx.Tx, operatorID string, id uuid.UUID, need rights.Level) (*Group, error) {
+	if err := rights.EnsureAccessTx(ctx, tx, operatorID, id, need); err != nil {
 		return nil, err
 	}
 	group, err := collectGroup(tx.Query(ctx, lockGroupSQL, pgx.NamedArgs{"id": id}))

@@ -3,6 +3,7 @@ package thing
 import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // SQL fragments for the thing repository. Column projections are the single
@@ -149,5 +150,5 @@ WHERE (@query = ''
        AND ST_Intersects(t.geom, ST_MakeEnvelope(@e_min::float8, @n_min::float8, @e_max::float8, @n_max::float8, 2056))))
   AND (@include_deleted OR rm.deleted_at IS NULL)
   AND `+core.RecordFilterSQL("t")+`
-  AND `+core.ReadableSQL("t.id", "rm"), thingColumns, "thing", "t", f.Order(desc))
+  AND `+rights.ReadableSQL("t.id", "rm"), thingColumns, "thing", "t", f.Order(desc))
 })

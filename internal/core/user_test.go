@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // fakeVerifier returns a copy of user, or err.
@@ -61,7 +62,7 @@ func (f *fakeRecorder) GrantUserRole(_ context.Context, in RoleChangeInput) (*Us
 }
 
 func TestProfileFromUser(t *testing.T) {
-	p := ProfileFromUser(&authadapter.AuthenticatedUser{AppUserID: 7, DisplayName: " Ada ", Email: "ada@example.org", Scopes: []string{ScopeRead, ScopeAdmin}})
+	p := ProfileFromUser(&authadapter.AuthenticatedUser{AppUserID: 7, DisplayName: " Ada ", Email: "ada@example.org", Scopes: []string{rights.ScopeRead, rights.ScopeAdmin}})
 	if p != (UserProfile{UserID: "7", DisplayName: "Ada", Email: "ada@example.org"}) {
 		t.Fatalf("unexpected profile %+v", p)
 	}
@@ -77,7 +78,7 @@ func TestProfileFromUser(t *testing.T) {
 }
 
 func TestRecordingVerifierRecordsOnChangeOnly(t *testing.T) {
-	user := &authadapter.AuthenticatedUser{AppUserID: 7, DisplayName: "Ada", Scopes: []string{ScopeRead}}
+	user := &authadapter.AuthenticatedUser{AppUserID: 7, DisplayName: "Ada", Scopes: []string{rights.ScopeRead}}
 	rec := &fakeRecorder{}
 	v, err := NewRecordingVerifier(&fakeVerifier{user: user}, rec, nil, nil)
 	if err != nil {
@@ -129,28 +130,28 @@ func TestRecordingVerifierIsBestEffort(t *testing.T) {
 
 func TestRecordingVerifierScopesComeFromStoredRoles(t *testing.T) {
 	ctx := context.Background()
-	tokenAdmin := &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{ScopeRead, ScopeWrite, ScopeAdmin}}
+	tokenAdmin := &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{rights.ScopeRead, rights.ScopeWrite, rights.ScopeAdmin}}
 	rec := &fakeRecorder{}
 	v, _ := NewRecordingVerifier(&fakeVerifier{user: tokenAdmin}, rec, nil, nil)
 	user, err := v.VerifyBearerToken(ctx, "t")
-	if err != nil || slices.Contains(user.Scopes, ScopeAdmin) || !slices.Contains(user.Scopes, ScopeWrite) {
+	if err != nil || slices.Contains(user.Scopes, rights.ScopeAdmin) || !slices.Contains(user.Scopes, rights.ScopeWrite) {
 		t.Fatalf("the token's admin scope is ignored, the others kept: %v (%v)", user.Scopes, err)
 	}
 
 	rec = &fakeRecorder{roles: map[string][]string{"7": {RoleAdmin}}}
-	v, _ = NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{ScopeRead}}}, rec, nil, nil)
-	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, ScopeAdmin) {
+	v, _ = NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{rights.ScopeRead}}}, rec, nil, nil)
+	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatalf("a holder of ADMIN gets goeland:admin: %v", user.Scopes)
 	}
 
-	tokenRecords := &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{ScopeRead, ScopeRecords}}
+	tokenRecords := &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{rights.ScopeRead, rights.ScopeRecords}}
 	v, _ = NewRecordingVerifier(&fakeVerifier{user: tokenRecords}, &fakeRecorder{}, nil, nil)
-	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, ScopeRecords) {
+	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeRecords) {
 		t.Fatalf("the token's records scope is ignored: %v", user.Scopes)
 	}
 	rec = &fakeRecorder{roles: map[string][]string{"8": {RoleRecordsManager}}}
-	v, _ = NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{ScopeRead}}}, rec, nil, nil)
-	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, ScopeRecords) || slices.Contains(user.Scopes, ScopeAdmin) {
+	v, _ = NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{rights.ScopeRead}}}, rec, nil, nil)
+	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeRecords) || slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatalf("a holder of RECORDS_MANAGER gets goeland:records only: %v", user.Scopes)
 	}
 }
@@ -163,16 +164,16 @@ func TestRecordingVerifierCachesRolesUntilForgotten(t *testing.T) {
 	v.now = func() time.Time { return now }
 	_, _ = v.VerifyBearerToken(ctx, "t")
 	rec.roles["7"] = []string{RoleAdmin}
-	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, ScopeAdmin) || rec.roleReads != 1 {
+	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeAdmin) || rec.roleReads != 1 {
 		t.Fatalf("roles are cached for rolesTTL: reads=%d scopes=%v", rec.roleReads, user.Scopes)
 	}
 	v.ForgetRoles("7")
-	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, ScopeAdmin) {
+	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatalf("a forgotten user reads its roles again: %v", user.Scopes)
 	}
 	delete(rec.roles, "7")
 	now = now.Add(rolesTTL)
-	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, ScopeAdmin) {
+	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatalf("after rolesTTL a revocation made elsewhere applies: %v", user.Scopes)
 	}
 }
@@ -183,7 +184,7 @@ func TestRecordingVerifierBootstrapsAdministrators(t *testing.T) {
 	v, _ := NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 7}}, rec, []string{" 7 ", ""}, nil)
 	for range 2 {
 		v.ForgetRoles("7")
-		if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, ScopeAdmin) {
+		if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeAdmin) {
 			t.Fatalf("a bootstrap user is an administrator: %v", user.Scopes)
 		}
 	}
@@ -192,32 +193,32 @@ func TestRecordingVerifierBootstrapsAdministrators(t *testing.T) {
 	}
 
 	other, _ := NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 8}}, &fakeRecorder{}, []string{"7"}, nil)
-	if user, _ := other.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, ScopeAdmin) {
+	if user, _ := other.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatal("a user outside the bootstrap list gets nothing")
 	}
 }
 
 func TestRecordingVerifierFailsClosedOnRoles(t *testing.T) {
 	rec := &fakeRecorder{roles: map[string][]string{"7": {RoleAdmin}}, rolesErr: errors.New("db down")}
-	v, _ := NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{ScopeAdmin}}}, rec, nil, nil)
+	v, _ := NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{rights.ScopeAdmin}}}, rec, nil, nil)
 	user, err := v.VerifyBearerToken(context.Background(), "t")
-	if err != nil || slices.Contains(user.Scopes, ScopeAdmin) {
+	if err != nil || slices.Contains(user.Scopes, rights.ScopeAdmin) {
 		t.Fatalf("unreadable roles give no admin scope but keep the authentication: %v (%v)", user.Scopes, err)
 	}
 }
 
 func TestRecordingVerifierKeepsCitizensApart(t *testing.T) {
 	rec := &fakeRecorder{roles: map[string][]string{"7": {RoleAdmin}}}
-	token := &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{ScopePortal, ScopeRead, ScopeWrite, ScopeAdmin}}
+	token := &authadapter.AuthenticatedUser{AppUserID: 7, Scopes: []string{rights.ScopePortal, rights.ScopeRead, rights.ScopeWrite, rights.ScopeAdmin}}
 	v, _ := NewRecordingVerifier(&fakeVerifier{user: token}, rec, []string{"7"}, nil)
 	user, err := v.VerifyBearerToken(context.Background(), "t")
-	if err != nil || !slices.Equal(user.Scopes, []string{ScopePortal}) {
+	if err != nil || !slices.Equal(user.Scopes, []string{rights.ScopePortal}) {
 		t.Fatalf("a citizen keeps its portal scope alone: %v (%v)", user.Scopes, err)
 	}
 	if len(rec.profiles) != 0 || len(rec.grants) != 0 || rec.roleReads != 0 {
 		t.Fatalf("a citizen is never an application user: recorded=%v grants=%v", rec.profiles, rec.grants)
 	}
-	if user.HasScope(ScopeRead) || user.HasScope(ScopeWrite) {
+	if user.HasScope(rights.ScopeRead) || user.HasScope(rights.ScopeWrite) {
 		t.Fatal("a citizen reaches no employee RPC")
 	}
 }

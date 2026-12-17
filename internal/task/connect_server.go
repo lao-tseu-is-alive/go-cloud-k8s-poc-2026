@@ -12,12 +12,13 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // ConnectServer exposes Service through the generated TaskService contract.
 type ConnectServer struct {
 	service *Service
-	authz   *core.Authorizer
+	authz   *rights.Authorizer
 	log     *slog.Logger
 	// now is the clock deciding whether a task is overdue.
 	now func() time.Time
@@ -25,7 +26,7 @@ type ConnectServer struct {
 }
 
 // NewConnectServer builds a TaskService ConnectServer. A nil logger falls back to slog.Default.
-func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger) (*ConnectServer, error) {
+func NewConnectServer(service *Service, authz *rights.Authorizer, log *slog.Logger) (*ConnectServer, error) {
 	if service == nil {
 		return nil, errors.New("task service is required")
 	}
@@ -44,7 +45,7 @@ func (s *ConnectServer) ListCaseTasks(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, core.ScopeRead, caseID, core.LevelRead); err != nil {
+	if _, err := s.authz.Caller(ctx, rights.ScopeRead, caseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
@@ -68,7 +69,7 @@ func (s *ConnectServer) ListCaseTasks(ctx context.Context, req *connect.Request[
 
 // ListMyTasks returns a page of the caller's tasks.
 func (s *ConnectServer) ListMyTasks(ctx context.Context, req *connect.Request[goelandv1.ListMyTasksRequest]) (*connect.Response[goelandv1.ListMyTasksResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +79,7 @@ func (s *ConnectServer) ListMyTasks(ctx context.Context, req *connect.Request[go
 	}
 	res, err := s.service.ListMine(ctx, MineFilter{
 		OrderBy: req.Msg.OrderBy,
-		UserID:  core.OperatorID(user), IncludeUnits: req.Msg.IncludeUnits, Statuses: statusesFromProto(req.Msg.Statuses),
+		UserID:  rights.OperatorID(user), IncludeUnits: req.Msg.IncludeUnits, Statuses: statusesFromProto(req.Msg.Statuses),
 		Limit: int(req.Msg.PageSize), Offset: offset,
 	})
 	if err != nil {
@@ -93,7 +94,7 @@ func (s *ConnectServer) ListMyTasks(ctx context.Context, req *connect.Request[go
 
 // GetTask retrieves a task with its assignment history.
 func (s *ConnectServer) GetTask(ctx context.Context, req *connect.Request[goelandv1.GetTaskRequest]) (*connect.Response[goelandv1.GetTaskResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeRead)
+	user, err := rights.RequireCaller(ctx, rights.ScopeRead)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +106,7 @@ func (s *ConnectServer) GetTask(ctx context.Context, req *connect.Request[goelan
 	if err != nil {
 		return nil, s.mapError(err)
 	}
-	if err := s.authz.Require(ctx, user, t.CaseID, core.LevelRead); err != nil {
+	if err := s.authz.Require(ctx, user, t.CaseID, rights.LevelRead); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&goelandv1.GetTaskResponse{Task: DomainToProto(t, s.now())}), nil
@@ -113,7 +114,7 @@ func (s *ConnectServer) GetTask(ctx context.Context, req *connect.Request[goelan
 
 // CreateTask adds a manual task to a case.
 func (s *ConnectServer) CreateTask(ctx context.Context, req *connect.Request[goelandv1.CreateTaskRequest]) (*connect.Response[goelandv1.CreateTaskResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -127,10 +128,10 @@ func (s *ConnectServer) CreateTask(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	t, ev, err := s.service.Create(ctx, CreateInput{
-		Content:    Content{TypeCode: m.TaskTypeCode, Title: m.Title, Description: m.Description, DueAt: core.TimePtrFromProto(m.DueAt)},
+		Content:    Content{TypeCode: m.TaskTypeCode, Title: m.Title, Description: m.Description, DueAt: rpckit.TimePtrFromProto(m.DueAt)},
 		CaseID:     caseID,
 		Assignee:   assignee,
-		OperatorID: core.OperatorID(user),
+		OperatorID: rights.OperatorID(user),
 	})
 	if err != nil {
 		return nil, s.mapError(err)
@@ -140,7 +141,7 @@ func (s *ConnectServer) CreateTask(ctx context.Context, req *connect.Request[goe
 
 // UpdateTask replaces the content of a pending task.
 func (s *ConnectServer) UpdateTask(ctx context.Context, req *connect.Request[goelandv1.UpdateTaskRequest]) (*connect.Response[goelandv1.UpdateTaskResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -150,8 +151,8 @@ func (s *ConnectServer) UpdateTask(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	t, ev, err := s.service.Update(ctx, id, UpdateInput{
-		Content:    Content{TypeCode: m.TaskTypeCode, Title: m.Title, Description: m.Description, DueAt: core.TimePtrFromProto(m.DueAt)},
-		OperatorID: core.OperatorID(user),
+		Content:    Content{TypeCode: m.TaskTypeCode, Title: m.Title, Description: m.Description, DueAt: rpckit.TimePtrFromProto(m.DueAt)},
+		OperatorID: rights.OperatorID(user),
 		Reason:     m.Reason,
 	})
 	if err != nil {
@@ -162,7 +163,7 @@ func (s *ConnectServer) UpdateTask(ctx context.Context, req *connect.Request[goe
 
 // AssignTask (re)assigns or unassigns a pending task.
 func (s *ConnectServer) AssignTask(ctx context.Context, req *connect.Request[goelandv1.AssignTaskRequest]) (*connect.Response[goelandv1.AssignTaskResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +176,7 @@ func (s *ConnectServer) AssignTask(ctx context.Context, req *connect.Request[goe
 	if err != nil {
 		return nil, err
 	}
-	t, ev, err := s.service.Assign(ctx, id, assignee, core.OperatorID(user), m.Reason)
+	t, ev, err := s.service.Assign(ctx, id, assignee, rights.OperatorID(user), m.Reason)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -220,7 +221,7 @@ func (s *ConnectServer) ReopenTask(ctx context.Context, req *connect.Request[goe
 
 // move authorizes a write, parses the task id and applies a lifecycle move.
 func (s *ConnectServer) move(ctx context.Context, rawID string, move Move, note string) (*goelandv1.Task, *goelandv1.AuditEvent, error) {
-	user, err := core.RequireCaller(ctx, core.ScopeWrite)
+	user, err := rights.RequireCaller(ctx, rights.ScopeWrite)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -228,7 +229,7 @@ func (s *ConnectServer) move(ctx context.Context, rawID string, move Move, note 
 	if err != nil {
 		return nil, nil, err
 	}
-	t, ev, err := s.service.ChangeStatus(ctx, id, move, core.OperatorID(user), note)
+	t, ev, err := s.service.ChangeStatus(ctx, id, move, rights.OperatorID(user), note)
 	if err != nil {
 		return nil, nil, s.mapError(err)
 	}
@@ -237,7 +238,7 @@ func (s *ConnectServer) move(ctx context.Context, rawID string, move Move, note 
 
 // ListTaskTypes returns the task type catalogue.
 func (s *ConnectServer) ListTaskTypes(ctx context.Context, req *connect.Request[goelandv1.ListTaskTypesRequest]) (*connect.Response[goelandv1.ListTaskTypesResponse], error) {
-	if _, err := core.RequireCaller(ctx, core.ScopeRead); err != nil {
+	if _, err := rights.RequireCaller(ctx, rights.ScopeRead); err != nil {
 		return nil, err
 	}
 	types, err := s.service.ListTypes(ctx, req.Msg.OnlyActive)
@@ -253,12 +254,12 @@ func (s *ConnectServer) ListTaskTypes(ctx context.Context, req *connect.Request[
 
 // CreateTaskType adds a task type (administrators only).
 func (s *ConnectServer) CreateTaskType(ctx context.Context, req *connect.Request[goelandv1.CreateTaskTypeRequest]) (*connect.Response[goelandv1.CreateTaskTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.CreateType(ctx, TypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.CreateType(ctx, TypeInput{Code: m.Code, Label: m.Label, Description: m.Description, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -267,12 +268,12 @@ func (s *ConnectServer) CreateTaskType(ctx context.Context, req *connect.Request
 
 // UpdateTaskType changes a task type (administrators only).
 func (s *ConnectServer) UpdateTaskType(ctx context.Context, req *connect.Request[goelandv1.UpdateTaskTypeRequest]) (*connect.Response[goelandv1.UpdateTaskTypeResponse], error) {
-	user, err := core.RequireCaller(ctx, core.ScopeAdmin)
+	user, err := rights.RequireCaller(ctx, rights.ScopeAdmin)
 	if err != nil {
 		return nil, err
 	}
 	m := req.Msg
-	entry, change, err := s.service.UpdateType(ctx, m.Code, TypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: core.OperatorID(user), Reason: m.Reason})
+	entry, change, err := s.service.UpdateType(ctx, m.Code, TypeUpdate{Label: m.Label, Description: m.Description, IsActive: m.IsActive, OperatorID: rights.OperatorID(user), Reason: m.Reason})
 	if err != nil {
 		return nil, s.mapError(err)
 	}

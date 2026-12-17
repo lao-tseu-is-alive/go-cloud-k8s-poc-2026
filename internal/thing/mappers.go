@@ -33,9 +33,9 @@ func DomainToProto(t *Thing) *goelandv1.Thing {
 		AnchorE:         derefFloat(t.AnchorE),
 		AnchorN:         derefFloat(t.AnchorN),
 		Metadata:        rpckit.StructFromMap(t.Metadata),
-		CreatedAt:       core.TimestampOrNil(t.CreatedAt),
+		CreatedAt:       rpckit.TimestampOrNil(t.CreatedAt),
 		CreatedBy:       t.CreatedBy,
-		UpdatedAt:       core.TimestampOrNil(t.UpdatedAt),
+		UpdatedAt:       rpckit.TimestampOrNil(t.UpdatedAt),
 		RecordMetadata:  core.DomainRecordMetadataToProto(t.RecordMetadata),
 	}
 	switch {

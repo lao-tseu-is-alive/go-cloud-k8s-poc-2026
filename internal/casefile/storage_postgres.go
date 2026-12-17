@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -132,7 +133,7 @@ func applyTypeDefaultsTx(ctx context.Context, tx pgx.Tx, caseType *CaseType, in 
 	if err := hydrateDefaultGrantsTx(ctx, tx, []*CaseType{caseType}); err != nil {
 		return nil, err
 	}
-	return core.ApplyDefaultGrantsTx(ctx, tx, caseID, in.OperatorID, "default grant of case type "+caseType.Code, caseType.DefaultGrants)
+	return rights.ApplyDefaultGrantsTx(ctx, tx, caseID, in.OperatorID, "default grant of case type "+caseType.Code, caseType.DefaultGrants)
 }
 
 // businessRefFor returns the explicit request, or an allocation in the case

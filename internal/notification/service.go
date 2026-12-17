@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // Service reads a person's notifications and preferences.
@@ -40,7 +40,7 @@ type Reader struct {
 	// RecipientID is the user id, or CitizenRecipient of the citizen's actor.
 	RecipientID string
 	// Viewer filters an employee's list by READ; nil for a citizen.
-	Viewer *core.Viewer
+	Viewer *rights.Viewer
 }
 
 // args are the recipient, READ filter and requester filter arguments of the
@@ -53,7 +53,7 @@ func (r Reader) args() pgx.NamedArgs {
 	if actor, ok := citizenActor(r.RecipientID); ok {
 		args["citizen_actor"] = actor
 	}
-	return core.Viewer{}.AddTo(args)
+	return rights.Viewer{}.AddTo(args)
 }
 
 // ListMine pages a reader's notifications, newest first, with the unread count.

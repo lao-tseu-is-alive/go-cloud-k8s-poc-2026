@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/agentctx"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // PostgresRepository implements Repository with pgx, composing core primitives.
@@ -183,7 +184,7 @@ func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) (ListR
 func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Entry, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "update timeline entry", func(tx pgx.Tx) error {
-		current, err := lockDraftTx(ctx, tx, id, in.OperatorID, max(core.LevelContribute, in.Visibility.Needs()))
+		current, err := lockDraftTx(ctx, tx, id, in.OperatorID, max(rights.LevelContribute, in.Visibility.Needs()))
 		if err != nil {
 			return err
 		}
@@ -215,18 +216,18 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 
 // Validate endorses a draft (see freeze).
 func (r *PostgresRepository) Validate(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
-	return r.freeze(ctx, id, validateEntrySQL, "TIMELINE_ENTRY_VALIDATED", operatorID, reason, core.LevelContribute)
+	return r.freeze(ctx, id, validateEntrySQL, "TIMELINE_ENTRY_VALIDATED", operatorID, reason, rights.LevelContribute)
 }
 
 // Lock freezes a draft as is (see freeze).
 func (r *PostgresRepository) Lock(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
-	return r.freeze(ctx, id, lockEntrySQL, "TIMELINE_ENTRY_LOCKED", operatorID, reason, core.LevelManage)
+	return r.freeze(ctx, id, lockEntrySQL, "TIMELINE_ENTRY_LOCKED", operatorID, reason, rights.LevelManage)
 }
 
 // freeze pins the current version of every cited document while the entry is
 // still a draft, then moves it to its immutable status with statusSQL and
 // writes eventType, in one transaction.
-func (r *PostgresRepository) freeze(ctx context.Context, id uuid.UUID, statusSQL, eventType, operatorID, reason string, need core.Level) (*Entry, *core.AuditEvent, error) {
+func (r *PostgresRepository) freeze(ctx context.Context, id uuid.UUID, statusSQL, eventType, operatorID, reason string, need rights.Level) (*Entry, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "freeze timeline entry", func(tx pgx.Tx) error {
 		current, err := lockDraftTx(ctx, tx, id, operatorID, need)
@@ -258,7 +259,7 @@ func (r *PostgresRepository) freeze(ctx context.Context, id uuid.UUID, statusSQL
 func (r *PostgresRepository) Withdraw(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "withdraw timeline entry", func(tx pgx.Tx) error {
-		current, err := lockDraftTx(ctx, tx, id, operatorID, core.LevelManage)
+		current, err := lockDraftTx(ctx, tx, id, operatorID, rights.LevelManage)
 		if err != nil {
 			return err
 		}
@@ -284,7 +285,7 @@ func (r *PostgresRepository) Withdraw(ctx context.Context, id uuid.UUID, operato
 func (r *PostgresRepository) LinkDocument(ctx context.Context, entryID, documentID uuid.UUID, operatorID string) (*Entry, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "link timeline document", func(tx pgx.Tx) error {
-		e, err := lockDraftTx(ctx, tx, entryID, operatorID, core.LevelContribute)
+		e, err := lockDraftTx(ctx, tx, entryID, operatorID, rights.LevelContribute)
 		if err != nil {
 			return err
 		}
@@ -307,7 +308,7 @@ func (r *PostgresRepository) LinkDocument(ctx context.Context, entryID, document
 func (r *PostgresRepository) UnlinkDocument(ctx context.Context, entryID, documentID uuid.UUID, operatorID, reason string) (*Entry, *core.AuditEvent, error) {
 	var ev *core.AuditEvent
 	err := r.inTx(ctx, "unlink timeline document", func(tx pgx.Tx) error {
-		e, err := lockDraftTx(ctx, tx, entryID, operatorID, core.LevelContribute)
+		e, err := lockDraftTx(ctx, tx, entryID, operatorID, rights.LevelContribute)
 		if err != nil {
 			return err
 		}

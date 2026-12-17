@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
 // treeLockKey serializes the tree mutations: two concurrent moves could each
@@ -280,7 +281,7 @@ func (r *PostgresRepository) get(ctx context.Context, id uuid.UUID) (*OrgUnit, e
 }
 
 // List returns the whole tree as a flat list.
-func (r *PostgresRepository) List(ctx context.Context, includeDissolved bool, viewer core.Viewer) ([]*Node, error) {
+func (r *PostgresRepository) List(ctx context.Context, includeDissolved bool, viewer rights.Viewer) ([]*Node, error) {
 	return collectNodes(r.pool.Query(ctx, listNodesSQL, viewer.AddTo(pgx.NamedArgs{"include_dissolved": includeDissolved})))
 }
 

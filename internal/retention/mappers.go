@@ -5,7 +5,7 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 var dispositionToProto = map[Disposition]goelandv1.FinalDisposition{
@@ -49,15 +49,15 @@ func RetentionToProto(r *Retention) *goelandv1.SubjectRetention {
 		Id: r.ID.String(), SubjectId: r.SubjectID.String(), PolicyCode: r.PolicyCode, PolicyLabel: r.PolicyLabel,
 		DurationYears: int32(r.DurationYears), FinalDisposition: DispositionToProto(r.FinalDisposition),
 		StartsOn: r.StartsOn.Format(time.DateOnly), UntilOn: r.UntilOn.Format(time.DateOnly),
-		CreatedAt: core.TimestampOrNil(r.CreatedAt), CreatedBy: r.CreatedBy,
-		EndedAt: core.TimestampPtrOrNil(r.EndedAt), EndReason: r.EndReason,
+		CreatedAt: rpckit.TimestampOrNil(r.CreatedAt), CreatedBy: r.CreatedBy,
+		EndedAt: rpckit.TimestampPtrOrNil(r.EndedAt), EndReason: r.EndReason,
 	}
 	if r.EndedBy != nil {
 		out.EndedBy = *r.EndedBy
 	}
 	if r.DispositionStatus != nil {
 		out.DispositionStatus = outcomeToProto[*r.DispositionStatus]
-		out.DisposedAt = core.TimestampPtrOrNil(r.DisposedAt)
+		out.DisposedAt = rpckit.TimestampPtrOrNil(r.DisposedAt)
 	}
 	if r.BordereauID != nil {
 		out.BordereauId = r.BordereauID.String()
@@ -101,7 +101,7 @@ func ItemToProto(it *Item) *goelandv1.DispositionItem {
 		Id: it.ID.String(), BordereauId: it.BordereauID.String(), CaseId: it.CaseID.String(), CaseLabel: it.CaseLabel,
 		BusinessRef: it.BusinessRef, UntilOn: it.UntilOn.Format(time.DateOnly), PolicyCode: it.PolicyCode,
 		ApproverSubjectId: it.ApproverSubjectID.String(), ApproverLabel: it.ApproverLabel,
-		Decision: decisionToProto[it.Decision], DecidedAt: core.TimestampPtrOrNil(it.DecidedAt),
+		Decision: decisionToProto[it.Decision], DecidedAt: rpckit.TimestampPtrOrNil(it.DecidedAt),
 		DecidedBy: deref(it.DecidedBy), DecisionReason: it.DecisionReason,
 		ExportStatus: deref(it.ExportStatus), ExportSha256: deref(it.ExportSHA256),
 	}
@@ -118,8 +118,8 @@ func BordereauToProto(b *Bordereau) *goelandv1.DispositionBordereau {
 	}
 	out := &goelandv1.DispositionBordereau{
 		Id: b.ID.String(), FinalDisposition: DispositionToProto(b.FinalDisposition), Status: bordereauStatusToProto[b.Status],
-		Reason: b.Reason, PreparedBy: b.PreparedBy, PreparedAt: core.TimestampOrNil(b.PreparedAt),
-		ClosedAt: core.TimestampPtrOrNil(b.ClosedAt), ClosedBy: deref(b.ClosedBy), CloseReason: b.CloseReason,
+		Reason: b.Reason, PreparedBy: b.PreparedBy, PreparedAt: rpckit.TimestampOrNil(b.PreparedAt),
+		ClosedAt: rpckit.TimestampPtrOrNil(b.ClosedAt), ClosedBy: deref(b.ClosedBy), CloseReason: b.CloseReason,
 		ProofSha256: b.ProofSHA256, ProofManifest: b.ProofManifest, ItemCount: b.ItemCount, PendingCount: b.PendingCount, ApprovedCount: b.ApprovedCount,
 	}
 	for _, it := range b.Items {
@@ -150,8 +150,8 @@ func HoldToProto(h *Hold) *goelandv1.RetentionHold {
 	}
 	out := &goelandv1.RetentionHold{
 		Id: h.ID.String(), SubjectId: h.SubjectID.String(), Reason: h.Reason,
-		PlacedAt: core.TimestampOrNil(h.PlacedAt), PlacedBy: h.PlacedBy,
-		ReleasedAt: core.TimestampPtrOrNil(h.ReleasedAt), ReleaseReason: h.ReleaseReason,
+		PlacedAt: rpckit.TimestampOrNil(h.PlacedAt), PlacedBy: h.PlacedBy,
+		ReleasedAt: rpckit.TimestampPtrOrNil(h.ReleasedAt), ReleaseReason: h.ReleaseReason,
 	}
 	if h.ReleasedBy != nil {
 		out.ReleasedBy = *h.ReleasedBy

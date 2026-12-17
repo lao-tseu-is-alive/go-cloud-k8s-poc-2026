@@ -15,6 +15,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -81,7 +82,7 @@ type recipient struct {
 	self bool
 	// level is the level on the case the person needs (READ, or what the
 	// timeline entry's visibility needs).
-	level core.Level
+	level rights.Level
 	// due, set for a subscriber, is the end of its digest period.
 	due *time.Time
 }
@@ -309,11 +310,11 @@ func (c *Consumer) write(ctx context.Context, ch *change, r recipient) error {
 		return nil
 	}
 	if !strings.HasPrefix(r.id, CitizenPrefix) {
-		access, err := core.EffectiveAccessTx(ctx, c.pool, r.id, ch.caseID)
+		access, err := rights.EffectiveAccessTx(ctx, c.pool, r.id, ch.caseID)
 		if err != nil {
 			return fmt.Errorf("notification: access of %s: %w", r.id, err)
 		}
-		if access.Level < max(r.level, core.LevelRead) {
+		if access.Level < max(r.level, rights.LevelRead) {
 			return nil
 		}
 	}

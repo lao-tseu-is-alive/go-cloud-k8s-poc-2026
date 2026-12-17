@@ -80,7 +80,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   trace decided by `timeline` on validate / lock / withdraw (`aiaction.DecideTimelineDraftTraceTx`);
   closing a case expires pending proposals (`aiaction.ExpireCaseTx`, AI_PROPOSALS_EXPIRED).
 - **portal** (`internal/portal`) — the citizen view (GLD-086) → `PortalService` (citizens) and
-  `PortalStaffService` (employees). A token carrying `core.ScopePortal` (`goeland:portal`) is a
+  `PortalStaffService` (employees). A token carrying `rights.ScopePortal` (`goeland:portal`) is a
   citizen's: `core.RecordingVerifier` keeps that scope alone and never records it as an `app_user`;
   `portal_account` maps its id to a person ACTOR, whose open `CASE_HAS_ACTOR_REQUESTER` edges are
   its requests. It sees only what an employee with CONTRIBUTE shared in the append-only
@@ -107,7 +107,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   `RequestCaseExport` (MANAGE on the case, recorded as EXPORT in `access_audit_event` whether
   granted or refused, any confidentiality) queues a `case_export` row; `Service.Run`, started by
   `serve` on every replica, claims jobs with `FOR UPDATE SKIP LOCKED`, rebuilds the requester's
-  view (`core.ViewerTx`, the domain read services) and streams a ZIP into the blob store:
+  view (`rights.ViewerTx`, the domain read services) and streams a ZIP into the blob store:
   `manifest.json` (a `CaseExportManifest`, protojson) and each blob once at `blobs/<sha256>`
   (digest checked while copying), plus EXPORT rows for the confidential documents included. Only
   the requester downloads a copy (`GET /api/case-exports/{id}/content`, `internal/caseexport/module/http.go`)
@@ -127,7 +127,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   bordereau at a time) of one disposition in a `disposition_bordereau`; each `disposition_item` is
   approved by a holder of MANAGE on the case's live owning unit, or on the case without one, never
   by the preparer ("my tasks" lists them); executing an ARCHIVE bordereau queues a `case_export` of
-  purpose TRANSFER (built with `core.SystemViewer`, no read filter, downloaded by records managers,
+  purpose TRANSFER (built with `rights.SystemViewer`, no read filter, downloaded by records managers,
   kept 90 days), records EXPORT, locks the case and marks its retention ARCHIVED, and keeps the
   proof manifest (stored as exact text, so its SHA-256 can be recomputed); every download of a
   transfer package is logged as DOWNLOAD. Executing a DESTROY bordereau (GLD-077,

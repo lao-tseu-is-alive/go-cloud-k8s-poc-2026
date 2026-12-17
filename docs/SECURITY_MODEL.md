@@ -26,14 +26,14 @@ Reuses `internal/authadapter`. `GOELAND_AUTH_MODE`:
 most specific grant — personal, then its groups (highest), then the nearest of its units or their
 ancestors, then a kind-wide application role (ADMIN covers every kind), then the baseline READ;
 a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the baseline
-(`core.EffectiveAccessTx`, one SQL query). Where it is checked:
+(`rights.EffectiveAccessTx`, one SQL query). Where it is checked:
 
-- RPCs addressing a subject: `core.Authorizer.Caller(ctx, scope, id, level)` in the Connect
+- RPCs addressing a subject: `rights.Authorizer.Caller(ctx, scope, id, level)` in the Connect
   adapter (READ for reads, MANAGE for edits and lifecycle, FULL_CONTROL for deletion and grants);
-- case-owned entities: `core.EnsureAccessTx` on the case inside their transaction (timeline:
+- case-owned entities: `rights.EnsureAccessTx` on the case inside their transaction (timeline:
   CONTRIBUTE, lock/withdraw MANAGE; tasks: MANAGE, start/complete by the assignee or CONTRIBUTE,
   content also by its creator with CONTRIBUTE (GLD-099);
-  circulations: MANAGE, an answer by the recipient or MANAGE) — `core.EnsureAssigneeOrAccessTx`;
+  circulations: MANAGE, an answer by the recipient or MANAGE) — `rights.EnsureAssigneeOrAccessTx`;
 - relationships: `core.LinkSubjectsTx` requires MANAGE on the source (CONTRIBUTE to attach a
   document to a case) and READ on the target, `EndRelationshipTx` and unlink MANAGE on the source; a membership needs MANAGE on
   the group or unit, never one's own subject, and its RPCs (`LinkSubjects`, `EndRelationship`,
@@ -54,16 +54,16 @@ a confidential subject (`confidentiality_level` >= 2) gets neither roles nor the
 Every new subject gets its creator's FULL_CONTROL and its owning unit's MANAGE
 (`core.InsertRecordMetadataTx`), except that what a citizen deposits or files on the portal gives
 the citizen no grant (`NoCreatorGrant`, GLD-086, GLD-101: only the responsible unit manages it); a document deposited from a case copies the case's grants and
-confidentiality once (`core.CopyGrantsTx`), and attaching an existing document copies nothing.
+confidentiality once (`rights.CopyGrantsTx`), and attaching an existing document copies nothing.
 New RPCs must add their check, and their class in `rpcMatrix` (GLD-107).
 
 **Access log (GLD-033, GLD-089):** the detail read of a subject goes through
-`core.Authorizer.AuditedRead` (not `Caller`): whatever the confidentiality, it writes an
+`rights.Authorizer.AuditedRead` (not `Caller`): whatever the confidentiality, it writes an
 `access_audit_event` (READ, GRANTED or DENIED) before answering and fails the read when it cannot.
 A case's timeline is logged the same way, the governed download records DOWNLOAD with the version
-served (`core.RequireAuditedTx` / `core.RecordGrantedAccessTx`), a case export EXPORT (GLD-029),
+served (`rights.RequireAuditedTx` / `rights.RecordGrantedAccessTx`), a case export EXPORT (GLD-029),
 and `Authorizer.Require` records a change refused in the adapter (need above READ) as
-WRITE_DENIED. A repeated access within `core.AccessLogWindow` (15 min; exports excepted) is
+WRITE_DENIED. A repeated access within `rights.AccessLogWindow` (15 min; exports excepted) is
 recorded once; refusals inside a domain transaction roll back with it and are not logged. Lists,
 searches and secondary reads are not logged; READ_SENSITIVE is the former action, kept in the
 history. `ListAccessAuditEvents` (`GET /api/access-audit-events`) needs `goeland:admin` for the
@@ -72,12 +72,12 @@ every reader as in the legacy Goéland), and shows a label only for a readable s
 primary read of a subject uses `AuditedRead`.
 
 **Filtering (GLD-049):** a search or list returns only what the caller may read, inside the SQL
-query so pagination and totals stay exact: the adapter resolves `core.Viewer` (user id plus its
+query so pagination and totals stay exact: the adapter resolves `rights.Viewer` (user id plus its
 groups, units and their ancestors) with `Authorizer.Reader` / `ViewerOf`, the filter carries it,
-and the query adds `core.ReadableSQL(idExpr, rmAlias)` with `viewer.AddTo(args)` (a zero Viewer
+and the query adds `rights.ReadableSQL(idExpr, rmAlias)` with `viewer.AddTo(args)` (a zero Viewer
 sees public subjects only). Relationship lists drop edges whose other end is unreadable; the label
 of another subject shown inside an answer (a cited document, an org unit's ancestors and children)
-is blanked or left out through `core.Authorizer.Unreadable` (GLD-070). A
+is blanked or left out through `rights.Authorizer.Unreadable` (GLD-070). A
 timeline entry's visibility needs READ (participants), CONTRIBUTE (internal) or MANAGE
 (restricted) on the case, except for its author, to read or to write. Document bytes are
 downloaded through `GET /api/documents/{id}/content[?versionId=]` (READ on the document), and the
@@ -86,7 +86,7 @@ apply the predicate.
 
 **Default access per case type (GLD-050):** `case_type.default_confidentiality_level` is a minimum
 for new cases and `case_type_default_grant` a template (users, groups, units, `CREATOR_UNITS`)
-copied once by `core.ApplyDefaultGrantsTx` in the case creation transaction (highest level kept
+copied once by `rights.ApplyDefaultGrantsTx` in the case creation transaction (highest level kept
 per grantee; archived groups and dissolved units skipped); `SetCaseTypeDefaultGrants` replaces a
 template and logs it in `reference_change`. Existing cases never follow a template change.
 

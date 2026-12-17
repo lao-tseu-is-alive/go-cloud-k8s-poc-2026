@@ -4,7 +4,6 @@ import (
 	"time"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
@@ -39,18 +38,18 @@ func DomainToProto(t *Task, now time.Time) *goelandv1.Task {
 		AssigneeUserId:     stringValue(t.AssigneeUserID),
 		AssigneeOrgUnitId:  rpckit.UUIDPtrString(t.AssigneeOrgUnitID),
 		AssigneeLabel:      t.AssigneeLabel,
-		DueAt:              core.TimestampPtrOrNil(t.DueAt),
+		DueAt:              rpckit.TimestampPtrOrNil(t.DueAt),
 		Overdue:            t.Overdue(now),
-		CreatedAt:          core.TimestampOrNil(t.CreatedAt),
+		CreatedAt:          rpckit.TimestampOrNil(t.CreatedAt),
 		CreatedBy:          t.CreatedBy,
-		UpdatedAt:          core.TimestampOrNil(t.UpdatedAt),
+		UpdatedAt:          rpckit.TimestampOrNil(t.UpdatedAt),
 		UpdatedBy:          t.UpdatedBy,
-		StartedAt:          core.TimestampPtrOrNil(t.StartedAt),
+		StartedAt:          rpckit.TimestampPtrOrNil(t.StartedAt),
 		StartedBy:          t.StartedBy,
-		CompletedAt:        core.TimestampPtrOrNil(t.CompletedAt),
+		CompletedAt:        rpckit.TimestampPtrOrNil(t.CompletedAt),
 		CompletedBy:        t.CompletedBy,
 		CompletionNote:     t.CompletionNote,
-		CancelledAt:        core.TimestampPtrOrNil(t.CancelledAt),
+		CancelledAt:        rpckit.TimestampPtrOrNil(t.CancelledAt),
 		CancelledBy:        t.CancelledBy,
 		CancellationReason: t.CancellationReason,
 		Assignments:        assignments,
@@ -73,10 +72,10 @@ func AssignmentToProto(a *Assignment) *goelandv1.TaskAssignment {
 		AssigneeUserId:    stringValue(a.AssigneeUserID),
 		AssigneeOrgUnitId: rpckit.UUIDPtrString(a.AssigneeOrgUnitID),
 		AssigneeLabel:     a.AssigneeLabel,
-		AssignedAt:        core.TimestampOrNil(a.AssignedAt),
+		AssignedAt:        rpckit.TimestampOrNil(a.AssignedAt),
 		AssignedBy:        a.AssignedBy,
 		Reason:            a.Reason,
-		EndedAt:           core.TimestampPtrOrNil(a.EndedAt),
+		EndedAt:           rpckit.TimestampPtrOrNil(a.EndedAt),
 	}
 }
 
