@@ -1267,6 +1267,7 @@ export type AccessSource
     | 'ACCESS_SOURCE_ORG_UNIT'
     | 'ACCESS_SOURCE_ROLE'
     | 'ACCESS_SOURCE_BASELINE'
+    | 'ACCESS_SOURCE_REQUESTER'
 
 /** The caller's effective level on a subject and where it comes from. */
 export interface Access {

@@ -30,11 +30,12 @@ func GranteeKindFromProto(k goelandv1.GranteeKind) rights.GranteeKind {
 }
 
 var accessSourceToProto = map[rights.AccessSource]goelandv1.AccessSource{
-	rights.SourcePersonal: goelandv1.AccessSource_ACCESS_SOURCE_PERSONAL,
-	rights.SourceGroup:    goelandv1.AccessSource_ACCESS_SOURCE_GROUP,
-	rights.SourceOrgUnit:  goelandv1.AccessSource_ACCESS_SOURCE_ORG_UNIT,
-	rights.SourceRole:     goelandv1.AccessSource_ACCESS_SOURCE_ROLE,
-	rights.SourceBaseline: goelandv1.AccessSource_ACCESS_SOURCE_BASELINE,
+	rights.SourcePersonal:  goelandv1.AccessSource_ACCESS_SOURCE_PERSONAL,
+	rights.SourceGroup:     goelandv1.AccessSource_ACCESS_SOURCE_GROUP,
+	rights.SourceOrgUnit:   goelandv1.AccessSource_ACCESS_SOURCE_ORG_UNIT,
+	rights.SourceRole:      goelandv1.AccessSource_ACCESS_SOURCE_ROLE,
+	rights.SourceBaseline:  goelandv1.AccessSource_ACCESS_SOURCE_BASELINE,
+	rights.SourceRequester: goelandv1.AccessSource_ACCESS_SOURCE_REQUESTER,
 }
 
 // AccessSourceToProto converts the rule behind an effective level (UNSPECIFIED when unknown).

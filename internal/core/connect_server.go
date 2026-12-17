@@ -70,13 +70,14 @@ func (s *ConnectServer) CreateSubjectRef(ctx context.Context, req *connect.Reque
 	}), nil
 }
 
-// GetSubjectRef retrieves a subject with optional governance + audit info.
+// GetSubjectRef retrieves a subject with optional governance + audit info. It
+// is a detail read, so it is recorded in the access log (AuditedRead).
 func (s *ConnectServer) GetSubjectRef(ctx context.Context, req *connect.Request[goelandv1.GetSubjectRefRequest]) (*connect.Response[goelandv1.GetSubjectRefResponse], error) {
 	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.authz.Caller(ctx, rights.ScopeRead, id, rights.LevelRead); err != nil {
+	if _, _, err := s.authz.AuditedRead(ctx, id); err != nil {
 		return nil, err
 	}
 	ref, md, audit, err := s.service.GetSubjectRef(ctx, id, req.Msg.IncludeMetadata, req.Msg.IncludeAuditSummary)

@@ -88,7 +88,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   version), plus status steps without reasons; never reuse an employee RPC with a filter for it.
   Its answer to a REQUEST entry is a locked RESPONSE (`timeline.RecordRequesterAnswerTx`, origin
   REQUESTER) with attachments deposited by `document.DepositTx`, shared back. Reads and downloads
-  are logged with the source REQUESTER; the citizen's upload never reveals a digest or a reuse.
+  are logged with the source REQUESTER (`ACCESS_SOURCE_REQUESTER` in the access log); the citizen's upload never reveals a digest or a reuse.
   It files a new request (GLD-101, `internal/portal/filing.go`) of a case type open to the portal
   (`case_type.portal_open`, which needs a live `responsible_org_unit_id`): `casefile.CreateTx` with
   no creator grant, owned by that unit (MANAGE), a REQUESTER filing entry

@@ -202,6 +202,9 @@ func (s *surface) core() {
 	subject := s.ok("POST", "/api/subjects", map[string]any{"kind": "SUBJECT_KIND_CASE", "displayLabel": "Sujet E2E " + s.token})
 	id := str(subject, "subjectRef", "id")
 	s.ok("GET", "/api/subjects/"+id, nil)
+	if reads := list(s.ok("GET", "/api/access-audit-events?subjectId="+id+"&action=READ&outcome=GRANTED", nil), "events"); len(reads) != 1 {
+		s.t.Fatalf("GetSubjectRef is a detail read, recorded in the access log: %v", reads)
+	}
 	s.fails(codeNotFound, "GET", missing("/api/subjects"), nil)
 	ref := "E2E-" + s.token
 	s.ok("POST", "/api/subjects/"+id+"/business-ref", map[string]any{"businessRef": map[string]any{"namespace": "E2E", "value": ref}, "reason": "test"})

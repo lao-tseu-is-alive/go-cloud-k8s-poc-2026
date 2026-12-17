@@ -1604,7 +1604,8 @@
       "ACCESS_SOURCE_GROUP": "über eine Gruppe",
       "ACCESS_SOURCE_ORG_UNIT": "über eine Einheit",
       "ACCESS_SOURCE_ROLE": "über eine Anwendungsrolle",
-      "ACCESS_SOURCE_BASELINE": "Standardberechtigung"
+      "ACCESS_SOURCE_BASELINE": "Standardberechtigung",
+      "ACCESS_SOURCE_REQUESTER": "durch die antragstellende Person (Portal)"
     },
     "ProposalKind": {
       "PROPOSAL_KIND_UNSPECIFIED": "—",

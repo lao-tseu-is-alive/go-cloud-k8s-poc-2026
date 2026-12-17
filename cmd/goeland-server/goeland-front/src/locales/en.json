@@ -1604,7 +1604,8 @@
       "ACCESS_SOURCE_GROUP": "through a group",
       "ACCESS_SOURCE_ORG_UNIT": "through a unit",
       "ACCESS_SOURCE_ROLE": "through an application role",
-      "ACCESS_SOURCE_BASELINE": "default access"
+      "ACCESS_SOURCE_BASELINE": "default access",
+      "ACCESS_SOURCE_REQUESTER": "by the requester (portal)"
     },
     "ProposalKind": {
       "PROPOSAL_KIND_UNSPECIFIED": "—",

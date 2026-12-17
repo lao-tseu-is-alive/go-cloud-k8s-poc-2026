@@ -6335,6 +6335,7 @@ definitions:
       - ACCESS_SOURCE_ORG_UNIT
       - ACCESS_SOURCE_ROLE
       - ACCESS_SOURCE_BASELINE
+      - ACCESS_SOURCE_REQUESTER
     default: ACCESS_SOURCE_UNSPECIFIED
     description: |-
       AccessSource tells which rule produced an effective level.
@@ -6345,6 +6346,8 @@ definitions:
        - ACCESS_SOURCE_ORG_UNIT: ACCESS_SOURCE_ORG_UNIT is the grant of the nearest of the user's units or their ancestors.
        - ACCESS_SOURCE_ROLE: ACCESS_SOURCE_ROLE is an application role (ADMIN or a role covering the kind).
        - ACCESS_SOURCE_BASELINE: ACCESS_SOURCE_BASELINE is the default: READ unless the subject is confidential.
+       - ACCESS_SOURCE_REQUESTER: ACCESS_SOURCE_REQUESTER is a citizen reading its own request on the portal:
+      allowed by its being the requester, never by a grant (access log only).
   v1Actor:
     type: object
     properties:

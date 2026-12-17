@@ -361,6 +361,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/businessref.go` — Business reference request, validation, allocated-reference format and lookup filter.
 - `internal/core/businessref_test.go` — Tests business reference validation and allocated-reference formatting.
 - `internal/core/access_mappers.go` — Proto mappings of grantee kinds, access levels, access sources and access log rows (types of `internal/rights`), shared by the access and case domains.
+- `internal/core/access_mappers_test.go` — Unit test: every access source, the portal requester included, maps to its own proto value, an unknown one to UNSPECIFIED.
 - `internal/core/subject_search.go` — Global search (GLD-064): `SearchSubjects` over `subject_ref` per kind (label and business reference, start of every word, readable only), best subjects and a capped count per kind.
 - `internal/core/outbox.go` — The producer side of the outbox (GLD-028): the announcement written by `InsertAuditEventTx` (with its subject's kind), and the status / replay service methods over `internal/platform/outbox`.
 - `internal/core/recordfilter.go` — `RecordFilter`, the list filter shared by the domain searches: creation day and creator, and the caller's activity (`RecordFilterSQL`, `MyActivitySortField`) (GLD-074, GLD-088).

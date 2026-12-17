@@ -213,6 +213,9 @@ const (
 	AccessSource_ACCESS_SOURCE_ROLE AccessSource = 4
 	// ACCESS_SOURCE_BASELINE is the default: READ unless the subject is confidential.
 	AccessSource_ACCESS_SOURCE_BASELINE AccessSource = 5
+	// ACCESS_SOURCE_REQUESTER is a citizen reading its own request on the portal:
+	// allowed by its being the requester, never by a grant (access log only).
+	AccessSource_ACCESS_SOURCE_REQUESTER AccessSource = 6
 )
 
 // Enum value maps for AccessSource.
@@ -224,6 +227,7 @@ var (
 		3: "ACCESS_SOURCE_ORG_UNIT",
 		4: "ACCESS_SOURCE_ROLE",
 		5: "ACCESS_SOURCE_BASELINE",
+		6: "ACCESS_SOURCE_REQUESTER",
 	}
 	AccessSource_value = map[string]int32{
 		"ACCESS_SOURCE_UNSPECIFIED": 0,
@@ -232,6 +236,7 @@ var (
 		"ACCESS_SOURCE_ORG_UNIT":    3,
 		"ACCESS_SOURCE_ROLE":        4,
 		"ACCESS_SOURCE_BASELINE":    5,
+		"ACCESS_SOURCE_REQUESTER":   6,
 	}
 )
 
@@ -6368,14 +6373,15 @@ const file_goeland_v1_core_proto_rawDesc = "" +
 	"\x0fPERMISSION_READ\x10\x02\x12\x19\n" +
 	"\x15PERMISSION_CONTRIBUTE\x10\x03\x12\x15\n" +
 	"\x11PERMISSION_MANAGE\x10\x04\x12\x1b\n" +
-	"\x17PERMISSION_FULL_CONTROL\x10\x05*\xb2\x01\n" +
+	"\x17PERMISSION_FULL_CONTROL\x10\x05*\xcf\x01\n" +
 	"\fAccessSource\x12\x1d\n" +
 	"\x19ACCESS_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ACCESS_SOURCE_PERSONAL\x10\x01\x12\x17\n" +
 	"\x13ACCESS_SOURCE_GROUP\x10\x02\x12\x1a\n" +
 	"\x16ACCESS_SOURCE_ORG_UNIT\x10\x03\x12\x16\n" +
 	"\x12ACCESS_SOURCE_ROLE\x10\x04\x12\x1a\n" +
-	"\x16ACCESS_SOURCE_BASELINE\x10\x05*M\n" +
+	"\x16ACCESS_SOURCE_BASELINE\x10\x05\x12\x1b\n" +
+	"\x17ACCESS_SOURCE_REQUESTER\x10\x06*M\n" +
 	"\aRoleEnd\x12\x18\n" +
 	"\x14ROLE_END_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fROLE_END_TARGET\x10\x01\x12\x13\n" +

@@ -8,6 +8,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Added
+
+- `AccessSource.ACCESS_SOURCE_REQUESTER` (API, additive): the access log showed a citizen's reads on
+  the portal, recorded with the source REQUESTER since GLD-086, as `ACCESS_SOURCE_UNSPECIFIED`,
+  the proto having no value for it; the SPA labels it in the three languages.
+
+### Fixed
+
+- `CoreService.GetSubjectRef` is recorded in the access log (`AuditedRead`), like every detail read
+  (GLD-089): it only checked READ, so its reads left no trace. The SPA does not call it, but the
+  API does.
+
 ## [0.37.0] - 2026-12-17
 
 The split of `core`, without changing what the application does (GLD-116, GLD-117): the
