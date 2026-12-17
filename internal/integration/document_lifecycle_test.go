@@ -10,6 +10,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	coremodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 const testOperator = "integration-operator"
@@ -124,7 +125,7 @@ func TestDocumentLifecycle(t *testing.T) {
 			TargetSubjectID:      actor.ID,
 			RelationshipTypeCode: "DOCUMENT_AUTHORED_BY_ACTOR",
 			OperatorID:           testOperator,
-		}); !errors.Is(err, core.ErrConflict) {
+		}); !errors.Is(err, apperr.ErrConflict) {
 			t.Fatalf("duplicate link: want ErrConflict, got %v", err)
 		}
 		rels, err := env.docSvc.Relationships(ctx, docID, operatorViewer)
@@ -164,7 +165,7 @@ func TestDocumentLifecycle(t *testing.T) {
 			Title:      "should be rejected " + token,
 			OperatorID: testOperator,
 		})
-		if !errors.Is(err, core.ErrLocked) {
+		if !errors.Is(err, apperr.ErrLocked) {
 			t.Fatalf("updating a locked document should fail with ErrLocked, got %v", err)
 		}
 	})
@@ -177,7 +178,7 @@ func TestDocumentLifecycle(t *testing.T) {
 		if ev == nil || ev.EventType != "DOCUMENT_DELETED" {
 			t.Fatalf("expected DOCUMENT_DELETED event, got %+v", ev)
 		}
-		if _, _, err := env.docSvc.Finalize(ctx, docID, testOperator, "again", false); !errors.Is(err, core.ErrDeleted) {
+		if _, _, err := env.docSvc.Finalize(ctx, docID, testOperator, "again", false); !errors.Is(err, apperr.ErrDeleted) {
 			t.Fatalf("finalizing a deleted document should fail with ErrDeleted, got %v", err)
 		}
 		// A soft-deleted document must disappear from the default search.

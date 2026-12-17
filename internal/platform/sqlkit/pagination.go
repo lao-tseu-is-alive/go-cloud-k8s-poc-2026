@@ -1,9 +1,11 @@
-package core
+package sqlkit
 
 import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 const (
@@ -22,7 +24,7 @@ func ParsePageToken(token string) (int, error) {
 	}
 	offset, err := strconv.Atoi(token)
 	if err != nil || offset < 0 {
-		return 0, fmt.Errorf("%w: invalid page token", ErrInvalidInput)
+		return 0, fmt.Errorf("%w: invalid page token", apperr.ErrInvalidInput)
 	}
 	return offset, nil
 }
@@ -51,7 +53,7 @@ func NormalizePageSize(size int) (int, error) {
 		return DefaultPageSize, nil
 	}
 	if size < 0 || size > MaxPageSize {
-		return 0, fmt.Errorf("%w: page size must be between 1 and %d", ErrInvalidInput, MaxPageSize)
+		return 0, fmt.Errorf("%w: page size must be between 1 and %d", apperr.ErrInvalidInput, MaxPageSize)
 	}
 	return size, nil
 }

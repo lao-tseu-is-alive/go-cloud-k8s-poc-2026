@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestCanTransition(t *testing.T) {
@@ -84,7 +85,7 @@ func TestCreateValidation(t *testing.T) {
 		"invalid namespace":  {CaseTypeCode: "OPC_DEMANDE_PC", Title: "x", BusinessRef: core.BusinessRefRequest{Namespace: "opc", Allocate: true}},
 		"description length": {CaseTypeCode: "OPC_DEMANDE_PC", Title: "x", Description: strings.Repeat("é", MaxDescriptionLength+1)},
 	} {
-		if _, _, err := svc.Create(context.Background(), in); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := svc.Create(context.Background(), in); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}
@@ -108,10 +109,10 @@ func TestCreatePopulatesGovernance(t *testing.T) {
 
 func TestTransitionValidation(t *testing.T) {
 	svc := newTestService(t, &fakeRepo{})
-	if _, _, err := svc.Transition(context.Background(), uuid.Nil, TransitionInput{Target: StatusOpen}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Transition(context.Background(), uuid.Nil, TransitionInput{Target: StatusOpen}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("nil id: want ErrInvalidInput, got %v", err)
 	}
-	if _, _, err := svc.Transition(context.Background(), uuid.New(), TransitionInput{Target: Status(7)}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Transition(context.Background(), uuid.New(), TransitionInput{Target: Status(7)}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("unknown status: want ErrInvalidInput, got %v", err)
 	}
 }

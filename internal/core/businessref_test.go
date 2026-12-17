@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"strings"
 	"testing"
 )
@@ -28,7 +29,7 @@ func TestBusinessRefRequestNormalized(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := tt.in.Normalized()
 			if tt.wantErr {
-				if !errors.Is(err, ErrInvalidInput) {
+				if !errors.Is(err, apperr.ErrInvalidInput) {
 					t.Fatalf("expected ErrInvalidInput, got %v", err)
 				}
 				return

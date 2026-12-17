@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestNormalizeToken(t *testing.T) {
@@ -27,7 +27,7 @@ func TestNormalizeToken(t *testing.T) {
 		if tt.wantErr != (err != nil) || got != tt.want {
 			t.Errorf("normalizeToken(%q) = %q, %v", tt.in, got, err)
 		}
-		if tt.wantErr && !errors.Is(err, core.ErrInvalidInput) {
+		if tt.wantErr && !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("normalizeToken(%q): want ErrInvalidInput, got %v", tt.in, err)
 		}
 	}
@@ -51,7 +51,7 @@ func TestNormalizeInput(t *testing.T) {
 		"long abbreviation": {TypeCode: "UNIT", Label: "x", Abbreviation: strings.Repeat("A", MaxAbbreviationLength+1)},
 		"email no domain":   {TypeCode: "UNIT", Label: "x", Email: "info@localhost"},
 	} {
-		if _, err := normalizeInput(bad); !errors.Is(err, core.ErrInvalidInput) {
+		if _, err := normalizeInput(bad); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}

@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Transaction helpers called by casefile inside its transition transaction.
@@ -16,7 +18,7 @@ import (
 // StartCaseRetentionTx computes the retention of a case just closed in the
 // transaction of q, from its type's default policy, and audits it on the case
 // (RETENTION_STARTED). It returns nil when the type has no policy.
-func StartCaseRetentionTx(ctx context.Context, q core.Querier, caseID uuid.UUID, operatorID, reason string) (*Retention, error) {
+func StartCaseRetentionTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID, reason string) (*Retention, error) {
 	r, err := collectRetention(q.Query(ctx, startRetentionSQL, pgx.NamedArgs{"case_id": caseID, "operator_id": operatorID}))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -36,7 +38,7 @@ func StartCaseRetentionTx(ctx context.Context, q core.Querier, caseID uuid.UUID,
 // EndCaseRetentionTx ends the running retention of a case being reopened, in
 // the transaction of q, and audits it on the case (RETENTION_ENDED). It
 // returns nil when the case had none.
-func EndCaseRetentionTx(ctx context.Context, q core.Querier, caseID uuid.UUID, operatorID, reason string) (*Retention, error) {
+func EndCaseRetentionTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID, reason string) (*Retention, error) {
 	r, err := collectRetention(q.Query(ctx, endRetentionSQL, pgx.NamedArgs{"subject_id": caseID, "operator_id": operatorID, "reason": reason}))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -69,20 +71,20 @@ func collectHold(rows pgx.Rows, err error) (*Hold, error) {
 
 // EnsureActivePolicyTx checks that code names an active policy, before a case
 // type is given it (an empty code, meaning none, passes).
-func EnsureActivePolicyTx(ctx context.Context, q core.Querier, code string) error {
+func EnsureActivePolicyTx(ctx context.Context, q sqlkit.Querier, code string) error {
 	if code == "" {
 		return nil
 	}
 	var active bool
 	err := q.QueryRow(ctx, policyActiveSQL, pgx.NamedArgs{"code": code}).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("%w: unknown retention policy %q", core.ErrInvalidInput, code)
+		return fmt.Errorf("%w: unknown retention policy %q", apperr.ErrInvalidInput, code)
 	}
 	if err != nil {
 		return fmt.Errorf("read retention policy: %w", err)
 	}
 	if !active {
-		return fmt.Errorf("%w: retention policy %q is inactive", core.ErrInvalidInput, code)
+		return fmt.Errorf("%w: retention policy %q is inactive", apperr.ErrInvalidInput, code)
 	}
 	return nil
 }

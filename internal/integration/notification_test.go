@@ -15,6 +15,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
@@ -320,7 +321,7 @@ func TestNotificationSenderAndService(t *testing.T) {
 	if _, err := svc.UpdatePreferences(ctx, quiet.UserID, notification.StaffCategories, []notification.Preference{{Category: notification.CategoryTaskMine, Email: false}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.UpdatePreferences(ctx, quiet.UserID, notification.StaffCategories, []notification.Preference{{Category: notification.CategoryShare}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.UpdatePreferences(ctx, quiet.UserID, notification.StaffCategories, []notification.Preference{{Category: notification.CategoryShare}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an employee has no citizen category: %v", err)
 	}
 

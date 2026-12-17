@@ -8,6 +8,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // TestActorCategoriesSeeded asserts the organization category reference data
@@ -141,7 +142,7 @@ func TestOrganizationActorLifecycle(t *testing.T) {
 		newName := "should be rejected " + token
 		if _, _, err := env.actorSvc.Update(ctx, actorID, actor.UpdateInput{
 			DisplayName: &newName, OperatorID: testOperator,
-		}); !errors.Is(err, core.ErrDeleted) {
+		}); !errors.Is(err, apperr.ErrDeleted) {
 			t.Fatalf("updating a deleted actor should fail with ErrDeleted, got %v", err)
 		}
 		res, err := env.actorSvc.Search(ctx, actor.SearchFilter{Query: token})
@@ -209,7 +210,7 @@ func TestPersonActorSpecialization(t *testing.T) {
 			ActorKind:   actor.KindOrganization,
 			DisplayName: "NoLegalName " + token,
 			OperatorID:  testOperator,
-		}); !errors.Is(err, core.ErrInvalidInput) {
+		}); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("creating an organization without legal_name should fail with ErrInvalidInput, got %v", err)
 		}
 	})
@@ -223,11 +224,11 @@ func assertPersonIdentityRules(t *testing.T, env *testEnv, person *actor.Actor, 
 	if err != nil || len(res.Actors) != 1 || res.Actors[0].ID != person.ID {
 		t.Fatalf("accent-insensitive search by first + last name: %+v (%v)", res.Actors, err)
 	}
-	if _, _, err := env.actorSvc.Create(env.ctx, actor.CreateInput{ActorKind: actor.KindPerson, DisplayName: "Nameless", OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.actorSvc.Create(env.ctx, actor.CreateInput{ActorKind: actor.KindPerson, DisplayName: "Nameless", OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a person without last name: want ErrInvalidInput, got %v", err)
 	}
 	blank := "  "
-	if _, _, err := env.actorSvc.Update(env.ctx, person.ID, actor.UpdateInput{LastName: &blank, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.actorSvc.Update(env.ctx, person.ID, actor.UpdateInput{LastName: &blank, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("blanking the last name: want ErrInvalidInput, got %v", err)
 	}
 	last, first, neutral := "Married"+token, "Élise", actor.SalutationNeutral

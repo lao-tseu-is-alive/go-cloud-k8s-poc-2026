@@ -12,6 +12,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // fakeRepo is a minimal document.Repository capturing inputs for assertions.
@@ -31,7 +32,7 @@ type fakeRepo struct {
 
 func (f *fakeRepo) VersionContent(context.Context, uuid.UUID, *uuid.UUID) (*Version, error) {
 	if f.version == nil {
-		return nil, core.ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return f.version, nil
 }
@@ -68,7 +69,7 @@ func (f *fakeRepo) RegisterBlob(_ context.Context, blob ContentBlob) (*ContentBl
 	return &blob, f.registerReused, nil
 }
 func (f *fakeRepo) FindBlobBySHA256(context.Context, string) (*ContentBlob, error) {
-	return nil, core.ErrNotFound
+	return nil, apperr.ErrNotFound
 }
 
 // fakeStore records saved and removed references.
@@ -148,7 +149,7 @@ func TestCreateValidation(t *testing.T) {
 	for _, tt := range bad {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := svc.Create(context.Background(), tt.in)
-			if !errors.Is(err, core.ErrInvalidInput) {
+			if !errors.Is(err, apperr.ErrInvalidInput) {
 				t.Fatalf("expected ErrInvalidInput, got %v", err)
 			}
 		})
@@ -193,21 +194,21 @@ func TestCreatePopulatesGovernanceAndOperator(t *testing.T) {
 }
 
 func TestUpdateMetadataPropagatesLock(t *testing.T) {
-	repo := &fakeRepo{updateErr: core.ErrLocked}
+	repo := &fakeRepo{updateErr: apperr.ErrLocked}
 	svc := newTestService(t, repo)
 
 	_, _, err := svc.UpdateMetadata(context.Background(), uuid.New(), UpdateInput{Title: "x"})
-	if !errors.Is(err, core.ErrLocked) {
+	if !errors.Is(err, apperr.ErrLocked) {
 		t.Fatalf("expected ErrLocked to propagate, got %v", err)
 	}
 }
 
 func TestUpdateMetadataValidation(t *testing.T) {
 	svc := newTestService(t, &fakeRepo{})
-	if _, _, err := svc.UpdateMetadata(context.Background(), uuid.Nil, UpdateInput{Title: "x"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.UpdateMetadata(context.Background(), uuid.Nil, UpdateInput{Title: "x"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("nil id should be ErrInvalidInput, got %v", err)
 	}
-	if _, _, err := svc.UpdateMetadata(context.Background(), uuid.New(), UpdateInput{Title: "  "}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.UpdateMetadata(context.Background(), uuid.New(), UpdateInput{Title: "  "}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("blank title should be ErrInvalidInput, got %v", err)
 	}
 }
@@ -278,10 +279,10 @@ func TestIngestContentWithoutStore(t *testing.T) {
 
 func TestAddVersionValidation(t *testing.T) {
 	svc := newTestService(t, &fakeRepo{})
-	if _, _, _, err := svc.AddVersion(context.Background(), uuid.Nil, VersionInput{}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, _, err := svc.AddVersion(context.Background(), uuid.Nil, VersionInput{}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("nil id should be ErrInvalidInput, got %v", err)
 	}
-	if _, _, _, err := svc.AddVersion(context.Background(), uuid.New(), VersionInput{PageCount: -1}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, _, err := svc.AddVersion(context.Background(), uuid.New(), VersionInput{PageCount: -1}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("negative page count should be ErrInvalidInput, got %v", err)
 	}
 }

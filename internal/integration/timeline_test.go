@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -94,13 +95,13 @@ func assertCaseHasDocument(t *testing.T, env *testEnv, caseID, documentID uuid.U
 func assertEntryImmutable(t *testing.T, env *testEnv, e *timeline.Entry, documentID uuid.UUID) {
 	t.Helper()
 	ctx := env.ctx
-	if _, _, err := env.timelineSvc.Update(ctx, e.ID, timeline.UpdateInput{Type: timeline.TypeComment, Body: "réécrit", OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.timelineSvc.Update(ctx, e.ID, timeline.UpdateInput{Type: timeline.TypeComment, Body: "réécrit", OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("updating a validated entry: want ErrInvalidState, got %v", err)
 	}
-	if _, _, err := env.timelineSvc.Withdraw(ctx, e.ID, testOperator, "oups"); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.timelineSvc.Withdraw(ctx, e.ID, testOperator, "oups"); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("withdrawing a validated entry: want ErrInvalidState, got %v", err)
 	}
-	if _, _, err := env.timelineSvc.UnlinkDocument(ctx, e.ID, documentID, testOperator, ""); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.timelineSvc.UnlinkDocument(ctx, e.ID, documentID, testOperator, ""); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("unlinking from a validated entry: want ErrInvalidState, got %v", err)
 	}
 	if _, err := env.pool.Exec(ctx, `UPDATE case_timeline_entry SET body = 'forged' WHERE id = $1`, e.ID); err == nil {
@@ -128,16 +129,16 @@ func assertCorrections(t *testing.T, env *testEnv, c *casefile.Case, original *t
 		t.Fatalf("the original stays unchanged and points at its correction: %+v (%v)", reread, err)
 	}
 	second := timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeDecision, Body: "Autre correction", CorrectsEntryID: &original.ID, OperatorID: testOperator}
-	if _, _, err := env.timelineSvc.Create(ctx, second); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.timelineSvc.Create(ctx, second); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a second correction: want ErrConflict, got %v", err)
 	}
 	ofDraft := timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeComment, Body: "Correction d'un brouillon", CorrectsEntryID: &correction.ID, OperatorID: testOperator}
-	if _, _, err := env.timelineSvc.Create(ctx, ofDraft); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.timelineSvc.Create(ctx, ofDraft); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("correcting a draft: want ErrInvalidState, got %v", err)
 	}
 	other := openCase(t, env, "Autre affaire "+uniqueToken())
 	elsewhere := timeline.CreateInput{CaseID: other.ID, Type: timeline.TypeComment, Body: "Mauvaise affaire", CorrectsEntryID: &original.ID, OperatorID: testOperator}
-	if _, _, err := env.timelineSvc.Create(ctx, elsewhere); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.timelineSvc.Create(ctx, elsewhere); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("correcting an entry of another case: want ErrInvalidInput, got %v", err)
 	}
 	if _, _, err := env.timelineSvc.Withdraw(ctx, correction.ID, testOperator, "finalement inutile"); err != nil {
@@ -156,7 +157,7 @@ func TestTimelineAndCaseClosure(t *testing.T) {
 	c := openCase(t, env, "Clôture timeline "+uniqueToken())
 
 	system := timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeSystem, Body: "forgé", OperatorID: testOperator}
-	if _, _, err := env.timelineSvc.Create(ctx, system); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.timelineSvc.Create(ctx, system); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("operators cannot write SYSTEM entries: got %v", err)
 	}
 	draft := addEntry(t, env, timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeRequest, Body: "Merci de fournir le plan de situation"})
@@ -164,7 +165,7 @@ func TestTimelineAndCaseClosure(t *testing.T) {
 		t.Fatalf("the draft count ignores the filters: got %d (%v)", res.DraftCount, err)
 	}
 	closing := casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "permis délivré"}
-	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("closing a case with drafts: want ErrInvalidState, got %v", err)
 	}
 	if _, _, err := env.timelineSvc.Lock(ctx, draft.ID, testOperator, "envoyé"); err != nil {
@@ -174,7 +175,7 @@ func TestTimelineAndCaseClosure(t *testing.T) {
 		t.Fatalf("close once no draft remains: %v", err)
 	}
 	late := timeline.CreateInput{CaseID: c.ID, Type: timeline.TypeComment, Body: "trop tard", OperatorID: testOperator}
-	if _, _, err := env.timelineSvc.Create(ctx, late); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.timelineSvc.Create(ctx, late); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a closed case accepts no entry: got %v", err)
 	}
 

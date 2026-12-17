@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
@@ -97,7 +98,7 @@ func TestEliminationErasesTheCase(t *testing.T) {
 	if _, err := env.pool.Exec(ctx, `UPDATE case_timeline_entry SET body = 'x' WHERE id = $1`, entry.ID); err == nil {
 		t.Fatal("outside an elimination a validated entry stays immutable")
 	}
-	if _, _, err := env.caseSvc.Transition(ctx, doomed.ID, casefile.TransitionInput{Target: casefile.StatusOpen, Reason: "x", OperatorID: testOperator}); !errors.Is(err, core.ErrLocked) {
+	if _, _, err := env.caseSvc.Transition(ctx, doomed.ID, casefile.TransitionInput{Target: casefile.StatusOpen, Reason: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrLocked) {
 		t.Fatalf("an eliminated case is frozen: %v", err)
 	}
 }
@@ -163,7 +164,7 @@ func assertDisabledEliminationSimulates(t *testing.T, env *testEnv, bordereauID 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := disabled.Execute(env.ctx, bordereauID, operatorID); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := disabled.Execute(env.ctx, bordereauID, operatorID); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("elimination disabled: execution refused, got %v", err)
 	}
 	got, err := disabled.SimulateElimination(env.ctx, bordereauID, operatorID)
@@ -239,7 +240,7 @@ func TestRebuildTransferPackage(t *testing.T) {
 	if _, err := env.retentionSvc.Decide(ctx, retention.DecisionInput{ItemID: item.ID, Approve: true, Reason: "ok", OperatorID: testOperator}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := env.retentionSvc.RebuildTransfer(ctx, item.ID, archivist.UserID); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.RebuildTransfer(ctx, item.ID, archivist.UserID); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("before the execution nothing is rebuilt: %v", err)
 	}
 	done, err := env.retentionSvc.Execute(ctx, b.ID, archivist.UserID)
@@ -247,7 +248,7 @@ func TestRebuildTransferPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := *done.Items[0].ExportID
-	if _, err := env.retentionSvc.RebuildTransfer(ctx, item.ID, archivist.UserID); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.RebuildTransfer(ctx, item.ID, archivist.UserID); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a package still queued is not rebuilt: %v", err)
 	}
 	if _, err := env.pool.Exec(ctx, `UPDATE case_export SET status = 'FAILED', error = 'disque plein' WHERE id = $1`, first); err != nil {

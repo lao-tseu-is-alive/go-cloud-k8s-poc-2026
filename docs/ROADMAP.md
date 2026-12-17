@@ -55,7 +55,8 @@ The code layout (GLD-113, GLD-114, GLD-115) shipped in v0.36.0 (see the archive)
 under `internal/` with enforced layers, the mail sender as `goeland-server notify`, a thin
 `cmd/goeland-server` over `internal/app`. `core` remains too large:
 
-- [ ] **GLD-116 — `core` without its leaf toolkits** (after GLD-115): the outbox (events and
+- [~] **GLD-116 — `core` without its leaf toolkits** (after GLD-115; step 1, the sentinel errors
+  in `internal/platform/apperr` and the SQL kit in `internal/platform/sqlkit`, done): the outbox (events and
   worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and
   the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
   `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.

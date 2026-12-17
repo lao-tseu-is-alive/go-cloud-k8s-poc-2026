@@ -1,6 +1,9 @@
 package thing
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+)
 
 // SQL fragments for the thing repository. Column projections are the single
 // source of truth for pgx named scanning; they are alias-prefixed, so INSERT
@@ -117,7 +120,7 @@ RETURNING ` + thingTypeColumns + `;`
 // --- search -----------------------------------------------------------------------
 
 // thingSortFields are the sortable columns of the thing list (GLD-055).
-var thingSortFields = map[string]core.SortField{
+var thingSortFields = map[string]sqlkit.SortField{
 	"my_activity": core.MyActivitySortField("t.id"),
 	"created_at":  {Expr: "t.created_at"},
 	"name":        {Expr: "t.name"},
@@ -125,13 +128,13 @@ var thingSortFields = map[string]core.SortField{
 }
 
 // defaultThingSort is the order of the thing list without order_by: newest first.
-var defaultThingSort = core.Sort{Field: "created_at", Desc: true}
+var defaultThingSort = sqlkit.Sort{Field: "created_at", Desc: true}
 
 // searchThingsSQL matches the accent-folded search_vector or an exact parcel
 // number, EGRID or EGID, plus type, LV95 extent (index-backed &&, then exact
 // ST_Intersects) and deletion filters.
-var searchThingsSQL = core.SortedQueries(thingSortFields, func(f core.SortField, desc bool) string {
-	return core.CappedPageSQL(`
+var searchThingsSQL = sqlkit.SortedQueries(thingSortFields, func(f sqlkit.SortField, desc bool) string {
+	return sqlkit.CappedPageSQL(`
 SELECT t.id AS id, `+f.Expr+` AS sort_key
 FROM thing t
 `+f.Join+`
@@ -139,7 +142,7 @@ FROM thing t
 LEFT JOIN thing_parcel p ON p.thing_id = t.id
 LEFT JOIN thing_building b ON b.thing_id = t.id
 WHERE (@query = ''
-       OR `+core.TextMatchSQL("t.search_vector")+`
+       OR `+sqlkit.TextMatchSQL("t.search_vector")+`
        OR p.parcel_number = @query OR p.egrid = upper(@query) OR b.egid::text = @query)
   AND (@thing_type_code = '' OR t.thing_type_id = (SELECT id FROM thing_type WHERE code = @thing_type_code))
   AND (NOT @has_bbox OR (t.geom && ST_MakeEnvelope(@e_min::float8, @n_min::float8, @e_max::float8, @n_max::float8, 2056)

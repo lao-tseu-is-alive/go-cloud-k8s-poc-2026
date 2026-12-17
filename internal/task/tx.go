@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -64,7 +66,7 @@ type MoveOptions struct {
 // the type active and the assignee valid; it records the first assignment and
 // writes TASK_CREATED on the case. origin and originRef name what created the
 // task (OriginManual and "" for an operator).
-func CreateTx(ctx context.Context, q core.Querier, in CreateInput, origin Origin, originRef string) (*Task, *core.AuditEvent, error) {
+func CreateTx(ctx context.Context, q sqlkit.Querier, in CreateInput, origin Origin, originRef string) (*Task, *core.AuditEvent, error) {
 	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, nil, err
 	}
@@ -113,10 +115,10 @@ func CreateTx(ctx context.Context, q core.Querier, in CreateInput, origin Origin
 // unless opts.SkipTimeline. A task that belongs to another component
 // (circulation, workflow; see Origin.PeopleOwned) can only be started directly:
 // its other moves belong to that component (opts.ByOrigin).
-func MoveTx(ctx context.Context, q core.Querier, id uuid.UUID, move Move, operatorID, note string, opts MoveOptions) (*Task, *core.AuditEvent, error) {
+func MoveTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, move Move, operatorID, note string, opts MoveOptions) (*Task, *core.AuditEvent, error) {
 	rule, known := moves[move]
 	if !known {
-		return nil, nil, fmt.Errorf("%w: unknown task move %d", core.ErrInvalidInput, move)
+		return nil, nil, fmt.Errorf("%w: unknown task move %d", apperr.ErrInvalidInput, move)
 	}
 	current, err := lockTaskTx(ctx, q, id)
 	if err != nil {
@@ -133,7 +135,7 @@ func MoveTx(ctx context.Context, q core.Querier, id uuid.UUID, move Move, operat
 		}
 	}
 	if !rule.allowed(current.Status) {
-		return nil, nil, fmt.Errorf("%w: a %s task cannot be %s", core.ErrInvalidState, current.Status, rule.past)
+		return nil, nil, fmt.Errorf("%w: a %s task cannot be %s", apperr.ErrInvalidState, current.Status, rule.past)
 	}
 	t, err := collectTask(q.Query(ctx, rule.sql, pgx.NamedArgs{"id": id, "operator_id": operatorID, "note": note}))
 	if err != nil {
@@ -153,7 +155,7 @@ func MoveTx(ctx context.Context, q core.Querier, id uuid.UUID, move Move, operat
 // ensureMoveAccessTx requires the level of a move: starting or completing is
 // the assignee's own work (or CONTRIBUTE on the case), cancelling and
 // reopening need MANAGE.
-func ensureMoveAccessTx(ctx context.Context, q core.Querier, operatorID string, t *Task, move Move) error {
+func ensureMoveAccessTx(ctx context.Context, q sqlkit.Querier, operatorID string, t *Task, move Move) error {
 	if move == MoveStart || move == MoveComplete {
 		return core.EnsureAssigneeOrAccessTx(ctx, q, operatorID, t.CaseID, t.AssigneeUserID, t.AssigneeOrgUnitID, core.LevelContribute)
 	}
@@ -163,26 +165,26 @@ func ensureMoveAccessTx(ctx context.Context, q core.Querier, operatorID string, 
 // ensureManualTx refuses a direct change to a task another component manages.
 func ensureManualTx(t *Task) error {
 	if !t.Origin.PeopleOwned() {
-		return fmt.Errorf("%w: this task is managed by the object that created it (e.g. answer the circulation)", core.ErrInvalidState)
+		return fmt.Errorf("%w: this task is managed by the object that created it (e.g. answer the circulation)", apperr.ErrInvalidState)
 	}
 	return nil
 }
 
-// EnsureNoOpenTasksTx fails with core.ErrInvalidState when the case still has
+// EnsureNoOpenTasksTx fails with apperr.ErrInvalidState when the case still has
 // open or in-progress tasks. The case lifecycle calls it before closing a case.
-func EnsureNoOpenTasksTx(ctx context.Context, q core.Querier, caseID uuid.UUID) error {
+func EnsureNoOpenTasksTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) error {
 	pending, err := countPendingTx(ctx, q, caseID)
 	if err != nil {
 		return err
 	}
 	if pending > 0 {
-		return fmt.Errorf("%w: the case has %d open tasks; complete or cancel them before closing it", core.ErrInvalidState, pending)
+		return fmt.Errorf("%w: the case has %d open tasks; complete or cancel them before closing it", apperr.ErrInvalidState, pending)
 	}
 	return nil
 }
 
 // countPendingTx counts the open or in-progress tasks of a case.
-func countPendingTx(ctx context.Context, q core.Querier, caseID uuid.UUID) (int32, error) {
+func countPendingTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) (int32, error) {
 	var n int32
 	if err := q.QueryRow(ctx, countPendingSQL, pgx.NamedArgs{"case_id": caseID}).Scan(&n); err != nil {
 		return 0, fmt.Errorf("count open tasks: %w", err)
@@ -193,7 +195,7 @@ func countPendingTx(ctx context.Context, q core.Querier, caseID uuid.UUID) (int3
 // lockTaskTx locks the task's case (core.EnsureOpenCaseTx: a closed, locked or
 // deleted case refuses every change), then the task row. The case is locked
 // first, as on creation, to avoid lock inversions.
-func lockTaskTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Task, error) {
+func lockTaskTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Task, error) {
 	current, err := collectTask(q.Query(ctx, getTaskSQL, pgx.NamedArgs{"id": id}))
 	if err != nil {
 		return nil, err
@@ -205,20 +207,20 @@ func lockTaskTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Task, error
 }
 
 // lockPendingTx is lockTaskTx for a change that needs a pending task.
-func lockPendingTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Task, error) {
+func lockPendingTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Task, error) {
 	t, err := lockTaskTx(ctx, q, id)
 	if err != nil {
 		return nil, err
 	}
 	if !t.Status.Pending() {
-		return nil, fmt.Errorf("%w: a %s task must be reopened before it changes", core.ErrInvalidState, t.Status)
+		return nil, fmt.Errorf("%w: a %s task must be reopened before it changes", apperr.ErrInvalidState, t.Status)
 	}
 	return t, nil
 }
 
 // lockManualPendingTx is lockPendingTx for a manual task the operator manages
 // (MANAGE on its case): a reassignment.
-func lockManualPendingTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*Task, error) {
+func lockManualPendingTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string) (*Task, error) {
 	t, err := lockPendingTx(ctx, q, id)
 	if err != nil {
 		return nil, err
@@ -233,7 +235,7 @@ func lockManualPendingTx(ctx context.Context, q core.Querier, id uuid.UUID, oper
 // content (GLD-099): its creator while it still contributes to the case, or a
 // manager of the case (MANAGE). Being the assignee alone is not enough: the
 // assignee starts and completes the task, it does not rewrite it.
-func lockEditablePendingTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*Task, error) {
+func lockEditablePendingTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string) (*Task, error) {
 	t, err := lockPendingTx(ctx, q, id)
 	if err != nil {
 		return nil, err
@@ -251,7 +253,7 @@ func lockEditablePendingTx(ctx context.Context, q core.Querier, id uuid.UUID, op
 // CheckContentTx checks, before anything is created, that a task of this
 // content could be created: an active type and a valid assignee. An AI
 // proposal is checked this way when it is made (GLD-030).
-func CheckContentTx(ctx context.Context, q core.Querier, c Content, a Assignee) error {
+func CheckContentTx(ctx context.Context, q sqlkit.Querier, c Content, a Assignee) error {
 	if _, err := activeType(ctx, q, c.TypeCode); err != nil {
 		return err
 	}
@@ -259,11 +261,11 @@ func CheckContentTx(ctx context.Context, q core.Querier, c Content, a Assignee) 
 }
 
 // CheckAssigneeTx requires at most one assignee, an existing internal user or
-// a live org unit (core.ErrInvalidInput otherwise).
-func CheckAssigneeTx(ctx context.Context, q core.Querier, a Assignee) error {
+// a live org unit (apperr.ErrInvalidInput otherwise).
+func CheckAssigneeTx(ctx context.Context, q sqlkit.Querier, a Assignee) error {
 	switch {
 	case a.UserID != nil && a.OrgUnitID != nil:
-		return fmt.Errorf("%w: assign a user or an org unit, not both", core.ErrInvalidInput)
+		return fmt.Errorf("%w: assign a user or an org unit, not both", apperr.ErrInvalidInput)
 	case a.OrgUnitID != nil:
 		return core.EnsureLiveOrgUnitTx(ctx, q, *a.OrgUnitID)
 	case a.UserID != nil:
@@ -272,7 +274,7 @@ func CheckAssigneeTx(ctx context.Context, q core.Querier, a Assignee) error {
 			return fmt.Errorf("check assignee: %w", err)
 		}
 		if !known {
-			return fmt.Errorf("%w: unknown internal user %q", core.ErrInvalidInput, *a.UserID)
+			return fmt.Errorf("%w: unknown internal user %q", apperr.ErrInvalidInput, *a.UserID)
 		}
 	}
 	return nil
@@ -280,7 +282,7 @@ func CheckAssigneeTx(ctx context.Context, q core.Querier, a Assignee) error {
 
 // recordAssignmentTx appends the current assignment to the history (nothing
 // for an unassigned task).
-func recordAssignmentTx(ctx context.Context, q core.Querier, taskID uuid.UUID, a Assignee, operatorID, reason string) error {
+func recordAssignmentTx(ctx context.Context, q sqlkit.Querier, taskID uuid.UUID, a Assignee, operatorID, reason string) error {
 	if a.None() {
 		return nil
 	}
@@ -340,7 +342,7 @@ func taskEditState(t *Task, typeCode string) map[string]any {
 
 // auditTx writes a task audit event on the task's CASE subject, naming the
 // task in metadata so the case trail shows the whole task history.
-func auditTx(ctx context.Context, q core.Querier, t *Task, eventType, operatorID, reason string, before, after map[string]any) (*core.AuditEvent, error) {
+func auditTx(ctx context.Context, q sqlkit.Querier, t *Task, eventType, operatorID, reason string, before, after map[string]any) (*core.AuditEvent, error) {
 	ev, err := core.InsertAuditEventTx(ctx, q, core.AuditEvent{
 		SubjectID: t.CaseID, EventType: eventType, ActorUserID: operatorID, Reason: reason,
 		BeforeState: before, AfterState: after,
@@ -372,7 +374,7 @@ func systemEntry(t *Task, rule moveRule, operatorID, note string) timeline.Syste
 
 // resolveType returns a task's current type and the requested one: the
 // current type stays valid even when deactivated, a new type must be active.
-func resolveType(ctx context.Context, q core.Querier, currentID uuid.UUID, code string) (*TaskType, *TaskType, error) {
+func resolveType(ctx context.Context, q sqlkit.Querier, currentID uuid.UUID, code string) (*TaskType, *TaskType, error) {
 	currentType, err := getType(ctx, q, getTypeByIDSQL, pgx.NamedArgs{"id": currentID})
 	if err != nil {
 		return nil, nil, err
@@ -385,19 +387,19 @@ func resolveType(ctx context.Context, q core.Querier, currentID uuid.UUID, code 
 }
 
 // activeType loads a task type by code and requires it to be active.
-func activeType(ctx context.Context, q core.Querier, code string) (*TaskType, error) {
+func activeType(ctx context.Context, q sqlkit.Querier, code string) (*TaskType, error) {
 	taskType, err := getType(ctx, q, getTypeByCodeSQL, pgx.NamedArgs{"code": code})
 	if err != nil {
 		return nil, fmt.Errorf("task type %q: %w", code, err)
 	}
 	if !taskType.IsActive {
-		return nil, fmt.Errorf("%w: task type %q is inactive", core.ErrInvalidInput, code)
+		return nil, fmt.Errorf("%w: task type %q is inactive", apperr.ErrInvalidInput, code)
 	}
 	return taskType, nil
 }
 
 // getType loads one task type with the given query and arguments.
-func getType(ctx context.Context, q core.Querier, sql string, args pgx.NamedArgs) (*TaskType, error) {
+func getType(ctx context.Context, q sqlkit.Querier, sql string, args pgx.NamedArgs) (*TaskType, error) {
 	rows, err := q.Query(ctx, sql, args)
 	if err != nil {
 		return nil, fmt.Errorf("query task type: %w", err)

@@ -18,6 +18,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // AIActionKind mirrors ai_action.kind and the ProposalKind proto enum.
@@ -212,19 +214,19 @@ func truncateRunes(s string, n int) string {
 }
 
 // InsertAIActionTx records a proposal in the caller's transaction. Only an
-// agent proposes: it fails with ErrPermissionDenied without an agent origin
+// agent proposes: it fails with apperr.ErrPermissionDenied without an agent origin
 // (WithAgentOrigin). The channel and client come from the context; the model
 // is the agent's own claim. The caller checks the case and the payload and
 // writes the audit event.
-func InsertAIActionTx(ctx context.Context, q Querier, in NewAIAction) (*AIAction, error) {
+func InsertAIActionTx(ctx context.Context, q sqlkit.Querier, in NewAIAction) (*AIAction, error) {
 	channel := AgentOrigin(ctx)
 	switch {
 	case channel == "":
-		return nil, fmt.Errorf("%w: only an agent makes proposals", ErrPermissionDenied)
+		return nil, fmt.Errorf("%w: only an agent makes proposals", apperr.ErrPermissionDenied)
 	case !in.Kind.Valid() || in.Proposed == nil || in.ProposedFor == "":
-		return nil, fmt.Errorf("%w: a proposal needs a kind, a payload and a user", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a proposal needs a kind, a payload and a user", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(in.Rationale) > MaxAIRationaleLength:
-		return nil, fmt.Errorf("%w: the rationale exceeds %d characters", ErrInvalidInput, MaxAIRationaleLength)
+		return nil, fmt.Errorf("%w: the rationale exceeds %d characters", apperr.ErrInvalidInput, MaxAIRationaleLength)
 	}
 	client, version := AgentClient(ctx)
 	return collectAIAction(q.Query(ctx, insertAIActionSQL, pgx.NamedArgs{
@@ -235,28 +237,28 @@ func InsertAIActionTx(ctx context.Context, q Querier, in NewAIAction) (*AIAction
 	}))
 }
 
-// GetAIActionForUpdateTx loads and locks a proposal (ErrNotFound when unknown).
-func GetAIActionForUpdateTx(ctx context.Context, q Querier, id uuid.UUID) (*AIAction, error) {
+// GetAIActionForUpdateTx loads and locks a proposal (apperr.ErrNotFound when unknown).
+func GetAIActionForUpdateTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*AIAction, error) {
 	return collectAIAction(q.Query(ctx, getAIActionForUpdateSQL, pgx.NamedArgs{"id": id}))
 }
 
 // DecideAIActionTx records the decision on a pending proposal; a proposal
-// already decided fails with ErrInvalidState. A rejection needs a reason.
-func DecideAIActionTx(ctx context.Context, q Querier, id uuid.UUID, d AIActionDecision) (*AIAction, error) {
+// already decided fails with apperr.ErrInvalidState. A rejection needs a reason.
+func DecideAIActionTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, d AIActionDecision) (*AIAction, error) {
 	switch {
 	case d.Status == AIActionRejected && d.Reason == "":
-		return nil, fmt.Errorf("%w: a rejection needs a reason", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a rejection needs a reason", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(d.Reason) > MaxAIDecisionReasonLength:
-		return nil, fmt.Errorf("%w: the reason exceeds %d characters", ErrInvalidInput, MaxAIDecisionReasonLength)
+		return nil, fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, MaxAIDecisionReasonLength)
 	case d.Status != AIActionAccepted && d.Status != AIActionRejected && d.Status != AIActionExpired:
-		return nil, fmt.Errorf("%w: unknown decision %d", ErrInvalidInput, d.Status)
+		return nil, fmt.Errorf("%w: unknown decision %d", apperr.ErrInvalidInput, d.Status)
 	}
 	a, err := collectAIAction(q.Query(ctx, decideAIActionSQL, pgx.NamedArgs{
 		"id": id, "status": int16(d.Status), "decided_by": d.DecidedBy, "reason": d.Reason,
 		"applied": d.Applied, "result_id": d.ResultID,
 	}))
-	if errors.Is(err, ErrNotFound) {
-		return nil, fmt.Errorf("%w: the proposal is not pending", ErrInvalidState)
+	if errors.Is(err, apperr.ErrNotFound) {
+		return nil, fmt.Errorf("%w: the proposal is not pending", apperr.ErrInvalidState)
 	}
 	return a, err
 }
@@ -265,7 +267,7 @@ func DecideAIActionTx(ctx context.Context, q Querier, id uuid.UUID, d AIActionDe
 // an agent, if the entry has one: accepted when a person validates or locks
 // it, rejected when it is withdrawn. A person's draft has no trace: nothing
 // happens.
-func DecideTimelineDraftTraceTx(ctx context.Context, q Querier, entryID uuid.UUID, accepted bool, decidedBy, reason string) error {
+func DecideTimelineDraftTraceTx(ctx context.Context, q sqlkit.Querier, entryID uuid.UUID, accepted bool, decidedBy, reason string) error {
 	status := AIActionRejected
 	if accepted {
 		status = AIActionAccepted
@@ -282,7 +284,7 @@ func DecideTimelineDraftTraceTx(ctx context.Context, q Querier, entryID uuid.UUI
 // ExpireCaseAIActionsTx expires the pending proposals of a case being closed
 // and, when there were some, writes AI_PROPOSALS_EXPIRED on the case. The case
 // lifecycle calls it in its closing transaction.
-func ExpireCaseAIActionsTx(ctx context.Context, q Querier, caseID uuid.UUID, operatorID string) (int64, error) {
+func ExpireCaseAIActionsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID string) (int64, error) {
 	tag, err := q.Exec(ctx, expireCaseAIActionsSQL, pgx.NamedArgs{"case_id": caseID, "decided_by": operatorID})
 	if err != nil {
 		return 0, fmt.Errorf("expire the proposals of case %s: %w", caseID, err)
@@ -298,14 +300,14 @@ func ExpireCaseAIActionsTx(ctx context.Context, q Querier, caseID uuid.UUID, ope
 	return expired, err
 }
 
-// collectAIAction reads exactly one proposal, ErrNotFound when there is none.
+// collectAIAction reads exactly one proposal, apperr.ErrNotFound when there is none.
 func collectAIAction(rows pgx.Rows, err error) (*AIAction, error) {
 	if err != nil {
 		return nil, err
 	}
 	a, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[AIAction])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return a, err
 }

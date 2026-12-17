@@ -1,4 +1,4 @@
-package core
+package sqlkit
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // PostgreSQL SQLSTATE codes the domains translate into domain errors.
@@ -53,7 +54,7 @@ func PgErrorWithCode(err error, code string) (*pgconn.PgError, bool) {
 }
 
 // MapDBError is the shared base of the domains' error translation: nil stays
-// nil, pgx.ErrNoRows becomes ErrNotFound, and a PostgreSQL error is handed to
+// nil, pgx.ErrNoRows becomes apperr.ErrNotFound, and a PostgreSQL error is handed to
 // translate, whose non-nil result replaces it (each domain keeps its own
 // messages). Any other error, or a nil translation, is returned unchanged.
 func MapDBError(err error, translate func(*pgconn.PgError) error) error {
@@ -61,7 +62,7 @@ func MapDBError(err error, translate func(*pgconn.PgError) error) error {
 		return nil
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return apperr.ErrNotFound
 	}
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && translate != nil {
 		if mapped := translate(pgErr); mapped != nil {
@@ -69,4 +70,15 @@ func MapDBError(err error, translate func(*pgconn.PgError) error) error {
 		}
 	}
 	return err
+}
+
+// Querier is the subset of pgx the transaction-scoped helpers take (here and in
+// the domains).
+// Both *pgxpool.Pool and pgx.Tx satisfy it, so the same helper works standalone
+// or composed inside another repository's transaction (a domain creating its
+// subject, its governance, its row and its audit event atomically).
+type Querier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }

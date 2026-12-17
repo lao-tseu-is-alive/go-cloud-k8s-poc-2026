@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // caseHasDocumentCode is the relationship type used by document creation for
@@ -28,7 +30,7 @@ type PostgresRepository struct {
 // NewPostgresRepository builds a PostgresRepository from a connection pool.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -89,7 +91,7 @@ func createNew(ctx context.Context, tx pgx.Tx, in CreateInput, blob *ContentBlob
 		return CreateResult{}, err
 	}
 	if !docType.IsActive {
-		return CreateResult{}, fmt.Errorf("%w: document type %q is inactive", core.ErrInvalidInput, in.DocumentTypeCode)
+		return CreateResult{}, fmt.Errorf("%w: document type %q is inactive", apperr.ErrInvalidInput, in.DocumentTypeCode)
 	}
 	if err := insertDocument(ctx, tx, ref.ID, docType.ID, in); err != nil {
 		return CreateResult{}, err
@@ -201,7 +203,7 @@ func (r *PostgresRepository) reuse(ctx context.Context, tx pgx.Tx, existing *Doc
 	}
 	rel, err := linkToCase(ctx, savepoint, existing.ID, in)
 	switch {
-	case errors.Is(err, core.ErrConflict):
+	case errors.Is(err, apperr.ErrConflict):
 		rel = nil
 		if err := savepoint.Rollback(ctx); err != nil {
 			return CreateResult{}, fmt.Errorf("rollback link savepoint: %w", err)
@@ -400,7 +402,7 @@ func (r *PostgresRepository) RecordContentVerification(ctx context.Context, docu
 		"id": blob.ID, "storage_ref": res.StorageRefChecked, "verified": res.Outcome == OutcomeVerified,
 	}).Scan(&verifiedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, fmt.Errorf("%w: the content of version %s changed during its verification, verify it again", core.ErrConflict, res.Version.ID)
+		return nil, nil, fmt.Errorf("%w: the content of version %s changed during its verification, verify it again", apperr.ErrConflict, res.Version.ID)
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("record verification: %w", err)
@@ -450,7 +452,7 @@ func (r *PostgresRepository) RegisterBlob(ctx context.Context, blob ContentBlob)
 	return nil, false, fmt.Errorf("content blob %s: size %d does not match registered size %d", existing.ID, blob.FileSizeBytes, existing.FileSizeBytes)
 }
 
-// FindBlobBySHA256 returns the blob holding a digest, or core.ErrNotFound.
+// FindBlobBySHA256 returns the blob holding a digest, or apperr.ErrNotFound.
 func (r *PostgresRepository) FindBlobBySHA256(ctx context.Context, sha256 string) (*ContentBlob, error) {
 	rows, err := r.pool.Query(ctx, getBlobBySHA256SQL, pgx.NamedArgs{"sha256": sha256})
 	if err != nil {
@@ -680,7 +682,7 @@ func documentSearchSQL(filter SearchFilter) string {
 	case filter.ThingID != nil:
 		scope = scopeThing
 	}
-	return core.SortedQuery(searchDocumentsSQL[scope], filter.Sort, defaultDocumentSort)
+	return sqlkit.SortedQuery(searchDocumentsSQL[scope], filter.Sort, defaultDocumentSort)
 }
 
 // documentListRow adds the window total to the document columns for search scanning.
@@ -695,9 +697,9 @@ type documentListRow struct {
 // Search runs full-text + filtered search and hydrates the results.
 func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
 	args := filter.Record.AddTo(filter.Official.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
-		"count_limit":         core.CountLimit,
+		"count_limit":         sqlkit.CountLimit,
 		"query":               filter.Query,
-		"text_query":          core.PrefixTSQuery(filter.Query),
+		"text_query":          sqlkit.PrefixTSQuery(filter.Query),
 		"document_type_code":  filter.DocumentTypeCode,
 		"confidentiality_max": filter.ConfidentialityMax,
 		"only_records":        filter.OnlyRecords,
@@ -707,7 +709,7 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 		"thing_id":            filter.ThingID,
 		"limit":               filter.Limit,
 		"offset":              filter.Offset,
-		"scan_window":         core.ScanWindow,
+		"scan_window":         sqlkit.ScanWindow,
 	}), "official"))
 	rows, err := r.pool.Query(ctx, documentSearchSQL(filter), args)
 	if err != nil {
@@ -724,7 +726,7 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 		result.Documents[i] = &doc
 		result.TotalSize, windowFull = listRows[i].TotalSize, listRows[i].WindowFull
 	}
-	result.TotalSize, result.TotalCapped = core.CapWindowTotal(result.TotalSize, windowFull, filter.Offset, len(listRows), filter.Limit)
+	result.TotalSize, result.TotalCapped = sqlkit.CapWindowTotal(result.TotalSize, windowFull, filter.Offset, len(listRows), filter.Limit)
 	return result, r.hydrateAll(ctx, result.Documents)
 }
 
@@ -752,12 +754,12 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, docs []*Document) e
 	if len(docs) == 0 {
 		return nil
 	}
-	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, core.IDsOf(docs, func(d *Document) uuid.UUID { return d.ID }))
+	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, sqlkit.IDsOf(docs, func(d *Document) uuid.UUID { return d.ID }))
 	if err != nil {
 		return fmt.Errorf("hydrate documents: %w", err)
 	}
-	types, err := core.CollectIndexedTx(ctx, r.pool, getDocumentTypesByIDsSQL,
-		core.IDsOf(docs, func(d *Document) uuid.UUID { return d.DocumentTypeID }), func(t *DocumentType) uuid.UUID { return t.ID })
+	types, err := sqlkit.CollectIndexedTx(ctx, r.pool, getDocumentTypesByIDsSQL,
+		sqlkit.IDsOf(docs, func(d *Document) uuid.UUID { return d.DocumentTypeID }), func(t *DocumentType) uuid.UUID { return t.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate document types: %w", err)
 	}
@@ -767,7 +769,7 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, docs []*Document) e
 			versionIDs = append(versionIDs, *doc.CurrentVersionID)
 		}
 	}
-	versions, err := core.CollectIndexedTx(ctx, r.pool, getVersionsByIDsSQL, versionIDs, func(v *Version) uuid.UUID { return v.ID })
+	versions, err := sqlkit.CollectIndexedTx(ctx, r.pool, getVersionsByIDsSQL, versionIDs, func(v *Version) uuid.UUID { return v.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate current versions: %w", err)
 	}
@@ -781,14 +783,14 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, docs []*Document) e
 }
 
 // hydrateVersions fills the content blob of every version that has one, in one query.
-func hydrateVersions(ctx context.Context, q core.Querier, versions []*Version) error {
+func hydrateVersions(ctx context.Context, q sqlkit.Querier, versions []*Version) error {
 	var blobIDs []uuid.UUID
 	for _, v := range versions {
 		if v.ContentBlobID != nil {
 			blobIDs = append(blobIDs, *v.ContentBlobID)
 		}
 	}
-	blobs, err := core.CollectIndexedTx(ctx, q, getBlobsByIDsSQL, blobIDs, func(b *ContentBlob) uuid.UUID { return b.ID })
+	blobs, err := sqlkit.CollectIndexedTx(ctx, q, getBlobsByIDsSQL, blobIDs, func(b *ContentBlob) uuid.UUID { return b.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate content: %w", err)
 	}
@@ -801,10 +803,10 @@ func hydrateVersions(ctx context.Context, q core.Querier, versions []*Version) e
 }
 
 // lockBlobForVersion loads the blob a new version will reference and locks it
-// until the commit (see lockBlobForVersionSQL); core.ErrNotFound when unknown,
-// core.ErrInvalidState when its bytes were destroyed (an upload never attached
+// until the commit (see lockBlobForVersionSQL); apperr.ErrNotFound when unknown,
+// apperr.ErrInvalidState when its bytes were destroyed (an upload never attached
 // within the orphan delay, GLD-045, or an elimination): upload the file again.
-func lockBlobForVersion(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string) (*ContentBlob, error) {
+func lockBlobForVersion(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string) (*ContentBlob, error) {
 	viewer, err := core.ViewerTx(ctx, q, operatorID)
 	if err != nil {
 		return nil, err
@@ -819,11 +821,11 @@ func lockBlobForVersion(ctx context.Context, q core.Querier, id uuid.UUID, opera
 	}
 	if !locked.Entitled {
 		// Told apart from an unknown id by nothing: the id alone reveals no content.
-		return nil, fmt.Errorf("%w: content blob %s", core.ErrNotFound, id)
+		return nil, fmt.Errorf("%w: content blob %s", apperr.ErrNotFound, id)
 	}
 	blob := &locked.ContentBlob
 	if blob.DisposedAt != nil {
-		return nil, fmt.Errorf("%w: content %s is no longer stored, upload the file again", core.ErrInvalidState, blob.ID)
+		return nil, fmt.Errorf("%w: content %s is no longer stored, upload the file again", apperr.ErrInvalidState, blob.ID)
 	}
 	return blob, nil
 }
@@ -840,7 +842,7 @@ type entitledBlob struct {
 // findReusableDocument returns the live document already holding the blob that
 // operatorID may read, or nil: content alone never reveals, nor attaches, a
 // document the operator cannot read (GLD-049).
-func findReusableDocument(ctx context.Context, q core.Querier, blobID uuid.UUID, operatorID string) (*Document, error) {
+func findReusableDocument(ctx context.Context, q sqlkit.Querier, blobID uuid.UUID, operatorID string) (*Document, error) {
 	viewer, err := core.ViewerTx(ctx, q, operatorID)
 	if err != nil {
 		return nil, err
@@ -860,7 +862,7 @@ func findReusableDocument(ctx context.Context, q core.Querier, blobID uuid.UUID,
 }
 
 // getDocumentTypeByCode loads a document type by code using q. Returns ErrNotFound when unknown.
-func getDocumentTypeByCode(ctx context.Context, q core.Querier, code string) (*DocumentType, error) {
+func getDocumentTypeByCode(ctx context.Context, q sqlkit.Querier, code string) (*DocumentType, error) {
 	rows, err := q.Query(ctx, getDocumentTypeByCodeSQL, pgx.NamedArgs{"code": code})
 	if err != nil {
 		return nil, err
@@ -898,9 +900,9 @@ func toLowerHex(s string) string {
 	return string(b)
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound and preserves conflict/FK mapping.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound and preserves conflict/FK mapping.
 func mapDBError(err error) error {
-	return core.MapDBError(err, nil)
+	return sqlkit.MapDBError(err, nil)
 }
 
 // documentState is the editable state of a document, every field UpdateInput

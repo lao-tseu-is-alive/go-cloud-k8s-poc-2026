@@ -8,6 +8,18 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking for contributors (GLD-116, step 1):** the sentinel errors left `core` for
+  `internal/platform/apperr` (`apperr.ErrInvalidInput`, `apperr.ErrNotFound`, …) and the SQL kit
+  for `internal/platform/sqlkit`: `Querier`, `InTx`, the SQLSTATE constants and `MapDBError`,
+  capped and windowed pages, sorting (`Sort`, `SortField`, `ParseOrderBy`), text search
+  (`PrefixTSQuery`, `TextMatchSQL`), page tokens and sizes, batch loading and `DateRange`. Why:
+  they know nothing of the subjects, and kept in `core` they made every domain depend on the
+  kernel for an error or a page token; in the foundation the RPC kit can map the errors without
+  importing `core`. `core.MetadataLateralSQL`, `core.RecordFilter` and `core.GetSubjectHeadersTx`
+  stay in `core` (they read its tables). No behaviour change, no alias left behind.
+
 ## [0.36.0] - 2026-12-16
 
 The code layout, reworked without changing what the application does (GLD-113, GLD-114,

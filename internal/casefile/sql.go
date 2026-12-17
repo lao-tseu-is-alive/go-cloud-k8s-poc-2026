@@ -1,6 +1,9 @@
 package casefile
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+)
 
 // SQL fragments for the case repository. Column projections are the single
 // source of truth for pgx named scanning (columns map to `db` tags); they are
@@ -69,7 +72,7 @@ ORDER BY label, code;`
 // --- search ----------------------------------------------------------------------
 
 // caseSortFields are the sortable columns of the case list (GLD-055).
-var caseSortFields = map[string]core.SortField{
+var caseSortFields = map[string]sqlkit.SortField{
 	"my_activity": core.MyActivitySortField("c.id"),
 	"created_at":  {Expr: "c.created_at"},
 	"opened_at":   {Expr: "c.opened_at"},
@@ -83,25 +86,25 @@ var caseSortFields = map[string]core.SortField{
 }
 
 // defaultCaseSort is the order of the case list without order_by: newest first.
-var defaultCaseSort = core.Sort{Field: "created_at", Desc: true}
+var defaultCaseSort = sqlkit.Sort{Field: "created_at", Desc: true}
 
 // searchCasesSQL holds, per sort, the search matching the accent-folded
 // search_vector (immutable_unaccent, migration 0005) or the exact business
 // reference, plus type/status/deletion, opening and creation filters, with a capped total
-// (core.CappedPageSQL).
-var searchCasesSQL = core.SortedQueries(caseSortFields, func(f core.SortField, desc bool) string {
-	return core.CappedPageSQL(`
+// (sqlkit.CappedPageSQL).
+var searchCasesSQL = sqlkit.SortedQueries(caseSortFields, func(f sqlkit.SortField, desc bool) string {
+	return sqlkit.CappedPageSQL(`
 SELECT c.id AS id, `+f.Expr+` AS sort_key
 FROM case_file c
 `+f.Join+`
 `+core.MetadataLateralSQL("c.id")+`
 WHERE (@query = ''
-       OR `+core.TextMatchSQL("c.search_vector")+`
+       OR `+sqlkit.TextMatchSQL("c.search_vector")+`
        OR EXISTS (SELECT 1 FROM subject_ref sb WHERE sb.id = c.id AND sb.business_ref = @query))
   AND (@case_type_code = '' OR c.case_type_id = (SELECT id FROM case_type WHERE code = @case_type_code))
   AND (@status::smallint = 0 OR c.status = @status::smallint)
   AND (@include_deleted OR rm.deleted_at IS NULL)
-  AND `+core.TimeRangeSQL("c.opened_at", "opened")+`
+  AND `+sqlkit.TimeRangeSQL("c.opened_at", "opened")+`
   AND `+core.RecordFilterSQL("c")+`
   AND `+core.ReadableSQL("c.id", "rm"), caseColumns, "case_file", "c", f.Order(desc))
 })

@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx, composing core primitives.
@@ -21,7 +23,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -29,9 +31,9 @@ func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepos
 	return &PostgresRepository{pool: pool, log: log}, nil
 }
 
-// inTx runs fn in a transaction on the repository's pool (core.InTx).
+// inTx runs fn in a transaction on the repository's pool (sqlkit.InTx).
 func (r *PostgresRepository) inTx(ctx context.Context, op string, fn func(pgx.Tx) error) error {
-	return core.InTx(ctx, r.pool, op, fn)
+	return sqlkit.InTx(ctx, r.pool, op, fn)
 }
 
 // Create adds a draft to an open case: optional correction target checks, the
@@ -85,7 +87,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Entry
 
 // citeDocumentsTx cites the documents of a new entry and returns their ids
 // for its audit state.
-func citeDocumentsTx(ctx context.Context, q core.Querier, e *Entry, ids []uuid.UUID, operatorID string) ([]string, error) {
+func citeDocumentsTx(ctx context.Context, q sqlkit.Querier, e *Entry, ids []uuid.UUID, operatorID string) ([]string, error) {
 	cited := make([]string, 0, len(ids))
 	for _, documentID := range ids {
 		if err := citeDocumentTx(ctx, q, e, documentID, operatorID); err != nil {
@@ -98,23 +100,23 @@ func citeDocumentsTx(ctx context.Context, q core.Querier, e *Entry, ids []uuid.U
 
 // checkCorrectionTargetTx locks the entry to correct and requires it to belong
 // to the same case, to be validated or locked and not to be corrected yet.
-func checkCorrectionTargetTx(ctx context.Context, q core.Querier, caseID, targetID uuid.UUID) error {
+func checkCorrectionTargetTx(ctx context.Context, q sqlkit.Querier, caseID, targetID uuid.UUID) error {
 	target, err := collectEntry(q.Query(ctx, getEntryForUpdateSQL, pgx.NamedArgs{"id": targetID}))
 	if err != nil {
 		return fmt.Errorf("corrected entry: %w", err)
 	}
 	if target.CaseID != caseID {
-		return fmt.Errorf("%w: a correction must belong to the case of the corrected entry", core.ErrInvalidInput)
+		return fmt.Errorf("%w: a correction must belong to the case of the corrected entry", apperr.ErrInvalidInput)
 	}
 	if !target.Status.Correctable() {
-		return fmt.Errorf("%w: only a validated or locked entry is corrected; a %s entry is not", core.ErrInvalidState, target.Status)
+		return fmt.Errorf("%w: only a validated or locked entry is corrected; a %s entry is not", apperr.ErrInvalidState, target.Status)
 	}
 	var corrected bool
 	if err := q.QueryRow(ctx, liveCorrectionExistsSQL, pgx.NamedArgs{"id": targetID}).Scan(&corrected); err != nil {
 		return fmt.Errorf("check correction: %w", err)
 	}
 	if corrected {
-		return fmt.Errorf("%w: the entry is already corrected; correct the correction instead", core.ErrConflict)
+		return fmt.Errorf("%w: the entry is already corrected; correct the correction instead", apperr.ErrConflict)
 	}
 	return nil
 }
@@ -137,7 +139,7 @@ type entryListRow struct {
 
 // List returns a page of a case timeline with the documents of each entry and
 // the number of drafts of the case.
-// An unknown case is core.ErrNotFound.
+// An unknown case is apperr.ErrNotFound.
 func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) (ListResult, error) {
 	if _, err := core.GetRecordMetadataTx(ctx, r.pool, filter.CaseID); err != nil {
 		return ListResult{}, err
@@ -184,7 +186,7 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 			return err
 		}
 		if core.AgentOrigin(ctx) != "" && !current.WrittenByAgent() {
-			return fmt.Errorf("%w: an agent changes only the drafts it wrote", core.ErrPermissionDenied)
+			return fmt.Errorf("%w: an agent changes only the drafts it wrote", apperr.ErrPermissionDenied)
 		}
 		e, err := collectEntry(tx.Query(ctx, updateEntrySQL, pgx.NamedArgs{
 			"id":          id,

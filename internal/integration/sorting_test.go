@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -37,7 +38,7 @@ func TestListSorting(t *testing.T) {
 	if got := titles("title desc"); got[0] != "Tri Charlie" || got[2] != "Tri alpha" {
 		t.Fatalf("descending by title: %v", got)
 	}
-	if _, err := env.caseSvc.Search(env.ctx, casefile.SearchFilter{Query: token, OrderBy: "owner"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := env.caseSvc.Search(env.ctx, casefile.SearchFilter{Query: token, OrderBy: "owner"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an unknown sort field: want ErrInvalidInput, got %v", err)
 	}
 	if _, err := env.taskSvc.ListMine(env.ctx, task.MineFilter{UserID: testOperator, OrderBy: "due_at desc"}); err != nil {
@@ -90,7 +91,7 @@ func TestRelationshipSorting(t *testing.T) {
 	if got := labels("type", source); got[2] != "Bureau" {
 		t.Fatalf("by type label, \"Affaire liée à affaire\" comes last: %v", got)
 	}
-	if _, err := env.coreSvc.ListRelationships(env.ctx, core.RelationshipFilter{SubjectID: c.ID, OrderBy: "deleted_at"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := env.coreSvc.ListRelationships(env.ctx, core.RelationshipFilter{SubjectID: c.ID, OrderBy: "deleted_at"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an unknown sort field: want ErrInvalidInput, got %v", err)
 	}
 }

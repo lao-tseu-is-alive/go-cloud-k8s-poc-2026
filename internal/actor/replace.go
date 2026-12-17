@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Replacing an actor's contacts or addresses is non-destructive (GLD-007,
@@ -69,8 +69,8 @@ func addressKey(a *Address) AddressInput {
 }
 
 // replaceContacts makes contacts the actor's current contact list.
-func replaceContacts(ctx context.Context, q core.Querier, actorID uuid.UUID, contacts []ContactInput, operatorID string) (replaceCounts, error) {
-	current, err := core.CollectGroupedTx(ctx, q, listContactsByActorsSQL, []uuid.UUID{actorID}, func(c *Contact) uuid.UUID { return c.ActorID })
+func replaceContacts(ctx context.Context, q sqlkit.Querier, actorID uuid.UUID, contacts []ContactInput, operatorID string) (replaceCounts, error) {
+	current, err := sqlkit.CollectGroupedTx(ctx, q, listContactsByActorsSQL, []uuid.UUID{actorID}, func(c *Contact) uuid.UUID { return c.ActorID })
 	if err != nil {
 		return replaceCounts{}, fmt.Errorf("read current contacts: %w", err)
 	}
@@ -84,8 +84,8 @@ func replaceContacts(ctx context.Context, q core.Querier, actorID uuid.UUID, con
 // replaceAddresses makes addresses the actor's current address list. The
 // ended links are ended before the new ones are inserted, so a new principal
 // address never meets the old one.
-func replaceAddresses(ctx context.Context, q core.Querier, actorID uuid.UUID, addresses []AddressInput, operatorID string) (replaceCounts, error) {
-	current, err := core.CollectGroupedTx(ctx, q, listAddressesByActorsSQL, []uuid.UUID{actorID}, func(a *Address) uuid.UUID { return a.ActorID })
+func replaceAddresses(ctx context.Context, q sqlkit.Querier, actorID uuid.UUID, addresses []AddressInput, operatorID string) (replaceCounts, error) {
+	current, err := sqlkit.CollectGroupedTx(ctx, q, listAddressesByActorsSQL, []uuid.UUID{actorID}, func(a *Address) uuid.UUID { return a.ActorID })
 	if err != nil {
 		return replaceCounts{}, fmt.Errorf("read current addresses: %w", err)
 	}
@@ -97,7 +97,7 @@ func replaceAddresses(ctx context.Context, q core.Querier, actorID uuid.UUID, ad
 }
 
 // endRows runs an "end these rows" statement taking @ids and @operator_id.
-func endRows(ctx context.Context, q core.Querier, sql string, ids []uuid.UUID, operatorID string) error {
+func endRows(ctx context.Context, q sqlkit.Querier, sql string, ids []uuid.UUID, operatorID string) error {
 	if len(ids) == 0 {
 		return nil
 	}

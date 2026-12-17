@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/access"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // templateLine builds a default grant line and fails on a shape error.
@@ -45,7 +46,7 @@ func TestCaseTypeDefaults(t *testing.T) {
 	_, _, err = env.caseSvc.SetDefaultGrants(ctx, code, casefile.DefaultGrantsInput{OperatorID: testOperator, Grants: []core.DefaultGrant{
 		templateLine(t, core.GranteeUser, "it-unknown-"+uniqueToken(), core.LevelRead),
 	}})
-	if !errors.Is(err, core.ErrInvalidInput) {
+	if !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an unknown user in a template: want ErrInvalidInput, got %v", err)
 	}
 	entry, change, err := env.caseSvc.SetDefaultGrants(ctx, code, casefile.DefaultGrantsInput{OperatorID: testOperator, Reason: "modèle", Grants: []core.DefaultGrant{
@@ -82,7 +83,7 @@ func TestCaseTypeDefaults(t *testing.T) {
 	if a, err := env.accessSvc.MyAccess(ctx, reader.UserID, later.ID); err != nil || a.Level != core.LevelNone {
 		t.Fatalf("a later case no longer gets the cleared template: %+v (%v)", a, err)
 	}
-	if _, _, err := env.caseSvc.SetDefaultGrants(ctx, "UNKNOWN_"+uuid.NewString()[:8], casefile.DefaultGrantsInput{OperatorID: testOperator}); !errors.Is(err, core.ErrNotFound) {
+	if _, _, err := env.caseSvc.SetDefaultGrants(ctx, "UNKNOWN_"+uuid.NewString()[:8], casefile.DefaultGrantsInput{OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("an unknown case type: want ErrNotFound, got %v", err)
 	}
 }

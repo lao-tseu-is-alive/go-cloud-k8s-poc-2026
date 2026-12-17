@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
@@ -25,7 +27,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -72,7 +74,7 @@ func createTx(ctx context.Context, tx pgx.Tx, in CreateInput) (*Case, *core.Audi
 		return nil, nil, err
 	}
 	if !caseType.IsActive {
-		return nil, nil, fmt.Errorf("%w: case type %q is inactive", core.ErrInvalidInput, in.CaseTypeCode)
+		return nil, nil, fmt.Errorf("%w: case type %q is inactive", apperr.ErrInvalidInput, in.CaseTypeCode)
 	}
 	ref, err := core.InsertSubjectRefTx(ctx, tx, core.SubjectKindCase, in.Title, "")
 	if err != nil {
@@ -164,7 +166,7 @@ func (r *PostgresRepository) Update(ctx context.Context, id uuid.UUID, in Update
 		return nil, nil, err
 	}
 	if current.Status == StatusClosed {
-		return nil, nil, fmt.Errorf("%w: a closed case must be reopened before it is edited", core.ErrInvalidState)
+		return nil, nil, fmt.Errorf("%w: a closed case must be reopened before it is edited", apperr.ErrInvalidState)
 	}
 	if _, err := core.EnsureEditableTx(ctx, tx, id, in.ExpectedVersion, in.OperatorID); err != nil {
 		return nil, nil, err
@@ -229,10 +231,10 @@ func TransitionTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, in TransitionInp
 		return nil, nil, err
 	}
 	if !CanTransition(current.Status, in.Target) {
-		return nil, nil, fmt.Errorf("%w: cannot move a case from %s to %s", core.ErrInvalidState, current.Status, in.Target)
+		return nil, nil, fmt.Errorf("%w: cannot move a case from %s to %s", apperr.ErrInvalidState, current.Status, in.Target)
 	}
 	if RequiresReason(current.Status, in.Target) && in.Reason == "" {
-		return nil, nil, fmt.Errorf("%w: a reason is required to close or reopen a case", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required to close or reopen a case", apperr.ErrInvalidInput)
 	}
 	if in.Target == StatusClosed {
 		if err := ensureClosableTx(ctx, tx, id); err != nil {
@@ -343,23 +345,23 @@ func (r *PostgresRepository) SoftDelete(ctx context.Context, id uuid.UUID, opera
 // caseListRow adds the window total to the case columns for search scanning.
 type caseListRow struct {
 	Case
-	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
+	// TotalSize is the capped count of the matches (sqlkit.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 
 // Search runs the filtered search and hydrates the results.
 func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
 	args := filter.Record.AddTo(filter.Opened.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
-		"count_limit":     core.CountLimit,
+		"count_limit":     sqlkit.CountLimit,
 		"query":           filter.Query,
-		"text_query":      core.PrefixTSQuery(filter.Query),
+		"text_query":      sqlkit.PrefixTSQuery(filter.Query),
 		"case_type_code":  filter.CaseTypeCode,
 		"status":          int16(filter.Status),
 		"include_deleted": filter.IncludeDeleted,
 		"limit":           filter.Limit,
 		"offset":          filter.Offset,
 	}), "opened"))
-	rows, err := r.pool.Query(ctx, core.SortedQuery(searchCasesSQL, filter.Sort, defaultCaseSort), args)
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(searchCasesSQL, filter.Sort, defaultCaseSort), args)
 	if err != nil {
 		return SearchResult{}, fmt.Errorf("search cases: %w", err)
 	}
@@ -373,7 +375,7 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 		result.Cases[i] = &c
 		result.TotalSize = listRows[i].TotalSize
 	}
-	result.TotalSize, result.TotalCapped = core.CapTotal(result.TotalSize)
+	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, r.hydrateAll(ctx, result.Cases)
 }
 
@@ -401,12 +403,12 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, cases []*Case) erro
 	if len(cases) == 0 {
 		return nil
 	}
-	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, core.IDsOf(cases, func(c *Case) uuid.UUID { return c.ID }))
+	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, sqlkit.IDsOf(cases, func(c *Case) uuid.UUID { return c.ID }))
 	if err != nil {
 		return fmt.Errorf("hydrate cases: %w", err)
 	}
-	types, err := core.CollectIndexedTx(ctx, r.pool, getCaseTypesByIDsSQL,
-		core.IDsOf(cases, func(c *Case) uuid.UUID { return c.CaseTypeID }), func(t *CaseType) uuid.UUID { return t.ID })
+	types, err := sqlkit.CollectIndexedTx(ctx, r.pool, getCaseTypesByIDsSQL,
+		sqlkit.IDsOf(cases, func(c *Case) uuid.UUID { return c.CaseTypeID }), func(t *CaseType) uuid.UUID { return t.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate case types: %w", err)
 	}
@@ -429,7 +431,7 @@ func collectCase(rows pgx.Rows, err error) (*Case, error) {
 }
 
 // getCaseType loads one case type with the given query and arguments.
-func getCaseType(ctx context.Context, q core.Querier, sql string, args pgx.NamedArgs) (*CaseType, error) {
+func getCaseType(ctx context.Context, q sqlkit.Querier, sql string, args pgx.NamedArgs) (*CaseType, error) {
 	rows, err := q.Query(ctx, sql, args)
 	if err != nil {
 		return nil, fmt.Errorf("query case type: %w", err)
@@ -449,9 +451,9 @@ func jsonMap(m map[string]any) map[string]any {
 	return m
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound.
 func mapDBError(err error) error {
-	return core.MapDBError(err, nil)
+	return sqlkit.MapDBError(err, nil)
 }
 
 // statusChangeEntry describes a status change as a SYSTEM timeline entry: a

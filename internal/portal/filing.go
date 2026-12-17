@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -99,7 +100,7 @@ func checkFilingTx(ctx context.Context, tx pgx.Tx, c *Citizen, typeCode string, 
 	var id uuid.UUID
 	err := tx.QueryRow(ctx, lockAccountSQL, pgx.NamedArgs{"account_id": c.AccountID}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, fmt.Errorf("%w: no active portal account", core.ErrPermissionDenied)
+		return uuid.Nil, fmt.Errorf("%w: no active portal account", apperr.ErrPermissionDenied)
 	}
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("lock the portal account: %w", err)
@@ -109,12 +110,12 @@ func checkFilingTx(ctx context.Context, tx pgx.Tx, c *Citizen, typeCode string, 
 		return uuid.Nil, fmt.Errorf("count today's filings: %w", err)
 	}
 	if today >= perDay {
-		return uuid.Nil, fmt.Errorf("%w: at most %d requests per day", core.ErrResourceExhausted, perDay)
+		return uuid.Nil, fmt.Errorf("%w: at most %d requests per day", apperr.ErrResourceExhausted, perDay)
 	}
 	var unit uuid.UUID
 	err = tx.QueryRow(ctx, portalCaseTypeUnitSQL, pgx.NamedArgs{"code": typeCode}).Scan(&unit)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, fmt.Errorf("%w: the kind of request %q is not offered on the portal", core.ErrInvalidInput, typeCode)
+		return uuid.Nil, fmt.Errorf("%w: the kind of request %q is not offered on the portal", apperr.ErrInvalidInput, typeCode)
 	}
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("read the case type: %w", err)
@@ -189,7 +190,7 @@ func acknowledgeTx(ctx context.Context, tx pgx.Tx, created *casefile.Case, opera
 
 // Withdraw closes a request the citizen filed whose triage task is still open:
 // the task is cancelled and the case closed with the citizen's reason, in one
-// transaction (core.ErrInvalidState once an employee took it in charge or when
+// transaction (apperr.ErrInvalidState once an employee took it in charge or when
 // the case cannot be closed).
 func (r *PostgresRepository) Withdraw(ctx context.Context, c *Citizen, in WithdrawInput) (*RequestDetail, error) {
 	var detail *RequestDetail
@@ -201,7 +202,7 @@ func (r *PostgresRepository) Withdraw(ctx context.Context, c *Citizen, in Withdr
 		var taskID uuid.UUID
 		err := tx.QueryRow(ctx, openTriageTaskSQL, pgx.NamedArgs{"case_id": in.CaseID, "operator_id": operator}).Scan(&taskID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%w: the request has been taken in charge and can no longer be withdrawn", core.ErrInvalidState)
+			return fmt.Errorf("%w: the request has been taken in charge and can no longer be withdrawn", apperr.ErrInvalidState)
 		}
 		if err != nil {
 			return fmt.Errorf("read the triage task: %w", err)

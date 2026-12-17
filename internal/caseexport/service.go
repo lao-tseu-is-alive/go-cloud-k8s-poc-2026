@@ -17,7 +17,9 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -68,17 +70,17 @@ func NewService(pool *pgxpool.Pool, store blobstore.Store, sources Sources, cfg 
 func (s *Service) RequestExport(ctx context.Context, in RequestInput) (*Export, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
 	if utf8.RuneCountInString(in.Reason) > maxReasonLength {
-		return nil, fmt.Errorf("%w: reason exceeds %d characters", core.ErrInvalidInput, maxReasonLength)
+		return nil, fmt.Errorf("%w: reason exceeds %d characters", apperr.ErrInvalidInput, maxReasonLength)
 	}
 	var created *Export
 	var refusal error // committed with its DENIED row, returned after the transaction
-	err := core.InTx(ctx, s.pool, "request export", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, s.pool, "request export", func(tx pgx.Tx) error {
 		access, err := core.EffectiveAccessTx(ctx, tx, in.OperatorID, in.CaseID)
 		if err != nil {
 			return err
 		}
 		if access.Kind != core.SubjectKindCase {
-			return fmt.Errorf("%w: only a case can be exported", core.ErrInvalidInput)
+			return fmt.Errorf("%w: only a case can be exported", apperr.ErrInvalidInput)
 		}
 		if denied := access.Require(core.LevelManage); denied != nil {
 			refusal = denied
@@ -110,7 +112,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID, operatorID string, admi
 		return nil, err
 	}
 	if exp.RequestedBy != operatorID && !admin {
-		return nil, core.ErrNotFound // another user's export is not disclosed
+		return nil, apperr.ErrNotFound // another user's export is not disclosed
 	}
 	return exp, nil
 }
@@ -141,8 +143,8 @@ type Archive struct {
 
 // OpenArchive opens a built archive for its requester, who must still hold
 // MANAGE on the case, or a transfer package for a records manager (records).
-// A missing or foreign export is not found (core.ErrNotFound); an unfinished
-// or expired one is refused with core.ErrInvalidState (409).
+// A missing or foreign export is not found (apperr.ErrNotFound); an unfinished
+// or expired one is refused with apperr.ErrInvalidState (409).
 func (s *Service) OpenArchive(ctx context.Context, id uuid.UUID, operatorID string, records bool) (*Archive, error) {
 	exp, err := collectOne(s.pool.Query(ctx, getExportSQL, pgx.NamedArgs{"id": id}))
 	if err != nil {
@@ -150,10 +152,10 @@ func (s *Service) OpenArchive(ctx context.Context, id uuid.UUID, operatorID stri
 	}
 	transfer := exp.Purpose == PurposeTransfer
 	if (transfer && !records) || (!transfer && exp.RequestedBy != operatorID) {
-		return nil, core.ErrNotFound // another user's export is not disclosed
+		return nil, apperr.ErrNotFound // another user's export is not disclosed
 	}
 	if exp.Status != StatusDone || exp.StorageRef == "" {
-		return nil, fmt.Errorf("%w: the export is %s", core.ErrInvalidState, strings.ToLower(string(exp.Status)))
+		return nil, fmt.Errorf("%w: the export is %s", apperr.ErrInvalidState, strings.ToLower(string(exp.Status)))
 	}
 	if transfer {
 		if err := s.recordTransferDownload(ctx, operatorID, exp.CaseID); err != nil {
@@ -187,7 +189,7 @@ func collectOne(rows pgx.Rows, err error) (*Export, error) {
 	}
 	exp, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[Export])
 	if err != nil {
-		return nil, core.MapDBError(err, nil)
+		return nil, sqlkit.MapDBError(err, nil)
 	}
 	return exp, nil
 }

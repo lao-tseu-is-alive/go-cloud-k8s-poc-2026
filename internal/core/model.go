@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // SubjectKind mirrors the subject_kind.code controlled list and the SubjectKind proto enum.
@@ -97,7 +98,7 @@ type RecordMetadata struct {
 	ConfidentialityLevel int32 `db:"confidentiality_level"`
 	// Version starts at 1 and is incremented by every governance mutation.
 	Version int32 `db:"version"`
-	// IsLocked makes the subject immutable; mutations then fail with ErrLocked.
+	// IsLocked makes the subject immutable; mutations then fail with apperr.ErrLocked.
 	IsLocked bool `db:"is_locked"`
 	// LockedAt is the lock time; nil while unlocked.
 	LockedAt *time.Time `db:"locked_at"`
@@ -281,7 +282,7 @@ type LinkInput struct {
 	// TargetSubjectID is the existing target subject.
 	TargetSubjectID uuid.UUID
 	// RelationshipTypeCode selects an active RelationshipType whose kinds must
-	// match the source and target kinds, otherwise ErrKindMismatch.
+	// match the source and target kinds, otherwise apperr.ErrKindMismatch.
 	RelationshipTypeCode string
 	// RoleDetail optionally qualifies the relation.
 	RoleDetail string
@@ -318,7 +319,7 @@ type RelationshipFilter struct {
 	Outgoing bool
 	// RelationshipTypeCode restricts the list to one type; empty means any.
 	RelationshipTypeCode string
-	// Limit is the page size, normalized to [1, MaxPageSize] with
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize] with
 	// DefaultPageSize when zero.
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
@@ -329,7 +330,7 @@ type RelationshipFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Sort is the order of the edges (relationshipSortFields); the zero value is the default.
-	Sort Sort
+	Sort sqlkit.Sort
 	// IncludeDetails fills OtherDetail on each edge (GLD-063).
 	IncludeDetails bool
 	// OtherCaseStatus keeps the edges whose other end is a case "open" or "closed"; empty means any.
@@ -352,7 +353,7 @@ type RelationshipResult struct {
 	Relationships []*SubjectRelationship
 	// TotalSize is the number of matching edges across all pages.
 	TotalSize int32
-	// TotalCapped reports that TotalSize is a lower bound (core.MaxCountedTotal, GLD-053).
+	// TotalCapped reports that TotalSize is a lower bound (sqlkit.MaxCountedTotal, GLD-053).
 	TotalCapped bool
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // stubRepository records whether the service reached it.
@@ -61,7 +62,7 @@ func TestCreatePolicyValidation(t *testing.T) {
 			svc, repo := newStubService(t)
 			in := valid
 			mutate(&in)
-			if _, _, err := svc.CreatePolicy(context.Background(), in); !errors.Is(err, core.ErrInvalidInput) || repo.reached {
+			if _, _, err := svc.CreatePolicy(context.Background(), in); !errors.Is(err, apperr.ErrInvalidInput) || repo.reached {
 				t.Fatalf("want ErrInvalidInput before the repository, got %v (reached %v)", err, repo.reached)
 			}
 		})
@@ -80,16 +81,16 @@ func TestHoldAndDueValidation(t *testing.T) {
 		{CaseID: uuid.New(), Reason: "  "},
 		{CaseID: uuid.New(), Reason: strings.Repeat("é", MaxReasonLength+1)},
 	} {
-		if _, _, err := svc.PlaceHold(ctx, in); !errors.Is(err, core.ErrInvalidInput) || repo.reached {
+		if _, _, err := svc.PlaceHold(ctx, in); !errors.Is(err, apperr.ErrInvalidInput) || repo.reached {
 			t.Fatalf("hold %+v: want ErrInvalidInput, got %v", in.CaseID, err)
 		}
 	}
 	for _, f := range []DueFilter{{DueOn: "2026-02-30"}, {DueOn: "28.10.2026"}, {Disposition: "KEEP"}} {
-		if _, err := svc.ListDue(ctx, f); !errors.Is(err, core.ErrInvalidInput) || repo.reached {
+		if _, err := svc.ListDue(ctx, f); !errors.Is(err, apperr.ErrInvalidInput) || repo.reached {
 			t.Fatalf("due filter %+v: want ErrInvalidInput, got %v", f, err)
 		}
 	}
-	if _, err := svc.ApplyCaseType(ctx, ApplyInput{CaseTypeCode: "X"}); !errors.Is(err, core.ErrInvalidInput) || repo.reached {
+	if _, err := svc.ApplyCaseType(ctx, ApplyInput{CaseTypeCode: "X"}); !errors.Is(err, apperr.ErrInvalidInput) || repo.reached {
 		t.Fatalf("apply without reason: want ErrInvalidInput, got %v", err)
 	}
 	if _, err := svc.ListDue(ctx, DueFilter{DueOn: " 2026-10-28 "}); err != nil || !repo.reached {

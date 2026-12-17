@@ -8,7 +8,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -66,7 +66,7 @@ func TestCirculationSteps(t *testing.T) {
 		t.Fatalf("only the first step gets tasks; steps renumbered: %+v %+v %+v", recA, recU, recB)
 	}
 	assertManagedTask(t, env, *recA.TaskID)
-	if _, _, err := env.circulationSvc.Respond(ctx, circulation.RespondInput{RecipientID: recB.ID, Response: circulation.ResponseFavorable, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.circulationSvc.Respond(ctx, circulation.RespondInput{RecipientID: recB.ID, Response: circulation.ResponseFavorable, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("answering before one's step opens: want ErrInvalidState, got %v", err)
 	}
 
@@ -78,7 +78,7 @@ func TestCirculationSteps(t *testing.T) {
 	if err != nil || doneTask.Status != task.StatusDone {
 		t.Fatalf("an answer completes the recipient's task: %+v (%v)", doneTask, err)
 	}
-	if _, _, err := env.circulationSvc.Respond(ctx, circulation.RespondInput{RecipientID: recA.ID, Response: circulation.ResponseUnfavorable, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.circulationSvc.Respond(ctx, circulation.RespondInput{RecipientID: recA.ID, Response: circulation.ResponseUnfavorable, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("answering twice: want ErrInvalidState, got %v", err)
 	}
 
@@ -92,7 +92,7 @@ func TestCirculationSteps(t *testing.T) {
 		t.Fatalf("the next recipient finds the task in \"my tasks\": %+v (%v)", mine, err)
 	}
 	closing := casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "fin"}
-	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("closing with an open circulation: want ErrInvalidState, got %v", err)
 	}
 
@@ -108,10 +108,10 @@ func TestCirculationSteps(t *testing.T) {
 func assertManagedTask(t *testing.T, env *testEnv, id uuid.UUID) {
 	t.Helper()
 	ctx := env.ctx
-	if _, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveComplete, testOperator, ""); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveComplete, testOperator, ""); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("completing a circulation task directly: want ErrInvalidState, got %v", err)
 	}
-	if _, _, err := env.taskSvc.Assign(ctx, id, task.Assignee{}, testOperator, ""); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.Assign(ctx, id, task.Assignee{}, testOperator, ""); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("reassigning a circulation task: want ErrInvalidState, got %v", err)
 	}
 	if _, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveStart, testOperator, ""); err != nil {
@@ -162,10 +162,10 @@ func TestCirculationCancel(t *testing.T) {
 	ghost := "it-ghost-" + uniqueToken()
 	bad := circulation.CreateInput{CaseID: c.ID, Title: "Inconnu", OperatorID: testOperator,
 		Recipients: []circulation.RecipientInput{{Assignee: task.Assignee{UserID: &ghost}}}}
-	if _, _, err := env.circulationSvc.Create(ctx, bad); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.circulationSvc.Create(ctx, bad); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an unknown recipient: want ErrInvalidInput, got %v", err)
 	}
-	if _, _, err := env.circulationSvc.Cancel(ctx, created.ID, testOperator, " "); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.circulationSvc.Cancel(ctx, created.ID, testOperator, " "); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("cancelling without a reason: want ErrInvalidInput, got %v", err)
 	}
 	cancelled, ev, err := env.circulationSvc.Cancel(ctx, created.ID, testOperator, "dossier retiré")
@@ -177,7 +177,7 @@ func TestCirculationCancel(t *testing.T) {
 		t.Fatalf("cancelling cancels the open tasks: %+v (%v)", tk, err)
 	}
 	answer := circulation.RespondInput{RecipientID: cancelled.Recipients[0].ID, Response: circulation.ResponseFavorable, OperatorID: testOperator}
-	if _, _, err := env.circulationSvc.Respond(ctx, answer); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.circulationSvc.Respond(ctx, answer); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("answering a cancelled circulation: want ErrInvalidState, got %v", err)
 	}
 	closing := casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "retiré"}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Limits of a citizen's answer or filing (the proto validates them too).
@@ -79,7 +80,7 @@ func NewService(repo Repository, log *slog.Logger, opts Options) (*Service, erro
 // and its id an active portal account.
 func (s *Service) Citizen(ctx context.Context, user *authadapter.AuthenticatedUser) (*Citizen, error) {
 	if !core.IsPortalUser(user) || user.AppUserID <= 0 {
-		return nil, fmt.Errorf("%w: the portal is for citizens", core.ErrPermissionDenied)
+		return nil, fmt.Errorf("%w: the portal is for citizens", apperr.ErrPermissionDenied)
 	}
 	return s.repo.Citizen(ctx, strconv.FormatInt(user.AppUserID, 10))
 }
@@ -89,7 +90,7 @@ func (s *Service) ListRequests(ctx context.Context, c *Citizen) ([]*Request, err
 	return s.repo.ListRequests(ctx, c)
 }
 
-// RequestDetail returns one of the citizen's requests (core.ErrNotFound for any other case).
+// RequestDetail returns one of the citizen's requests (apperr.ErrNotFound for any other case).
 func (s *Service) RequestDetail(ctx context.Context, c *Citizen, caseID uuid.UUID) (*RequestDetail, error) {
 	return s.repo.RequestDetail(ctx, c, caseID)
 }
@@ -98,7 +99,7 @@ func (s *Service) RequestDetail(ctx context.Context, c *Citizen, caseID uuid.UUI
 func (s *Service) Answer(ctx context.Context, c *Citizen, in AnswerInput) (*RequestDetail, error) {
 	in.Text = strings.TrimSpace(in.Text)
 	if in.Text == "" || utf8.RuneCountInString(in.Text) > maxAnswerText {
-		return nil, fmt.Errorf("%w: the answer needs a text of at most %d characters", core.ErrInvalidInput, maxAnswerText)
+		return nil, fmt.Errorf("%w: the answer needs a text of at most %d characters", apperr.ErrInvalidInput, maxAnswerText)
 	}
 	if err := normalizeAttachments(in.Attachments); err != nil {
 		return nil, err
@@ -111,17 +112,17 @@ func (s *Service) Answer(ctx context.Context, c *Citizen, in AnswerInput) (*Requ
 // title, never the same file twice.
 func normalizeAttachments(list []Attachment) error {
 	if len(list) > maxAttachments {
-		return fmt.Errorf("%w: at most %d attachments", core.ErrInvalidInput, maxAttachments)
+		return fmt.Errorf("%w: at most %d attachments", apperr.ErrInvalidInput, maxAttachments)
 	}
 	seen := map[uuid.UUID]bool{}
 	for i := range list {
 		a := &list[i]
 		a.Title = strings.TrimSpace(a.Title)
 		if a.Title == "" || utf8.RuneCountInString(a.Title) > maxTitle || a.ContentBlobID == uuid.Nil {
-			return fmt.Errorf("%w: each attachment needs its upload and a title of at most %d characters", core.ErrInvalidInput, maxTitle)
+			return fmt.Errorf("%w: each attachment needs its upload and a title of at most %d characters", apperr.ErrInvalidInput, maxTitle)
 		}
 		if seen[a.ContentBlobID] {
-			return fmt.Errorf("%w: the same file is attached twice", core.ErrInvalidInput)
+			return fmt.Errorf("%w: the same file is attached twice", apperr.ErrInvalidInput)
 		}
 		seen[a.ContentBlobID] = true
 	}
@@ -140,11 +141,11 @@ func (s *Service) File(ctx context.Context, c *Citizen, in FilingInput) (*Reques
 	in.Text = strings.TrimSpace(in.Text)
 	switch {
 	case in.CaseTypeCode == "":
-		return nil, fmt.Errorf("%w: choose the kind of request", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: choose the kind of request", apperr.ErrInvalidInput)
 	case in.Title == "" || utf8.RuneCountInString(in.Title) > maxFilingTitle:
-		return nil, fmt.Errorf("%w: the request needs a subject of at most %d characters", core.ErrInvalidInput, maxFilingTitle)
+		return nil, fmt.Errorf("%w: the request needs a subject of at most %d characters", apperr.ErrInvalidInput, maxFilingTitle)
 	case in.Text == "" || utf8.RuneCountInString(in.Text) > maxAnswerText:
-		return nil, fmt.Errorf("%w: the request needs a text of at most %d characters", core.ErrInvalidInput, maxAnswerText)
+		return nil, fmt.Errorf("%w: the request needs a text of at most %d characters", apperr.ErrInvalidInput, maxAnswerText)
 	}
 	if err := normalizeAttachments(in.Attachments); err != nil {
 		return nil, err
@@ -161,7 +162,7 @@ func (s *Service) File(ctx context.Context, c *Citizen, in FilingInput) (*Reques
 func (s *Service) Withdraw(ctx context.Context, c *Citizen, in WithdrawInput) (*RequestDetail, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
 	if in.Reason == "" || utf8.RuneCountInString(in.Reason) > maxDisableNotes {
-		return nil, fmt.Errorf("%w: a reason is required (at most %d characters)", core.ErrInvalidInput, maxDisableNotes)
+		return nil, fmt.Errorf("%w: a reason is required (at most %d characters)", apperr.ErrInvalidInput, maxDisableNotes)
 	}
 	return s.repo.Withdraw(ctx, c, in)
 }
@@ -174,7 +175,7 @@ func (s *Service) SharedContent(ctx context.Context, c *Citizen, versionID uuid.
 // Share shares exactly one entry or document version with the requester of a case.
 func (s *Service) Share(ctx context.Context, in ShareInput) (*Share, *core.AuditEvent, error) {
 	if (in.EntryID == nil) == (in.DocumentVersionID == nil) || in.OperatorID == "" {
-		return nil, nil, fmt.Errorf("%w: share exactly one entry or one document version", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: share exactly one entry or one document version", apperr.ErrInvalidInput)
 	}
 	return s.repo.Share(ctx, in)
 }
@@ -188,7 +189,7 @@ func (s *Service) ListShares(ctx context.Context, caseID uuid.UUID) ([]*Share, b
 func (s *Service) CreateAccount(ctx context.Context, actorID uuid.UUID, externalID, operatorID string) (*Account, *core.AuditEvent, error) {
 	externalID = strings.TrimSpace(externalID)
 	if externalID == "" || utf8.RuneCountInString(externalID) > maxExternalID {
-		return nil, nil, fmt.Errorf("%w: the external id is required (at most %d characters)", core.ErrInvalidInput, maxExternalID)
+		return nil, nil, fmt.Errorf("%w: the external id is required (at most %d characters)", apperr.ErrInvalidInput, maxExternalID)
 	}
 	return s.repo.CreateAccount(ctx, actorID, externalID, operatorID)
 }
@@ -197,7 +198,7 @@ func (s *Service) CreateAccount(ctx context.Context, actorID uuid.UUID, external
 func (s *Service) DisableAccount(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Account, *core.AuditEvent, error) {
 	reason = strings.TrimSpace(reason)
 	if reason == "" || utf8.RuneCountInString(reason) > maxDisableNotes {
-		return nil, nil, fmt.Errorf("%w: a reason is required (at most %d characters)", core.ErrInvalidInput, maxDisableNotes)
+		return nil, nil, fmt.Errorf("%w: a reason is required (at most %d characters)", apperr.ErrInvalidInput, maxDisableNotes)
 	}
 	return s.repo.DisableAccount(ctx, id, operatorID, reason)
 }

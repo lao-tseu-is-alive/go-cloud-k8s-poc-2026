@@ -20,6 +20,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -49,7 +50,7 @@ func (s *Service) assemble(ctx context.Context, exp *Export, viewer core.Viewer,
 	}
 	rels, err := collectPages(func(offset int) ([]*core.SubjectRelationship, error) {
 		res, err := s.sources.Core.ListRelationships(ctx, core.RelationshipFilter{
-			Viewer: viewer, SubjectID: exp.CaseID, BothDirections: true, Limit: core.MaxPageSize, Offset: offset,
+			Viewer: viewer, SubjectID: exp.CaseID, BothDirections: true, Limit: sqlkit.MaxPageSize, Offset: offset,
 		})
 		return res.Relationships, err
 	})
@@ -72,7 +73,7 @@ func (s *Service) addCaseContents(ctx context.Context, m *goelandv1.CaseExportMa
 	entries, err := collectPages(func(offset int) ([]*timeline.Entry, error) {
 		res, err := s.sources.Timeline.List(ctx, timeline.ListFilter{
 			CaseID: exp.CaseID, IncludeWithdrawn: true, ViewerID: exp.RequestedBy,
-			MaxVisibility: timeline.MaxVisibility(level), Limit: core.MaxPageSize, Offset: offset,
+			MaxVisibility: timeline.MaxVisibility(level), Limit: sqlkit.MaxPageSize, Offset: offset,
 		})
 		return res.Entries, err
 	})
@@ -80,7 +81,7 @@ func (s *Service) addCaseContents(ctx context.Context, m *goelandv1.CaseExportMa
 		return fmt.Errorf("list timeline: %w", err)
 	}
 	tasks, err := collectPages(func(offset int) ([]*task.Task, error) {
-		res, err := s.sources.Tasks.ListCase(ctx, task.CaseFilter{CaseID: exp.CaseID, Limit: core.MaxPageSize, Offset: offset})
+		res, err := s.sources.Tasks.ListCase(ctx, task.CaseFilter{CaseID: exp.CaseID, Limit: sqlkit.MaxPageSize, Offset: offset})
 		return res.Tasks, err
 	})
 	if err != nil {
@@ -134,7 +135,7 @@ func (s *Service) addDocuments(ctx context.Context, a *assembly, caseID uuid.UUI
 func (s *Service) addHistory(ctx context.Context, a *assembly, caseID uuid.UUID, rels []*core.SubjectRelationship) error {
 	for _, id := range append([]uuid.UUID{caseID}, a.documents...) {
 		events, err := collectPages(func(offset int) ([]*core.AuditEvent, error) {
-			res, err := s.sources.Core.ListAuditEvents(ctx, core.AuditFilter{SubjectID: id, Limit: core.MaxPageSize, Offset: offset})
+			res, err := s.sources.Core.ListAuditEvents(ctx, core.AuditFilter{SubjectID: id, Limit: sqlkit.MaxPageSize, Offset: offset})
 			return res.Events, err
 		})
 		if err != nil {
@@ -273,13 +274,13 @@ func hideStorageRef(v *goelandv1.DocumentVersion) {
 // collectPages calls fetch with growing offsets until a short page.
 func collectPages[T any](fetch func(offset int) ([]T, error)) ([]T, error) {
 	var all []T
-	for offset := 0; ; offset += core.MaxPageSize {
+	for offset := 0; ; offset += sqlkit.MaxPageSize {
 		page, err := fetch(offset)
 		if err != nil {
 			return nil, err
 		}
 		all = append(all, page...)
-		if len(page) < core.MaxPageSize {
+		if len(page) < sqlkit.MaxPageSize {
 			return all, nil
 		}
 	}

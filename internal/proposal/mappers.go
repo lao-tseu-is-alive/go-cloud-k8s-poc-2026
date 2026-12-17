@@ -8,6 +8,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // DomainToProto maps a proposal to its wire form.
@@ -98,14 +99,14 @@ func ContentFromProto(in *goelandv1.ProposalContent) (*Content, error) {
 		a, err := AnswerFromProto(v.CirculationAnswer.RecipientId, v.CirculationAnswer.Response, v.CirculationAnswer.Text)
 		return &Content{Answer: a}, err
 	default:
-		return nil, fmt.Errorf("%w: a timeline draft is decided in the case timeline", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a timeline draft is decided in the case timeline", apperr.ErrInvalidInput)
 	}
 }
 
 // TaskFromProto reads a proposed task.
 func TaskFromProto(in *goelandv1.TaskProposal) (*TaskPayload, error) {
 	if in == nil {
-		return nil, fmt.Errorf("%w: the task is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: the task is required", apperr.ErrInvalidInput)
 	}
 	unit, err := core.OptionalUUID(in.AssigneeOrgUnitId)
 	if err != nil {
@@ -122,7 +123,7 @@ func TaskFromProto(in *goelandv1.TaskProposal) (*TaskPayload, error) {
 // RelationshipFromProto reads a proposed link.
 func RelationshipFromProto(in *goelandv1.RelationshipProposal) (*RelationshipPayload, error) {
 	if in == nil {
-		return nil, fmt.Errorf("%w: the link is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: the link is required", apperr.ErrInvalidInput)
 	}
 	source, err := core.ParseUUID(in.SourceSubjectId)
 	if err != nil {

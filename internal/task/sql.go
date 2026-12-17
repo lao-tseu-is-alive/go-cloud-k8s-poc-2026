@@ -3,7 +3,7 @@ package task
 import (
 	"strings"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // SQL fragments for the task repository. Column projections are the single
@@ -110,7 +110,7 @@ RETURNING ` + rawTaskColumns + `;`
 
 // taskSortFields are the sortable columns of the task lists (GLD-055): the
 // case and assignee labels are output columns of readTaskColumns.
-var taskSortFields = map[string]core.SortField{
+var taskSortFields = map[string]sqlkit.SortField{
 	"title":    {Expr: "t.title"},
 	"case":     {Expr: "case_label"},
 	"assignee": {Expr: "assignee_label", Nullable: true},
@@ -120,11 +120,11 @@ var taskSortFields = map[string]core.SortField{
 
 // taskOrders holds the ORDER BY clause of each sort; the zero Sort is the
 // list's own default order.
-func taskOrders(defaultOrder string) map[core.Sort]string {
-	orders := core.SortedQueries(taskSortFields, func(f core.SortField, desc bool) string {
-		return "\nORDER BY " + f.Expr + core.OrderDirection(f.Order(desc)) + ", t.id"
+func taskOrders(defaultOrder string) map[sqlkit.Sort]string {
+	orders := sqlkit.SortedQueries(taskSortFields, func(f sqlkit.SortField, desc bool) string {
+		return "\nORDER BY " + f.Expr + sqlkit.OrderDirection(f.Order(desc)) + ", t.id"
 	})
-	orders[core.Sort{}] = defaultOrder
+	orders[sqlkit.Sort{}] = defaultOrder
 	return orders
 }
 
@@ -136,8 +136,8 @@ WHERE t.case_id = @case_id
   AND (cardinality(@statuses::smallint[]) = 0 OR t.status = ANY(@statuses::smallint[]))`, pendingFirst)
 
 // sortedTaskQueries appends each sort's ORDER BY and the page to query.
-func sortedTaskQueries(query, defaultOrder string) map[core.Sort]string {
-	out := map[core.Sort]string{}
+func sortedTaskQueries(query, defaultOrder string) map[sqlkit.Sort]string {
+	out := map[sqlkit.Sort]string{}
 	for sort, order := range taskOrders(defaultOrder) {
 		out[sort] = query + order + "\nLIMIT @limit OFFSET @offset;"
 	}

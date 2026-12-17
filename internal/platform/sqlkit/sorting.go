@@ -1,9 +1,11 @@
-package core
+package sqlkit
 
 import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Sort is the order of a list (a sortable column of the UI): one of the
@@ -18,14 +20,14 @@ type Sort struct {
 
 // ParseOrderBy reads an order_by request field, "<field>" or "<field> asc|desc"
 // (AIP-132), against the fields a list allows; an empty value gives def. An
-// unknown field or direction is ErrInvalidInput.
+// unknown field or direction is apperr.ErrInvalidInput.
 func ParseOrderBy(orderBy string, allowed []string, def Sort) (Sort, error) {
 	parts := strings.Fields(strings.ToLower(orderBy))
 	if len(parts) == 0 {
 		return def, nil
 	}
 	if len(parts) > 2 || !slices.Contains(allowed, parts[0]) {
-		return Sort{}, fmt.Errorf("%w: order_by must be one of %s, optionally followed by asc or desc", ErrInvalidInput, strings.Join(allowed, ", "))
+		return Sort{}, fmt.Errorf("%w: order_by must be one of %s, optionally followed by asc or desc", apperr.ErrInvalidInput, strings.Join(allowed, ", "))
 	}
 	s := Sort{Field: parts[0]}
 	if len(parts) == 2 {
@@ -34,7 +36,7 @@ func ParseOrderBy(orderBy string, allowed []string, def Sort) (Sort, error) {
 		case "desc":
 			s.Desc = true
 		default:
-			return Sort{}, fmt.Errorf("%w: the order_by direction must be asc or desc", ErrInvalidInput)
+			return Sort{}, fmt.Errorf("%w: the order_by direction must be asc or desc", apperr.ErrInvalidInput)
 		}
 	}
 	return s, nil

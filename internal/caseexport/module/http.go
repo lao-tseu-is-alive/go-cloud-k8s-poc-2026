@@ -14,6 +14,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 )
@@ -55,11 +56,11 @@ func exportContentHandler(exports *caseexport.Service, log *slog.Logger) http.Ha
 // writeExportError maps an archive opening error to an HTTP answer.
 func writeExportError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
-	case errors.Is(err, core.ErrNotFound):
+	case errors.Is(err, apperr.ErrNotFound):
 		observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "export not found"})
-	case errors.Is(err, core.ErrPermissionDenied):
+	case errors.Is(err, apperr.ErrPermissionDenied):
 		observability.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
-	case errors.Is(err, core.ErrInvalidState):
+	case errors.Is(err, apperr.ErrInvalidState):
 		observability.WriteJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 	default:
 		log.Error("export download: open archive failed", "error", err)

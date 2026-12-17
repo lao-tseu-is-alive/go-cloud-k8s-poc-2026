@@ -6,6 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
 )
 
@@ -27,14 +28,14 @@ func TestMapError(t *testing.T) {
 		err  error
 		want connect.Code
 	}{
-		{"invalid", ErrInvalidInput, connect.CodeInvalidArgument},
-		{"not found", ErrNotFound, connect.CodeNotFound},
-		{"unauthenticated", ErrUnauthenticated, connect.CodeUnauthenticated},
-		{"conflict", ErrConflict, connect.CodeAlreadyExists},
-		{"kind mismatch", ErrKindMismatch, connect.CodeFailedPrecondition},
-		{"locked", ErrLocked, connect.CodeFailedPrecondition},
-		{"deleted", ErrDeleted, connect.CodeFailedPrecondition},
-		{"invalid state", ErrInvalidState, connect.CodeFailedPrecondition},
+		{"invalid", apperr.ErrInvalidInput, connect.CodeInvalidArgument},
+		{"not found", apperr.ErrNotFound, connect.CodeNotFound},
+		{"unauthenticated", apperr.ErrUnauthenticated, connect.CodeUnauthenticated},
+		{"conflict", apperr.ErrConflict, connect.CodeAlreadyExists},
+		{"kind mismatch", apperr.ErrKindMismatch, connect.CodeFailedPrecondition},
+		{"locked", apperr.ErrLocked, connect.CodeFailedPrecondition},
+		{"deleted", apperr.ErrDeleted, connect.CodeFailedPrecondition},
+		{"invalid state", apperr.ErrInvalidState, connect.CodeFailedPrecondition},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

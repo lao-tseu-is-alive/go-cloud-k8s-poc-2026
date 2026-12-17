@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Elimination of cases (GLD-077): executing an approved DESTROY bordereau
@@ -69,7 +70,7 @@ func lockUnheldCaseTx(ctx context.Context, tx pgx.Tx, caseID uuid.UUID) error {
 		return fmt.Errorf("read hold: %w", err)
 	}
 	if held {
-		return fmt.Errorf("%w: case %s was put on legal hold; reject it or release the hold", core.ErrInvalidState, caseID)
+		return fmt.Errorf("%w: case %s was put on legal hold; reject it or release the hold", apperr.ErrInvalidState, caseID)
 	}
 	return nil
 }
@@ -151,7 +152,7 @@ func recordOutcomeTx(ctx context.Context, tx pgx.Tx, b *Bordereau, item *Item, o
 		return fmt.Errorf("record outcome: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("%w: the retention of case %s is no longer running", core.ErrInvalidState, item.CaseID)
+		return fmt.Errorf("%w: the retention of case %s is no longer running", apperr.ErrInvalidState, item.CaseID)
 	}
 	return nil
 }

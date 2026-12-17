@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // OutboxChannel is the PostgreSQL notification channel that wakes the outbox
@@ -91,7 +93,7 @@ type OutboxStatus struct {
 
 // insertOutboxEventTx announces the audit event ev to the outbox consumers,
 // in the transaction of q (called by InsertAuditEventTx only).
-func insertOutboxEventTx(ctx context.Context, q Querier, ev *AuditEvent) error {
+func insertOutboxEventTx(ctx context.Context, q sqlkit.Querier, ev *AuditEvent) error {
 	_, err := q.Exec(ctx, insertOutboxEventSQL, pgx.NamedArgs{
 		"subject_id":     ev.SubjectID,
 		"event_type":     ev.EventType,
@@ -159,7 +161,7 @@ func (s *Service) OutboxStatus(ctx context.Context) (OutboxStatus, error) {
 // them when all) on behalf of operator, and returns how many.
 func (s *Service) ReplayOutbox(ctx context.Context, operator string, ids []uuid.UUID, all bool) (int32, error) {
 	if all == (len(ids) > 0) {
-		return 0, fmt.Errorf("%w: give either event ids or all", ErrInvalidInput)
+		return 0, fmt.Errorf("%w: give either event ids or all", apperr.ErrInvalidInput)
 	}
 	n, err := s.repo.ReplayOutbox(ctx, ids, all)
 	if err != nil {

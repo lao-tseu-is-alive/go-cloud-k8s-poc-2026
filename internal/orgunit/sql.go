@@ -1,6 +1,9 @@
 package orgunit
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+)
 
 // SQL fragments for the org unit repository. Column projections are the single
 // source of truth for pgx named scanning (columns map to `db` tags); they are
@@ -94,7 +97,7 @@ SELECT ` + unitColumns + `,
 COUNT(*) OVER() AS total_count
 FROM org_unit u
 WHERE (@query = ''
-       OR ` + core.TextMatchSQL("u.search_vector") + `
+       OR ` + sqlkit.TextMatchSQL("u.search_vector") + `
        OR lower(u.abbreviation) = lower(@query)
        OR (u.external_ref <> '' AND u.external_ref = @query))
   AND (@include_dissolved OR u.dissolved_at IS NULL)

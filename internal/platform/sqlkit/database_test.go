@@ -1,4 +1,4 @@
-package core
+package sqlkit
 
 import (
 	"context"
@@ -8,13 +8,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestMapDBError(t *testing.T) {
 	unique := fmt.Errorf("insert: %w", &pgconn.PgError{Code: PgUniqueViolation, ConstraintName: "idx_x"})
 	translate := func(pgErr *pgconn.PgError) error {
 		if pgErr.Code == PgUniqueViolation {
-			return fmt.Errorf("%w: duplicate (%s)", ErrConflict, pgErr.ConstraintName)
+			return fmt.Errorf("%w: duplicate (%s)", apperr.ErrConflict, pgErr.ConstraintName)
 		}
 		return nil
 	}
@@ -26,8 +27,8 @@ func TestMapDBError(t *testing.T) {
 		want error
 	}{
 		{"nil stays nil", nil, nil},
-		{"no rows is not found", fmt.Errorf("get: %w", pgx.ErrNoRows), ErrNotFound},
-		{"translated code", unique, ErrConflict},
+		{"no rows is not found", fmt.Errorf("get: %w", pgx.ErrNoRows), apperr.ErrNotFound},
+		{"translated code", unique, apperr.ErrConflict},
 		{"untranslated code unchanged", check, check},
 		{"other error unchanged", other, other},
 	}

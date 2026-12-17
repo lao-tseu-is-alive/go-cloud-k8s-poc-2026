@@ -23,6 +23,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
@@ -184,11 +185,11 @@ func contentRequest(r *http.Request) (uuid.UUID, *uuid.UUID, error) {
 // 404 and 403, like the Connect API.
 func writeContentError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
-	case errors.Is(err, core.ErrNotFound):
+	case errors.Is(err, apperr.ErrNotFound):
 		observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "document content not found"})
-	case errors.Is(err, core.ErrPermissionDenied):
+	case errors.Is(err, apperr.ErrPermissionDenied):
 		observability.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
-	case errors.Is(err, core.ErrInvalidInput):
+	case errors.Is(err, apperr.ErrInvalidInput):
 		observability.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	default:
 		log.Error("download: read content failed", "error", err)

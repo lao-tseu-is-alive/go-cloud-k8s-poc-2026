@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Access log (GLD-089, extending the sensitive read audit GLD-033, spec v2
@@ -123,22 +124,22 @@ type AccessAuditFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Sort is the order of the log (accessAuditSortFields); the zero value is the default.
-	Sort Sort
+	Sort sqlkit.Sort
 }
 
 // AccessAuditResult is a page of the access log.
 type AccessAuditResult struct {
 	// Events is the requested page.
 	Events []*AccessAuditEvent
-	// TotalSize is the number of matching rows, at most MaxCountedTotal.
+	// TotalSize is the number of matching rows, at most sqlkit.MaxCountedTotal.
 	TotalSize int32
 	// TotalCapped reports that TotalSize is a lower bound.
 	TotalCapped bool
 }
 
 // RequireAuditedTx requires need from access; a refusal is recorded (DENIED)
-// before ErrPermissionDenied is returned.
-func RequireAuditedTx(ctx context.Context, q Querier, userID string, access Access, need Level, action AccessAction) error {
+// before apperr.ErrPermissionDenied is returned.
+func RequireAuditedTx(ctx context.Context, q sqlkit.Querier, userID string, access Access, need Level, action AccessAction) error {
 	denied := access.Require(need)
 	if denied == nil {
 		return nil
@@ -151,18 +152,18 @@ func RequireAuditedTx(ctx context.Context, q Querier, userID string, access Acce
 
 // RecordGrantedAccessTx records an allowed access (versionID names the
 // downloaded version, nil otherwise).
-func RecordGrantedAccessTx(ctx context.Context, q Querier, userID string, access Access, action AccessAction, versionID *uuid.UUID) error {
+func RecordGrantedAccessTx(ctx context.Context, q sqlkit.Querier, userID string, access Access, action AccessAction, versionID *uuid.UUID) error {
 	return insertAccessAuditTx(ctx, q, userID, access, action, AccessGranted, versionID)
 }
 
 // RecordAccessTx records an access with its outcome (a case export, GLD-029).
-func RecordAccessTx(ctx context.Context, q Querier, userID string, access Access, action AccessAction, outcome AccessOutcome) error {
+func RecordAccessTx(ctx context.Context, q sqlkit.Querier, userID string, access Access, action AccessAction, outcome AccessOutcome) error {
 	return insertAccessAuditTx(ctx, q, userID, access, action, outcome, nil)
 }
 
 // AuditedAccessTx is EnsureAccessTx for a logged access: it requires need on
 // subjectID and records action, allowed or refused. It returns the caller's access.
-func AuditedAccessTx(ctx context.Context, q Querier, userID string, subjectID uuid.UUID, need Level, action AccessAction) (Access, error) {
+func AuditedAccessTx(ctx context.Context, q sqlkit.Querier, userID string, subjectID uuid.UUID, need Level, action AccessAction) (Access, error) {
 	access, err := EffectiveAccessTx(ctx, q, userID, subjectID)
 	if err != nil {
 		return Access{}, err
@@ -174,14 +175,14 @@ func AuditedAccessTx(ctx context.Context, q Querier, userID string, subjectID uu
 }
 
 // RecordWriteDeniedTx records a change of a subject refused to userID.
-func RecordWriteDeniedTx(ctx context.Context, q Querier, userID string, access Access) error {
+func RecordWriteDeniedTx(ctx context.Context, q sqlkit.Querier, userID string, access Access) error {
 	return insertAccessAuditTx(ctx, q, userID, access, AccessWriteDenied, AccessDenied, nil)
 }
 
 // insertAccessAuditTx writes one access_audit_event row, unless the same
 // access was recorded within AccessLogWindow (an export always is, and every
 // access in a WithEveryAccessLogged context).
-func insertAccessAuditTx(ctx context.Context, q Querier, userID string, access Access, action AccessAction, outcome AccessOutcome, versionID *uuid.UUID) error {
+func insertAccessAuditTx(ctx context.Context, q sqlkit.Querier, userID string, access Access, action AccessAction, outcome AccessOutcome, versionID *uuid.UUID) error {
 	window := AccessLogWindow
 	if every, _ := ctx.Value(everyAccessKey{}).(bool); every || action == AccessExport {
 		window = 0
@@ -199,12 +200,12 @@ func insertAccessAuditTx(ctx context.Context, q Querier, userID string, access A
 
 // ListAccessAudit pages the access log; the caller has checked who may read it.
 func (s *Service) ListAccessAudit(ctx context.Context, filter AccessAuditFilter) (AccessAuditResult, error) {
-	limit, err := NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return AccessAuditResult{}, err
 	}
 	filter.Limit, filter.Offset = limit, max(filter.Offset, 0)
-	if filter.Sort, err = ParseOrderBy(filter.OrderBy, SortNames(accessAuditSortFields), defaultAccessAuditSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(accessAuditSortFields), defaultAccessAuditSort); err != nil {
 		return AccessAuditResult{}, err
 	}
 	return s.repo.ListAccessAudit(ctx, filter)
@@ -212,10 +213,10 @@ func (s *Service) ListAccessAudit(ctx context.Context, filter AccessAuditFilter)
 
 // ListAccessAudit returns a page of the access log.
 func (r *PostgresRepository) ListAccessAudit(ctx context.Context, filter AccessAuditFilter) (AccessAuditResult, error) {
-	rows, err := r.pool.Query(ctx, SortedQuery(listAccessAuditSQL, filter.Sort, defaultAccessAuditSort), filter.Viewer.AddTo(pgx.NamedArgs{
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(listAccessAuditSQL, filter.Sort, defaultAccessAuditSort), filter.Viewer.AddTo(pgx.NamedArgs{
 		"subject_id": filter.SubjectID, "user_id": filter.UserID, "action": string(filter.Action),
 		"outcome": string(filter.Outcome), "from": filter.From, "to": filter.To,
-		"count_limit": CountLimit, "limit": filter.Limit, "offset": filter.Offset,
+		"count_limit": sqlkit.CountLimit, "limit": filter.Limit, "offset": filter.Offset,
 	}))
 	if err != nil {
 		return AccessAuditResult{}, fmt.Errorf("list accesses: %w", err)
@@ -234,6 +235,6 @@ func (r *PostgresRepository) ListAccessAudit(ctx context.Context, filter AccessA
 		result.Events[i] = &event
 		result.TotalSize = listed[i].TotalCount
 	}
-	result.TotalSize, result.TotalCapped = CapTotal(result.TotalSize)
+	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, nil
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // The caller's activity (GLD-088, « Mon tableau de bord »): the subjects a user
@@ -36,7 +37,7 @@ type SubjectActivity struct {
 
 // SubjectActivitiesTx returns userID's last activity on each of ids, in the
 // order of ids; no query when ids is empty.
-func SubjectActivitiesTx(ctx context.Context, q Querier, userID string, ids []uuid.UUID) ([]SubjectActivity, error) {
+func SubjectActivitiesTx(ctx context.Context, q sqlkit.Querier, userID string, ids []uuid.UUID) ([]SubjectActivity, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

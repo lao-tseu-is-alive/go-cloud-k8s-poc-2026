@@ -28,7 +28,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
 - **case** (`internal/casefile`) — the affaire: `case_type` (with a business-reference
   namespace) + `case_file` → `CaseService`. Status lifecycle OPEN / IN_PROGRESS /
   SUSPENDED / CLOSED (`casefile.transitions`; closing and reopening need a reason, a
-  closed case is frozen → `core.ErrInvalidState` = FAILED_PRECONDITION), independent of
+  closed case is frozen → `apperr.ErrInvalidState` = FAILED_PRECONDITION), independent of
   any workflow. The reference is allocated in the type namespace by default
   (`2026-000123` in namespace `OPC`). Participants, documents and related cases are typed relationships.
 - **thing** (`internal/thing`) — business objects (parcel, building, street, tree...) →
@@ -94,7 +94,7 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   no creator grant, owned by that unit (MANAGE), a REQUESTER filing entry
   (`timeline.RecordRequesterFilingTx`), a shared acknowledgement and a triage task of origin PORTAL
   (people handle it like a manual one) for the unit; at most `GOELAND_PORTAL_MAX_FILINGS_PER_DAY`
-  per day (`core.ErrResourceExhausted`). While that task is OPEN it may withdraw the request
+  per day (`apperr.ErrResourceExhausted`). While that task is OPEN it may withdraw the request
   (`task.MoveTx` with `AsServer`, then `casefile.TransitionTx` to CLOSED). Import order: portal →
   casefile (never the reverse).
 - **access** (`internal/access`) — grants and security groups → `AccessService` (GLD-048). A grant gives
@@ -164,13 +164,13 @@ Design new domains as first-class subjects that reuse the core primitives.
 
 ## Lists, searches and relationship panels
 
-**Volume (GLD-053):** a search or list over a growing table uses `core.CappedPageSQL` (matches
+**Volume (GLD-053):** a search or list over a growing table uses `sqlkit.CappedPageSQL` (matches
 in index order up to 10 001, the page taken from them, `TotalCapped` reported) with the governance
 joined by `core.MetadataLateralSQL` (a plain join let the planner hash-join every subject), and an
 index on its sort key; detail pages page their relationships (`usePagedRelationships`) instead of
 `includeRelationships`. Measure on the imported data before calling a list fast. A list is
-sortable (GLD-055): a paged one takes `order_by` (a `core.SortField` whitelist built with
-`core.SortedQueries`, NOT NULL keys indexed; mark nullable keys `Nullable`), a short one sorts in
+sortable (GLD-055): a paged one takes `order_by` (a `sqlkit.SortField` whitelist built with
+`sqlkit.SortedQueries`, NOT NULL keys indexed; mark nullable keys `Nullable`), a short one sorts in
 the browser (`utils/listSort.ts`); its headers are `SortableHeader`. A sort key read from another
 table is a scalar subquery, not a join (GLD-056: joined, the planner sorted all of `subject_ref`
 to find the first labels of one subject's relationships).
@@ -194,7 +194,7 @@ configured source's origin only (`mapTileOrigins` in `internal/app/headers.go`):
 `subject_ref` itself (label + business reference, kept current by `core.UpdateSubjectLabelTx`), so a
 new kind is searchable without code; `idx_subject_ref_search` (migration `0032`) indexes it per kind
 and `core.subjectSearchVectorSQL` must stay identical to its expression. Every text search matches the
-start of each word through `core.PrefixTSQuery` / `core.TextMatchSQL` (`@text_query`): use them in a
+start of each word through `sqlkit.PrefixTSQuery` / `sqlkit.TextMatchSQL` (`@text_query`): use them in a
 new search instead of `plainto_tsquery`. The SPA field is `components/GlobalSearch.vue`; the results
 page shows one tab per kind holding that kind's list.
 
@@ -204,7 +204,7 @@ on `usePagedSearch`, which keeps the filters in the URL (`utils/routeFilters.ts`
 search a history entry), and lay out their filters in `SearchFilterCard` (secondary ones behind
 « Plus de filtres »). Every list filters on the creation day and creator (`core.RecordFilter`,
 `RecordFilterFields.vue`; `created_by` is indexed, migration `0033`), cases also on their opening day
-and documents on their official date (`core.DateRange`, days in Europe/Zurich). A new list reuses them.
+and documents on their official date (`sqlkit.DateRange`, days in Europe/Zurich). A new list reuses them.
 With `my_activity` (GLD-088, « Mon tableau de bord » at `/home`) a list keeps what the caller changed
 (audit) or consulted (access log): `RecordFilter.ActivityOf` is set by the adapter from the caller
 (`MyActivityRequest`, default order `my_activity desc`, `core.MyActivitySortField`), and the response

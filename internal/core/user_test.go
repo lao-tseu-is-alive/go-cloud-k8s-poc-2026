@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // fakeVerifier returns a copy of user, or err.
@@ -121,7 +122,7 @@ func TestRecordingVerifierIsBestEffort(t *testing.T) {
 	if _, err := v.VerifyBearerToken(context.Background(), "t"); !errors.Is(err, authadapter.ErrInvalidToken) || len(bad.profiles) != 0 {
 		t.Fatalf("an invalid token must fail without recording: %v", err)
 	}
-	if _, err := NewRecordingVerifier(nil, bad, nil, nil); !errors.Is(err, ErrInvalidInput) {
+	if _, err := NewRecordingVerifier(nil, bad, nil, nil); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("nil verifier: want ErrInvalidInput, got %v", err)
 	}
 }

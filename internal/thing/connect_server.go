@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated ThingService contract.
@@ -121,7 +122,7 @@ func (s *ConnectServer) SearchThings(ctx context.Context, req *connect.Request[g
 	if err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -156,7 +157,7 @@ func (s *ConnectServer) SearchThings(ctx context.Context, req *connect.Request[g
 		return nil, err
 	}
 	return connect.NewResponse(&goelandv1.SearchThingsResponse{
-		Things: out, NextPageToken: core.NextPageToken(offset, len(out), result.TotalSize), TotalSize: result.TotalSize, TotalSizeCapped: result.TotalCapped,
+		Things: out, NextPageToken: sqlkit.NextPageToken(offset, len(out), result.TotalSize), TotalSize: result.TotalSize, TotalSizeCapped: result.TotalCapped,
 		MyActivity: activity,
 	}), nil
 }

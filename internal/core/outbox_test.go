@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"testing"
 	"time"
 )
@@ -36,7 +37,7 @@ func (c namedConsumer) Handle(context.Context, *OutboxEvent) error {
 
 func TestOutboxConsumerNames(t *testing.T) {
 	for _, consumers := range [][]OutboxConsumer{{namedConsumer{}}, {namedConsumer{name: "a"}, namedConsumer{name: "a"}}, {nil}} {
-		if _, err := NewOutboxWorker(nil, OutboxConfig{}, nil, consumers...); !errors.Is(err, ErrInvalidInput) {
+		if _, err := NewOutboxWorker(nil, OutboxConfig{}, nil, consumers...); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("NewOutboxWorker(%v) = %v, want ErrInvalidInput", consumers, err)
 		}
 	}

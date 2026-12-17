@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // TestActorAddressesAndBranch covers typed addresses with a principal one, a
@@ -131,7 +132,7 @@ func TestActorUpdateRejectsOtherKind(t *testing.T) {
 	last, first, salutation := "Muster", "", actor.SalutationUnspecified
 	if _, _, err := env.actorSvc.Update(env.ctx, org.ID, actor.UpdateInput{
 		LastName: &last, FirstName: &first, Salutation: &salutation, OperatorID: testOperator,
-	}); !errors.Is(err, core.ErrInvalidInput) {
+	}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("person details on an organization: want ErrInvalidInput, got %v", err)
 	}
 	person, _, err := env.actorSvc.Create(env.ctx, actor.CreateInput{ActorKind: actor.KindPerson, LastName: "Kind" + uniqueToken(), OperatorID: testOperator})
@@ -139,7 +140,7 @@ func TestActorUpdateRejectsOtherKind(t *testing.T) {
 		t.Fatalf("create person: %v", err)
 	}
 	legal := "Personne SA"
-	if _, _, err := env.actorSvc.Update(env.ctx, person.ID, actor.UpdateInput{LegalName: &legal, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.actorSvc.Update(env.ctx, person.ID, actor.UpdateInput{LegalName: &legal, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("organization details on a person: want ErrInvalidInput, got %v", err)
 	}
 }

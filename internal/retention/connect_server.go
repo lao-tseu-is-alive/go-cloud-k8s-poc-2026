@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated RetentionService contract.
@@ -159,7 +160,7 @@ func (s *ConnectServer) ListDueRetentions(ctx context.Context, req *connect.Requ
 	if _, err := core.RequireCaller(ctx, core.ScopeRecords); err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -190,7 +191,7 @@ func (s *ConnectServer) ListDueRetentions(ctx context.Context, req *connect.Requ
 		out = append(out, due)
 	}
 	return connect.NewResponse(&goelandv1.ListDueRetentionsResponse{
-		Retentions: out, NextPageToken: core.NextPageToken(offset, len(out), res.TotalSize), TotalSize: res.TotalSize,
+		Retentions: out, NextPageToken: sqlkit.NextPageToken(offset, len(out), res.TotalSize), TotalSize: res.TotalSize,
 	}), nil
 }
 
@@ -240,7 +241,7 @@ func (s *ConnectServer) ListDispositionBordereaux(ctx context.Context, req *conn
 	if _, err := core.RequireCaller(ctx, core.ScopeRecords); err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -253,7 +254,7 @@ func (s *ConnectServer) ListDispositionBordereaux(ctx context.Context, req *conn
 		out = append(out, BordereauToProto(b))
 	}
 	return connect.NewResponse(&goelandv1.ListDispositionBordereauxResponse{
-		Bordereaux: out, NextPageToken: core.NextPageToken(offset, len(out), res.TotalSize), TotalSize: res.TotalSize,
+		Bordereaux: out, NextPageToken: sqlkit.NextPageToken(offset, len(out), res.TotalSize), TotalSize: res.TotalSize,
 	}), nil
 }
 

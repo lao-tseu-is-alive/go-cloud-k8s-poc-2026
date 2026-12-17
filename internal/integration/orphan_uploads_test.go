@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // TestOrphanUploadCollection covers GLD-045: the bytes of an upload no version
@@ -45,7 +45,7 @@ func TestOrphanUploadCollection(t *testing.T) {
 	}
 
 	_, err = env.docSvc.Create(env.ctx, document.CreateInput{DocumentTypeCode: "PLAN", Title: "Trop tard " + uniqueToken(), ContentBlobID: &orphan.ID, OperatorID: testOperator})
-	if !errors.Is(err, core.ErrInvalidState) {
+	if !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("attaching destroyed bytes is refused: %v", err)
 	}
 	assertSameUploadRestoresBytes(t, env, collector, orphan, orphanText)

@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -40,10 +42,10 @@ var ErrNoContentStore = errors.New("document service has no content store")
 // slog.Default.
 func NewService(repo Repository, coreSvc *core.Service, store blobstore.Store, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if coreSvc == nil {
-		return nil, fmt.Errorf("%w: core service is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: core service is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -90,16 +92,16 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 	in.Title = strings.TrimSpace(in.Title)
 	in.DocumentTypeCode = strings.TrimSpace(in.DocumentTypeCode)
 	if in.Title == "" {
-		return CreateResult{}, fmt.Errorf("%w: title is required", core.ErrInvalidInput)
+		return CreateResult{}, fmt.Errorf("%w: title is required", apperr.ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(in.Title) > MaxTitleLength {
-		return CreateResult{}, fmt.Errorf("%w: title exceeds %d characters", core.ErrInvalidInput, MaxTitleLength)
+		return CreateResult{}, fmt.Errorf("%w: title exceeds %d characters", apperr.ErrInvalidInput, MaxTitleLength)
 	}
 	if utf8.RuneCountInString(in.Description) > MaxDescriptionLength {
-		return CreateResult{}, fmt.Errorf("%w: description exceeds %d characters", core.ErrInvalidInput, MaxDescriptionLength)
+		return CreateResult{}, fmt.Errorf("%w: description exceeds %d characters", apperr.ErrInvalidInput, MaxDescriptionLength)
 	}
 	if in.DocumentTypeCode == "" {
-		return CreateResult{}, fmt.Errorf("%w: document_type_code is required", core.ErrInvalidInput)
+		return CreateResult{}, fmt.Errorf("%w: document_type_code is required", apperr.ErrInvalidInput)
 	}
 	// Complete the governance/identity input consistently with the document.
 	in.Governance.Kind = core.SubjectKindDocument
@@ -110,7 +112,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 		in.Governance.OwnerUserID = in.OperatorID
 	}
 	if in.PageCount < 0 {
-		return CreateResult{}, fmt.Errorf("%w: page_count must not be negative", core.ErrInvalidInput)
+		return CreateResult{}, fmt.Errorf("%w: page_count must not be negative", apperr.ErrInvalidInput)
 	}
 	res, err := s.repo.Create(ctx, in)
 	if err != nil {
@@ -123,7 +125,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 // Get loads a document by id.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Document, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -147,10 +149,10 @@ func (s *Service) RecentAudit(ctx context.Context, id uuid.UUID) ([]*core.AuditE
 // the document is locked or deleted). The content may repeat an earlier version's.
 func (s *Service) AddVersion(ctx context.Context, documentID uuid.UUID, in VersionInput) (*Document, *Version, *core.AuditEvent, error) {
 	if documentID == uuid.Nil {
-		return nil, nil, nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, nil, nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	if in.PageCount < 0 {
-		return nil, nil, nil, fmt.Errorf("%w: page_count must not be negative", core.ErrInvalidInput)
+		return nil, nil, nil, fmt.Errorf("%w: page_count must not be negative", apperr.ErrInvalidInput)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	doc, version, ev, err := s.repo.AddVersion(ctx, documentID, in)
@@ -164,24 +166,24 @@ func (s *Service) AddVersion(ctx context.Context, documentID uuid.UUID, in Versi
 // ListVersions returns the versions of a document, newest first.
 func (s *Service) ListVersions(ctx context.Context, documentID uuid.UUID) ([]*Version, error) {
 	if documentID == uuid.Nil {
-		return nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.ListVersions(ctx, documentID)
 }
 
 // Content returns the blob of a document version (the current one when
 // versionID is nil) for download: operatorID needs READ on the document, and a
-// version without stored bytes is core.ErrNotFound.
+// version without stored bytes is apperr.ErrNotFound.
 func (s *Service) Content(ctx context.Context, operatorID string, documentID uuid.UUID, versionID *uuid.UUID) (*ContentBlob, error) {
 	if documentID == uuid.Nil {
-		return nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	version, err := s.repo.Content(ctx, operatorID, documentID, versionID)
 	if err != nil {
 		return nil, err
 	}
 	if version.Content == nil || version.Content.StorageRef == "" {
-		return nil, fmt.Errorf("%w: the version has no stored content", core.ErrNotFound)
+		return nil, fmt.Errorf("%w: the version has no stored content", apperr.ErrNotFound)
 	}
 	return version.Content, nil
 }
@@ -189,14 +191,14 @@ func (s *Service) Content(ctx context.Context, operatorID string, documentID uui
 // UpdateMetadata updates mutable metadata (rejected when the record is locked).
 func (s *Service) UpdateMetadata(ctx context.Context, id uuid.UUID, in UpdateInput) (*Document, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	if in.Title == "" {
-		return nil, nil, fmt.Errorf("%w: title is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: title is required", apperr.ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(in.Title) > MaxTitleLength {
-		return nil, nil, fmt.Errorf("%w: title exceeds %d characters", core.ErrInvalidInput, MaxTitleLength)
+		return nil, nil, fmt.Errorf("%w: title exceeds %d characters", apperr.ErrInvalidInput, MaxTitleLength)
 	}
 	doc, ev, err := s.repo.UpdateMetadata(ctx, id, in)
 	if err != nil {
@@ -209,7 +211,7 @@ func (s *Service) UpdateMetadata(ctx context.Context, id uuid.UUID, in UpdateInp
 // Finalize marks a document final and optionally locks its governance record.
 func (s *Service) Finalize(ctx context.Context, id uuid.UUID, operatorID, reason string, alsoLock bool) (*Document, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	doc, ev, err := s.repo.Finalize(ctx, id, operatorID, reason, alsoLock)
 	if err != nil {
@@ -222,14 +224,14 @@ func (s *Service) Finalize(ctx context.Context, id uuid.UUID, operatorID, reason
 // Verify checks a document's integrity hash and records the verification timestamp.
 func (s *Service) Verify(ctx context.Context, id uuid.UUID, expectedSHA256 string) (*Document, bool, error) {
 	if id == uuid.Nil {
-		return nil, false, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, false, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Verify(ctx, id, strings.TrimSpace(expectedSHA256))
 }
 
 // Search runs a full-text + filtered document search.
 func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -243,7 +245,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 	if filter.ConfidentialityMax <= 0 {
 		filter.ConfidentialityMax = 5
 	}
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(documentSortFields), defaultDocumentSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(documentSortFields), defaultDocumentSort); err != nil {
 		return SearchResult{}, err
 	}
 	return s.repo.Search(ctx, filter)
@@ -252,11 +254,11 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 // Link creates a typed relationship from a document to another subject.
 func (s *Service) Link(ctx context.Context, in core.LinkInput) (*core.SubjectRelationship, *core.AuditEvent, error) {
 	if in.SourceSubjectID == uuid.Nil || in.TargetSubjectID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: document id and target id are required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: document id and target id are required", apperr.ErrInvalidInput)
 	}
 	in.RelationshipTypeCode = strings.TrimSpace(in.RelationshipTypeCode)
 	if in.RelationshipTypeCode == "" {
-		return nil, nil, fmt.Errorf("%w: relationship_type_code is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: relationship_type_code is required", apperr.ErrInvalidInput)
 	}
 	rel, ev, err := s.repo.Link(ctx, in)
 	if err != nil {
@@ -269,7 +271,7 @@ func (s *Service) Link(ctx context.Context, in core.LinkInput) (*core.SubjectRel
 // SoftDelete logically deletes a document.
 func (s *Service) SoftDelete(ctx context.Context, id uuid.UUID, operatorID, reason string) (*core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	ev, err := s.repo.SoftDelete(ctx, id, operatorID, reason)
 	if err != nil {

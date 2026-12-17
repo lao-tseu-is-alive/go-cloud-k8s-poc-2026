@@ -8,24 +8,26 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
-// EnsureNoDraftsTx fails with core.ErrInvalidState when the case still has
+// EnsureNoDraftsTx fails with apperr.ErrInvalidState when the case still has
 // draft entries. The case lifecycle calls it before closing a case: a draft
 // must be validated, locked or withdrawn first, never frozen half-written.
-func EnsureNoDraftsTx(ctx context.Context, q core.Querier, caseID uuid.UUID) error {
+func EnsureNoDraftsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) error {
 	drafts, err := countDraftsTx(ctx, q, caseID)
 	if err != nil {
 		return err
 	}
 	if drafts > 0 {
-		return fmt.Errorf("%w: the case has %d draft timeline entries; validate, lock or withdraw them before closing it", core.ErrInvalidState, drafts)
+		return fmt.Errorf("%w: the case has %d draft timeline entries; validate, lock or withdraw them before closing it", apperr.ErrInvalidState, drafts)
 	}
 	return nil
 }
 
 // countDraftsTx counts the draft entries of a case.
-func countDraftsTx(ctx context.Context, q core.Querier, caseID uuid.UUID) (int32, error) {
+func countDraftsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) (int32, error) {
 	var drafts int32
 	if err := q.QueryRow(ctx, countDraftsSQL, pgx.NamedArgs{"case_id": caseID}).Scan(&drafts); err != nil {
 		return 0, fmt.Errorf("count timeline drafts: %w", err)
@@ -37,15 +39,15 @@ func countDraftsTx(ctx context.Context, q core.Querier, caseID uuid.UUID) (int32
 // locked, and writes its TIMELINE_ENTRY_ADDED audit event on the case, in the
 // caller's transaction. It does not check the case status: the caller is the
 // server reacting to a change it has already validated.
-func RecordSystemEntryTx(ctx context.Context, q core.Querier, in SystemEntry) (*Entry, error) {
+func RecordSystemEntryTx(ctx context.Context, q sqlkit.Querier, in SystemEntry) (*Entry, error) {
 	if in.CaseID == uuid.Nil || in.Body == "" {
-		return nil, fmt.Errorf("%w: a system entry needs a case and a body", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a system entry needs a case and a body", apperr.ErrInvalidInput)
 	}
 	if in.Type == TypeUnspecified {
 		in.Type = TypeSystem
 	}
 	if !in.Type.Valid() || in.Type == TypeAIProposal {
-		return nil, fmt.Errorf("%w: a server-written entry cannot be of type %s", core.ErrInvalidInput, in.Type)
+		return nil, fmt.Errorf("%w: a server-written entry cannot be of type %s", apperr.ErrInvalidInput, in.Type)
 	}
 	e, err := collectEntry(q.Query(ctx, insertSystemEntrySQL, pgx.NamedArgs{
 		"entry_type":  int16(in.Type),
@@ -66,7 +68,7 @@ func RecordSystemEntryTx(ctx context.Context, q core.Querier, in SystemEntry) (*
 
 // lockCaseForEntryTx locks an open case (core.EnsureOpenCaseTx) and requires
 // CONTRIBUTE on it to add an entry, or the level reading audience if higher.
-func lockCaseForEntryTx(ctx context.Context, q core.Querier, caseID uuid.UUID, operatorID string, audience Visibility) error {
+func lockCaseForEntryTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, operatorID string, audience Visibility) error {
 	if err := core.EnsureOpenCaseTx(ctx, q, caseID); err != nil {
 		return err
 	}
@@ -77,7 +79,7 @@ func lockCaseForEntryTx(ctx context.Context, q core.Querier, caseID uuid.UUID, o
 // operator's level need on it, then locks the entry itself and rejects an entry
 // that is no longer a draft. The case is locked first, in the same order as
 // entry creation, to avoid lock inversions.
-func lockDraftTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID string, need core.Level) (*Entry, error) {
+func lockDraftTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID, operatorID string, need core.Level) (*Entry, error) {
 	current, err := collectEntry(q.Query(ctx, getEntrySQL, pgx.NamedArgs{"id": id}))
 	if err != nil {
 		return nil, err
@@ -96,7 +98,7 @@ func lockDraftTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID s
 		return nil, err
 	}
 	if e.Status != StatusDraft {
-		return nil, fmt.Errorf("%w: a %s timeline entry is immutable; create a correction instead", core.ErrInvalidState, e.Status)
+		return nil, fmt.Errorf("%w: a %s timeline entry is immutable; create a correction instead", apperr.ErrInvalidState, e.Status)
 	}
 	return e, nil
 }
@@ -104,14 +106,14 @@ func lockDraftTx(ctx context.Context, q core.Querier, id uuid.UUID, operatorID s
 // citeDocumentTx links a document to a draft entry. The document must be a
 // live DOCUMENT subject; when no open CASE_HAS_DOCUMENT edge links it to the
 // case yet, one is created and audited (RELATIONSHIP_LINKED) in the same
-// transaction. A document already cited by the entry is core.ErrConflict.
-func citeDocumentTx(ctx context.Context, q core.Querier, e *Entry, documentID uuid.UUID, operatorID string) error {
+// transaction. A document already cited by the entry is apperr.ErrConflict.
+func citeDocumentTx(ctx context.Context, q sqlkit.Querier, e *Entry, documentID uuid.UUID, operatorID string) error {
 	ref, err := core.GetSubjectRefTx(ctx, q, documentID)
 	if err != nil {
 		return err
 	}
 	if ref.Kind != core.SubjectKindDocument {
-		return fmt.Errorf("%w: subject %s is a %s, not a document", core.ErrInvalidInput, documentID, ref.Kind)
+		return fmt.Errorf("%w: subject %s is a %s, not a document", apperr.ErrInvalidInput, documentID, ref.Kind)
 	}
 	if _, err := core.EnsureMutableTx(ctx, q, documentID, true); err != nil {
 		return err
@@ -126,14 +128,14 @@ func citeDocumentTx(ctx context.Context, q core.Querier, e *Entry, documentID uu
 		"operator_id": operatorID,
 	}).Scan(&linkID)
 	if isUniqueViolation(err) {
-		return fmt.Errorf("%w: the document is already cited by this entry", core.ErrConflict)
+		return fmt.Errorf("%w: the document is already cited by this entry", apperr.ErrConflict)
 	}
 	return mapDBError(err)
 }
 
 // ensureCaseHasDocumentTx links the document to the case when no open
 // CASE_HAS_DOCUMENT edge exists, auditing it as CoreService.LinkSubjects does.
-func ensureCaseHasDocumentTx(ctx context.Context, q core.Querier, caseID, documentID uuid.UUID, operatorID string) error {
+func ensureCaseHasDocumentTx(ctx context.Context, q sqlkit.Querier, caseID, documentID uuid.UUID, operatorID string) error {
 	var linked bool
 	if err := q.QueryRow(ctx, caseHasDocumentSQL, pgx.NamedArgs{"case_id": caseID, "document_id": documentID}).Scan(&linked); err != nil {
 		return fmt.Errorf("check case document: %w", err)
@@ -169,7 +171,7 @@ func ensureCaseHasDocumentTx(ctx context.Context, q core.Querier, caseID, docume
 
 // auditTx writes a timeline audit event on the entry's CASE subject, naming the
 // entry in metadata so the case trail shows the whole timeline history.
-func auditTx(ctx context.Context, q core.Querier, e *Entry, eventType, operatorID, reason string, before, after map[string]any) (*core.AuditEvent, error) {
+func auditTx(ctx context.Context, q sqlkit.Querier, e *Entry, eventType, operatorID, reason string, before, after map[string]any) (*core.AuditEvent, error) {
 	ev, err := core.InsertAuditEventTx(ctx, q, core.AuditEvent{
 		SubjectID:   e.CaseID,
 		EventType:   eventType,
@@ -230,19 +232,19 @@ func jsonMap(m map[string]any) map[string]any {
 
 // isUniqueViolation reports whether err is a PostgreSQL unique violation.
 func isUniqueViolation(err error) bool {
-	_, ok := core.PgErrorWithCode(err, core.PgUniqueViolation)
+	_, ok := sqlkit.PgErrorWithCode(err, sqlkit.PgUniqueViolation)
 	return ok
 }
 
 // mapDBError translates pgx.ErrNoRows and foreign-key violations to
-// core.ErrNotFound and unique violations to core.ErrConflict.
+// apperr.ErrNotFound and unique violations to apperr.ErrConflict.
 func mapDBError(err error) error {
-	return core.MapDBError(err, func(pgErr *pgconn.PgError) error {
+	return sqlkit.MapDBError(err, func(pgErr *pgconn.PgError) error {
 		switch pgErr.Code {
-		case core.PgUniqueViolation:
-			return fmt.Errorf("%w: %s", core.ErrConflict, pgErr.Message)
-		case core.PgForeignKeyViolation:
-			return fmt.Errorf("%w: %s", core.ErrNotFound, pgErr.Message)
+		case sqlkit.PgUniqueViolation:
+			return fmt.Errorf("%w: %s", apperr.ErrConflict, pgErr.Message)
+		case sqlkit.PgForeignKeyViolation:
+			return fmt.Errorf("%w: %s", apperr.ErrNotFound, pgErr.Message)
 		}
 		return nil
 	})
@@ -272,9 +274,9 @@ type RequesterAnswer struct {
 // audits TIMELINE_ENTRY_ADDED on the case, in the caller's transaction. It
 // checks no grant: the caller has checked that the citizen is the requester
 // and that the request was shared with it.
-func RecordRequesterAnswerTx(ctx context.Context, q core.Querier, in RequesterAnswer) (*Entry, error) {
+func RecordRequesterAnswerTx(ctx context.Context, q sqlkit.Querier, in RequesterAnswer) (*Entry, error) {
 	if in.RequestEntryID == uuid.Nil {
-		return nil, fmt.Errorf("%w: an answer needs the request it replies to", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: an answer needs the request it replies to", apperr.ErrInvalidInput)
 	}
 	return recordRequesterEntryTx(ctx, q, in, TypeResponse, map[string]any{metadataOrigin: OriginRequester, "answers": in.RequestEntryID.String()})
 }
@@ -283,14 +285,14 @@ func RecordRequesterAnswerTx(ctx context.Context, q core.Querier, in RequesterAn
 // portal (GLD-101) as a COMMENT entry marked as coming from the requester,
 // citing its documents, born locked, in the caller's transaction (RequestEntryID
 // is ignored). Like RecordRequesterAnswerTx it checks no grant.
-func RecordRequesterFilingTx(ctx context.Context, q core.Querier, in RequesterAnswer) (*Entry, error) {
+func RecordRequesterFilingTx(ctx context.Context, q sqlkit.Querier, in RequesterAnswer) (*Entry, error) {
 	return recordRequesterEntryTx(ctx, q, in, TypeComment, map[string]any{metadataOrigin: OriginRequester, "filing": true})
 }
 
 // recordRequesterEntryTx writes a citizen's entry of the given type and metadata.
-func recordRequesterEntryTx(ctx context.Context, q core.Querier, in RequesterAnswer, entryType EntryType, metadata map[string]any) (*Entry, error) {
+func recordRequesterEntryTx(ctx context.Context, q sqlkit.Querier, in RequesterAnswer, entryType EntryType, metadata map[string]any) (*Entry, error) {
 	if in.CaseID == uuid.Nil || in.Body == "" || in.OperatorID == "" {
-		return nil, fmt.Errorf("%w: a citizen's entry needs a case, a text and an operator", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a citizen's entry needs a case, a text and an operator", apperr.ErrInvalidInput)
 	}
 	if err := core.EnsureOpenCaseTx(ctx, q, in.CaseID); err != nil {
 		return nil, err

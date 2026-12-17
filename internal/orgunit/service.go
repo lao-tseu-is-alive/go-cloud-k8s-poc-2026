@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -37,10 +39,10 @@ type Service struct {
 // to slog.Default.
 func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if coreSvc == nil {
-		return nil, fmt.Errorf("%w: core service is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: core service is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -68,7 +70,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*OrgUnit, *core.A
 // Get loads a unit with its ancestors and children.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Detail, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: org unit id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: org unit id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -94,7 +96,7 @@ func (s *Service) List(ctx context.Context, includeDissolved bool, viewer core.V
 
 // Search runs the filtered unit search.
 func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -107,7 +109,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 // Update validates and replaces the editable fields of a live unit.
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (*OrgUnit, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: org unit id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: org unit id is required", apperr.ErrInvalidInput)
 	}
 	in, err := normalizeInput(in)
 	if err != nil {
@@ -124,11 +126,11 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (*OrgUnit,
 // Dissolve dissolves a unit without live sub-units; a reason is required.
 func (s *Service) Dissolve(ctx context.Context, id uuid.UUID, operatorID, reason string) (*OrgUnit, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: org unit id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: org unit id is required", apperr.ErrInvalidInput)
 	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		return nil, nil, fmt.Errorf("%w: a reason is required to dissolve a unit", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required to dissolve a unit", apperr.ErrInvalidInput)
 	}
 	u, ev, err := s.repo.Dissolve(ctx, id, operatorID, reason)
 	if err != nil {
@@ -150,9 +152,9 @@ func normalizeToken(field, value string, maxLength int) (string, error) {
 	value = strings.TrimSpace(value)
 	switch {
 	case utf8.RuneCountInString(value) > maxLength:
-		return "", fmt.Errorf("%w: %s exceeds %d characters", core.ErrInvalidInput, field, maxLength)
+		return "", fmt.Errorf("%w: %s exceeds %d characters", apperr.ErrInvalidInput, field, maxLength)
 	case strings.ContainsFunc(value, unicode.IsControl):
-		return "", fmt.Errorf("%w: %s contains control characters", core.ErrInvalidInput, field)
+		return "", fmt.Errorf("%w: %s contains control characters", apperr.ErrInvalidInput, field)
 	}
 	return value, nil
 }
@@ -171,13 +173,13 @@ func normalizeInput(in Input) (Input, error) {
 	in.Abbreviation = abbreviation
 	switch {
 	case in.TypeCode == "":
-		return in, fmt.Errorf("%w: org_unit_type_code is required", core.ErrInvalidInput)
+		return in, fmt.Errorf("%w: org_unit_type_code is required", apperr.ErrInvalidInput)
 	case in.Label == "":
-		return in, fmt.Errorf("%w: label is required", core.ErrInvalidInput)
+		return in, fmt.Errorf("%w: label is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(in.Label) > MaxLabelLength:
-		return in, fmt.Errorf("%w: label exceeds %d characters", core.ErrInvalidInput, MaxLabelLength)
+		return in, fmt.Errorf("%w: label exceeds %d characters", apperr.ErrInvalidInput, MaxLabelLength)
 	case utf8.RuneCountInString(in.Description) > MaxDescriptionLength:
-		return in, fmt.Errorf("%w: description exceeds %d characters", core.ErrInvalidInput, MaxDescriptionLength)
+		return in, fmt.Errorf("%w: description exceeds %d characters", apperr.ErrInvalidInput, MaxDescriptionLength)
 	}
 	if in.ParentID != nil && *in.ParentID == uuid.Nil {
 		in.ParentID = nil
@@ -187,7 +189,7 @@ func normalizeInput(in Input) (Input, error) {
 	}
 	email, err := core.NormalizeEmail(in.Email)
 	if err != nil {
-		return in, fmt.Errorf("%w: email: %v", core.ErrInvalidInput, err)
+		return in, fmt.Errorf("%w: email: %v", apperr.ErrInvalidInput, err)
 	}
 	in.Email = email
 	return in, nil

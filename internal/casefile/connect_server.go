@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated CaseService contract.
@@ -146,11 +147,11 @@ func (s *ConnectServer) SearchCases(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	opened, err := core.ParseDateRange(req.Msg.OpenedFrom, req.Msg.OpenedTo)
+	opened, err := sqlkit.ParseDateRange(req.Msg.OpenedFrom, req.Msg.OpenedTo)
 	if err != nil {
 		return nil, s.mapError(err)
 	}
@@ -184,7 +185,7 @@ func (s *ConnectServer) SearchCases(ctx context.Context, req *connect.Request[go
 	}
 	return connect.NewResponse(&goelandv1.SearchCasesResponse{
 		Cases:           DomainsToProto(result.Cases),
-		NextPageToken:   core.NextPageToken(offset, len(result.Cases), result.TotalSize),
+		NextPageToken:   sqlkit.NextPageToken(offset, len(result.Cases), result.TotalSize),
 		TotalSize:       result.TotalSize,
 		TotalSizeCapped: result.TotalCapped,
 		MyActivity:      activity,

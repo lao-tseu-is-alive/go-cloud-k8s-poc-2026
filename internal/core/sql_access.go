@@ -1,5 +1,7 @@
 package core
 
+import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+
 // --- grants (GLD-048) -------------------------------------------------------------------
 
 // effectiveAccessSQL computes, for @user_id on @subject_id, the level each layer
@@ -165,12 +167,12 @@ SELECT @user_id, @subject_id, @subject_kind, @action, @outcome, @access_level,
 
 // accessAuditSortFields are the sortable columns of the access log: the log
 // grows with every read, so only its indexed date sorts.
-var accessAuditSortFields = map[string]SortField{
+var accessAuditSortFields = map[string]sqlkit.SortField{
 	"occurred_at": {Expr: "e.occurred_at"},
 }
 
 // defaultAccessAuditSort lists the latest accesses first.
-var defaultAccessAuditSort = Sort{Field: "occurred_at", Desc: true}
+var defaultAccessAuditSort = sqlkit.Sort{Field: "occurred_at", Desc: true}
 
 // accessAuditColumns projects a log row with the subject's business reference
 // and, only when the lister may read the subject, its label.
@@ -183,8 +185,8 @@ CASE WHEN ` + ReadableSQL("e.subject_id", "") + `
 
 // listAccessAuditSQL pages the log, filtered by subject, reader, action,
 // outcome and period, in each sort (capped total, GLD-053).
-var listAccessAuditSQL = SortedQueries(accessAuditSortFields, func(f SortField, desc bool) string {
-	return CappedPageSQL(`
+var listAccessAuditSQL = sqlkit.SortedQueries(accessAuditSortFields, func(f sqlkit.SortField, desc bool) string {
+	return sqlkit.CappedPageSQL(`
 SELECT e.id AS id, `+f.Expr+` AS sort_key
 FROM access_audit_event e
 WHERE (@subject_id::uuid IS NULL OR e.subject_id = @subject_id::uuid)

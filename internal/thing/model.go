@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Specialization selects the detail block of a thing type; it mirrors the
@@ -160,7 +161,7 @@ type UpdateInput struct {
 	// Reason is the justification recorded on the audit event.
 	Reason string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 
@@ -179,7 +180,7 @@ type BBox struct {
 // SearchFilter selects things.
 type SearchFilter struct {
 	// Sort is the order of the results (thingSortFields); the zero value is the default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
@@ -207,6 +208,6 @@ type SearchResult struct {
 	Things []*Thing
 	// TotalSize is the number of matches across all pages.
 	TotalSize int32
-	// TotalCapped reports that TotalSize is a lower bound (core.MaxCountedTotal, GLD-053).
+	// TotalCapped reports that TotalSize is a lower bound (sqlkit.MaxCountedTotal, GLD-053).
 	TotalCapped bool
 }

@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // recordingConsumer counts the deliveries of the events of its subjects and
@@ -103,7 +105,7 @@ FROM audit_event a WHERE a.subject_id = $1`, created.ID).Scan(&audits, &missing)
 	}
 
 	rolledBack := "IT_ROLLBACK_" + uniqueToken()
-	err = core.InTx(env.ctx, env.pool, "rolled back", func(tx pgx.Tx) error {
+	err = sqlkit.InTx(env.ctx, env.pool, "rolled back", func(tx pgx.Tx) error {
 		if _, err := core.InsertAuditEventTx(env.ctx, tx, core.AuditEvent{SubjectID: created.ID, EventType: rolledBack, ActorUserID: testOperator}); err != nil {
 			return err
 		}
@@ -181,7 +183,7 @@ func TestOutboxRetries(t *testing.T) {
 		t.Fatalf("the status counts the given-up events per consumer: %+v", status)
 	}
 
-	if _, err := env.coreSvc.ReplayOutbox(env.ctx, testOperator, nil, false); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := env.coreSvc.ReplayOutbox(env.ctx, testOperator, nil, false); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a replay names its events or asks for all: %v", err)
 	}
 	consumer.failOn = uuid.Nil
@@ -205,7 +207,7 @@ func TestOutboxConcurrentWorkers(t *testing.T) {
 		t.Fatalf("create case: %v", err)
 	}
 	const extra = 200
-	err = core.InTx(env.ctx, env.pool, "many events", func(tx pgx.Tx) error {
+	err = sqlkit.InTx(env.ctx, env.pool, "many events", func(tx pgx.Tx) error {
 		for range extra {
 			if _, err := core.InsertAuditEventTx(env.ctx, tx, core.AuditEvent{SubjectID: created.ID, EventType: "IT_CONCURRENT", ActorUserID: testOperator}); err != nil {
 				return err

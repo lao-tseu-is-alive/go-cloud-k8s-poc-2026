@@ -16,6 +16,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -58,7 +59,7 @@ func newPortalFixture(t *testing.T, env *testEnv) *portalFixture {
 	if _, _, err := svc.CreateAccount(env.ctx, person.ID, f.external, testOperator); err != nil {
 		t.Fatalf("create the portal account: %v", err)
 	}
-	if _, _, err := svc.CreateAccount(env.ctx, person.ID, f.external+"0", testOperator); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := svc.CreateAccount(env.ctx, person.ID, f.external+"0", testOperator); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("one active account per actor: %v", err)
 	}
 	return f
@@ -83,10 +84,10 @@ func TestPortalCitizenView(t *testing.T) {
 	f := newPortalFixture(t, env)
 	ctx := env.ctx
 
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopeRead, core.ScopeWrite, core.ScopeAdmin)); !errors.Is(err, core.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopeRead, core.ScopeWrite, core.ScopeAdmin)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("an employee's token is not a citizen's: %v", err)
 	}
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, "8"+f.external, core.ScopePortal)); !errors.Is(err, core.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, "8"+f.external, core.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("a citizen without an account is refused: %v", err)
 	}
 	c, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal))
@@ -99,7 +100,7 @@ func TestPortalCitizenView(t *testing.T) {
 	if err != nil || len(requests) != 1 || requests[0].CaseID != f.request.ID || requests[0].BusinessRef == "" {
 		t.Fatalf("the citizen's requests are its own: %+v (%v)", requests, err)
 	}
-	if _, err := f.svc.RequestDetail(ctx, c, f.other.ID); !errors.Is(err, core.ErrNotFound) {
+	if _, err := f.svc.RequestDetail(ctx, c, f.other.ID); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("another case is not found: %v", err)
 	}
 	request, versionID := assertSharing(t, env, f)
@@ -127,7 +128,7 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 		return err
 	}
 	for name, id := range map[string]uuid.UUID{"an internal note": internal.ID, "a draft": draft.ID} {
-		if err := share(&id, nil, testOperator); !errors.Is(err, core.ErrInvalidInput) {
+		if err := share(&id, nil, testOperator); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%s is never shared: %v", name, err)
 		}
 	}
@@ -138,7 +139,7 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 	if err := share(&request.ID, nil, testOperator); err != nil {
 		t.Fatalf("share the request: %v", err)
 	}
-	if err := share(&request.ID, nil, testOperator); !errors.Is(err, core.ErrConflict) {
+	if err := share(&request.ID, nil, testOperator); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a share is made once: %v", err)
 	}
 	if err := share(nil, &sharedVersion, testOperator); err != nil {
@@ -149,7 +150,7 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 		t.Fatalf("the shares are listed with their labels: %v %v", hasPortal, err)
 	}
 	_, otherVersion := titledCaseDocument(t, env, f.other.ID, "Pièce d'une autre affaire")
-	if err := share(nil, &otherVersion, testOperator); !errors.Is(err, core.ErrInvalidInput) {
+	if err := share(nil, &otherVersion, testOperator); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a document of another case is not shared: %v", err)
 	}
 	if _, _, err := env.caseSvc.Transition(ctx, caseID, casefile.TransitionInput{Target: casefile.StatusSuspended, Reason: "motif interne confidentiel", OperatorID: testOperator}); err != nil {
@@ -170,7 +171,7 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 		t.Fatal("nothing internal reaches the citizen")
 	}
 	assertCitizenAccessLogged(t, env, f.citizen, caseID, "READ")
-	if _, err := f.svc.SharedContent(ctx, f.citizen, unsharedVersion); !errors.Is(err, core.ErrNotFound) {
+	if _, err := f.svc.SharedContent(ctx, f.citizen, unsharedVersion); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("an unshared document is not found: %v", err)
 	}
 	if _, err := f.svc.SharedContent(ctx, f.citizen, sharedVersion); err != nil {
@@ -184,7 +185,7 @@ func assertSharing(t *testing.T, env *testEnv, f *portalFixture) (*timeline.Entr
 func assertAnswer(t *testing.T, env *testEnv, f *portalFixture, request *timeline.Entry, sharedVersion uuid.UUID) {
 	t.Helper()
 	ctx, caseID, c := env.ctx, f.request.ID, f.citizen
-	if _, err := f.svc.Answer(ctx, c, portal.AnswerInput{CaseID: caseID, RequestEntryID: uuid.New(), Text: "réponse"}); !errors.Is(err, core.ErrNotFound) {
+	if _, err := f.svc.Answer(ctx, c, portal.AnswerInput{CaseID: caseID, RequestEntryID: uuid.New(), Text: "réponse"}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("only a shared request is answered: %v", err)
 	}
 	upload, err := env.docSvc.IngestContent(ctx, strings.NewReader("plan "+uniqueToken()), "plan.pdf", "application/pdf", c.OperatorID())
@@ -237,7 +238,7 @@ func assertClosedAndDisabled(t *testing.T, env *testEnv, f *portalFixture, reque
 	if _, _, err := env.caseSvc.Transition(ctx, f.request.ID, casefile.TransitionInput{Target: casefile.StatusClosed, Reason: "traité", OperatorID: testOperator}); err != nil {
 		t.Fatalf("close: %v", err)
 	}
-	if _, err := f.svc.Answer(ctx, f.citizen, portal.AnswerInput{CaseID: f.request.ID, RequestEntryID: request.ID, Text: "encore"}); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := f.svc.Answer(ctx, f.citizen, portal.AnswerInput{CaseID: f.request.ID, RequestEntryID: request.ID, Text: "encore"}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a closed case takes no answer: %v", err)
 	}
 	accounts, err := f.svc.ListAccounts(ctx, f.actorID)
@@ -247,7 +248,7 @@ func assertClosedAndDisabled(t *testing.T, env *testEnv, f *portalFixture, reque
 	if _, _, err := f.svc.DisableAccount(ctx, accounts[0].ID, testOperator, "départ"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal)); !errors.Is(err, core.ErrPermissionDenied) {
+	if _, err := f.svc.Citizen(ctx, citizenToken(t, f.external, core.ScopePortal)); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("a disabled account is refused: %v", err)
 	}
 }

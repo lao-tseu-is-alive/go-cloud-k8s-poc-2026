@@ -29,7 +29,8 @@ type rank struct {
 }
 
 // Layers, lowest first. The foundation (internal/platform: settings readers,
-// database startup, probes and metrics; the auth adapter, the blob stores,
+// database startup, probes and metrics, the sentinel errors and the SQL kit;
+// the auth adapter, the blob stores,
 // the version) knows no domain and not core; core is the subject
 // kernel every domain builds on; the domains follow the import order of
 // AGENTS.md (casefile → proposal → circulation → task → timeline → core,

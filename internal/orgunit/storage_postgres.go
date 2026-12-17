@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // treeLockKey serializes the tree mutations: two concurrent moves could each
@@ -27,7 +29,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -164,7 +166,7 @@ func updateTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, in Input) (*core.Aud
 
 // resolveUpdateType returns the unit's current type and the requested one: the
 // current type stays valid even when deactivated, a new type must be active.
-func resolveUpdateType(ctx context.Context, q core.Querier, current *OrgUnit, code string) (*OrgUnitType, *OrgUnitType, error) {
+func resolveUpdateType(ctx context.Context, q sqlkit.Querier, current *OrgUnit, code string) (*OrgUnitType, *OrgUnitType, error) {
 	currentType, err := getType(ctx, q, getTypeByIDSQL, pgx.NamedArgs{"id": current.TypeID})
 	if err != nil {
 		return nil, nil, err
@@ -188,7 +190,7 @@ func (r *PostgresRepository) Dissolve(ctx context.Context, id uuid.UUID, operato
 			return fmt.Errorf("count live children: %w", err)
 		}
 		if children > 0 {
-			return fmt.Errorf("%w: the unit still has %d live sub-units; move or dissolve them first", core.ErrInvalidState, children)
+			return fmt.Errorf("%w: the unit still has %d live sub-units; move or dissolve them first", apperr.ErrInvalidState, children)
 		}
 		if _, err := collectUnit(tx.Query(ctx, dissolveUnitSQL, pgx.NamedArgs{"id": id, "operator_id": operatorID, "reason": reason})); err != nil {
 			return err
@@ -217,26 +219,26 @@ func lockLiveUnit(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*OrgUnit, error
 		return nil, err
 	}
 	if u.Dissolved() {
-		return nil, fmt.Errorf("%w: the unit is dissolved", core.ErrInvalidState)
+		return nil, fmt.Errorf("%w: the unit is dissolved", apperr.ErrInvalidState)
 	}
 	return u, nil
 }
 
 // checkParentTx requires parentID to be a live unit, and, when a unit id is
 // given, neither that unit nor one of its descendants.
-func checkParentTx(ctx context.Context, q core.Querier, id, parentID uuid.UUID) error {
+func checkParentTx(ctx context.Context, q sqlkit.Querier, id, parentID uuid.UUID) error {
 	if parentID == id {
-		return fmt.Errorf("%w: a unit cannot be its own parent", core.ErrInvalidInput)
+		return fmt.Errorf("%w: a unit cannot be its own parent", apperr.ErrInvalidInput)
 	}
 	parent, err := collectUnit(q.Query(ctx, getUnitForUpdateSQL, pgx.NamedArgs{"id": parentID}))
-	if errors.Is(err, core.ErrNotFound) {
-		return fmt.Errorf("%w: parent unit %s does not exist", core.ErrInvalidInput, parentID)
+	if errors.Is(err, apperr.ErrNotFound) {
+		return fmt.Errorf("%w: parent unit %s does not exist", apperr.ErrInvalidInput, parentID)
 	}
 	if err != nil {
 		return err
 	}
 	if parent.Dissolved() {
-		return fmt.Errorf("%w: parent unit %s is dissolved", core.ErrInvalidInput, parentID)
+		return fmt.Errorf("%w: parent unit %s is dissolved", apperr.ErrInvalidInput, parentID)
 	}
 	if id == uuid.Nil {
 		return nil
@@ -246,7 +248,7 @@ func checkParentTx(ctx context.Context, q core.Querier, id, parentID uuid.UUID) 
 		return fmt.Errorf("check descendants: %w", err)
 	}
 	if below {
-		return fmt.Errorf("%w: a unit cannot be moved under one of its own sub-units", core.ErrInvalidInput)
+		return fmt.Errorf("%w: a unit cannot be moved under one of its own sub-units", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -293,7 +295,7 @@ type unitListRow struct {
 func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
 	rows, err := r.pool.Query(ctx, searchUnitsSQL, filter.Viewer.AddTo(pgx.NamedArgs{
 		"query":             filter.Query,
-		"text_query":        core.PrefixTSQuery(filter.Query),
+		"text_query":        sqlkit.PrefixTSQuery(filter.Query),
 		"include_dissolved": filter.IncludeDissolved,
 		"limit":             filter.Limit,
 		"offset":            filter.Offset,
@@ -338,12 +340,12 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, units []*OrgUnit) e
 	if len(units) == 0 {
 		return nil
 	}
-	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, core.IDsOf(units, func(u *OrgUnit) uuid.UUID { return u.ID }))
+	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, sqlkit.IDsOf(units, func(u *OrgUnit) uuid.UUID { return u.ID }))
 	if err != nil {
 		return fmt.Errorf("hydrate org units: %w", err)
 	}
-	types, err := core.CollectIndexedTx(ctx, r.pool, getTypesByIDsSQL,
-		core.IDsOf(units, func(u *OrgUnit) uuid.UUID { return u.TypeID }), func(t *OrgUnitType) uuid.UUID { return t.ID })
+	types, err := sqlkit.CollectIndexedTx(ctx, r.pool, getTypesByIDsSQL,
+		sqlkit.IDsOf(units, func(u *OrgUnit) uuid.UUID { return u.TypeID }), func(t *OrgUnitType) uuid.UUID { return t.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate org unit types: %w", err)
 	}
@@ -354,16 +356,16 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, units []*OrgUnit) e
 }
 
 // activeType loads a unit type by code and requires it to be active.
-func activeType(ctx context.Context, q core.Querier, code string) (*OrgUnitType, error) {
+func activeType(ctx context.Context, q sqlkit.Querier, code string) (*OrgUnitType, error) {
 	unitType, err := getType(ctx, q, getTypeByCodeSQL, pgx.NamedArgs{"code": code})
-	if errors.Is(err, core.ErrNotFound) {
-		return nil, fmt.Errorf("%w: unknown org unit type %q", core.ErrInvalidInput, code)
+	if errors.Is(err, apperr.ErrNotFound) {
+		return nil, fmt.Errorf("%w: unknown org unit type %q", apperr.ErrInvalidInput, code)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if !unitType.IsActive {
-		return nil, fmt.Errorf("%w: org unit type %q is inactive", core.ErrInvalidInput, code)
+		return nil, fmt.Errorf("%w: org unit type %q is inactive", apperr.ErrInvalidInput, code)
 	}
 	return unitType, nil
 }
@@ -378,7 +380,7 @@ func unitState(u *OrgUnit, typeCode string) map[string]any {
 }
 
 // getType loads one unit type with the given query and arguments.
-func getType(ctx context.Context, q core.Querier, sql string, args pgx.NamedArgs) (*OrgUnitType, error) {
+func getType(ctx context.Context, q sqlkit.Querier, sql string, args pgx.NamedArgs) (*OrgUnitType, error) {
 	rows, err := q.Query(ctx, sql, args)
 	if err != nil {
 		return nil, fmt.Errorf("query org unit type: %w", err)
@@ -414,19 +416,19 @@ func collectNodes(rows pgx.Rows, err error) ([]*Node, error) {
 	return nodes, nil
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound, a sibling label or
-// external reference already in use to core.ErrConflict and the tree
-// trigger's cycle refusal to core.ErrInvalidInput.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound, a sibling label or
+// external reference already in use to apperr.ErrConflict and the tree
+// trigger's cycle refusal to apperr.ErrInvalidInput.
 func mapDBError(err error) error {
-	return core.MapDBError(err, func(pgErr *pgconn.PgError) error {
+	return sqlkit.MapDBError(err, func(pgErr *pgconn.PgError) error {
 		switch pgErr.Code {
-		case core.PgUniqueViolation:
+		case sqlkit.PgUniqueViolation:
 			if pgErr.ConstraintName == "idx_org_unit_external_ref_unique" {
-				return fmt.Errorf("%w: an org unit already has this external reference", core.ErrConflict)
+				return fmt.Errorf("%w: an org unit already has this external reference", apperr.ErrConflict)
 			}
-			return fmt.Errorf("%w: a live unit with this label already exists under the same parent", core.ErrConflict)
-		case core.PgCheckViolation: // cycle refused by guard_org_unit
-			return fmt.Errorf("%w: %s", core.ErrInvalidInput, pgErr.Message)
+			return fmt.Errorf("%w: a live unit with this label already exists under the same parent", apperr.ErrConflict)
+		case sqlkit.PgCheckViolation: // cycle refused by guard_org_unit
+			return fmt.Errorf("%w: %s", apperr.ErrInvalidInput, pgErr.Message)
 		}
 		return nil
 	})

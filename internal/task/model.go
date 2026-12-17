@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Status mirrors the case_task.status column and the TaskStatus proto enum.
@@ -206,14 +206,14 @@ type UpdateInput struct {
 // CaseFilter selects the tasks of one case.
 type CaseFilter struct {
 	// Sort is the order of the page (taskSortFields); the zero value is the list's default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// CaseID is the case whose tasks are listed.
 	CaseID uuid.UUID
 	// Statuses restricts the result; empty means every status.
 	Statuses []Status
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int
@@ -222,7 +222,7 @@ type CaseFilter struct {
 // MineFilter selects the caller's tasks across cases.
 type MineFilter struct {
 	// Sort is the order of the page (taskSortFields); the zero value is the list's default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// UserID is the caller's operator id, set server-side.
@@ -231,7 +231,7 @@ type MineFilter struct {
 	IncludeUnits bool
 	// Statuses restricts the result; empty means the pending statuses.
 	Statuses []Status
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int

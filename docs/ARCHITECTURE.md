@@ -180,7 +180,8 @@ api/openapi/             generated OpenAPI (goeland.swagger.yaml, from google.ap
 internal/version/             build/version metadata
 internal/platform/            foundation, no domain: envconf (settings), dbrun (pool, DB wait, transport),
                          observability (probes, metrics, traces), httpserver (middlewares, CSP, SPA, bearer
-                         check, REST routes), requestid
+                         check, REST routes), requestid, apperr (sentinel errors), sqlkit (transactions,
+                         capped pages, sorting, text search, page tokens, batches)
 internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
 internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server

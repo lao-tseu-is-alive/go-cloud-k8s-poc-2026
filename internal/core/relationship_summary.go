@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Relationship groups (GLD-063): a detail page shows a subject's edges grouped
@@ -80,7 +82,7 @@ type summaryRow struct {
 // viewer sees them, by type label then direction.
 func (s *Service) SummarizeRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*RelationshipGroup, error) {
 	if subjectID == uuid.Nil {
-		return nil, fmt.Errorf("%w: subject id is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.SummarizeRelationships(ctx, subjectID, viewer)
 }
@@ -156,7 +158,7 @@ func boolRank(b bool) int {
 
 // relatedDetails returns the detail of each subject of ids, by id.
 func (r *PostgresRepository) relatedDetails(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*RelatedDetail, error) {
-	return CollectIndexedTx(ctx, r.pool, relatedDetailsSQL, ids, func(d *RelatedDetail) uuid.UUID { return d.SubjectID })
+	return sqlkit.CollectIndexedTx(ctx, r.pool, relatedDetailsSQL, ids, func(d *RelatedDetail) uuid.UUID { return d.SubjectID })
 }
 
 // attachRelatedDetails sets OtherDetail on each edge, the other end seen from subjectID.

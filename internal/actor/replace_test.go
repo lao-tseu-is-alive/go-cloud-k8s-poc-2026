@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestDiffByKeyKeepsIdenticalRows(t *testing.T) {
@@ -55,7 +55,7 @@ func TestCheckUpdateKind(t *testing.T) {
 		{"organization details on an organization", KindOrganization, UpdateInput{LegalName: &legal}, true},
 	} {
 		err := checkUpdateKind(tc.kind, tc.in)
-		if tc.ok != (err == nil) || (err != nil && !errors.Is(err, core.ErrInvalidInput)) {
+		if tc.ok != (err == nil) || (err != nil && !errors.Is(err, apperr.ErrInvalidInput)) {
 			t.Errorf("%s: got %v", tc.name, err)
 		}
 	}

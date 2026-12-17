@@ -15,6 +15,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -149,7 +150,7 @@ func TestCaseExport(t *testing.T) {
 		t.Fatalf("a confidential document placed in an archive is recorded: %v", got)
 	}
 
-	if _, err := env.exportSvc.OpenArchive(env.ctx, exp.ID, reader.UserID, false); !errors.Is(err, core.ErrNotFound) {
+	if _, err := env.exportSvc.OpenArchive(env.ctx, exp.ID, reader.UserID, false); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("only the requester downloads: %v", err)
 	}
 	if _, err := env.pool.Exec(env.ctx, `UPDATE case_export SET expires_at = now() - interval '1 second' WHERE id = $1`, exp.ID); err != nil {
@@ -158,7 +159,7 @@ func TestCaseExport(t *testing.T) {
 	if n, err := env.exportSvc.ExpireArchives(env.ctx); err != nil || n != 1 {
 		t.Fatalf("the expired archive is removed: %d (%v)", n, err)
 	}
-	if _, err := env.exportSvc.OpenArchive(env.ctx, exp.ID, manager.UserID, false); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.exportSvc.OpenArchive(env.ctx, exp.ID, manager.UserID, false); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("an expired export cannot be downloaded: %v", err)
 	}
 

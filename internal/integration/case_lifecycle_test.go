@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // TestCaseTypesSeeded asserts the seeded case types and their namespaces.
@@ -70,7 +71,7 @@ func TestCaseLifecycle(t *testing.T) {
 	if _, _, err := env.caseSvc.Transition(ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusInProgress, OperatorID: testOperator}); err != nil {
 		t.Fatalf("OPEN → IN_PROGRESS: %v", err)
 	}
-	if _, _, err := env.caseSvc.Transition(ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.caseSvc.Transition(ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("closing without a reason: want ErrInvalidInput, got %v", err)
 	}
 	closed, ev, err := env.caseSvc.Transition(ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "permis délivré"})
@@ -133,10 +134,10 @@ func linkParticipants(t *testing.T, env *testEnv, c *casefile.Case) {
 // assertClosedCaseFrozen checks that a closed case rejects edits and invalid moves.
 func assertClosedCaseFrozen(t *testing.T, env *testEnv, c *casefile.Case) {
 	t.Helper()
-	if _, _, err := env.caseSvc.Update(env.ctx, c.ID, casefile.UpdateInput{Title: "edit while closed", OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.caseSvc.Update(env.ctx, c.ID, casefile.UpdateInput{Title: "edit while closed", OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("editing a closed case: want ErrInvalidState, got %v", err)
 	}
-	if _, _, err := env.caseSvc.Transition(env.ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusSuspended, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.caseSvc.Transition(env.ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusSuspended, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("CLOSED → SUSPENDED: want ErrInvalidState, got %v", err)
 	}
 }
@@ -200,7 +201,7 @@ func TestCaseExplicitReferenceAndDeletion(t *testing.T) {
 	if _, err := env.caseSvc.SoftDelete(env.ctx, c.ID, testOperator, "duplicate"); err != nil {
 		t.Fatalf("soft delete: %v", err)
 	}
-	if _, _, err := env.caseSvc.Transition(env.ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusInProgress, OperatorID: testOperator}); !errors.Is(err, core.ErrDeleted) {
+	if _, _, err := env.caseSvc.Transition(env.ctx, c.ID, casefile.TransitionInput{Target: casefile.StatusInProgress, OperatorID: testOperator}); !errors.Is(err, apperr.ErrDeleted) {
 		t.Fatalf("moving a deleted case: want ErrDeleted, got %v", err)
 	}
 	res, err := env.caseSvc.Search(env.ctx, casefile.SearchFilter{Query: legacy})

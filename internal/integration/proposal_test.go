@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
@@ -85,7 +86,7 @@ func assertTaskAcceptance(t *testing.T, env *testEnv, id uuid.UUID) {
 	if _, _, err := env.taskSvc.Update(ctx, made.ID, rewrite); err != nil {
 		t.Fatalf("a task from an accepted proposal is an ordinary task: %v", err)
 	}
-	if _, _, err := env.proposalSvc.Accept(ctx, proposal.AcceptInput{ID: id, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.proposalSvc.Accept(ctx, proposal.AcceptInput{ID: id, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("accepting twice: want ErrInvalidState, got %v", err)
 	}
 	if _, _, err := env.taskSvc.ChangeStatus(ctx, made.ID, task.MoveComplete, testOperator, "relancés"); err != nil {
@@ -102,7 +103,7 @@ func assertLinkRejection(t *testing.T, env *testEnv, caseID uuid.UUID) {
 		t.Fatalf("create actor: %v", err)
 	}
 	stray := proposal.Content{Relationship: &proposal.RelationshipPayload{TypeCode: "CASE_HAS_ACTOR_REQUESTER", SourceID: requester.ID, TargetID: requester.ID}}
-	if _, _, err := env.proposalSvc.Propose(agentContext(ctx), proposal.ProposeInput{CaseID: caseID, Content: stray, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.proposalSvc.Propose(agentContext(ctx), proposal.ProposeInput{CaseID: caseID, Content: stray, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a link without the case: want ErrInvalidInput, got %v", err)
 	}
 	link := propose(t, env, testOperator, caseID, proposal.Content{Relationship: &proposal.RelationshipPayload{
@@ -114,7 +115,7 @@ func assertLinkRejection(t *testing.T, env *testEnv, caseID uuid.UUID) {
 	stranger := newUser(t, env, "Sam Étranger")
 	_, _, err = env.proposalSvc.Reject(ctx, link.ID, stranger.UserID, "pas d'accord")
 	denied(t, "rejecting another's proposal without MANAGE", err)
-	if _, _, err := env.proposalSvc.Reject(ctx, link.ID, testOperator, " "); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.proposalSvc.Reject(ctx, link.ID, testOperator, " "); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a rejection without a reason: want ErrInvalidInput, got %v", err)
 	}
 	rejected, ev, err := env.proposalSvc.Reject(ctx, link.ID, testOperator, "requérant déjà connu")

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Status mirrors the case_file.status column and the CaseStatus proto enum.
@@ -167,7 +168,7 @@ type UpdateInput struct {
 	// Reason is the justification recorded on the audit event.
 	Reason string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 
@@ -184,7 +185,7 @@ type TransitionInput struct {
 // SearchFilter controls case search. Results are newest first.
 type SearchFilter struct {
 	// Sort is the order of the results (caseSortFields); the zero value is the default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
@@ -199,10 +200,10 @@ type SearchFilter struct {
 	// IncludeDeleted also returns soft-deleted cases.
 	IncludeDeleted bool
 	// Opened keeps the cases opened on these days (GLD-074).
-	Opened core.DateRange
+	Opened sqlkit.DateRange
 	// Record filters on the creation day and creator (GLD-074).
 	Record core.RecordFilter
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int
@@ -214,7 +215,7 @@ type SearchResult struct {
 	Cases []*Case
 	// TotalSize is the number of matching cases across all pages.
 	TotalSize int32
-	// TotalCapped reports that TotalSize is a lower bound (core.MaxCountedTotal, GLD-053).
+	// TotalCapped reports that TotalSize is a lower bound (sqlkit.MaxCountedTotal, GLD-053).
 	TotalCapped bool
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/access"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // grant gives a level on subject as the test operator (its creator) and fails on error.
@@ -117,14 +118,14 @@ func TestGrantRules(t *testing.T) {
 	c := openCase(t, env, "Règles d'accès "+uniqueToken())
 	x := newUser(t, env, "Xénia Règles")
 
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelFullControl, Reason: "moi", OperatorID: x.UserID}); !errors.Is(err, core.ErrPermissionDenied) {
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelFullControl, Reason: "moi", OperatorID: x.UserID}); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("granting without FULL_CONTROL: want ErrPermissionDenied, got %v", err)
 	}
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: "it-never-seen", Level: core.LevelRead, Reason: "x", OperatorID: testOperator}); !errors.Is(err, core.ErrNotFound) {
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: "it-never-seen", Level: core.LevelRead, Reason: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("a user who never signed in: want ErrNotFound, got %v", err)
 	}
 	grant(t, env, c.ID, core.GranteeUser, x.UserID, core.LevelRead)
-	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelRead, Reason: "encore", OperatorID: testOperator}); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelRead, Reason: "encore", OperatorID: testOperator}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("the same level again: want ErrConflict, got %v", err)
 	}
 	changed, ev, err := env.accessSvc.SetGrant(ctx, access.SetGrantInput{SubjectID: c.ID, GranteeKind: core.GranteeUser, GranteeID: x.UserID, Level: core.LevelFullControl, Reason: "co-responsable", OperatorID: testOperator})
@@ -140,7 +141,7 @@ func TestGrantRules(t *testing.T) {
 	if _, _, err := env.accessSvc.RevokeGrant(ctx, creator.ID, testOperator, "je passe la main"); err != nil {
 		t.Fatalf("revoking a FULL_CONTROL while another remains: %v", err)
 	}
-	if _, _, err := env.accessSvc.RevokeGrant(ctx, changed.ID, x.UserID, "plus personne"); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.accessSvc.RevokeGrant(ctx, changed.ID, x.UserID, "plus personne"); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("revoking the last FULL_CONTROL: want ErrInvalidState, got %v", err)
 	}
 }

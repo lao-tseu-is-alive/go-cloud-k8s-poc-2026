@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -32,10 +34,10 @@ type Service struct {
 // slog.Default.
 func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if coreSvc == nil {
-		return nil, fmt.Errorf("%w: core service is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: core service is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -63,7 +65,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Case, *core.Audi
 func prepareCreate(in *CreateInput) error {
 	in.CaseTypeCode = strings.TrimSpace(in.CaseTypeCode)
 	if in.CaseTypeCode == "" {
-		return fmt.Errorf("%w: case_type_code is required", core.ErrInvalidInput)
+		return fmt.Errorf("%w: case_type_code is required", apperr.ErrInvalidInput)
 	}
 	title, err := validateText(in.Title, in.Description)
 	if err != nil {
@@ -87,7 +89,7 @@ func prepareCreate(in *CreateInput) error {
 // Get loads a case by id.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Case, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -111,7 +113,7 @@ func (s *Service) RecentAudit(ctx context.Context, id uuid.UUID) ([]*core.AuditE
 // locked or deleted).
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Case, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	title, err := validateText(in.Title, in.Description)
 	if err != nil {
@@ -130,10 +132,10 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Ca
 // RequiresReason for the rules.
 func (s *Service) Transition(ctx context.Context, id uuid.UUID, in TransitionInput) (*Case, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	if !in.Target.Valid() {
-		return nil, nil, fmt.Errorf("%w: unknown target status %d", core.ErrInvalidInput, in.Target)
+		return nil, nil, fmt.Errorf("%w: unknown target status %d", apperr.ErrInvalidInput, in.Target)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	c, ev, err := s.repo.Transition(ctx, id, in)
@@ -146,7 +148,7 @@ func (s *Service) Transition(ctx context.Context, id uuid.UUID, in TransitionInp
 
 // Search runs the filtered case search.
 func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -154,11 +156,11 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 	filter.Offset = max(filter.Offset, 0)
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.CaseTypeCode = strings.TrimSpace(filter.CaseTypeCode)
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(caseSortFields), defaultCaseSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(caseSortFields), defaultCaseSort); err != nil {
 		return SearchResult{}, err
 	}
 	if filter.Status != StatusUnspecified && !filter.Status.Valid() {
-		return SearchResult{}, fmt.Errorf("%w: unknown status %d", core.ErrInvalidInput, filter.Status)
+		return SearchResult{}, fmt.Errorf("%w: unknown status %d", apperr.ErrInvalidInput, filter.Status)
 	}
 	return s.repo.Search(ctx, filter)
 }
@@ -166,7 +168,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 // SoftDelete logically deletes a case.
 func (s *Service) SoftDelete(ctx context.Context, id uuid.UUID, operatorID, reason string) (*core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	ev, err := s.repo.SoftDelete(ctx, id, operatorID, strings.TrimSpace(reason))
 	if err != nil {
@@ -186,11 +188,11 @@ func validateText(title, description string) (string, error) {
 	title = strings.TrimSpace(title)
 	switch {
 	case title == "":
-		return "", fmt.Errorf("%w: title is required", core.ErrInvalidInput)
+		return "", fmt.Errorf("%w: title is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(title) > MaxTitleLength:
-		return "", fmt.Errorf("%w: title exceeds %d characters", core.ErrInvalidInput, MaxTitleLength)
+		return "", fmt.Errorf("%w: title exceeds %d characters", apperr.ErrInvalidInput, MaxTitleLength)
 	case utf8.RuneCountInString(description) > MaxDescriptionLength:
-		return "", fmt.Errorf("%w: description exceeds %d characters", core.ErrInvalidInput, MaxDescriptionLength)
+		return "", fmt.Errorf("%w: description exceeds %d characters", apperr.ErrInvalidInput, MaxDescriptionLength)
 	}
 	return title, nil
 }

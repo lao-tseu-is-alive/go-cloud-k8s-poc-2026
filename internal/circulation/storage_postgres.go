@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -29,7 +31,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -37,9 +39,9 @@ func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepos
 	return &PostgresRepository{pool: pool, log: log}, nil
 }
 
-// inTx runs fn in a transaction on the repository's pool (core.InTx).
+// inTx runs fn in a transaction on the repository's pool (sqlkit.InTx).
 func (r *PostgresRepository) inTx(ctx context.Context, op string, fn func(pgx.Tx) error) error {
-	return core.InTx(ctx, r.pool, op, fn)
+	return sqlkit.InTx(ctx, r.pool, op, fn)
 }
 
 // Create sends an open case to its recipients: the circulation, its
@@ -108,7 +110,7 @@ func (r *PostgresRepository) Respond(ctx context.Context, in RespondInput) (*Cir
 // transaction and returns the circulation id: the recipient answers for
 // itself, anyone else needs MANAGE on the case. An AI proposal accepted by the
 // recipient answers this way (GLD-030).
-func RespondTx(ctx context.Context, q core.Querier, in RespondInput) (uuid.UUID, *core.AuditEvent, error) {
+func RespondTx(ctx context.Context, q sqlkit.Querier, in RespondInput) (uuid.UUID, *core.AuditEvent, error) {
 	c, rec, err := lockAwaitingTx(ctx, q, in.RecipientID)
 	if err != nil {
 		return uuid.Nil, nil, err
@@ -153,8 +155,8 @@ type AwaitingStep struct {
 }
 
 // AwaitingStepTx locks a recipient whose step is open and not yet answered
-// (core.ErrInvalidState otherwise), for an answer proposed on its behalf.
-func AwaitingStepTx(ctx context.Context, q core.Querier, recipientID uuid.UUID) (*AwaitingStep, error) {
+// (apperr.ErrInvalidState otherwise), for an answer proposed on its behalf.
+func AwaitingStepTx(ctx context.Context, q sqlkit.Querier, recipientID uuid.UUID) (*AwaitingStep, error) {
 	c, rec, err := lockAwaitingTx(ctx, q, recipientID)
 	if err != nil {
 		return nil, err
@@ -249,22 +251,22 @@ func (r *PostgresRepository) hydrate(ctx context.Context, list []*Circulation) e
 	return nil
 }
 
-// EnsureNoOpenCirculationsTx fails with core.ErrInvalidState when the case still
+// EnsureNoOpenCirculationsTx fails with apperr.ErrInvalidState when the case still
 // has open circulations. The case lifecycle calls it before closing a case.
-func EnsureNoOpenCirculationsTx(ctx context.Context, q core.Querier, caseID uuid.UUID) error {
+func EnsureNoOpenCirculationsTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) error {
 	var n int
 	if err := q.QueryRow(ctx, countOpenCirculationsSQL, pgx.NamedArgs{"case_id": caseID}).Scan(&n); err != nil {
 		return fmt.Errorf("count open circulations: %w", err)
 	}
 	if n > 0 {
-		return fmt.Errorf("%w: the case has %d open circulations; wait for the answers or cancel them before closing it", core.ErrInvalidState, n)
+		return fmt.Errorf("%w: the case has %d open circulations; wait for the answers or cancel them before closing it", apperr.ErrInvalidState, n)
 	}
 	return nil
 }
 
 // insertRecipientsTx checks and inserts the recipients of a new circulation
 // (every one now, so a later step cannot fail on an unknown recipient).
-func insertRecipientsTx(ctx context.Context, q core.Querier, circulationID uuid.UUID, recipients []RecipientInput) error {
+func insertRecipientsTx(ctx context.Context, q sqlkit.Querier, circulationID uuid.UUID, recipients []RecipientInput) error {
 	for _, rec := range recipients {
 		if err := task.CheckAssigneeTx(ctx, q, rec.Assignee); err != nil {
 			return err
@@ -282,7 +284,7 @@ func insertRecipientsTx(ctx context.Context, q core.Querier, circulationID uuid.
 
 // openStepTx creates the tasks of the circulation's current step (one per
 // recipient, managed by the circulation).
-func openStepTx(ctx context.Context, q core.Querier, c *Circulation, operatorID string) error {
+func openStepTx(ctx context.Context, q sqlkit.Querier, c *Circulation, operatorID string) error {
 	rows, err := q.Query(ctx, stepRecipientsSQL, pgx.NamedArgs{"circulation_id": c.ID, "step": c.CurrentStep})
 	if err != nil {
 		return fmt.Errorf("list step recipients: %w", err)
@@ -310,7 +312,7 @@ func openStepTx(ctx context.Context, q core.Querier, c *Circulation, operatorID 
 
 // advanceTx opens the next step once the current one is fully answered, or
 // completes the circulation after the last step.
-func advanceTx(ctx context.Context, q core.Querier, c *Circulation, operatorID string) error {
+func advanceTx(ctx context.Context, q sqlkit.Querier, c *Circulation, operatorID string) error {
 	var unanswered int
 	if err := q.QueryRow(ctx, countUnansweredSQL, pgx.NamedArgs{"circulation_id": c.ID, "step": c.CurrentStep}).Scan(&unanswered); err != nil {
 		return fmt.Errorf("count unanswered recipients: %w", err)
@@ -333,7 +335,7 @@ func advanceTx(ctx context.Context, q core.Querier, c *Circulation, operatorID s
 }
 
 // completeTx completes a fully answered circulation with a SYSTEM summary entry.
-func completeTx(ctx context.Context, q core.Querier, c *Circulation, operatorID string) error {
+func completeTx(ctx context.Context, q sqlkit.Querier, c *Circulation, operatorID string) error {
 	done, err := collectCirculation(q.Query(ctx, completeCirculationSQL, pgx.NamedArgs{"id": c.ID}))
 	if err != nil {
 		return err
@@ -352,7 +354,7 @@ func completeTx(ctx context.Context, q core.Querier, c *Circulation, operatorID 
 
 // responseSummaryTx counts the answers by response: the structured counts and
 // a French line ("Favorable : 2, Défavorable : 1").
-func responseSummaryTx(ctx context.Context, q core.Querier, circulationID uuid.UUID) (map[string]any, string, error) {
+func responseSummaryTx(ctx context.Context, q sqlkit.Querier, circulationID uuid.UUID) (map[string]any, string, error) {
 	rows, err := q.Query(ctx, responseCountsSQL, pgx.NamedArgs{"circulation_id": circulationID})
 	if err != nil {
 		return nil, "", fmt.Errorf("count responses: %w", err)
@@ -373,7 +375,7 @@ func responseSummaryTx(ctx context.Context, q core.Querier, circulationID uuid.U
 }
 
 // cancelPendingTasksTx cancels the open tasks of a circulation.
-func cancelPendingTasksTx(ctx context.Context, q core.Querier, circulationID uuid.UUID, operatorID, reason string) error {
+func cancelPendingTasksTx(ctx context.Context, q sqlkit.Querier, circulationID uuid.UUID, operatorID, reason string) error {
 	rows, err := q.Query(ctx, pendingTasksSQL, pgx.NamedArgs{"circulation_id": circulationID})
 	if err != nil {
 		return fmt.Errorf("list open circulation tasks: %w", err)
@@ -393,7 +395,7 @@ func cancelPendingTasksTx(ctx context.Context, q core.Querier, circulationID uui
 // lockOpenTx locks the circulation's case (core.EnsureOpenCaseTx), then the
 // circulation, and requires it to be open. The case is locked first, as on
 // creation, to avoid lock inversions.
-func lockOpenTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Circulation, error) {
+func lockOpenTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*Circulation, error) {
 	current, err := collectCirculation(q.Query(ctx, getCirculationSQL, pgx.NamedArgs{"id": id}))
 	if err != nil {
 		return nil, err
@@ -406,14 +408,14 @@ func lockOpenTx(ctx context.Context, q core.Querier, id uuid.UUID) (*Circulation
 		return nil, err
 	}
 	if c.Status != StatusOpen {
-		return nil, fmt.Errorf("%w: the circulation is no longer open", core.ErrInvalidState)
+		return nil, fmt.Errorf("%w: the circulation is no longer open", apperr.ErrInvalidState)
 	}
 	return c, nil
 }
 
 // lockAwaitingTx locks the recipient's circulation (see lockOpenTx), then the
 // recipient, and requires it to be awaited (its step open, no answer yet).
-func lockAwaitingTx(ctx context.Context, q core.Querier, recipientID uuid.UUID) (*Circulation, *Recipient, error) {
+func lockAwaitingTx(ctx context.Context, q sqlkit.Querier, recipientID uuid.UUID) (*Circulation, *Recipient, error) {
 	current, err := collectRecipient(q.Query(ctx, getRecipientSQL, pgx.NamedArgs{"id": recipientID}))
 	if err != nil {
 		return nil, nil, err
@@ -428,9 +430,9 @@ func lockAwaitingTx(ctx context.Context, q core.Querier, recipientID uuid.UUID) 
 	}
 	switch {
 	case rec.Response != nil:
-		return nil, nil, fmt.Errorf("%w: the recipient has already answered", core.ErrInvalidState)
+		return nil, nil, fmt.Errorf("%w: the recipient has already answered", apperr.ErrInvalidState)
 	case rec.Step != c.CurrentStep || rec.TaskID == nil:
-		return nil, nil, fmt.Errorf("%w: the recipient's step (%d) is not open yet (current step %d)", core.ErrInvalidState, rec.Step, c.CurrentStep)
+		return nil, nil, fmt.Errorf("%w: the recipient's step (%d) is not open yet (current step %d)", apperr.ErrInvalidState, rec.Step, c.CurrentStep)
 	}
 	rec.AssigneeLabel = current.AssigneeLabel
 	return c, rec, nil
@@ -438,7 +440,7 @@ func lockAwaitingTx(ctx context.Context, q core.Querier, recipientID uuid.UUID) 
 
 // responseEntryTx writes the answer as a locked RESPONSE timeline entry,
 // authored by the operator recording it.
-func responseEntryTx(ctx context.Context, q core.Querier, c *Circulation, rec *Recipient, in RespondInput) (*timeline.Entry, error) {
+func responseEntryTx(ctx context.Context, q sqlkit.Querier, c *Circulation, rec *Recipient, in RespondInput) (*timeline.Entry, error) {
 	body := in.Text
 	if body == "" {
 		body = labelsFR[in.Response]
@@ -457,7 +459,7 @@ func responseEntryTx(ctx context.Context, q core.Querier, c *Circulation, rec *R
 }
 
 // systemEntryTx writes a SYSTEM timeline entry about a circulation.
-func systemEntryTx(ctx context.Context, q core.Querier, c *Circulation, title, body, event, operatorID string, extra map[string]any) error {
+func systemEntryTx(ctx context.Context, q sqlkit.Querier, c *Circulation, title, body, event, operatorID string, extra map[string]any) error {
 	meta := map[string]any{"event": event, "circulation_id": c.ID.String(), "circulation_title": c.Title}
 	for k, v := range extra {
 		meta[k] = v
@@ -468,7 +470,7 @@ func systemEntryTx(ctx context.Context, q core.Querier, c *Circulation, title, b
 
 // auditTx writes a circulation audit event on the CASE subject, naming the
 // circulation in metadata.
-func auditTx(ctx context.Context, q core.Querier, c *Circulation, eventType, operatorID, reason string, after map[string]any) (*core.AuditEvent, error) {
+func auditTx(ctx context.Context, q sqlkit.Querier, c *Circulation, eventType, operatorID, reason string, after map[string]any) (*core.AuditEvent, error) {
 	ev, err := core.InsertAuditEventTx(ctx, q, core.AuditEvent{
 		SubjectID: c.CaseID, EventType: eventType, ActorUserID: operatorID, Reason: reason, AfterState: after,
 		Metadata: map[string]any{"circulation_id": c.ID.String()},
@@ -512,15 +514,15 @@ func collectRecipient(rows pgx.Rows, err error) (*Recipient, error) {
 	return rec, nil
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound, a repeated recipient
-// to core.ErrInvalidInput and an unknown user or unit to core.ErrInvalidInput.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound, a repeated recipient
+// to apperr.ErrInvalidInput and an unknown user or unit to apperr.ErrInvalidInput.
 func mapDBError(err error) error {
-	return core.MapDBError(err, func(pgErr *pgconn.PgError) error {
+	return sqlkit.MapDBError(err, func(pgErr *pgconn.PgError) error {
 		switch pgErr.Code {
-		case core.PgUniqueViolation:
-			return fmt.Errorf("%w: a recipient appears twice in the circulation", core.ErrInvalidInput)
-		case core.PgForeignKeyViolation:
-			return fmt.Errorf("%w: unknown recipient (%s)", core.ErrInvalidInput, pgErr.ConstraintName)
+		case sqlkit.PgUniqueViolation:
+			return fmt.Errorf("%w: a recipient appears twice in the circulation", apperr.ErrInvalidInput)
+		case sqlkit.PgForeignKeyViolation:
+			return fmt.Errorf("%w: unknown recipient (%s)", apperr.ErrInvalidInput, pgErr.ConstraintName)
 		}
 		return nil
 	})

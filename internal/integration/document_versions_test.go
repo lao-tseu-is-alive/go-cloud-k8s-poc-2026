@@ -13,6 +13,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/thing"
 )
 
@@ -232,7 +233,7 @@ func TestDocumentVersions(t *testing.T) {
 	if _, _, err := env.docSvc.Finalize(ctx, docID, testOperator, "lock", true); err != nil {
 		t.Fatalf("finalize and lock: %v", err)
 	}
-	if _, _, _, err := env.docSvc.AddVersion(ctx, docID, document.VersionInput{OperatorID: testOperator}); !errors.Is(err, core.ErrLocked) {
+	if _, _, _, err := env.docSvc.AddVersion(ctx, docID, document.VersionInput{OperatorID: testOperator}); !errors.Is(err, apperr.ErrLocked) {
 		t.Fatalf("adding a version to a locked document must fail with ErrLocked, got %v", err)
 	}
 }
@@ -259,7 +260,7 @@ func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
 		})
 		return err
 	}
-	if err := attach(x.UserID); !errors.Is(err, core.ErrNotFound) {
+	if err := attach(x.UserID); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("a blob id alone must not attach the content, got %v", err)
 	}
 	own, err := env.docSvc.Create(env.ctx, document.CreateInput{
@@ -268,7 +269,7 @@ func TestBlobAttachmentNeedsUploadOrRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create an empty document: %v", err)
 	}
-	if _, _, _, err := env.docSvc.AddVersion(env.ctx, own.Document.ID, document.VersionInput{ContentBlobID: &blob.ID, OperatorID: x.UserID}); !errors.Is(err, core.ErrNotFound) {
+	if _, _, _, err := env.docSvc.AddVersion(env.ctx, own.Document.ID, document.VersionInput{ContentBlobID: &blob.ID, OperatorID: x.UserID}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("nor add it as a version, got %v", err)
 	}
 

@@ -184,7 +184,7 @@ func (StubRepository) ListAuditEvents(context.Context, core.AuditFilter) (core.A
 // errNoDatabase is returned by NoDatabase for every call.
 var errNoDatabase = errors.New("coretest: no database in a unit test")
 
-// NoDatabase is a core.Querier that fails every call: it lets an Authorizer be
+// NoDatabase is a sqlkit.Querier that fails every call: it lets an Authorizer be
 // built for adapter unit tests that never reach an access check.
 type NoDatabase struct{}
 

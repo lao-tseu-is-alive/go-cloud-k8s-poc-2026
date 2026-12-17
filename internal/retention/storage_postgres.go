@@ -12,6 +12,8 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx, composing core primitives.
@@ -42,7 +44,7 @@ func (r *PostgresRepository) EnableDisposal(enabled bool) *PostgresRepository {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -130,7 +132,7 @@ func (r *PostgresRepository) CaseRetention(ctx context.Context, caseID uuid.UUID
 		return nil, fmt.Errorf("list holds: %w", err)
 	}
 	policy, err := core.CollectReferenceRow[Policy](r.pool.Query(ctx, casePolicySQL, pgx.NamedArgs{"case_id": caseID}))
-	if err != nil && !errors.Is(err, core.ErrNotFound) {
+	if err != nil && !errors.Is(err, apperr.ErrNotFound) {
 		return nil, fmt.Errorf("read case policy: %w", err)
 	}
 	out.DefaultPolicy = policy
@@ -146,7 +148,7 @@ func (r *PostgresRepository) CaseRetention(ctx context.Context, caseID uuid.UUID
 // PlaceHold places the hold of a live case and writes RETENTION_HOLD_PLACED;
 // a second active hold is a conflict.
 func (r *PostgresRepository) PlaceHold(ctx context.Context, in HoldInput) (*Hold, *core.AuditEvent, error) {
-	return r.changeHold(ctx, in, placeHoldSQL, EventHoldPlaced, fmt.Errorf("%w: the case is already on legal hold", core.ErrConflict))
+	return r.changeHold(ctx, in, placeHoldSQL, EventHoldPlaced, fmt.Errorf("%w: the case is already on legal hold", apperr.ErrConflict))
 }
 
 // ReleaseHold releases the active hold of a live case and writes
@@ -160,16 +162,16 @@ func (r *PostgresRepository) ReleaseHold(ctx context.Context, in HoldInput) (*Ho
 func (r *PostgresRepository) changeHold(ctx context.Context, in HoldInput, sql, eventType string, conflict error) (*Hold, *core.AuditEvent, error) {
 	var hold *Hold
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "change retention hold", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "change retention hold", func(tx pgx.Tx) error {
 		if err := findCase(ctx, tx, lockCaseSQL, in.CaseID); err != nil {
 			return err
 		}
 		var err error
 		hold, err = collectHold(tx.Query(ctx, sql, pgx.NamedArgs{"subject_id": in.CaseID, "reason": in.Reason, "operator_id": in.OperatorID}))
 		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%w: the case is not on legal hold", core.ErrInvalidState)
+			return fmt.Errorf("%w: the case is not on legal hold", apperr.ErrInvalidState)
 		}
-		if _, unique := core.PgErrorWithCode(err, core.PgUniqueViolation); unique && conflict != nil {
+		if _, unique := sqlkit.PgErrorWithCode(err, sqlkit.PgUniqueViolation); unique && conflict != nil {
 			return conflict
 		}
 		if err != nil {
@@ -186,11 +188,11 @@ func (r *PostgresRepository) changeHold(ctx context.Context, in HoldInput, sql, 
 
 // findCase runs sql (liveCaseSQL or lockCaseSQL) for a case, answering
 // NotFound when it is missing, deleted or not a case.
-func findCase(ctx context.Context, q core.Querier, sql string, caseID uuid.UUID) error {
+func findCase(ctx context.Context, q sqlkit.Querier, sql string, caseID uuid.UUID) error {
 	var id uuid.UUID
 	err := q.QueryRow(ctx, sql, pgx.NamedArgs{"case_id": caseID}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("%w: case %s", core.ErrNotFound, caseID)
+		return fmt.Errorf("%w: case %s", apperr.ErrNotFound, caseID)
 	}
 	return err
 }
@@ -219,17 +221,17 @@ func (r *PostgresRepository) ListDue(ctx context.Context, filter DueFilter) (Due
 // without retention, each audited, in one transaction.
 func (r *PostgresRepository) ApplyCaseType(ctx context.Context, in ApplyInput) (ApplyResult, error) {
 	var res ApplyResult
-	err := core.InTx(ctx, r.pool, "apply case type retention", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "apply case type retention", func(tx pgx.Tx) error {
 		var policy string
 		err := tx.QueryRow(ctx, caseTypePolicySQL, pgx.NamedArgs{"code": in.CaseTypeCode}).Scan(&policy)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%w: case type %q", core.ErrNotFound, in.CaseTypeCode)
+			return fmt.Errorf("%w: case type %q", apperr.ErrNotFound, in.CaseTypeCode)
 		}
 		if err != nil {
 			return fmt.Errorf("read case type policy: %w", err)
 		}
 		if policy == "" {
-			return fmt.Errorf("%w: case type %q has no retention policy", core.ErrInvalidState, in.CaseTypeCode)
+			return fmt.Errorf("%w: case type %q has no retention policy", apperr.ErrInvalidState, in.CaseTypeCode)
 		}
 		ids, err := pendingCasesTx(ctx, tx, in.CaseTypeCode)
 		if err != nil {

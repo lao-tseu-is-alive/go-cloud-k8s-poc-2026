@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Authorization primitives (GLD-048, model GLD-017). An RPC that addresses a
@@ -129,15 +131,15 @@ func (r accessRow) resolve(subjectID uuid.UUID) Access {
 }
 
 // EffectiveAccessTx computes userID's effective level on subjectID using q;
-// an unknown subject is ErrNotFound.
-func EffectiveAccessTx(ctx context.Context, q Querier, userID string, subjectID uuid.UUID) (Access, error) {
+// an unknown subject is apperr.ErrNotFound.
+func EffectiveAccessTx(ctx context.Context, q sqlkit.Querier, userID string, subjectID uuid.UUID) (Access, error) {
 	rows, err := q.Query(ctx, effectiveAccessSQL, pgx.NamedArgs{"user_id": userID, "subject_id": subjectID})
 	if err != nil {
 		return Access{}, fmt.Errorf("effective access: %w", err)
 	}
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByNameLax[accessRow])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Access{}, fmt.Errorf("%w: subject %s", ErrNotFound, subjectID)
+		return Access{}, fmt.Errorf("%w: subject %s", apperr.ErrNotFound, subjectID)
 	}
 	if err != nil {
 		return Access{}, fmt.Errorf("effective access: %w", err)
@@ -146,8 +148,8 @@ func EffectiveAccessTx(ctx context.Context, q Querier, userID string, subjectID 
 }
 
 // EnsureAccessTx requires userID to hold at least need on subjectID; a lower
-// level is ErrPermissionDenied.
-func EnsureAccessTx(ctx context.Context, q Querier, userID string, subjectID uuid.UUID, need Level) error {
+// level is apperr.ErrPermissionDenied.
+func EnsureAccessTx(ctx context.Context, q sqlkit.Querier, userID string, subjectID uuid.UUID, need Level) error {
 	access, err := EffectiveAccessTx(ctx, q, userID, subjectID)
 	if err != nil {
 		return err
@@ -155,10 +157,10 @@ func EnsureAccessTx(ctx context.Context, q Querier, userID string, subjectID uui
 	return access.Require(need)
 }
 
-// Require reports ErrPermissionDenied when the access is below need.
+// Require reports apperr.ErrPermissionDenied when the access is below need.
 func (a Access) Require(need Level) error {
 	if a.Level < need {
-		return fmt.Errorf("%w: this operation needs %s on the %s, the caller has %s", ErrPermissionDenied,
+		return fmt.Errorf("%w: this operation needs %s on the %s, the caller has %s", apperr.ErrPermissionDenied,
 			need, a.Kind, a.Level)
 	}
 	return nil
@@ -167,7 +169,7 @@ func (a Access) Require(need Level) error {
 // insertCreatorGrantsTx gives a new subject's creator FULL_CONTROL, unless
 // in.NoCreatorGrant (a citizen's deposit or filing), and its owning unit MANAGE
 // (called with the subject's governance).
-func insertCreatorGrantsTx(ctx context.Context, q Querier, in CreateSubjectInput, subjectID uuid.UUID) error {
+func insertCreatorGrantsTx(ctx context.Context, q sqlkit.Querier, in CreateSubjectInput, subjectID uuid.UUID) error {
 	if in.OperatorID != "" && !in.NoCreatorGrant {
 		if _, err := q.Exec(ctx, insertUserGrantSQL, pgx.NamedArgs{
 			"subject_id": subjectID, "user_id": in.OperatorID, "level": int16(LevelFullControl),
@@ -202,7 +204,7 @@ var membershipTypes = map[string]bool{"USER_MEMBER_OF_ORG_UNIT": true, "USER_MEM
 // ensureLinkAccessTx requires the levels a new relationship needs: MANAGE on the
 // source (CONTRIBUTE to attach a document to a case) and READ on the target,
 // or MANAGE on the group or unit for a membership.
-func ensureLinkAccessTx(ctx context.Context, q Querier, operatorID string, source, target uuid.UUID, typeCode string) error {
+func ensureLinkAccessTx(ctx context.Context, q sqlkit.Querier, operatorID string, source, target uuid.UUID, typeCode string) error {
 	if membershipTypes[typeCode] {
 		return EnsureAccessTx(ctx, q, operatorID, target, LevelManage)
 	}
@@ -219,7 +221,7 @@ func ensureLinkAccessTx(ctx context.Context, q Querier, operatorID string, sourc
 // ensureRelationshipChangeAccessTx requires the level to end or unlink an
 // existing relationship: MANAGE on its source, or on its group or unit for a
 // membership.
-func ensureRelationshipChangeAccessTx(ctx context.Context, q Querier, operatorID string, rel *SubjectRelationship) error {
+func ensureRelationshipChangeAccessTx(ctx context.Context, q sqlkit.Querier, operatorID string, rel *SubjectRelationship) error {
 	var code string
 	if err := q.QueryRow(ctx, relationshipTypeCodeSQL, pgx.NamedArgs{"id": rel.RelationshipTypeID}).Scan(&code); err != nil {
 		return fmt.Errorf("relationship type: %w", err)
@@ -232,7 +234,7 @@ func ensureRelationshipChangeAccessTx(ctx context.Context, q Querier, operatorID
 
 // CopyGrantsTx gives to the current grants of from to subject to, for the
 // grantees that have none there yet (a document deposited from a case).
-func CopyGrantsTx(ctx context.Context, q Querier, from, to uuid.UUID, operatorID string) error {
+func CopyGrantsTx(ctx context.Context, q sqlkit.Querier, from, to uuid.UUID, operatorID string) error {
 	if _, err := q.Exec(ctx, copyGrantsSQL, pgx.NamedArgs{"from": from, "to": to, "operator_id": operatorID}); err != nil {
 		return fmt.Errorf("copy grants: %w", err)
 	}
@@ -242,7 +244,7 @@ func CopyGrantsTx(ctx context.Context, q Querier, from, to uuid.UUID, operatorID
 // IsAssigneeTx reports whether userID is the assigned user, or a direct member
 // of the assigned org unit (a task or a circulation recipient): the assignee
 // may act on its own work without a level on the case.
-func IsAssigneeTx(ctx context.Context, q Querier, userID string, assigneeUserID *string, assigneeOrgUnitID *uuid.UUID) (bool, error) {
+func IsAssigneeTx(ctx context.Context, q sqlkit.Querier, userID string, assigneeUserID *string, assigneeOrgUnitID *uuid.UUID) (bool, error) {
 	if assigneeUserID != nil {
 		return *assigneeUserID == userID, nil
 	}
@@ -258,7 +260,7 @@ func IsAssigneeTx(ctx context.Context, q Querier, userID string, assigneeUserID 
 
 // EnsureAssigneeOrAccessTx lets the assignee through, and otherwise requires
 // need on the case.
-func EnsureAssigneeOrAccessTx(ctx context.Context, q Querier, userID string, caseID uuid.UUID, assigneeUserID *string, assigneeOrgUnitID *uuid.UUID, need Level) error {
+func EnsureAssigneeOrAccessTx(ctx context.Context, q sqlkit.Querier, userID string, caseID uuid.UUID, assigneeUserID *string, assigneeOrgUnitID *uuid.UUID, need Level) error {
 	assignee, err := IsAssigneeTx(ctx, q, userID, assigneeUserID, assigneeOrgUnitID)
 	if err != nil || assignee {
 		return err
@@ -302,7 +304,7 @@ func SystemViewer(operatorID string) Viewer {
 }
 
 // ViewerTx resolves the principals of userID.
-func ViewerTx(ctx context.Context, q Querier, userID string) (Viewer, error) {
+func ViewerTx(ctx context.Context, q sqlkit.Querier, userID string) (Viewer, error) {
 	rows, err := q.Query(ctx, viewerPrincipalsSQL, pgx.NamedArgs{"user_id": userID})
 	if err != nil {
 		return Viewer{}, fmt.Errorf("viewer principals: %w", err)
@@ -342,7 +344,7 @@ func ReadableSQL(idExpr, rmAlias string) string {
 
 // UnreadableTx returns, among ids, the subjects viewer may not read, so an
 // answer that mentions them can leave their labels out (GLD-070).
-func UnreadableTx(ctx context.Context, q Querier, viewer Viewer, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
+func UnreadableTx(ctx context.Context, q sqlkit.Querier, viewer Viewer, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -74,14 +75,14 @@ func TestNotificationSubscriptions(t *testing.T) {
 	if err != nil || len(sub.Events) != 3 || sub.CaseTitle != cs.Title || sub.CaseTypeCode != "" {
 		t.Fatalf("a case subscription takes the default events: %+v (%v)", sub, err)
 	}
-	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &cs.ID, Events: []notification.SubscriptionEvent{notification.EventCaseOpened}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &cs.ID, Events: []notification.SubscriptionEvent{notification.EventCaseOpened}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a case subscription does not follow new cases: %v", err)
 	}
 	secret, _, err := env.caseSvc.Create(ctx, caseInput("Abonnement confidentiel "+uniqueToken(), core.ConfidentialLevel))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &secret.ID}); !errors.Is(err, core.ErrNotFound) {
+	if _, err := svc.Subscribe(ctx, follower.UserID, notification.SubscriptionInput{CaseID: &secret.ID}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("a case one may not read cannot be followed: %v", err)
 	}
 	typeSub, err := svc.Subscribe(ctx, watcher.UserID, notification.SubscriptionInput{CaseTypeCode: "OPC_DEMANDE_PC"})
@@ -113,7 +114,7 @@ func TestNotificationSubscriptions(t *testing.T) {
 	if err != nil || len(list) != 1 || digest != notification.DefaultDigest() {
 		t.Fatalf("the watcher's subscriptions and default digest: %+v %+v (%v)", list, digest, err)
 	}
-	if err := svc.Unsubscribe(ctx, follower.UserID, typeSub.ID); !errors.Is(err, core.ErrNotFound) {
+	if err := svc.Unsubscribe(ctx, follower.UserID, typeSub.ID); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("another person's subscription cannot be ended: %v", err)
 	}
 	if err := svc.Unsubscribe(ctx, watcher.UserID, typeSub.ID); err != nil {
@@ -195,7 +196,7 @@ func assertDigestMailed(t *testing.T, env *testEnv, svc *notification.Service, f
 			t.Fatalf("a new period moves the waiting mails to its end: %+v", r)
 		}
 	}
-	if _, err := svc.SetDigest(ctx, follower.UserID, notification.Digest{PeriodHours: 0, SendHour: 8}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.SetDigest(ctx, follower.UserID, notification.Digest{PeriodHours: 0, SendHour: 8}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a period below an hour is refused: %v", err)
 	}
 	if _, err := env.pool.Exec(ctx, `UPDATE notification SET next_attempt_at = now() WHERE recipient_id = $1 AND digest`, follower.UserID); err != nil {

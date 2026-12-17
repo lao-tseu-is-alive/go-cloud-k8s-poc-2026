@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // fakeRepo records the inputs it receives and fails any call it is not meant for.
@@ -72,11 +74,11 @@ func TestCreateRejectsInvalidContent(t *testing.T) {
 		"title too long":   {TypeCode: "OTHER", Title: strings.Repeat("é", MaxTitleLength+1)},
 		"description long": {TypeCode: "OTHER", Title: "x", Description: strings.Repeat("a", MaxDescriptionLength+1)},
 	} {
-		if _, _, err := svc.Create(context.Background(), CreateInput{CaseID: uuid.New(), Content: c}); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := svc.Create(context.Background(), CreateInput{CaseID: uuid.New(), Content: c}); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}
-	if _, _, err := svc.Create(context.Background(), CreateInput{Content: Content{TypeCode: "OTHER", Title: "x"}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Create(context.Background(), CreateInput{Content: Content{TypeCode: "OTHER", Title: "x"}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("missing case: want ErrInvalidInput, got %v", err)
 	}
 }
@@ -85,11 +87,11 @@ func TestChangeStatusReasons(t *testing.T) {
 	svc, repo := newTestService(t)
 	ctx := context.Background()
 	for _, move := range []Move{MoveCancel, MoveReopen} {
-		if _, _, err := svc.ChangeStatus(ctx, uuid.New(), move, "op", "  "); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := svc.ChangeStatus(ctx, uuid.New(), move, "op", "  "); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("move %d without reason: want ErrInvalidInput, got %v", move, err)
 		}
 	}
-	if _, _, err := svc.ChangeStatus(ctx, uuid.New(), Move(99), "op", ""); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.ChangeStatus(ctx, uuid.New(), Move(99), "op", ""); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("unknown move: want ErrInvalidInput, got %v", err)
 	}
 	if repo.moves != 0 {
@@ -105,10 +107,10 @@ func TestListMineDefaultsToPending(t *testing.T) {
 	if _, err := svc.ListMine(context.Background(), MineFilter{UserID: "7"}); err != nil {
 		t.Fatalf("list mine: %v", err)
 	}
-	if len(repo.lastMine.Statuses) != 2 || repo.lastMine.Statuses[0] != StatusOpen || repo.lastMine.Limit != core.DefaultPageSize {
+	if len(repo.lastMine.Statuses) != 2 || repo.lastMine.Statuses[0] != StatusOpen || repo.lastMine.Limit != sqlkit.DefaultPageSize {
 		t.Fatalf("unexpected filter %+v", repo.lastMine)
 	}
-	if _, err := svc.ListMine(context.Background(), MineFilter{UserID: "7", Statuses: []Status{StatusUnspecified}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.ListMine(context.Background(), MineFilter{UserID: "7", Statuses: []Status{StatusUnspecified}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("unknown status: want ErrInvalidInput, got %v", err)
 	}
 }

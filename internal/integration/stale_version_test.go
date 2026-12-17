@@ -8,7 +8,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/actor"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // recordVersion reads a subject's record_metadata.version.
@@ -40,7 +40,7 @@ func TestStaleEditIsRefused(t *testing.T) {
 	if got := recordVersion(t, env, c.ID); got != read+1 {
 		t.Fatalf("an edit moves the version: %d after %d", got, read)
 	}
-	if _, _, err := env.caseSvc.Update(env.ctx, c.ID, casefile.UpdateInput{Title: "Seconde", OperatorID: testOperator, ExpectedVersion: &read}); !errors.Is(err, core.ErrStaleVersion) {
+	if _, _, err := env.caseSvc.Update(env.ctx, c.ID, casefile.UpdateInput{Title: "Seconde", OperatorID: testOperator, ExpectedVersion: &read}); !errors.Is(err, apperr.ErrStaleVersion) {
 		t.Fatalf("an edit based on a replaced version: want ErrStaleVersion, got %v", err)
 	}
 	if got, _ := env.caseSvc.Get(env.ctx, c.ID); got.Title != first.Title || recordVersion(t, env, c.ID) != read+1 {
@@ -56,7 +56,7 @@ func TestStaleEditIsRefused(t *testing.T) {
 	if _, _, err := env.actorSvc.Update(env.ctx, a.ID, actor.UpdateInput{DisplayName: &name, OperatorID: testOperator, ExpectedVersion: &stale}); err != nil {
 		t.Fatalf("actor edit: %v", err)
 	}
-	if _, _, err := env.actorSvc.Update(env.ctx, a.ID, actor.UpdateInput{DisplayName: &name, OperatorID: testOperator, ExpectedVersion: &stale}); !errors.Is(err, core.ErrStaleVersion) {
+	if _, _, err := env.actorSvc.Update(env.ctx, a.ID, actor.UpdateInput{DisplayName: &name, OperatorID: testOperator, ExpectedVersion: &stale}); !errors.Is(err, apperr.ErrStaleVersion) {
 		t.Fatalf("stale actor edit: want ErrStaleVersion, got %v", err)
 	}
 }

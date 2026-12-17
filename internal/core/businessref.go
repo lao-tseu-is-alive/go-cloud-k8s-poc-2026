@@ -5,6 +5,9 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -12,7 +15,7 @@ const (
 	MaxBusinessRefLength = 100
 	// BusinessRefPeriodTimeZone is the time zone whose calendar year prefixes
 	// allocated references; the year is computed by PostgreSQL in this zone.
-	BusinessRefPeriodTimeZone = "Europe/Zurich"
+	BusinessRefPeriodTimeZone = sqlkit.CalendarTimeZone
 	// businessRefSequenceDigits is the zero-padded width of the allocated counter.
 	businessRefSequenceDigits = 6
 )
@@ -40,22 +43,22 @@ func (r BusinessRefRequest) IsZero() bool {
 	return r.Namespace == "" && r.Value == "" && !r.Allocate
 }
 
-// Normalized trims r and validates it, returning core.ErrInvalidInput on any
+// Normalized trims r and validates it, returning apperr.ErrInvalidInput on any
 // violation. It is applied by the service before any persistence.
 func (r BusinessRefRequest) Normalized() (BusinessRefRequest, error) {
 	r.Namespace = strings.TrimSpace(r.Namespace)
 	r.Value = strings.TrimSpace(r.Value)
 	switch {
 	case r.Allocate && r.Value != "":
-		return r, fmt.Errorf("%w: business_ref: set either an explicit value or allocate, not both", ErrInvalidInput)
+		return r, fmt.Errorf("%w: business_ref: set either an explicit value or allocate, not both", apperr.ErrInvalidInput)
 	case !r.Allocate && r.Value == "":
-		return r, fmt.Errorf("%w: business_ref: an explicit value or allocate is required", ErrInvalidInput)
+		return r, fmt.Errorf("%w: business_ref: an explicit value or allocate is required", apperr.ErrInvalidInput)
 	case r.Allocate && r.Namespace == "":
-		return r, fmt.Errorf("%w: business_ref: allocate requires a namespace", ErrInvalidInput)
+		return r, fmt.Errorf("%w: business_ref: allocate requires a namespace", apperr.ErrInvalidInput)
 	case r.Namespace != "" && !businessRefNamespacePattern.MatchString(r.Namespace):
-		return r, fmt.Errorf("%w: business_ref: namespace must match %s", ErrInvalidInput, businessRefNamespacePattern)
+		return r, fmt.Errorf("%w: business_ref: namespace must match %s", apperr.ErrInvalidInput, businessRefNamespacePattern)
 	case utf8.RuneCountInString(r.Value) > MaxBusinessRefLength:
-		return r, fmt.Errorf("%w: business_ref exceeds %d characters", ErrInvalidInput, MaxBusinessRefLength)
+		return r, fmt.Errorf("%w: business_ref exceeds %d characters", apperr.ErrInvalidInput, MaxBusinessRefLength)
 	}
 	return r, nil
 }

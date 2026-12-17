@@ -1,5 +1,7 @@
 package core
 
+import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+
 // SQL fragments for the transversal core repository.
 //
 // Kept as raw SQL for full control. Column projections are the single source of
@@ -262,7 +264,7 @@ sr.valid_from, sr.valid_to, sr.created_at, sr.created_by, sr.deleted_at`
 // (GLD-056). The labels are scalar subqueries rather than joins, so the scan
 // starts from the subject's edges: with a join the planner sorted every
 // subject_ref row to find the first labels (~5 s on the most linked subject).
-var relationshipSortFields = map[string]SortField{
+var relationshipSortFields = map[string]sqlkit.SortField{
 	"created_at":  {Expr: "sr.created_at"},
 	"type":        {Expr: "(SELECT rt.label FROM relationship_type rt WHERE rt.id = sr.relationship_type_id)"},
 	"source":      {Expr: "(SELECT s.display_label FROM subject_ref s WHERE s.id = sr.source_subject_id)"},
@@ -272,20 +274,20 @@ var relationshipSortFields = map[string]SortField{
 }
 
 // defaultRelationshipSort lists the latest edges first.
-var defaultRelationshipSort = Sort{Field: "created_at", Desc: true}
+var defaultRelationshipSort = sqlkit.Sort{Field: "created_at", Desc: true}
 
 // relationshipBranchSQL selects the edges of one direction (@flag): those
 // whose subjectCol is the subject, optionally of one type, whose other end
 // (otherCol) the viewer may read; each branch is ordered and cut at the count
 // limit, so with the default order both read their index and stop early.
-func relationshipBranchSQL(f SortField, order SortOrder, flag, subjectCol, otherCol string) string {
+func relationshipBranchSQL(f sqlkit.SortField, order sqlkit.SortOrder, flag, subjectCol, otherCol string) string {
 	return `(SELECT sr.id AS id, ` + f.Expr + ` AS sort_key
 FROM subject_relationship sr
 WHERE @` + flag + `::boolean AND sr.deleted_at IS NULL AND sr.` + subjectCol + ` = @subject_id
   AND (@relationship_type_code = '' OR sr.relationship_type_id = (SELECT rt.id FROM relationship_type rt WHERE rt.code = @relationship_type_code))
   AND ` + ReadableSQL("sr."+otherCol, "") + `
   AND ` + otherEndFilterSQL("sr."+otherCol) + `
-ORDER BY ` + sortOrderOf("", order) + `
+ORDER BY ` + sqlkit.SortKeyOrder("", order) + `
 LIMIT @count_limit)`
 }
 
@@ -366,9 +368,9 @@ WHERE s.id = ANY(@ids::uuid[]);`
 // listRelationshipsSQL lists non-unlinked edges (open and ended) outgoing from
 // (@outgoing) and/or incoming to (@incoming) the given subject, optionally
 // filtered by type code, whose other end the viewer may read, in each sort.
-var listRelationshipsSQL = SortedQueries(relationshipSortFields, func(f SortField, desc bool) string {
+var listRelationshipsSQL = sqlkit.SortedQueries(relationshipSortFields, func(f sqlkit.SortField, desc bool) string {
 	order := f.Order(desc)
-	return CappedPageSQL(`
+	return sqlkit.CappedPageSQL(`
 SELECT id, sort_key FROM (
 `+relationshipBranchSQL(f, order, "outgoing", "source_subject_id", "target_subject_id")+`
 UNION ALL
@@ -498,7 +500,7 @@ RETURNING ` + referenceChangeColumns + `;`
 // referenceChangeSortFields are the sortable columns of the reference change
 // log (GLD-056); the log is small (administrators' changes), so it sorts
 // without dedicated indexes.
-var referenceChangeSortFields = map[string]SortField{
+var referenceChangeSortFields = map[string]sqlkit.SortField{
 	"occurred_at": {Expr: "occurred_at"},
 	"catalogue":   {Expr: "catalogue"},
 	"code":        {Expr: "code"},
@@ -506,15 +508,15 @@ var referenceChangeSortFields = map[string]SortField{
 }
 
 // defaultReferenceChangeSort lists the latest changes first.
-var defaultReferenceChangeSort = Sort{Field: "occurred_at", Desc: true}
+var defaultReferenceChangeSort = sqlkit.Sort{Field: "occurred_at", Desc: true}
 
 // listReferenceChangesSQL pages the log, optionally of one catalogue, in each sort.
-var listReferenceChangesSQL = SortedQueries(referenceChangeSortFields, func(f SortField, desc bool) string {
+var listReferenceChangesSQL = sqlkit.SortedQueries(referenceChangeSortFields, func(f sqlkit.SortField, desc bool) string {
 	return `
 SELECT ` + referenceChangeColumns + `, count(*) OVER () AS total_size
 FROM reference_change
 WHERE (@catalogue = '' OR catalogue = @catalogue)
-ORDER BY ` + f.Expr + OrderDirection(f.Order(desc)) + `, occurred_at DESC, id
+ORDER BY ` + f.Expr + sqlkit.OrderDirection(f.Order(desc)) + `, occurred_at DESC, id
 LIMIT @limit OFFSET @offset;`
 })
 
@@ -655,3 +657,12 @@ WITH r AS (
     WHERE failed_at IS NOT NULL AND (@all OR id = ANY(@ids))
     RETURNING id)
 SELECT count(*) AS replayed, pg_notify('` + OutboxChannel + `', '') IS NULL AS notified FROM r;`
+
+// MetadataLateralSQL joins the governance of subject idExpr as rm (deleted_at,
+// confidentiality_level) for a sqlkit.CappedPageSQL match. A LATERAL subquery with
+// LIMIT cannot be flattened, so the scan follows the index on the sort key and
+// stops at the count limit, where a plain join let the planner hash-join every
+// subject first (GLD-053: 0.8 s → 0.05 s on the unfiltered case search).
+func MetadataLateralSQL(idExpr string) string {
+	return `CROSS JOIN LATERAL (SELECT r.deleted_at, r.confidentiality_level FROM record_metadata r WHERE r.subject_id = ` + idExpr + ` LIMIT 1) rm`
+}

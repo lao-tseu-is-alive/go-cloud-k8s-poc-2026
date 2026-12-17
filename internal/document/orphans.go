@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Default settings of the orphan upload collection (GLD-045).
@@ -78,7 +78,7 @@ type OrphanCollector struct {
 // a nil logger falls back to slog.Default.
 func NewOrphanCollector(pool *pgxpool.Pool, store blobstore.Store, cfg OrphanConfig, log *slog.Logger) (*OrphanCollector, error) {
 	if pool == nil || store == nil {
-		return nil, fmt.Errorf("%w: the orphan collector needs a pool and a blob store", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: the orphan collector needs a pool and a blob store", apperr.ErrInvalidInput)
 	}
 	if cfg.TTL <= 0 {
 		cfg.TTL = DefaultOrphanUploadTTL

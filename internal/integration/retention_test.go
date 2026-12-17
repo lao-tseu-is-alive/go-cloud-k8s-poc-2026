@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 )
 
@@ -114,13 +115,13 @@ func TestRetentionHoldsAndDueList(t *testing.T) {
 	}
 
 	hold := retention.HoldInput{CaseID: c.ID, Reason: "procédure pendante", OperatorID: testOperator}
-	if _, _, err := env.retentionSvc.ReleaseHold(ctx, hold); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.retentionSvc.ReleaseHold(ctx, hold); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("releasing without a hold: want ErrInvalidState, got %v", err)
 	}
 	if h, ev, err := env.retentionSvc.PlaceHold(ctx, hold); err != nil || h.ReleasedAt != nil || ev.EventType != retention.EventHoldPlaced {
 		t.Fatalf("place hold: %+v %+v (%v)", h, ev, err)
 	}
-	if _, _, err := env.retentionSvc.PlaceHold(ctx, hold); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.retentionSvc.PlaceHold(ctx, hold); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a second hold: want ErrConflict, got %v", err)
 	}
 	if dueIDs(t, env, retention.DueFilter{DueOn: future, Limit: 200})[c.ID] {
@@ -135,7 +136,7 @@ func TestRetentionHoldsAndDueList(t *testing.T) {
 	if got, _ := env.retentionSvc.CaseRetention(ctx, c.ID); got.Hold != nil || len(got.Holds) != 1 {
 		t.Fatalf("the released hold stays as history: %+v", got)
 	}
-	if _, _, err := env.retentionSvc.PlaceHold(ctx, retention.HoldInput{CaseID: uuid.New(), Reason: "x", OperatorID: testOperator}); !errors.Is(err, core.ErrNotFound) {
+	if _, _, err := env.retentionSvc.PlaceHold(ctx, retention.HoldInput{CaseID: uuid.New(), Reason: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("a hold on an unknown case: want ErrNotFound, got %v", err)
 	}
 }
@@ -148,7 +149,7 @@ func TestRetentionAppliedToClosedCases(t *testing.T) {
 	code := newRetentionCaseType(t, env, "")
 	c := closedCase(t, env, code)
 	in := retention.ApplyInput{CaseTypeCode: code, Reason: "reprise du calendrier", OperatorID: testOperator}
-	if _, err := env.retentionSvc.ApplyCaseType(ctx, in); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.ApplyCaseType(ctx, in); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a type without policy: want ErrInvalidState, got %v", err)
 	}
 	policy := "EXAMPLE_ARCHIVE_10"
@@ -173,7 +174,7 @@ func TestRetentionAppliedToClosedCases(t *testing.T) {
 	if _, _, err := env.retentionSvc.UpdatePolicy(ctx, inactive, retention.PolicyUpdate{IsActive: &off, OperatorID: testOperator}); err != nil {
 		t.Fatalf("deactivate policy: %v", err)
 	}
-	if _, _, err := env.caseSvc.UpdateCaseType(ctx, code, casefile.CaseTypeUpdate{DefaultRetentionPolicyCode: &inactive, OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.caseSvc.UpdateCaseType(ctx, code, casefile.CaseTypeUpdate{DefaultRetentionPolicyCode: &inactive, OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an inactive policy: want ErrInvalidInput, got %v", err)
 	}
 }

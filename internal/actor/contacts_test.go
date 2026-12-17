@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // contactValueCase is one entry of testdata/contact_values.json, the fixture
@@ -41,7 +41,7 @@ func TestNormalizeContactValueSharedCases(t *testing.T) {
 			switch {
 			case tc.Valid && (err != nil || got != tc.Normalized):
 				t.Fatalf("NormalizeContactValue(%s, %q) = %q, %v; want %q", tc.Type, tc.Value, got, err, tc.Normalized)
-			case !tc.Valid && !errors.Is(err, core.ErrInvalidInput):
+			case !tc.Valid && !errors.Is(err, apperr.ErrInvalidInput):
 				t.Fatalf("NormalizeContactValue(%s, %q): want ErrInvalidInput, got %q, %v", tc.Type, tc.Value, got, err)
 			}
 		})
@@ -49,7 +49,7 @@ func TestNormalizeContactValueSharedCases(t *testing.T) {
 }
 
 func TestNormalizeContactsRequiresLabelForOther(t *testing.T) {
-	if _, err := normalizeContacts([]ContactInput{{ContactType: ContactTypeOther, Value: "x"}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := normalizeContacts([]ContactInput{{ContactType: ContactTypeOther, Value: "x"}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("OTHER without label: want ErrInvalidInput, got %v", err)
 	}
 	got, err := normalizeContacts([]ContactInput{{ContactType: ContactTypePhone, Value: "021 315 22 22"}})

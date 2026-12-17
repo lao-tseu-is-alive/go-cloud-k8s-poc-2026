@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Service reads a person's notifications and preferences.
@@ -68,7 +70,7 @@ func (s *Service) ListMine(ctx context.Context, r Reader, pageSize int, pageToke
 	}
 	page := &Page{Notifications: list}
 	if len(list) > limit {
-		page.Notifications, page.NextPageToken = list[:limit], core.FormatPageToken(offset+limit)
+		page.Notifications, page.NextPageToken = list[:limit], sqlkit.FormatPageToken(offset+limit)
 	}
 	page.Unread, err = s.unread(ctx, r)
 	return page, err
@@ -78,7 +80,7 @@ func (s *Service) ListMine(ctx context.Context, r Reader, pageSize int, pageToke
 // and returns its unread count; another person's are never touched.
 func (s *Service) MarkRead(ctx context.Context, r Reader, ids []uuid.UUID, all bool) (int32, error) {
 	if !all && len(ids) == 0 {
-		return 0, fmt.Errorf("%w: name the notifications to mark, or all", core.ErrInvalidInput)
+		return 0, fmt.Errorf("%w: name the notifications to mark, or all", apperr.ErrInvalidInput)
 	}
 	if ids == nil {
 		ids = []uuid.UUID{}
@@ -124,7 +126,7 @@ func (s *Service) Preferences(ctx context.Context, recipientID string, categorie
 func (s *Service) UpdatePreferences(ctx context.Context, recipientID string, categories []Category, prefs []Preference) ([]Preference, error) {
 	for _, p := range prefs {
 		if !slices.Contains(categories, p.Category) {
-			return nil, fmt.Errorf("%w: category %q is not one of this person's", core.ErrInvalidInput, p.Category)
+			return nil, fmt.Errorf("%w: category %q is not one of this person's", apperr.ErrInvalidInput, p.Category)
 		}
 	}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -167,7 +169,7 @@ func (s *Service) ListFailed(ctx context.Context, pageSize int, pageToken string
 		return nil, "", fmt.Errorf("list failed notifications: %w", err)
 	}
 	if len(list) > limit {
-		return list[:limit], core.FormatPageToken(offset + limit), nil
+		return list[:limit], sqlkit.FormatPageToken(offset + limit), nil
 	}
 	return list, "", nil
 }
@@ -183,9 +185,9 @@ func (s *Service) collect(ctx context.Context, sql string, args pgx.NamedArgs) (
 
 // pageOf decodes a page request.
 func pageOf(pageSize int, pageToken string) (limit, offset int, err error) {
-	if limit, err = core.NormalizePageSize(pageSize); err != nil {
+	if limit, err = sqlkit.NormalizePageSize(pageSize); err != nil {
 		return 0, 0, err
 	}
-	offset, err = core.ParsePageToken(pageToken)
+	offset, err = sqlkit.ParsePageToken(pageToken)
 	return limit, offset, err
 }

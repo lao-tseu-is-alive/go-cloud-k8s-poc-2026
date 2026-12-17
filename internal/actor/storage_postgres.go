@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx, composing core primitives.
@@ -22,7 +24,7 @@ type PostgresRepository struct {
 // NewPostgresRepository builds a PostgresRepository from a connection pool.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -236,16 +238,16 @@ func updateActorRow(ctx context.Context, tx pgx.Tx, id uuid.UUID, in UpdateInput
 // actorListRow adds the window total to the actor columns for search scanning.
 type actorListRow struct {
 	Actor
-	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
+	// TotalSize is the capped count of the matches (sqlkit.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 
 // Search runs accent-insensitive + filtered search and hydrates the results.
 func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	rows, err := r.pool.Query(ctx, core.SortedQuery(searchActorsSQL, filter.Sort, defaultActorSort), filter.Record.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
-		"count_limit":     core.CountLimit,
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(searchActorsSQL, filter.Sort, defaultActorSort), filter.Record.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
+		"count_limit":     sqlkit.CountLimit,
 		"query":           filter.Query,
-		"text_query":      core.PrefixTSQuery(filter.Query),
+		"text_query":      sqlkit.PrefixTSQuery(filter.Query),
 		"actor_kind":      int16(filter.ActorKind),
 		"category_code":   filter.OrganizationCatCode,
 		"only_active":     filter.OnlyActive,
@@ -266,7 +268,7 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 		result.Actors[i] = &act
 		result.TotalSize = listRows[i].TotalSize
 	}
-	result.TotalSize, result.TotalCapped = core.CapTotal(result.TotalSize)
+	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, r.hydrateAll(ctx, result.Actors)
 }
 
@@ -324,7 +326,7 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, actors []*Actor) er
 	if len(actors) == 0 {
 		return nil
 	}
-	ids := core.IDsOf(actors, func(a *Actor) uuid.UUID { return a.ID })
+	ids := sqlkit.IDsOf(actors, func(a *Actor) uuid.UUID { return a.ID })
 	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, ids)
 	if err != nil {
 		return fmt.Errorf("hydrate actors: %w", err)
@@ -335,15 +337,15 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, actors []*Actor) er
 			categoryIDs = append(categoryIDs, *act.CategoryID)
 		}
 	}
-	categories, err := core.CollectIndexedTx(ctx, r.pool, getCategoriesByIDsSQL, categoryIDs, func(c *OrganizationCategory) uuid.UUID { return c.ID })
+	categories, err := sqlkit.CollectIndexedTx(ctx, r.pool, getCategoriesByIDsSQL, categoryIDs, func(c *OrganizationCategory) uuid.UUID { return c.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate categories: %w", err)
 	}
-	contacts, err := core.CollectGroupedTx(ctx, r.pool, listContactsByActorsSQL, ids, func(c *Contact) uuid.UUID { return c.ActorID })
+	contacts, err := sqlkit.CollectGroupedTx(ctx, r.pool, listContactsByActorsSQL, ids, func(c *Contact) uuid.UUID { return c.ActorID })
 	if err != nil {
 		return fmt.Errorf("hydrate contacts: %w", err)
 	}
-	addresses, err := core.CollectGroupedTx(ctx, r.pool, listAddressesByActorsSQL, ids, func(a *Address) uuid.UUID { return a.ActorID })
+	addresses, err := sqlkit.CollectGroupedTx(ctx, r.pool, listAddressesByActorsSQL, ids, func(a *Address) uuid.UUID { return a.ActorID })
 	if err != nil {
 		return fmt.Errorf("hydrate addresses: %w", err)
 	}
@@ -361,15 +363,15 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, actors []*Actor) er
 
 // resolveCategoryID maps an organization category code to its id. An empty code
 // yields nil (no category). An unknown code is an invalid-input error.
-func resolveCategoryID(ctx context.Context, q core.Querier, code string) (*uuid.UUID, error) {
+func resolveCategoryID(ctx context.Context, q sqlkit.Querier, code string) (*uuid.UUID, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
 		return nil, nil
 	}
 	cat, err := getCategoryByCode(ctx, q, code)
 	if err != nil {
-		if errors.Is(err, core.ErrNotFound) {
-			return nil, fmt.Errorf("%w: unknown organization category %q", core.ErrInvalidInput, code)
+		if errors.Is(err, apperr.ErrNotFound) {
+			return nil, fmt.Errorf("%w: unknown organization category %q", apperr.ErrInvalidInput, code)
 		}
 		return nil, err
 	}
@@ -377,7 +379,7 @@ func resolveCategoryID(ctx context.Context, q core.Querier, code string) (*uuid.
 	return &id, nil
 }
 
-func getCategoryByCode(ctx context.Context, q core.Querier, code string) (*OrganizationCategory, error) {
+func getCategoryByCode(ctx context.Context, q sqlkit.Querier, code string) (*OrganizationCategory, error) {
 	rows, err := q.Query(ctx, getCategoryByCodeSQL, pgx.NamedArgs{"code": code})
 	if err != nil {
 		return nil, err
@@ -390,7 +392,7 @@ func getCategoryByCode(ctx context.Context, q core.Querier, code string) (*Organ
 }
 
 // insertContacts writes the given contacts for an actor using q.
-func insertContacts(ctx context.Context, q core.Querier, actorID uuid.UUID, contacts []ContactInput) error {
+func insertContacts(ctx context.Context, q sqlkit.Querier, actorID uuid.UUID, contacts []ContactInput) error {
 	for _, c := range contacts {
 		if _, err := q.Exec(ctx, insertContactSQL, pgx.NamedArgs{
 			"actor_id":     actorID,
@@ -428,9 +430,9 @@ func derefInt32(i *int32) int32 {
 	return *i
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound.
 func mapDBError(err error) error {
-	return core.MapDBError(err, nil)
+	return sqlkit.MapDBError(err, nil)
 }
 
 // derefSalutation returns the salutation as its column value, 0 when nil.
@@ -471,7 +473,7 @@ func actorState(act *Actor) map[string]any {
 }
 
 // insertAddresses creates one address row per input and links it to the actor.
-func insertAddresses(ctx context.Context, q core.Querier, actorID uuid.UUID, addresses []AddressInput, operatorID string) error {
+func insertAddresses(ctx context.Context, q sqlkit.Querier, actorID uuid.UUID, addresses []AddressInput, operatorID string) error {
 	for _, a := range addresses {
 		var addressID uuid.UUID
 		if err := q.QueryRow(ctx, insertAddressSQL, pgx.NamedArgs{
@@ -501,7 +503,7 @@ func insertAddresses(ctx context.Context, q core.Querier, actorID uuid.UUID, add
 
 // replaceCollections applies the contact and address replacements of in and
 // adds to the audit state how many rows each ended and added, when any changed.
-func replaceCollections(ctx context.Context, q core.Querier, id uuid.UUID, in UpdateInput, state map[string]any) error {
+func replaceCollections(ctx context.Context, q sqlkit.Querier, id uuid.UUID, in UpdateInput, state map[string]any) error {
 	if in.ReplaceContacts {
 		counts, err := replaceContacts(ctx, q, id, in.Contacts, in.OperatorID)
 		if err != nil {

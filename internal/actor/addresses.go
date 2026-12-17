@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // AddressType is the role of an address for one actor; it mirrors the
@@ -106,7 +106,7 @@ type AddressInput struct {
 // one: more than one is rejected, and the first becomes principal when none is.
 func normalizeAddresses(in []AddressInput) ([]AddressInput, error) {
 	if len(in) > MaxAddresses {
-		return nil, fmt.Errorf("%w: at most %d addresses", core.ErrInvalidInput, MaxAddresses)
+		return nil, fmt.Errorf("%w: at most %d addresses", apperr.ErrInvalidInput, MaxAddresses)
 	}
 	out := make([]AddressInput, 0, len(in))
 	principals := 0
@@ -122,7 +122,7 @@ func normalizeAddresses(in []AddressInput) ([]AddressInput, error) {
 	}
 	switch {
 	case principals > 1:
-		return nil, fmt.Errorf("%w: only one address can be principal", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: only one address can be principal", apperr.ErrInvalidInput)
 	case principals == 0 && len(out) > 0:
 		out[0].IsPrincipal = true
 	}
@@ -144,15 +144,15 @@ func normalizeAddress(a AddressInput) (AddressInput, error) {
 	}
 	switch {
 	case !a.AddressType.Valid():
-		return a, fmt.Errorf("%w: invalid address_type", core.ErrInvalidInput)
+		return a, fmt.Errorf("%w: invalid address_type", apperr.ErrInvalidInput)
 	case a.Street == "" || a.PostalCode == "" || a.Locality == "":
-		return a, fmt.Errorf("%w: street, postal_code and locality are required", core.ErrInvalidInput)
+		return a, fmt.Errorf("%w: street, postal_code and locality are required", apperr.ErrInvalidInput)
 	case !countryCodePattern.MatchString(a.CountryCode):
-		return a, fmt.Errorf("%w: country_code must be an ISO 3166-1 alpha-2 code", core.ErrInvalidInput)
+		return a, fmt.Errorf("%w: country_code must be an ISO 3166-1 alpha-2 code", apperr.ErrInvalidInput)
 	case a.CountryCode == defaultCountryCode && !swissPostalCode.MatchString(a.PostalCode):
-		return a, fmt.Errorf("%w: a Swiss postal code has four digits (1000-9999)", core.ErrInvalidInput)
+		return a, fmt.Errorf("%w: a Swiss postal code has four digits (1000-9999)", apperr.ErrInvalidInput)
 	case a.AddressType == AddressTypeOther && a.Label == "":
-		return a, fmt.Errorf("%w: an address of type OTHER needs a label describing it", core.ErrInvalidInput)
+		return a, fmt.Errorf("%w: an address of type OTHER needs a label describing it", apperr.ErrInvalidInput)
 	}
 	return a, checkAddressLengths(a)
 }
@@ -169,7 +169,7 @@ func checkAddressLengths(a AddressInput) error {
 	}
 	for _, l := range limits {
 		if utf8.RuneCountInString(l.value) > l.max {
-			return fmt.Errorf("%w: %s exceeds %d characters", core.ErrInvalidInput, l.name, l.max)
+			return fmt.Errorf("%w: %s exceeds %d characters", apperr.ErrInvalidInput, l.name, l.max)
 		}
 	}
 	return nil

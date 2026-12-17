@@ -9,7 +9,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // swissExtent is a generous LV95 envelope of Switzerland: a geometry outside it
@@ -46,11 +47,11 @@ func checkGeometryType(geojson string, spec Specialization) error {
 		Type string `json:"type"`
 	}
 	if err := json.Unmarshal([]byte(geojson), &head); err != nil || head.Type == "" {
-		return fmt.Errorf("%w: geometry_geojson must be a GeoJSON geometry object", core.ErrInvalidInput)
+		return fmt.Errorf("%w: geometry_geojson must be a GeoJSON geometry object", apperr.ErrInvalidInput)
 	}
 	if allowed, ok := allowedGeometryTypes[spec]; ok && !slices.Contains(allowed, head.Type) {
 		return fmt.Errorf("%w: a %s geometry is not allowed for this type (allowed: %s)",
-			core.ErrInvalidInput, head.Type, strings.Join(allowed, ", "))
+			apperr.ErrInvalidInput, head.Type, strings.Join(allowed, ", "))
 	}
 	return nil
 }
@@ -58,7 +59,7 @@ func checkGeometryType(geojson string, spec Specialization) error {
 // checkGeometry validates a GeoJSON geometry for a thing type: parseable,
 // of an allowed type, valid (no self-intersection) and inside Switzerland in
 // LV95 coordinates. An empty string (no geometry) is accepted.
-func checkGeometry(ctx context.Context, q core.Querier, geojson string, spec Specialization) error {
+func checkGeometry(ctx context.Context, q sqlkit.Querier, geojson string, spec Specialization) error {
 	if geojson == "" {
 		return nil
 	}
@@ -67,17 +68,17 @@ func checkGeometry(ctx context.Context, q core.Querier, geojson string, spec Spe
 	}
 	rows, err := q.Query(ctx, checkGeometrySQL, pgx.NamedArgs{"geojson": geojson})
 	if err != nil {
-		return fmt.Errorf("%w: geometry_geojson is not a valid GeoJSON geometry", core.ErrInvalidInput)
+		return fmt.Errorf("%w: geometry_geojson is not a valid GeoJSON geometry", apperr.ErrInvalidInput)
 	}
 	check, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByNameLax[geometryCheck])
 	if err != nil {
-		return fmt.Errorf("%w: geometry_geojson is not a valid GeoJSON geometry", core.ErrInvalidInput)
+		return fmt.Errorf("%w: geometry_geojson is not a valid GeoJSON geometry", apperr.ErrInvalidInput)
 	}
 	switch {
 	case !check.Valid:
-		return fmt.Errorf("%w: invalid geometry: %s", core.ErrInvalidInput, check.Reason)
+		return fmt.Errorf("%w: invalid geometry: %s", apperr.ErrInvalidInput, check.Reason)
 	case !swissExtent.contains(check):
-		return fmt.Errorf("%w: the geometry lies outside Switzerland; coordinates must be LV95 metres (EPSG:2056), e.g. [2538000, 1152000]", core.ErrInvalidInput)
+		return fmt.Errorf("%w: the geometry lies outside Switzerland; coordinates must be LV95 metres (EPSG:2056), e.g. [2538000, 1152000]", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -95,18 +96,18 @@ func ParseBBox(raw string) (*BBox, error) {
 	}
 	parts := strings.Split(raw, ",")
 	if len(parts) != 4 {
-		return nil, fmt.Errorf("%w: bbox must be e_min,n_min,e_max,n_max", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: bbox must be e_min,n_min,e_max,n_max", apperr.ErrInvalidInput)
 	}
 	var v [4]float64
 	for i, p := range parts {
 		f, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
 		if err != nil {
-			return nil, fmt.Errorf("%w: bbox must hold four numbers", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: bbox must hold four numbers", apperr.ErrInvalidInput)
 		}
 		v[i] = f
 	}
 	if v[0] >= v[2] || v[1] >= v[3] {
-		return nil, fmt.Errorf("%w: bbox minimums must be below maximums", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: bbox minimums must be below maximums", apperr.ErrInvalidInput)
 	}
 	return &BBox{EMin: v[0], NMin: v[1], EMax: v[2], NMax: v[3]}, nil
 }

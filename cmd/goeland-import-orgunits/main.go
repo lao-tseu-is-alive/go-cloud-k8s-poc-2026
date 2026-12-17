@@ -36,6 +36,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/legacyimport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 const (
@@ -195,7 +196,7 @@ func (imp *importer) importUnit(ctx context.Context, u *legacyimport.SourceUnit)
 		return nil
 	}
 	created, _, err := imp.svc.Create(ctx, in)
-	if errors.Is(err, core.ErrConflict) && !u.Active {
+	if errors.Is(err, apperr.ErrConflict) && !u.Active {
 		in.Label = fmt.Sprintf("%s [%d]", in.Label, u.ID)
 		imp.rep.renamed++
 		created, _, err = imp.svc.Create(ctx, in)

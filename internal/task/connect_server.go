@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated TaskService contract.
@@ -45,7 +46,7 @@ func (s *ConnectServer) ListCaseTasks(ctx context.Context, req *connect.Request[
 	if _, err := s.authz.Caller(ctx, core.ScopeRead, caseID, core.LevelRead); err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -58,7 +59,7 @@ func (s *ConnectServer) ListCaseTasks(ctx context.Context, req *connect.Request[
 	}
 	return connect.NewResponse(&goelandv1.ListCaseTasksResponse{
 		Tasks:         DomainsToProto(res.Tasks, s.now()),
-		NextPageToken: core.NextPageToken(offset, len(res.Tasks), res.TotalSize),
+		NextPageToken: sqlkit.NextPageToken(offset, len(res.Tasks), res.TotalSize),
 		TotalSize:     res.TotalSize,
 		OpenCount:     res.OpenCount,
 	}), nil
@@ -70,7 +71,7 @@ func (s *ConnectServer) ListMyTasks(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -84,7 +85,7 @@ func (s *ConnectServer) ListMyTasks(ctx context.Context, req *connect.Request[go
 	}
 	return connect.NewResponse(&goelandv1.ListMyTasksResponse{
 		Tasks:         DomainsToProto(res.Tasks, s.now()),
-		NextPageToken: core.NextPageToken(offset, len(res.Tasks), res.TotalSize),
+		NextPageToken: sqlkit.NextPageToken(offset, len(res.Tasks), res.TotalSize),
 		TotalSize:     res.TotalSize,
 	}), nil
 }

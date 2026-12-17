@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -51,15 +52,15 @@ func TestTaskLifecycle(t *testing.T) {
 	if err != nil || reassigned.AssigneeOrgUnitID == nil || len(reassigned.Assignments) != 2 || reassigned.Assignments[0].EndedAt == nil {
 		t.Fatalf("reassignment keeps the history: %+v (%v)", reassigned, err)
 	}
-	if _, _, err := env.taskSvc.Assign(ctx, created.ID, task.Assignee{OrgUnitID: &unit.ID}, testOperator, ""); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.taskSvc.Assign(ctx, created.ID, task.Assignee{OrgUnitID: &unit.ID}, testOperator, ""); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("the same assignee again: want ErrInvalidInput, got %v", err)
 	}
 	both := task.Assignee{UserID: &alice.UserID, OrgUnitID: &unit.ID}
-	if _, _, err := env.taskSvc.Assign(ctx, created.ID, both, testOperator, ""); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.taskSvc.Assign(ctx, created.ID, both, testOperator, ""); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a user and a unit: want ErrInvalidInput, got %v", err)
 	}
 	ghost := "it-ghost-" + uniqueToken()
-	if _, _, err := env.taskSvc.Assign(ctx, created.ID, task.Assignee{UserID: &ghost}, testOperator, ""); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.taskSvc.Assign(ctx, created.ID, task.Assignee{UserID: &ghost}, testOperator, ""); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("an unknown user: want ErrInvalidInput, got %v", err)
 	}
 
@@ -71,7 +72,7 @@ func TestTaskLifecycle(t *testing.T) {
 func assertTaskMoves(t *testing.T, env *testEnv, id uuid.UUID) {
 	t.Helper()
 	ctx := env.ctx
-	if _, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveReopen, testOperator, "rien à rouvrir"); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveReopen, testOperator, "rien à rouvrir"); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("reopening an open task: want ErrInvalidState, got %v", err)
 	}
 	started, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveStart, testOperator, "")
@@ -83,7 +84,7 @@ func assertTaskMoves(t *testing.T, env *testEnv, id uuid.UUID) {
 		t.Fatalf("complete: %+v (%v)", done, err)
 	}
 	edit := task.UpdateInput{Content: task.Content{TypeCode: "OTHER", Title: "Réécrite"}, OperatorID: testOperator}
-	if _, _, err := env.taskSvc.Update(ctx, id, edit); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.Update(ctx, id, edit); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("editing a done task: want ErrInvalidState, got %v", err)
 	}
 	reopened, _, err := env.taskSvc.ChangeStatus(ctx, id, task.MoveReopen, testOperator, "contrôle à refaire")
@@ -145,7 +146,7 @@ func TestMyTasksAndClosure(t *testing.T) {
 	}
 
 	closing := casefile.TransitionInput{Target: casefile.StatusClosed, OperatorID: testOperator, Reason: "terminé"}
-	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.caseSvc.Transition(ctx, c.ID, closing); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("closing with open tasks: want ErrInvalidState, got %v", err)
 	}
 	list, err := env.taskSvc.ListCase(ctx, task.CaseFilter{CaseID: c.ID})
@@ -161,10 +162,10 @@ func TestMyTasksAndClosure(t *testing.T) {
 		t.Fatalf("close once no task is open: %v", err)
 	}
 	late := task.CreateInput{CaseID: c.ID, Content: task.Content{TypeCode: "OTHER", Title: "Trop tard"}, OperatorID: testOperator}
-	if _, _, err := env.taskSvc.Create(ctx, late); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.Create(ctx, late); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a closed case accepts no task: got %v", err)
 	}
-	if _, _, err := env.taskSvc.ChangeStatus(ctx, mine.ID, task.MoveReopen, testOperator, "oups"); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.taskSvc.ChangeStatus(ctx, mine.ID, task.MoveReopen, testOperator, "oups"); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a closed case freezes its tasks: got %v", err)
 	}
 }

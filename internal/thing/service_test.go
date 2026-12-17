@@ -5,8 +5,7 @@ import (
 	"testing"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
-
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestCheckGeometryType(t *testing.T) {
@@ -27,7 +26,7 @@ func TestCheckGeometryType(t *testing.T) {
 		spec Specialization
 	}{{point, SpecializationParcel}, {line, SpecializationBuilding}, {"not json", SpecializationGeneric}, {`{"coordinates":[1,2]}`, SpecializationGeneric}}
 	for _, c := range bad {
-		if err := checkGeometryType(c.geo, c.spec); !errors.Is(err, core.ErrInvalidInput) {
+		if err := checkGeometryType(c.geo, c.spec); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%q for %d: want ErrInvalidInput, got %v", c.geo, c.spec, err)
 		}
 	}
@@ -42,7 +41,7 @@ func TestParseBBox(t *testing.T) {
 		t.Fatalf("empty bbox must mean anywhere: %+v, %v", box, err)
 	}
 	for _, bad := range []string{"1,2,3", "a,b,c,d", "2539000,1151000,2537000,1153000"} {
-		if _, err := ParseBBox(bad); !errors.Is(err, core.ErrInvalidInput) {
+		if _, err := ParseBBox(bad); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%q: want ErrInvalidInput, got %v", bad, err)
 		}
 	}
@@ -81,7 +80,7 @@ func TestDetailsAndDerivedNames(t *testing.T) {
 		"generic without name":       prepareCreate(&CreateInput{}, SpecializationGeneric),
 	}
 	for name, err := range cases {
-		if !errors.Is(err, core.ErrInvalidInput) {
+		if !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}

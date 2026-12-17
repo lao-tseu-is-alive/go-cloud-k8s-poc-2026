@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // EntryType mirrors the case_timeline_entry.entry_type column and the
@@ -268,7 +269,7 @@ type ListFilter struct {
 	// MaxVisibility is the widest audience returned (see MaxVisibility);
 	// unspecified means the case participants only.
 	MaxVisibility Visibility
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int
@@ -347,7 +348,7 @@ func agentEntryMetadata(ctx context.Context) map[string]any {
 // traceAgentDraftTx records the ai_action trace of a draft written by an
 // agent (GLD-030): decided when a person validates or withdraws the draft.
 // A person's entry has none.
-func traceAgentDraftTx(ctx context.Context, q core.Querier, e *Entry, operatorID string) error {
+func traceAgentDraftTx(ctx context.Context, q sqlkit.Querier, e *Entry, operatorID string) error {
 	if core.AgentOrigin(ctx) == "" {
 		return nil
 	}

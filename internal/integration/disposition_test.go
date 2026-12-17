@@ -12,6 +12,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/caseexport"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 )
 
@@ -71,7 +72,7 @@ func TestDispositionBordereauArchive(t *testing.T) {
 	}
 	if _, err := env.retentionSvc.CreateBordereau(ctx, retention.BordereauInput{
 		Disposition: retention.DispositionArchive, Reason: "doublon", CaseIDs: []uuid.UUID{owned.ID}, OperatorID: archivist.UserID,
-	}); !errors.Is(err, core.ErrConflict) {
+	}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a case in an open bordereau: want ErrConflict, got %v", err)
 	}
 
@@ -79,10 +80,10 @@ func TestDispositionBordereauArchive(t *testing.T) {
 		_, err := env.retentionSvc.Decide(ctx, retention.DecisionInput{ItemID: items[c.ID].ID, Approve: approve, Reason: "vu", OperatorID: by})
 		return err
 	}
-	if err := decide(owned, true, archivist.UserID); !errors.Is(err, core.ErrPermissionDenied) {
+	if err := decide(owned, true, archivist.UserID); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("the preparer does not approve: %v", err)
 	}
-	if _, err := env.retentionSvc.Execute(ctx, b.ID, archivist.UserID); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.Execute(ctx, b.ID, archivist.UserID); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("executing with pending cases: want ErrInvalidState, got %v", err)
 	}
 	mine, err := env.retentionSvc.MyApprovals(ctx, testOperator)
@@ -95,7 +96,7 @@ func TestDispositionBordereauArchive(t *testing.T) {
 	if err := decide(orphan, false, testOperator); err != nil {
 		t.Fatalf("reject: %v", err)
 	}
-	if err := decide(orphan, true, testOperator); !errors.Is(err, core.ErrInvalidState) {
+	if err := decide(orphan, true, testOperator); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("deciding twice: want ErrInvalidState, got %v", err)
 	}
 
@@ -110,7 +111,7 @@ func TestDispositionBordereauArchive(t *testing.T) {
 	if got.Current == nil || got.Current.DispositionStatus == nil || *got.Current.DispositionStatus != retention.OutcomeArchived {
 		t.Fatalf("the approved case is ARCHIVED: %+v", got.Current)
 	}
-	if _, _, err := env.caseSvc.Transition(ctx, owned.ID, casefile.TransitionInput{Target: casefile.StatusOpen, OperatorID: testOperator, Reason: "x"}); !errors.Is(err, core.ErrLocked) {
+	if _, _, err := env.caseSvc.Transition(ctx, owned.ID, casefile.TransitionInput{Target: casefile.StatusOpen, OperatorID: testOperator, Reason: "x"}); !errors.Is(err, apperr.ErrLocked) {
 		t.Fatalf("an archived case is frozen: %v", err)
 	}
 	if rest, _ := env.retentionSvc.CaseRetention(ctx, orphan.ID); rest.Current == nil || rest.Current.DispositionStatus != nil {
@@ -153,7 +154,7 @@ func assertTransferPackage(t *testing.T, env *testEnv, b *retention.Bordereau, c
 	if err := env.pool.QueryRow(env.ctx, `SELECT count(*) FROM access_audit_event WHERE subject_id = $1 AND action = 'DOWNLOAD' AND user_id = $2`, caseID, archivist).Scan(&downloads); err != nil || downloads != 1 {
 		t.Fatalf("the download of a transfer package is logged: %d (%v)", downloads, err)
 	}
-	if _, err := env.exportSvc.OpenArchive(env.ctx, exportID, archivist, false); !errors.Is(err, core.ErrNotFound) {
+	if _, err := env.exportSvc.OpenArchive(env.ctx, exportID, archivist, false); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("without the records scope: want ErrNotFound, got %v", err)
 	}
 }
@@ -167,17 +168,17 @@ func TestDispositionBordereauRules(t *testing.T) {
 		return retention.BordereauInput{Disposition: d, Reason: "test", CaseIDs: ids, OperatorID: archivist.UserID}
 	}
 	notDue := closedCase(t, env, newRetentionCaseType(t, env, "EXAMPLE_ARCHIVE_10"))
-	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionArchive, notDue.ID)); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionArchive, notDue.ID)); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a case not due: want ErrInvalidState, got %v", err)
 	}
 	destroy := closedOwnedCase(t, env, dueNowCaseType(t, env, retention.DispositionDestroy), nil)
-	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionArchive, destroy.ID)); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionArchive, destroy.ID)); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a case due for destruction in a transfer: want ErrInvalidInput, got %v", err)
 	}
 	if _, _, err := env.retentionSvc.PlaceHold(ctx, retention.HoldInput{CaseID: destroy.ID, Reason: "enquête", OperatorID: archivist.UserID}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionDestroy, destroy.ID)); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := env.retentionSvc.CreateBordereau(ctx, in(retention.DispositionDestroy, destroy.ID)); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a held case: want ErrInvalidState, got %v", err)
 	}
 	if _, _, err := env.retentionSvc.ReleaseHold(ctx, retention.HoldInput{CaseID: destroy.ID, Reason: "close", OperatorID: archivist.UserID}); err != nil {

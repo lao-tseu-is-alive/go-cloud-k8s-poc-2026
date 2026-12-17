@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Authorizer checks, in the Connect adapters, the caller's level on the subject
@@ -15,13 +16,13 @@ import (
 // tasks, circulations) are checked inside their transaction instead
 // (EnsureAccessTx on the case).
 type Authorizer struct {
-	q   Querier
+	q   sqlkit.Querier
 	log *slog.Logger
 }
 
 // NewAuthorizer builds an Authorizer on q (the shared pool). A nil logger
 // falls back to slog.Default.
-func NewAuthorizer(q Querier, log *slog.Logger) (*Authorizer, error) {
+func NewAuthorizer(q sqlkit.Querier, log *slog.Logger) (*Authorizer, error) {
 	if q == nil {
 		return nil, errors.New("authorizer: a querier is required")
 	}

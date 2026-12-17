@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated TimelineService contract.
@@ -45,7 +46,7 @@ func (s *ConnectServer) ListTimelineEntries(ctx context.Context, req *connect.Re
 	if err != nil {
 		return nil, err
 	}
-	offset, err := core.ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -70,7 +71,7 @@ func (s *ConnectServer) ListTimelineEntries(ctx context.Context, req *connect.Re
 	}
 	return connect.NewResponse(&goelandv1.ListTimelineEntriesResponse{
 		Entries:       DomainsToProto(result.Entries),
-		NextPageToken: core.NextPageToken(offset, len(result.Entries), result.TotalSize),
+		NextPageToken: sqlkit.NextPageToken(offset, len(result.Entries), result.TotalSize),
 		TotalSize:     result.TotalSize,
 		DraftCount:    result.DraftCount,
 	}), nil

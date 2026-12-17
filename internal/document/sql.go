@@ -1,6 +1,9 @@
 package document
 
-import "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+import (
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
+)
 
 // SQL fragments for the document repository. Column projections are the single
 // source of truth for pgx named scanning (columns map to `db` tags).
@@ -206,7 +209,7 @@ ORDER BY label, code;`
 // --- search ------------------------------------------------------------------
 
 // documentSortFields are the sortable columns of the document list (GLD-055).
-var documentSortFields = map[string]core.SortField{
+var documentSortFields = map[string]sqlkit.SortField{
 	"my_activity":   core.MyActivitySortField("d.id"),
 	"created_at":    {Expr: "d.created_at"},
 	"title":         {Expr: "d.title"},
@@ -217,27 +220,27 @@ var documentSortFields = map[string]core.SortField{
 }
 
 // defaultDocumentSort is the order of the document list without order_by: newest first.
-var defaultDocumentSort = core.Sort{Field: "created_at", Desc: true}
+var defaultDocumentSort = sqlkit.Sort{Field: "created_at", Desc: true}
 
 // documentMatchSQL is the match of a document search: full-text over the
 // generated tsvector (folded through immutable_unaccent, migration 0005, so
 // "chateau" finds "château") plus governance, official date and creation
 // filters, within scope, over from
 // (the table, or a window of its newest rows), keyed by the sort field f.
-func documentMatchSQL(scope, from string, f core.SortField) string {
+func documentMatchSQL(scope, from string, f sqlkit.SortField) string {
 	return `
 SELECT d.id AS id, ` + f.Expr + ` AS sort_key
 FROM ` + from + ` d
 ` + core.MetadataLateralSQL("d.id") + `
 LEFT JOIN document_version cv ON cv.id = d.current_version_id
 ` + f.Join + `
-WHERE (@query = '' OR ` + core.TextMatchSQL("d.search_vector") + `)
+WHERE (@query = '' OR ` + sqlkit.TextMatchSQL("d.search_vector") + `)
   AND (@document_type_code = '' OR d.document_type_id = (SELECT id FROM document_type WHERE code = @document_type_code))
   AND rm.confidentiality_level <= @confidentiality_max
   AND (NOT @only_records OR cv.is_record)
   AND (NOT @only_final OR cv.is_final)
   AND (@include_deleted OR rm.deleted_at IS NULL)
-  AND ` + core.DayRangeSQL("d.official_date", "official") + `
+  AND ` + sqlkit.DayRangeSQL("d.official_date", "official") + `
   AND ` + core.RecordFilterSQL("d") + `
 ` + scope + `
   AND ` + core.ReadableSQL("d.id", "rm")
@@ -267,10 +270,10 @@ const (
 )
 
 // searchDocumentsSQL holds the search of each scope and sort. The unscoped one
-// counts within a window of the newest documents (core.WindowedPageSQL).
-var searchDocumentsSQL = map[documentScope]map[core.Sort]string{
-	scopeAll: core.SortedQueries(documentSortFields, func(f core.SortField, desc bool) string {
-		return core.WindowedPageSQL(documentMatchSQL("", "document", f),
+// counts within a window of the newest documents (sqlkit.WindowedPageSQL).
+var searchDocumentsSQL = map[documentScope]map[sqlkit.Sort]string{
+	scopeAll: sqlkit.SortedQueries(documentSortFields, func(f sqlkit.SortField, desc bool) string {
+		return sqlkit.WindowedPageSQL(documentMatchSQL("", "document", f),
 			documentMatchSQL("", "(SELECT * FROM document ORDER BY created_at DESC, id DESC LIMIT @scan_window)", f),
 			"document", documentColumns, "document", "d", f.Order(desc))
 	}),
@@ -280,9 +283,9 @@ var searchDocumentsSQL = map[documentScope]map[core.Sort]string{
 }
 
 // scopedDocumentQueries builds the queries of every sort within scope.
-func scopedDocumentQueries(scope string) map[core.Sort]string {
-	return core.SortedQueries(documentSortFields, func(f core.SortField, desc bool) string {
-		return core.CappedPageSQL(documentMatchSQL(scope, "document", f), documentColumns, "document", "d", f.Order(desc))
+func scopedDocumentQueries(scope string) map[sqlkit.Sort]string {
+	return sqlkit.SortedQueries(documentSortFields, func(f sqlkit.SortField, desc bool) string {
+		return sqlkit.CappedPageSQL(documentMatchSQL(scope, "document", f), documentColumns, "document", "d", f.Order(desc))
 	})
 }
 

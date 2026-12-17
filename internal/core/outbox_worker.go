@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // OutboxConsumer receives the outbox events (GLD-028): a search indexer, a
@@ -76,12 +77,12 @@ type OutboxWorker struct {
 // be unique and not empty. A nil logger falls back to slog.Default.
 func NewOutboxWorker(pool *pgxpool.Pool, cfg OutboxConfig, log *slog.Logger, consumers ...OutboxConsumer) (*OutboxWorker, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: pool is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: pool is required", apperr.ErrInvalidInput)
 	}
 	seen := map[string]bool{}
 	for _, c := range consumers {
 		if c == nil || c.Name() == "" || seen[c.Name()] {
-			return nil, fmt.Errorf("%w: outbox consumers need distinct, non-empty names", ErrInvalidInput)
+			return nil, fmt.Errorf("%w: outbox consumers need distinct, non-empty names", apperr.ErrInvalidInput)
 		}
 		seen[c.Name()] = true
 	}

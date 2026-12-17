@@ -10,6 +10,8 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // referenceCode returns a fresh catalogue code for one test run.
@@ -29,10 +31,10 @@ func TestReferenceAdministration(t *testing.T) {
 	if _, change, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{Code: caseCode, Label: "Test case type", BusinessRefNamespace: "ITC", OperatorID: testOperator, Reason: "new procedure"}); err != nil || change.EventType != core.ReferenceCreated || change.Reason != "new procedure" {
 		t.Fatalf("create case type: %+v (%v)", change, err)
 	}
-	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{Code: caseCode, Label: "again", OperatorID: testOperator}); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{Code: caseCode, Label: "again", OperatorID: testOperator}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("duplicate code: want ErrConflict, got %v", err)
 	}
-	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{Code: "lower_case", Label: "x", OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{Code: "lower_case", Label: "x", OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("bad code: want ErrInvalidInput, got %v", err)
 	}
 	updated, change, err := env.caseSvc.UpdateCaseType(ctx, caseCode, casefile.CaseTypeUpdate{Label: &label, IsActive: &inactive, OperatorID: testOperator})
@@ -51,7 +53,7 @@ func TestReferenceAdministration(t *testing.T) {
 			t.Fatal("a deactivated case type must not be offered")
 		}
 	}
-	if _, _, err := env.caseSvc.UpdateCaseType(ctx, "UNKNOWN_"+caseCode, casefile.CaseTypeUpdate{Label: &label, OperatorID: testOperator}); !errors.Is(err, core.ErrNotFound) {
+	if _, _, err := env.caseSvc.UpdateCaseType(ctx, "UNKNOWN_"+caseCode, casefile.CaseTypeUpdate{Label: &label, OperatorID: testOperator}); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("unknown code: want ErrNotFound, got %v", err)
 	}
 
@@ -91,7 +93,7 @@ func TestReferenceAdministration(t *testing.T) {
 	if err != nil || len(only.Changes) == 0 || only.Changes[0].Catalogue != core.CatalogueDocumentType {
 		t.Fatalf("catalogue filter: %+v (%v)", only.Changes, err)
 	}
-	byCode, err := env.coreSvc.ListReferenceChanges(ctx, core.ReferenceFilter{OrderBy: "code desc", Limit: core.MaxPageSize})
+	byCode, err := env.coreSvc.ListReferenceChanges(ctx, core.ReferenceFilter{OrderBy: "code desc", Limit: sqlkit.MaxPageSize})
 	// Initials only: the database collation may weigh "_" differently from a byte comparison.
 	if err != nil || !slices.IsSortedFunc(byCode.Changes, func(a, b *core.ReferenceChange) int { return strings.Compare(b.Code[:1], a.Code[:1]) }) {
 		t.Fatalf("log sorted by code, descending (GLD-056): %v", err)

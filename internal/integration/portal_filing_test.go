@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
@@ -23,7 +24,7 @@ func portalCaseType(t *testing.T, env *testEnv, unit uuid.UUID) string {
 	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{
 		Code: code, Label: "Guichet test", BusinessRefNamespace: "ITP", OperatorID: testOperator,
 		Portal: casefile.PortalSettings{Open: true},
-	}); !errors.Is(err, core.ErrInvalidInput) {
+	}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a type open to the portal needs a responsible unit: %v", err)
 	}
 	if _, _, err := env.caseSvc.CreateCaseType(ctx, casefile.CaseTypeInput{
@@ -33,7 +34,7 @@ func portalCaseType(t *testing.T, env *testEnv, unit uuid.UUID) string {
 	}
 	if _, _, err := env.caseSvc.UpdateCaseType(ctx, code, casefile.CaseTypeUpdate{
 		OperatorID: testOperator, Portal: casefile.PortalUpdate{Open: &open},
-	}); !errors.Is(err, core.ErrInvalidInput) {
+	}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("opening a type without a responsible unit: %v", err)
 	}
 	label, help := "Signaler un problème", "Décrivez le lieu et le problème."
@@ -48,7 +49,7 @@ func portalCaseType(t *testing.T, env *testEnv, unit uuid.UUID) string {
 	none := uuid.Nil
 	if _, _, err := env.caseSvc.UpdateCaseType(ctx, code, casefile.CaseTypeUpdate{
 		OperatorID: testOperator, Portal: casefile.PortalUpdate{ResponsibleOrgUnitID: &none},
-	}); !errors.Is(err, core.ErrInvalidInput) {
+	}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("removing the unit of an open type: %v", err)
 	}
 	return code
@@ -73,7 +74,7 @@ func TestPortalFiling(t *testing.T) {
 	if err != nil || !hasPortalType(types, code, "Signaler un problème") {
 		t.Fatalf("the open type is offered with its portal label: %+v (%v)", types, err)
 	}
-	if _, err := f.svc.File(ctx, c, portal.FilingInput{CaseTypeCode: "GENERIC_REQUEST_" + uniqueToken(), Title: "x", Text: "y"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := f.svc.File(ctx, c, portal.FilingInput{CaseTypeCode: "GENERIC_REQUEST_" + uniqueToken(), Title: "x", Text: "y"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a type the portal does not offer: %v", err)
 	}
 
@@ -94,7 +95,7 @@ func TestPortalFiling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second filing: %v", err)
 	}
-	if _, err := f.svc.File(ctx, c, portal.FilingInput{CaseTypeCode: code, Title: "Encore", Text: "Troisième."}); !errors.Is(err, core.ErrResourceExhausted) {
+	if _, err := f.svc.File(ctx, c, portal.FilingInput{CaseTypeCode: code, Title: "Encore", Text: "Troisième."}); !errors.Is(err, apperr.ErrResourceExhausted) {
 		t.Fatalf("beyond the daily quota: %v", err)
 	}
 	assertWithdrawal(t, env, f, c, detail.Request.CaseID, second.Request.CaseID)
@@ -154,7 +155,7 @@ func assertFiled(t *testing.T, env *testEnv, c *portal.Citizen, unit uuid.UUID, 
 func assertWithdrawal(t *testing.T, env *testEnv, f *portalFixture, c *portal.Citizen, first, second uuid.UUID) {
 	t.Helper()
 	ctx := env.ctx
-	if _, err := f.svc.Withdraw(ctx, c, portal.WithdrawInput{CaseID: f.request.ID, Reason: "erreur"}); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := f.svc.Withdraw(ctx, c, portal.WithdrawInput{CaseID: f.request.ID, Reason: "erreur"}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a request the citizen did not file cannot be withdrawn: %v", err)
 	}
 	withdrawn, err := f.svc.Withdraw(ctx, c, portal.WithdrawInput{CaseID: second, Reason: "Le lampadaire a été réparé."})
@@ -173,7 +174,7 @@ func assertWithdrawal(t *testing.T, env *testEnv, f *portalFixture, c *portal.Ci
 	if _, _, err := env.taskSvc.ChangeStatus(ctx, tasks.Tasks[0].ID, task.MoveStart, unitMember.UserID, ""); err != nil {
 		t.Fatalf("a member of the unit takes the request in charge: %v", err)
 	}
-	if _, err := f.svc.Withdraw(ctx, c, portal.WithdrawInput{CaseID: first, Reason: "trop tard"}); !errors.Is(err, core.ErrInvalidState) {
+	if _, err := f.svc.Withdraw(ctx, c, portal.WithdrawInput{CaseID: first, Reason: "trop tard"}); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("a request taken in charge cannot be withdrawn: %v", err)
 	}
 	if _, _, err := env.taskSvc.ChangeStatus(ctx, tasks.Tasks[0].ID, task.MoveComplete, unitMember.UserID, "qualifiée"); err != nil {

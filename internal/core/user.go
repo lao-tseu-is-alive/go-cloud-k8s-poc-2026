@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // ScopeAdmin is the administrator scope; authadapter treats it as a wildcard
@@ -170,7 +171,7 @@ type cachedRoles struct {
 // ADMIN on their next request.
 func NewRecordingVerifier(next authadapter.TokenVerifier, users UserDirectory, bootstrapAdmins []string, log *slog.Logger) (*RecordingVerifier, error) {
 	if next == nil || users == nil {
-		return nil, fmt.Errorf("%w: a token verifier and a user directory are required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a token verifier and a user directory are required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -264,7 +265,7 @@ func (v *RecordingVerifier) bootstrapAdmin(ctx context.Context, userID string, c
 		UserID: userID, RoleCode: RoleAdmin, OperatorID: OperatorBootstrap,
 		Reason: "listed in GOELAND_BOOTSTRAP_ADMINS",
 	})
-	if err != nil && !errors.Is(err, ErrConflict) {
+	if err != nil && !errors.Is(err, apperr.ErrConflict) {
 		v.log.Warn("bootstrap administrator", "user_id", userID, "error", err)
 		return codes
 	}

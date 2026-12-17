@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 )
 
@@ -106,7 +108,7 @@ func caseTypeState(e *CaseType) map[string]any {
 // validConfidentiality checks a default confidentiality level (0-5).
 func validConfidentiality(level int32) error {
 	if level < 0 || level > 5 {
-		return fmt.Errorf("%w: default_confidentiality_level must be between 0 and 5", core.ErrInvalidInput)
+		return fmt.Errorf("%w: default_confidentiality_level must be between 0 and 5", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -128,7 +130,7 @@ func (s *Service) CreateCaseType(ctx context.Context, in CaseTypeInput) (*CaseTy
 		return nil, nil, err
 	}
 	if !core.ValidBusinessRefNamespace(in.BusinessRefNamespace) {
-		return nil, nil, fmt.Errorf("%w: business_ref_namespace must be upper-case letters, digits and underscores, starting with a letter", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: business_ref_namespace must be upper-case letters, digits and underscores, starting with a letter", apperr.ErrInvalidInput)
 	}
 	if err = validConfidentiality(in.DefaultConfidentialityLevel); err != nil {
 		return nil, nil, err
@@ -154,7 +156,7 @@ func (s *Service) UpdateCaseType(ctx context.Context, code string, in CaseTypeUp
 		return nil, nil, err
 	}
 	if in.BusinessRefNamespace != nil && !core.ValidBusinessRefNamespace(*in.BusinessRefNamespace) {
-		return nil, nil, fmt.Errorf("%w: business_ref_namespace must be upper-case letters, digits and underscores, starting with a letter", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: business_ref_namespace must be upper-case letters, digits and underscores, starting with a letter", apperr.ErrInvalidInput)
 	}
 	if in.DefaultConfidentialityLevel != nil {
 		if err := validConfidentiality(*in.DefaultConfidentialityLevel); err != nil {
@@ -264,7 +266,7 @@ func responsibleUnitArgTx(ctx context.Context, tx pgx.Tx, before *CaseType, chan
 }
 
 // errPortalNeedsUnit explains the case_type_portal_needs_unit check.
-var errPortalNeedsUnit = fmt.Errorf("%w: a case type open to the portal needs a responsible org unit", core.ErrInvalidInput)
+var errPortalNeedsUnit = fmt.Errorf("%w: a case type open to the portal needs a responsible org unit", apperr.ErrInvalidInput)
 
 // mapPortalCheck turns the violation of case_type_portal_needs_unit into errPortalNeedsUnit.
 func mapPortalCheck(err error) error {
@@ -301,7 +303,7 @@ type DefaultGrantsInput struct {
 // type; existing cases keep theirs.
 func (s *Service) SetDefaultGrants(ctx context.Context, code string, in DefaultGrantsInput) (*CaseType, *core.ReferenceChange, error) {
 	if len(in.Grants) > core.MaxDefaultGrants {
-		return nil, nil, fmt.Errorf("%w: at most %d default grants", core.ErrInvalidInput, core.MaxDefaultGrants)
+		return nil, nil, fmt.Errorf("%w: at most %d default grants", apperr.ErrInvalidInput, core.MaxDefaultGrants)
 	}
 	return s.repo.SetDefaultGrants(ctx, strings.TrimSpace(code), in)
 }
@@ -358,12 +360,12 @@ type defaultGrantRow struct {
 }
 
 // hydrateDefaultGrantsTx loads the templates of types (an empty, non-nil slice without lines).
-func hydrateDefaultGrantsTx(ctx context.Context, q core.Querier, types []*CaseType) error {
+func hydrateDefaultGrantsTx(ctx context.Context, q sqlkit.Querier, types []*CaseType) error {
 	if len(types) == 0 {
 		return nil
 	}
-	grouped, err := core.CollectGroupedTx(ctx, q, listDefaultGrantsSQL,
-		core.IDsOf(types, func(t *CaseType) uuid.UUID { return t.ID }), func(r *defaultGrantRow) uuid.UUID { return r.CaseTypeID })
+	grouped, err := sqlkit.CollectGroupedTx(ctx, q, listDefaultGrantsSQL,
+		sqlkit.IDsOf(types, func(t *CaseType) uuid.UUID { return t.ID }), func(r *defaultGrantRow) uuid.UUID { return r.CaseTypeID })
 	if err != nil {
 		return fmt.Errorf("load default grants: %w", err)
 	}

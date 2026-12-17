@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
@@ -26,7 +27,7 @@ func caseInput(title string, confidentiality int32) casefile.CreateInput {
 // denied requires err to be the access refusal.
 func denied(t *testing.T, what string, err error) {
 	t.Helper()
-	if !errors.Is(err, core.ErrPermissionDenied) {
+	if !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("%s: want ErrPermissionDenied, got %v", what, err)
 	}
 }

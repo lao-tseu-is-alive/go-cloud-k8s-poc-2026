@@ -1,4 +1,4 @@
-package core
+package sqlkit
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Batch loading for list pages: one query per kind of related row for a whole
@@ -40,7 +41,7 @@ func collectByIDs[T any](ctx context.Context, q Querier, sql string, ids []uuid.
 }
 
 // CollectIndexedTx loads the rows of sql for ids and indexes them by key; every
-// id must match a row, otherwise it returns ErrNotFound (a list page never shows
+// id must match a row, otherwise it returns apperr.ErrNotFound (a list page never shows
 // a row whose parent reference is missing).
 func CollectIndexedTx[T any](ctx context.Context, q Querier, sql string, ids []uuid.UUID, key func(*T) uuid.UUID) (map[uuid.UUID]*T, error) {
 	rows, err := collectByIDs[T](ctx, q, sql, ids)
@@ -53,7 +54,7 @@ func CollectIndexedTx[T any](ctx context.Context, q Querier, sql string, ids []u
 	}
 	for _, id := range ids {
 		if _, ok := byID[id]; !ok {
-			return nil, fmt.Errorf("%w: %s", ErrNotFound, id)
+			return nil, fmt.Errorf("%w: %s", apperr.ErrNotFound, id)
 		}
 	}
 	return byID, nil
@@ -72,29 +73,6 @@ func CollectGroupedTx[T any](ctx context.Context, q Querier, sql string, ids []u
 		grouped[k] = append(grouped[k], row)
 	}
 	return grouped, nil
-}
-
-// SubjectHeaders are the identities and governance records of a page of
-// subjects, indexed by subject id.
-type SubjectHeaders struct {
-	// Refs are the subject_ref rows.
-	Refs map[uuid.UUID]*SubjectRef
-	// Metadata are the record_metadata rows.
-	Metadata map[uuid.UUID]*RecordMetadata
-}
-
-// GetSubjectHeadersTx loads the subject_ref and record_metadata of ids in two
-// queries. A missing subject is ErrNotFound.
-func GetSubjectHeadersTx(ctx context.Context, q Querier, ids []uuid.UUID) (SubjectHeaders, error) {
-	refs, err := CollectIndexedTx(ctx, q, getSubjectRefsByIDsSQL, ids, func(r *SubjectRef) uuid.UUID { return r.ID })
-	if err != nil {
-		return SubjectHeaders{}, fmt.Errorf("load subjects: %w", err)
-	}
-	mds, err := CollectIndexedTx(ctx, q, getRecordMetadataByIDsSQL, ids, func(m *RecordMetadata) uuid.UUID { return m.SubjectID })
-	if err != nil {
-		return SubjectHeaders{}, fmt.Errorf("load governance: %w", err)
-	}
-	return SubjectHeaders{Refs: refs, Metadata: mds}, nil
 }
 
 // IDsOf maps items to their ids, for the batch loaders.

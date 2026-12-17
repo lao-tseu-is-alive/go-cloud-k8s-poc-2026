@@ -11,6 +11,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // uniqueNamespace returns a fresh business_ref namespace so each run starts its
@@ -69,7 +70,7 @@ func TestBusinessRefAllocationAndUniqueness(t *testing.T) {
 	// An explicit value colliding in the same namespace is a conflict and rolls
 	// back the whole creation.
 	label := "Duplicate " + uniqueToken()
-	if _, _, err := createCase(t, env, label, core.BusinessRefRequest{Namespace: ns, Value: first.BusinessRef}); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := createCase(t, env, label, core.BusinessRefRequest{Namespace: ns, Value: first.BusinessRef}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("duplicate namespaced reference: want ErrConflict, got %v", err)
 	}
 	var leaked int
@@ -120,7 +121,7 @@ func TestAssignBusinessRef(t *testing.T) {
 	if ref.BusinessRef != currentPeriod(t)+"-000001" || ev.EventType != "BUSINESS_REF_ASSIGNED" || ev.Reason != "registered" {
 		t.Fatalf("unexpected assignment %q / %+v", ref.BusinessRef, ev)
 	}
-	if _, _, err := env.coreSvc.AssignBusinessRef(ctx, subject.ID, core.BusinessRefRequest{Value: "OTHER"}, testOperator, ""); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.coreSvc.AssignBusinessRef(ctx, subject.ID, core.BusinessRefRequest{Value: "OTHER"}, testOperator, ""); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("second assignment: want ErrConflict, got %v", err)
 	}
 
@@ -136,7 +137,7 @@ func TestAssignBusinessRef(t *testing.T) {
 	if _, err := env.docSvc.SoftDelete(ctx, doc.ID, testOperator, "test"); err != nil {
 		t.Fatalf("soft delete document: %v", err)
 	}
-	if _, _, err := env.coreSvc.AssignBusinessRef(ctx, doc.ID, core.BusinessRefRequest{Namespace: ns, Allocate: true}, testOperator, ""); !errors.Is(err, core.ErrDeleted) {
+	if _, _, err := env.coreSvc.AssignBusinessRef(ctx, doc.ID, core.BusinessRefRequest{Namespace: ns, Allocate: true}, testOperator, ""); !errors.Is(err, apperr.ErrDeleted) {
 		t.Fatalf("assign on a deleted subject: want ErrDeleted, got %v", err)
 	}
 	// The failed allocation above was rolled back, so the next number is 2.

@@ -12,6 +12,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // recentAuditLimit bounds the number of audit events returned inline with a subject.
@@ -32,7 +34,7 @@ type Service struct {
 // NewService constructs a Service backed by the given repository. A nil logger falls back to slog.Default.
 func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -47,13 +49,13 @@ func (s *Service) Repo() Repository { return s.repo }
 func (s *Service) CreateSubjectRef(ctx context.Context, in CreateSubjectInput) (*SubjectRef, *RecordMetadata, *AuditEvent, error) {
 	in.DisplayLabel = strings.TrimSpace(in.DisplayLabel)
 	if !in.Kind.Valid() {
-		return nil, nil, nil, fmt.Errorf("%w: unknown subject kind %q", ErrInvalidInput, in.Kind)
+		return nil, nil, nil, fmt.Errorf("%w: unknown subject kind %q", apperr.ErrInvalidInput, in.Kind)
 	}
 	if in.DisplayLabel == "" {
-		return nil, nil, nil, fmt.Errorf("%w: display_label is required", ErrInvalidInput)
+		return nil, nil, nil, fmt.Errorf("%w: display_label is required", apperr.ErrInvalidInput)
 	}
 	if in.ConfidentialityLevel < 0 || in.ConfidentialityLevel > 5 {
-		return nil, nil, nil, fmt.Errorf("%w: confidentiality_level must be between 0 and 5", ErrInvalidInput)
+		return nil, nil, nil, fmt.Errorf("%w: confidentiality_level must be between 0 and 5", apperr.ErrInvalidInput)
 	}
 	if !in.BusinessRef.IsZero() {
 		req, err := in.BusinessRef.Normalized()
@@ -72,11 +74,11 @@ func (s *Service) CreateSubjectRef(ctx context.Context, in CreateSubjectInput) (
 
 // AssignBusinessRef gives an existing subject its business reference (explicit or
 // allocated) and audits it. A subject keeps its first reference: a second
-// assignment fails with ErrConflict, as does a (namespace, reference) pair
+// assignment fails with apperr.ErrConflict, as does a (namespace, reference) pair
 // already in use.
 func (s *Service) AssignBusinessRef(ctx context.Context, subjectID uuid.UUID, req BusinessRefRequest, operatorID, reason string) (*SubjectRef, *AuditEvent, error) {
 	if subjectID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: subject id is required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
 	req, err := req.Normalized()
 	if err != nil {
@@ -95,10 +97,10 @@ func (s *Service) LookupSubjects(ctx context.Context, filter LookupFilter) ([]*S
 	filter.BusinessRef = strings.TrimSpace(filter.BusinessRef)
 	filter.Namespace = strings.TrimSpace(filter.Namespace)
 	if filter.BusinessRef == "" {
-		return nil, fmt.Errorf("%w: business_ref is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: business_ref is required", apperr.ErrInvalidInput)
 	}
 	if filter.Kind != SubjectKindUnspecified && !filter.Kind.Valid() {
-		return nil, fmt.Errorf("%w: unknown subject kind %q", ErrInvalidInput, filter.Kind)
+		return nil, fmt.Errorf("%w: unknown subject kind %q", apperr.ErrInvalidInput, filter.Kind)
 	}
 	return s.repo.LookupSubjects(ctx, filter, maxLookupResults)
 }
@@ -106,7 +108,7 @@ func (s *Service) LookupSubjects(ctx context.Context, filter LookupFilter) ([]*S
 // GetSubjectRef loads a subject and optionally its metadata and recent audit events.
 func (s *Service) GetSubjectRef(ctx context.Context, id uuid.UUID, includeMetadata, includeAudit bool) (*SubjectRef, *RecordMetadata, []*AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, nil, fmt.Errorf("%w: subject id is required", ErrInvalidInput)
+		return nil, nil, nil, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
 	ref, err := s.repo.GetSubject(ctx, id)
 	if err != nil {
@@ -133,14 +135,14 @@ func (s *Service) GetSubjectRef(ctx context.Context, id uuid.UUID, includeMetada
 // LinkSubjects validates and creates a typed relationship between two subjects.
 func (s *Service) LinkSubjects(ctx context.Context, in LinkInput) (*SubjectRelationship, *AuditEvent, error) {
 	if in.SourceSubjectID == uuid.Nil || in.TargetSubjectID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: source and target subject ids are required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: source and target subject ids are required", apperr.ErrInvalidInput)
 	}
 	in.RelationshipTypeCode = strings.TrimSpace(in.RelationshipTypeCode)
 	if in.RelationshipTypeCode == "" {
-		return nil, nil, fmt.Errorf("%w: relationship_type_code is required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: relationship_type_code is required", apperr.ErrInvalidInput)
 	}
 	if in.SourceSubjectID == in.TargetSubjectID {
-		return nil, nil, fmt.Errorf("%w: a subject cannot be linked to itself", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a subject cannot be linked to itself", apperr.ErrInvalidInput)
 	}
 	rel, ev, err := s.repo.LinkSubjects(ctx, in)
 	if err != nil {
@@ -153,7 +155,7 @@ func (s *Service) LinkSubjects(ctx context.Context, in LinkInput) (*SubjectRelat
 // UnlinkSubjects soft-deletes an existing relationship.
 func (s *Service) UnlinkSubjects(ctx context.Context, relationshipID uuid.UUID, operatorID, reason string) (*SubjectRelationship, *AuditEvent, error) {
 	if relationshipID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: relationship id is required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: relationship id is required", apperr.ErrInvalidInput)
 	}
 	rel, ev, err := s.repo.UnlinkSubjects(ctx, relationshipID, operatorID, reason)
 	if err != nil {
@@ -164,12 +166,12 @@ func (s *Service) UnlinkSubjects(ctx context.Context, relationshipID uuid.UUID, 
 }
 
 // EndRelationship records the business end of an open relationship; the edge
-// stays listed as history. It fails with ErrNotFound for an unknown or unlinked
-// edge, ErrInvalidState when the edge already has an end, and ErrInvalidInput
+// stays listed as history. It fails with apperr.ErrNotFound for an unknown or unlinked
+// edge, apperr.ErrInvalidState when the edge already has an end, and apperr.ErrInvalidInput
 // when the end precedes the start of validity.
 func (s *Service) EndRelationship(ctx context.Context, in EndInput) (*SubjectRelationship, *AuditEvent, error) {
 	if in.RelationshipID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: relationship id is required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: relationship id is required", apperr.ErrInvalidInput)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	rel, ev, err := s.repo.EndRelationship(ctx, in)
@@ -183,9 +185,9 @@ func (s *Service) EndRelationship(ctx context.Context, in EndInput) (*SubjectRel
 // ListRelationships returns a page of relationships for a subject.
 func (s *Service) ListRelationships(ctx context.Context, filter RelationshipFilter) (RelationshipResult, error) {
 	if filter.SubjectID == uuid.Nil {
-		return RelationshipResult{}, fmt.Errorf("%w: subject id is required", ErrInvalidInput)
+		return RelationshipResult{}, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
-	limit, err := NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return RelationshipResult{}, err
 	}
@@ -195,19 +197,19 @@ func (s *Service) ListRelationships(ctx context.Context, filter RelationshipFilt
 	}
 	filter.RelationshipTypeCode = strings.TrimSpace(filter.RelationshipTypeCode)
 	filter.OtherQuery = strings.TrimSpace(filter.OtherQuery)
-	if filter.Sort, err = ParseOrderBy(filter.OrderBy, SortNames(relationshipSortFields), defaultRelationshipSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(relationshipSortFields), defaultRelationshipSort); err != nil {
 		return RelationshipResult{}, err
 	}
 	return s.repo.ListRelationships(ctx, filter)
 }
 
 // SubjectRelationships returns the non-unlinked relationships of a subject in
-// both directions (outgoing first), up to MaxPageSize each, for detail pages,
+// both directions (outgoing first), up to sqlkit.MaxPageSize each, for detail pages,
 // leaving out those whose other end viewer may not read.
 func (s *Service) SubjectRelationships(ctx context.Context, subjectID uuid.UUID, viewer Viewer) ([]*SubjectRelationship, error) {
 	var all []*SubjectRelationship
 	for _, outgoing := range []bool{true, false} {
-		res, err := s.ListRelationships(ctx, RelationshipFilter{SubjectID: subjectID, Outgoing: outgoing, Limit: MaxPageSize, Viewer: viewer})
+		res, err := s.ListRelationships(ctx, RelationshipFilter{SubjectID: subjectID, Outgoing: outgoing, Limit: sqlkit.MaxPageSize, Viewer: viewer})
 		if err != nil {
 			return nil, err
 		}
@@ -224,9 +226,9 @@ func (s *Service) ListRelationshipTypes(ctx context.Context, onlyActive bool, so
 // ListAuditEvents returns a page of audit events for a subject.
 func (s *Service) ListAuditEvents(ctx context.Context, filter AuditFilter) (AuditResult, error) {
 	if filter.SubjectID == uuid.Nil {
-		return AuditResult{}, fmt.Errorf("%w: subject id is required", ErrInvalidInput)
+		return AuditResult{}, fmt.Errorf("%w: subject id is required", apperr.ErrInvalidInput)
 	}
-	limit, err := NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return AuditResult{}, err
 	}
@@ -243,7 +245,7 @@ func (s *Service) ListAuditEvents(ctx context.Context, filter AuditFilter) (Audi
 func (s *Service) CurrentUser(ctx context.Context, user *authadapter.AuthenticatedUser) (*AppUser, error) {
 	profile := ProfileFromUser(user)
 	if profile.UserID == "" {
-		return nil, fmt.Errorf("%w: an authenticated user is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: an authenticated user is required", apperr.ErrInvalidInput)
 	}
 	users, err := s.repo.GetUsers(ctx, []string{profile.UserID})
 	if err != nil {
@@ -261,15 +263,15 @@ func (s *Service) CurrentUser(ctx context.Context, user *authadapter.Authenticat
 
 // RegisterUser pre-registers an employee before their first sign-in (GLD-093):
 // the user id must be the authentication service's (a positive integer), the
-// name is required, and a known user is ErrConflict.
+// name is required, and a known user is apperr.ErrConflict.
 func (s *Service) RegisterUser(ctx context.Context, in RegisterUserInput) (*AppUser, *AuditEvent, error) {
 	in.UserID, in.DisplayName = strings.TrimSpace(in.UserID), strings.TrimSpace(in.DisplayName)
 	in.Email, in.Reason = strings.ToLower(strings.TrimSpace(in.Email)), strings.TrimSpace(in.Reason)
 	if id, err := strconv.ParseInt(in.UserID, 10, 64); err != nil || id <= 0 {
-		return nil, nil, fmt.Errorf("%w: the user id is the authentication service's, a positive integer", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: the user id is the authentication service's, a positive integer", apperr.ErrInvalidInput)
 	}
 	if in.DisplayName == "" || in.Reason == "" {
-		return nil, nil, fmt.Errorf("%w: a name and a reason are required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a name and a reason are required", apperr.ErrInvalidInput)
 	}
 	return s.repo.RegisterUser(ctx, in)
 }
@@ -277,7 +279,7 @@ func (s *Service) RegisterUser(ctx context.Context, in RegisterUserInput) (*AppU
 // SearchUsers finds internal users by name or e-mail (substring; the name
 // accent-insensitively), ordered by name; limit is normalized like a page size.
 func (s *Service) SearchUsers(ctx context.Context, query string, limit int) ([]*AppUser, error) {
-	limit, err := NormalizePageSize(limit)
+	limit, err := sqlkit.NormalizePageSize(limit)
 	if err != nil {
 		return nil, err
 	}
@@ -295,9 +297,9 @@ func (s *Service) BatchGetUsers(ctx context.Context, userIDs []string) ([]*AppUs
 	}
 	switch {
 	case len(ids) == 0:
-		return nil, fmt.Errorf("%w: at least one user id is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: at least one user id is required", apperr.ErrInvalidInput)
 	case len(ids) > MaxBatchUsers:
-		return nil, fmt.Errorf("%w: at most %d user ids", ErrInvalidInput, MaxBatchUsers)
+		return nil, fmt.Errorf("%w: at most %d user ids", apperr.ErrInvalidInput, MaxBatchUsers)
 	}
 	return s.repo.GetUsers(ctx, ids)
 }

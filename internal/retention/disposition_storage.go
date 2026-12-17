@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // eligibility is what eligibleCaseSQL reads about a case to put in a bordereau.
@@ -35,13 +37,13 @@ type eligibility struct {
 func (e *eligibility) check(caseID uuid.UUID, d Disposition) error {
 	switch {
 	case !e.Due:
-		return fmt.Errorf("%w: case %s is not due yet", core.ErrInvalidState, caseID)
+		return fmt.Errorf("%w: case %s is not due yet", apperr.ErrInvalidState, caseID)
 	case e.OnHold:
-		return fmt.Errorf("%w: case %s is on legal hold", core.ErrInvalidState, caseID)
+		return fmt.Errorf("%w: case %s is on legal hold", apperr.ErrInvalidState, caseID)
 	case e.InOpenBordereau:
-		return fmt.Errorf("%w: case %s is already in an open bordereau", core.ErrConflict, caseID)
+		return fmt.Errorf("%w: case %s is already in an open bordereau", apperr.ErrConflict, caseID)
 	case e.FinalDisposition != d && e.FinalDisposition != DispositionReview:
-		return fmt.Errorf("%w: case %s is due for %s, not %s", core.ErrInvalidInput, caseID, e.FinalDisposition, d)
+		return fmt.Errorf("%w: case %s is due for %s, not %s", apperr.ErrInvalidInput, caseID, e.FinalDisposition, d)
 	}
 	return nil
 }
@@ -50,7 +52,7 @@ func (e *eligibility) check(caseID uuid.UUID, d Disposition) error {
 // audited (RETENTION_DISPOSITION_PROPOSED), in one transaction.
 func (r *PostgresRepository) CreateBordereau(ctx context.Context, in BordereauInput) (*Bordereau, error) {
 	var id uuid.UUID
-	err := core.InTx(ctx, r.pool, "create bordereau", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "create bordereau", func(tx pgx.Tx) error {
 		b, err := collectBordereau(tx.Query(ctx, insertBordereauSQL, pgx.NamedArgs{
 			"final_disposition": string(in.Disposition), "reason": in.Reason, "operator_id": in.OperatorID,
 		}))
@@ -82,7 +84,7 @@ func proposeCaseTx(ctx context.Context, tx pgx.Tx, b *Bordereau, caseID uuid.UUI
 	}
 	e, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[eligibility])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("%w: case %s has no running retention", core.ErrInvalidState, caseID)
+		return fmt.Errorf("%w: case %s has no running retention", apperr.ErrInvalidState, caseID)
 	}
 	if err != nil {
 		return fmt.Errorf("read case retention: %w", err)
@@ -106,7 +108,7 @@ func proposeCaseTx(ctx context.Context, tx pgx.Tx, b *Bordereau, caseID uuid.UUI
 func (r *PostgresRepository) GetBordereau(ctx context.Context, id uuid.UUID) (*Bordereau, error) {
 	b, err := collectBordereau(r.pool.Query(ctx, getBordereauSQL, pgx.NamedArgs{"id": id}))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("%w: bordereau %s", core.ErrNotFound, id)
+		return nil, fmt.Errorf("%w: bordereau %s", apperr.ErrNotFound, id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read bordereau: %w", err)
@@ -181,7 +183,7 @@ func (r *PostgresRepository) MyApprovals(ctx context.Context, operatorID string)
 // bordereau. The decision is audited on the case.
 func (r *PostgresRepository) Decide(ctx context.Context, in DecisionInput) (*Item, error) {
 	var bordereauID uuid.UUID
-	err := core.InTx(ctx, r.pool, "decide disposition", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "decide disposition", func(tx pgx.Tx) error {
 		item, err := collectItem(tx.Query(ctx, lockItemSQL, pgx.NamedArgs{"id": in.ItemID}))
 		if err != nil {
 			return err
@@ -217,10 +219,10 @@ func (r *PostgresRepository) Decide(ctx context.Context, in DecisionInput) (*Ite
 // and MANAGE on the approver subject.
 func checkDeciderTx(ctx context.Context, tx pgx.Tx, b *Bordereau, item *Item, operatorID string) error {
 	if item.Decision != DecisionPending {
-		return fmt.Errorf("%w: the case is already %s", core.ErrInvalidState, item.Decision)
+		return fmt.Errorf("%w: the case is already %s", apperr.ErrInvalidState, item.Decision)
 	}
 	if b.PreparedBy == operatorID {
-		return fmt.Errorf("%w: the preparer of a bordereau does not approve it", core.ErrPermissionDenied)
+		return fmt.Errorf("%w: the preparer of a bordereau does not approve it", apperr.ErrPermissionDenied)
 	}
 	return core.EnsureAccessTx(ctx, tx, operatorID, item.ApproverSubjectID, core.LevelManage)
 }
@@ -231,7 +233,7 @@ func checkDeciderTx(ctx context.Context, tx pgx.Tx, b *Bordereau, item *Item, op
 // case (GLD-077) and destroys its files once committed.
 func (r *PostgresRepository) Execute(ctx context.Context, id uuid.UUID, operatorID string) (*Bordereau, error) {
 	var run execution
-	err := core.InTx(ctx, r.pool, "execute bordereau", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "execute bordereau", func(tx pgx.Tx) error {
 		var err error
 		run, err = r.executeTx(ctx, tx, id, operatorID, false)
 		return err
@@ -251,7 +253,7 @@ var errSimulated = errors.New("simulated elimination rolled back")
 // written and no file is touched: bytes are only deleted after a commit.
 func (r *PostgresRepository) SimulateElimination(ctx context.Context, id uuid.UUID, operatorID string) ([]Elimination, error) {
 	var run execution
-	err := core.InTx(ctx, r.pool, "simulate elimination", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "simulate elimination", func(tx pgx.Tx) error {
 		var err error
 		if run, err = r.executeTx(ctx, tx, id, operatorID, true); err != nil {
 			return err
@@ -333,18 +335,18 @@ func approvedCases(items []*Item) []uuid.UUID {
 // a simulation needs neither, but only an elimination is simulated.
 func (r *PostgresRepository) executable(b *Bordereau, simulate bool) error {
 	if b.PendingCount > 0 {
-		return fmt.Errorf("%w: %d case(s) still wait for a decision", core.ErrInvalidState, b.PendingCount)
+		return fmt.Errorf("%w: %d case(s) still wait for a decision", apperr.ErrInvalidState, b.PendingCount)
 	}
 	destroy := b.FinalDisposition == DispositionDestroy
 	switch {
 	case simulate && !destroy:
-		return fmt.Errorf("%w: only an elimination bordereau is simulated", core.ErrInvalidState)
+		return fmt.Errorf("%w: only an elimination bordereau is simulated", apperr.ErrInvalidState)
 	case simulate || !destroy:
 		return nil
 	case !r.disposalEnabled:
-		return fmt.Errorf("%w: elimination is disabled on this server; simulate it instead", core.ErrInvalidState)
+		return fmt.Errorf("%w: elimination is disabled on this server; simulate it instead", apperr.ErrInvalidState)
 	case r.store == nil:
-		return fmt.Errorf("%w: no content store is configured to destroy the files", core.ErrInvalidState)
+		return fmt.Errorf("%w: no content store is configured to destroy the files", apperr.ErrInvalidState)
 	}
 	return nil
 }
@@ -391,7 +393,7 @@ func queueTransferTx(ctx context.Context, tx pgx.Tx, item *Item, reason, operato
 // whose package failed or expired, records the EXPORT and audits it.
 func (r *PostgresRepository) RebuildTransfer(ctx context.Context, itemID uuid.UUID, operatorID string) (*Item, error) {
 	var bordereauID uuid.UUID
-	err := core.InTx(ctx, r.pool, "rebuild transfer package", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "rebuild transfer package", func(tx pgx.Tx) error {
 		item, err := collectItem(tx.Query(ctx, lockItemSQL, pgx.NamedArgs{"id": itemID}))
 		if err != nil {
 			return err
@@ -400,7 +402,7 @@ func (r *PostgresRepository) RebuildTransfer(ctx context.Context, itemID uuid.UU
 		var id uuid.UUID
 		if err := tx.QueryRow(ctx, rebuildableItemSQL, pgx.NamedArgs{"id": itemID}).Scan(&id); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: only a transferred case whose package failed or expired is rebuilt", core.ErrInvalidState)
+				return fmt.Errorf("%w: only a transferred case whose package failed or expired is rebuilt", apperr.ErrInvalidState)
 			}
 			return fmt.Errorf("read item: %w", err)
 		}
@@ -431,7 +433,7 @@ func (r *PostgresRepository) findItem(ctx context.Context, bordereauID, itemID u
 			return it, nil
 		}
 	}
-	return nil, fmt.Errorf("%w: item %s", core.ErrNotFound, itemID)
+	return nil, fmt.Errorf("%w: item %s", apperr.ErrNotFound, itemID)
 }
 
 // closeWithProofTx executes the bordereau with the SHA-256 of its manifest.
@@ -458,7 +460,7 @@ func closeWithProofTx(ctx context.Context, tx pgx.Tx, b *Bordereau, items []*Ite
 
 // Cancel abandons an open bordereau; its cases leave it (audited).
 func (r *PostgresRepository) Cancel(ctx context.Context, id uuid.UUID, reason, operatorID string) (*Bordereau, error) {
-	err := core.InTx(ctx, r.pool, "cancel bordereau", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "cancel bordereau", func(tx pgx.Tx) error {
 		if _, err := lockOpenBordereauTx(ctx, tx, id); err != nil {
 			return err
 		}
@@ -490,7 +492,7 @@ func closeBordereauTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, status Borde
 		return fmt.Errorf("close bordereau: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("%w: the bordereau is no longer open", core.ErrInvalidState)
+		return fmt.Errorf("%w: the bordereau is no longer open", apperr.ErrInvalidState)
 	}
 	return nil
 }
@@ -499,18 +501,18 @@ func closeBordereauTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, status Borde
 func lockOpenBordereauTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*Bordereau, error) {
 	b, err := collectBordereau(tx.Query(ctx, lockBordereauSQL, pgx.NamedArgs{"id": id}))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("%w: bordereau %s", core.ErrNotFound, id)
+		return nil, fmt.Errorf("%w: bordereau %s", apperr.ErrNotFound, id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read bordereau: %w", err)
 	}
 	if b.Status != BordereauOpen {
-		return nil, fmt.Errorf("%w: the bordereau is %s", core.ErrInvalidState, b.Status)
+		return nil, fmt.Errorf("%w: the bordereau is %s", apperr.ErrInvalidState, b.Status)
 	}
 	return b, nil
 }
 
-func listItems(ctx context.Context, q core.Querier, bordereauID uuid.UUID) ([]*Item, error) {
+func listItems(ctx context.Context, q sqlkit.Querier, bordereauID uuid.UUID) ([]*Item, error) {
 	rows, err := q.Query(ctx, listItemsSQL, pgx.NamedArgs{"bordereau_id": bordereauID})
 	if err != nil {
 		return nil, fmt.Errorf("list bordereau items: %w", err)
@@ -535,7 +537,7 @@ func collectItem(rows pgx.Rows, err error) (*Item, error) {
 	}
 	item, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[Item])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, core.ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return item, err
 }

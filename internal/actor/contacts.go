@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Typed complements ("contacts") are validated and normalized per type so a
@@ -44,7 +45,7 @@ var contactNormalizers = map[ContactType]func(string) (string, error){
 }
 
 // NormalizeContactValue validates value for contactType and returns its stored
-// form, or a core.ErrInvalidInput error explaining the expected format.
+// form, or a apperr.ErrInvalidInput error explaining the expected format.
 func NormalizeContactValue(contactType ContactType, value string) (string, error) {
 	value = strings.TrimSpace(value)
 	normalize, ok := contactNormalizers[contactType]
@@ -53,7 +54,7 @@ func NormalizeContactValue(contactType ContactType, value string) (string, error
 	}
 	normalized, err := normalize(value)
 	if err != nil {
-		return "", fmt.Errorf("%w: %s: %w", core.ErrInvalidInput, contactType, err)
+		return "", fmt.Errorf("%w: %s: %w", apperr.ErrInvalidInput, contactType, err)
 	}
 	return normalized, nil
 }

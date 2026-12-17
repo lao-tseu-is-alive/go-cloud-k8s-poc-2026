@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -29,10 +31,10 @@ type Service struct {
 // service (used to read relationships and audit). A nil logger falls back to slog.Default.
 func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if coreSvc == nil {
-		return nil, fmt.Errorf("%w: core service is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: core service is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -43,7 +45,7 @@ func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Serv
 // Create validates and persists a new actor.
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Actor, *core.AuditEvent, error) {
 	if !in.ActorKind.Valid() {
-		return nil, nil, fmt.Errorf("%w: actor_kind must be PERSON or ORGANIZATION", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: actor_kind must be PERSON or ORGANIZATION", apperr.ErrInvalidInput)
 	}
 	if err := normalizeSpecialization(&in); err != nil {
 		return nil, nil, err
@@ -83,7 +85,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Actor, *core.Aud
 // Get loads an actor by id.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Actor, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: actor id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: actor id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -107,7 +109,7 @@ func (s *Service) RecentAudit(ctx context.Context, id uuid.UUID) ([]*core.AuditE
 // Update applies a partial update (rejected when the record is locked).
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Actor, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: actor id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: actor id is required", apperr.ErrInvalidInput)
 	}
 	if in.DisplayName != nil {
 		name := strings.TrimSpace(*in.DisplayName)
@@ -143,7 +145,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Ac
 
 // Search runs an accent-insensitive + filtered actor search.
 func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -153,7 +155,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 	}
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.OrganizationCatCode = strings.TrimSpace(filter.OrganizationCatCode)
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(actorSortFields), defaultActorSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(actorSortFields), defaultActorSort); err != nil {
 		return SearchResult{}, err
 	}
 	return s.repo.Search(ctx, filter)
@@ -162,7 +164,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 // SoftDelete logically deletes an actor.
 func (s *Service) SoftDelete(ctx context.Context, id uuid.UUID, operatorID, reason string) (*core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: actor id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: actor id is required", apperr.ErrInvalidInput)
 	}
 	ev, err := s.repo.SoftDelete(ctx, id, operatorID, reason)
 	if err != nil {
@@ -194,10 +196,10 @@ func normalizeSpecialization(in *CreateInput) error {
 	in.IsCHRegister, in.CHRegisterRef = false, ""
 	in.Salutation, in.LastName, in.FirstName = SalutationUnspecified, "", ""
 	if in.LegalName == "" {
-		return fmt.Errorf("%w: legal_name is required for an organization", core.ErrInvalidInput)
+		return fmt.Errorf("%w: legal_name is required for an organization", apperr.ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(in.LegalName) > MaxDisplayNameLength {
-		return fmt.Errorf("%w: legal_name exceeds %d characters", core.ErrInvalidInput, MaxDisplayNameLength)
+		return fmt.Errorf("%w: legal_name exceeds %d characters", apperr.ErrInvalidInput, MaxDisplayNameLength)
 	}
 	return nil
 }
@@ -230,10 +232,10 @@ func normalizePersonUpdate(in *UpdateInput) error {
 func checkUpdateKind(kind Kind, in UpdateInput) error {
 	switch {
 	case kind == KindPerson && (deref(in.LegalName) != "" || deref(in.CategoryCode) != "" || deref(in.OrgComplement) != ""):
-		return fmt.Errorf("%w: organization details cannot be set on a person", core.ErrInvalidInput)
+		return fmt.Errorf("%w: organization details cannot be set on a person", apperr.ErrInvalidInput)
 	case kind == KindOrganization && (derefBool(in.IsCHRegister) || deref(in.CHRegisterRef) != "" ||
 		derefSalutation(in.Salutation) != 0 || deref(in.LastName) != "" || deref(in.FirstName) != ""):
-		return fmt.Errorf("%w: person details cannot be set on an organization", core.ErrInvalidInput)
+		return fmt.Errorf("%w: person details cannot be set on an organization", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -243,11 +245,11 @@ func checkUpdateKind(kind Kind, in UpdateInput) error {
 func validatePersonIdentity(salutation Salutation, last, first string) error {
 	switch {
 	case !salutation.Valid():
-		return fmt.Errorf("%w: invalid salutation", core.ErrInvalidInput)
+		return fmt.Errorf("%w: invalid salutation", apperr.ErrInvalidInput)
 	case last == "":
-		return fmt.Errorf("%w: last_name is required for a person", core.ErrInvalidInput)
+		return fmt.Errorf("%w: last_name is required for a person", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(last) > MaxPersonNameLength || utf8.RuneCountInString(first) > MaxPersonNameLength:
-		return fmt.Errorf("%w: first and last names are limited to %d characters", core.ErrInvalidInput, MaxPersonNameLength)
+		return fmt.Errorf("%w: first and last names are limited to %d characters", apperr.ErrInvalidInput, MaxPersonNameLength)
 	}
 	return nil
 }
@@ -260,10 +262,10 @@ func personDisplayName(first, last string) string {
 // validateDisplayName enforces the non-empty + max-length rule on a display name.
 func validateDisplayName(name string) error {
 	if name == "" {
-		return fmt.Errorf("%w: display_name is required", core.ErrInvalidInput)
+		return fmt.Errorf("%w: display_name is required", apperr.ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(name) > MaxDisplayNameLength {
-		return fmt.Errorf("%w: display_name exceeds %d characters", core.ErrInvalidInput, MaxDisplayNameLength)
+		return fmt.Errorf("%w: display_name exceeds %d characters", apperr.ErrInvalidInput, MaxDisplayNameLength)
 	}
 	return nil
 }
@@ -275,14 +277,14 @@ func normalizeContacts(in []ContactInput) ([]ContactInput, error) {
 	out := make([]ContactInput, 0, len(in))
 	for _, c := range in {
 		if !c.ContactType.Valid() {
-			return nil, fmt.Errorf("%w: invalid contact_type", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: invalid contact_type", apperr.ErrInvalidInput)
 		}
 		c.Value = strings.TrimSpace(c.Value)
 		if c.Value == "" {
-			return nil, fmt.Errorf("%w: contact value is required", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: contact value is required", apperr.ErrInvalidInput)
 		}
 		if utf8.RuneCountInString(c.Value) > MaxContactValueLength {
-			return nil, fmt.Errorf("%w: contact value exceeds %d characters", core.ErrInvalidInput, MaxContactValueLength)
+			return nil, fmt.Errorf("%w: contact value exceeds %d characters", apperr.ErrInvalidInput, MaxContactValueLength)
 		}
 		value, err := NormalizeContactValue(c.ContactType, c.Value)
 		if err != nil {
@@ -291,7 +293,7 @@ func normalizeContacts(in []ContactInput) ([]ContactInput, error) {
 		c.Value = value
 		c.Label = strings.TrimSpace(c.Label)
 		if c.ContactType == ContactTypeOther && c.Label == "" {
-			return nil, fmt.Errorf("%w: a contact of type OTHER needs a label describing it", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: a contact of type OTHER needs a label describing it", apperr.ErrInvalidInput)
 		}
 		out = append(out, c)
 	}

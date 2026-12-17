@@ -10,6 +10,8 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // requeueTimeout bounds putting back a job interrupted by a shutdown.
@@ -62,7 +64,7 @@ func (s *Service) ProcessNext(ctx context.Context) (bool, error) {
 		return false, fmt.Errorf("give up interrupted exports: %w", err)
 	}
 	exp, err := collectOne(s.pool.Query(ctx, claimExportSQL, args))
-	if errors.Is(err, core.ErrNotFound) {
+	if errors.Is(err, apperr.ErrNotFound) {
 		return false, nil
 	}
 	if err != nil {
@@ -136,7 +138,7 @@ func (s *Service) finish(ctx context.Context, exp *Export, a *assembly, stored b
 	if exp.Purpose == PurposeTransfer {
 		ttl = TransferTTL
 	}
-	return core.InTx(ctx, s.pool, "finish export", func(tx pgx.Tx) error {
+	return sqlkit.InTx(ctx, s.pool, "finish export", func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, finishExportSQL, pgx.NamedArgs{
 			"id": exp.ID, "ttl": ttl, "storage_ref": stored.Ref, "sha256": stored.SHA256, "size_bytes": stored.Size,
 		})
@@ -188,7 +190,7 @@ func (s *Service) ExpireArchives(ctx context.Context) (int, error) {
 // theirs to act on, a pointer to the server log otherwise (internal details
 // such as storage paths stay there).
 func publicError(err error) string {
-	if errors.Is(err, core.ErrPermissionDenied) {
+	if errors.Is(err, apperr.ErrPermissionDenied) {
 		return "the requester no longer holds MANAGE on the case"
 	}
 	return "the archive could not be built; the server log has the details"

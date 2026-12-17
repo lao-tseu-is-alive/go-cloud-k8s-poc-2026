@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository stores grants and groups in PostgreSQL.
@@ -54,7 +56,7 @@ func (r *PostgresRepository) ListGrants(ctx context.Context, operatorID string, 
 func (r *PostgresRepository) SetGrant(ctx context.Context, in SetGrantInput) (*Grant, *core.AuditEvent, error) {
 	var grant *Grant
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "set grant", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "set grant", func(tx pgx.Tx) error {
 		userID, subjectID, err := lockGrantChangeTx(ctx, tx, in)
 		if err != nil {
 			return err
@@ -67,7 +69,7 @@ func (r *PostgresRepository) SetGrant(ctx context.Context, in SetGrantInput) (*G
 		}
 		if current != nil {
 			if current.Level == in.Level {
-				return fmt.Errorf("%w: the grantee already has %s", core.ErrConflict, in.Level)
+				return fmt.Errorf("%w: the grantee already has %s", apperr.ErrConflict, in.Level)
 			}
 			if err := revokeTx(ctx, tx, current, in.OperatorID, "replaced: "+in.Reason); err != nil {
 				return err
@@ -102,13 +104,13 @@ func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*strin
 			return nil, nil, fmt.Errorf("check user: %w", err)
 		}
 		if !known {
-			return nil, nil, fmt.Errorf("%w: user %s is unknown", core.ErrNotFound, in.GranteeID)
+			return nil, nil, fmt.Errorf("%w: user %s is unknown", apperr.ErrNotFound, in.GranteeID)
 		}
 		return &in.GranteeID, nil, nil
 	}
 	id, err := uuid.Parse(in.GranteeID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w: grantee id must be a UUID", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: grantee id must be a UUID", apperr.ErrInvalidInput)
 	}
 	if in.GranteeKind == core.GranteeOrgUnit {
 		return nil, &id, core.EnsureLiveOrgUnitTx(ctx, tx, id)
@@ -120,10 +122,10 @@ func lockGrantChangeTx(ctx context.Context, tx pgx.Tx, in SetGrantInput) (*strin
 func (r *PostgresRepository) RevokeGrant(ctx context.Context, grantID uuid.UUID, operatorID, reason string) (*Grant, *core.AuditEvent, error) {
 	var grant *Grant
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "revoke grant", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "revoke grant", func(tx pgx.Tx) error {
 		current, err := collectGrant(tx.Query(ctx, getGrantSQL, pgx.NamedArgs{"id": grantID}))
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && current.RevokedAt != nil) {
-			return fmt.Errorf("%w: no current grant %s", core.ErrNotFound, grantID)
+			return fmt.Errorf("%w: no current grant %s", apperr.ErrNotFound, grantID)
 		}
 		if err != nil {
 			return fmt.Errorf("get grant: %w", err)
@@ -162,7 +164,7 @@ func revokeTx(ctx context.Context, tx pgx.Tx, g *Grant, operatorID, reason strin
 		return fmt.Errorf("count FULL_CONTROL grants: %w", err)
 	}
 	if left == 0 {
-		return fmt.Errorf("%w: the subject would lose its last FULL_CONTROL grant; give FULL_CONTROL to someone else first", core.ErrInvalidState)
+		return fmt.Errorf("%w: the subject would lose its last FULL_CONTROL grant; give FULL_CONTROL to someone else first", apperr.ErrInvalidState)
 	}
 	return nil
 }
@@ -182,11 +184,11 @@ func grantState(g *Grant) map[string]any {
 }
 
 // ensureLiveGroupTx requires id to name a live security group (ErrInvalidInput otherwise).
-func ensureLiveGroupTx(ctx context.Context, q core.Querier, id uuid.UUID) error {
+func ensureLiveGroupTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) error {
 	var live bool
 	err := q.QueryRow(ctx, liveGroupSQL, pgx.NamedArgs{"id": id}).Scan(&live)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !live) {
-		return fmt.Errorf("%w: group %s is unknown or archived", core.ErrInvalidInput, id)
+		return fmt.Errorf("%w: group %s is unknown or archived", apperr.ErrInvalidInput, id)
 	}
 	return err
 }
@@ -235,7 +237,7 @@ func (r *PostgresRepository) GetGroup(ctx context.Context, operatorID string, id
 func (r *PostgresRepository) CreateGroup(ctx context.Context, in GroupInput) (*Group, *core.AuditEvent, error) {
 	var group *Group
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "create group", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "create group", func(tx pgx.Tx) error {
 		ref, err := core.InsertSubjectRefTx(ctx, tx, core.SubjectKindGroup, in.Name, "")
 		if err != nil {
 			return fmt.Errorf("insert group subject: %w", err)
@@ -260,7 +262,7 @@ func (r *PostgresRepository) CreateGroup(ctx context.Context, in GroupInput) (*G
 func (r *PostgresRepository) UpdateGroup(ctx context.Context, id uuid.UUID, in GroupInput) (*Group, *core.AuditEvent, error) {
 	var group *Group
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "update group", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "update group", func(tx pgx.Tx) error {
 		before, err := lockLiveGroupTx(ctx, tx, in.OperatorID, id, core.LevelManage)
 		if err != nil {
 			return err
@@ -292,7 +294,7 @@ func (r *PostgresRepository) UpdateGroup(ctx context.Context, id uuid.UUID, in G
 func (r *PostgresRepository) ArchiveGroup(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Group, *core.AuditEvent, error) {
 	var group *Group
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "archive group", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "archive group", func(tx pgx.Tx) error {
 		before, err := lockLiveGroupTx(ctx, tx, operatorID, id, core.LevelFullControl)
 		if err != nil {
 			return err
@@ -317,7 +319,7 @@ func (r *PostgresRepository) ArchiveGroup(ctx context.Context, id uuid.UUID, ope
 func (r *PostgresRepository) AddMember(ctx context.Context, in MemberInput) (*Member, *core.AuditEvent, error) {
 	var member *Member
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "add group member", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "add group member", func(tx pgx.Tx) error {
 		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, core.LevelManage); err != nil {
 			return err
 		}
@@ -342,13 +344,13 @@ func (r *PostgresRepository) AddMember(ctx context.Context, in MemberInput) (*Me
 // RemoveMember ends a membership (MANAGE on the group), kept as history.
 func (r *PostgresRepository) RemoveMember(ctx context.Context, in MemberInput) (*core.AuditEvent, error) {
 	var ev *core.AuditEvent
-	err := core.InTx(ctx, r.pool, "remove group member", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "remove group member", func(tx pgx.Tx) error {
 		if _, err := lockLiveGroupTx(ctx, tx, in.OperatorID, in.GroupID, core.LevelManage); err != nil {
 			return err
 		}
 		member, err := collectMember(tx.Query(ctx, getMemberSQL, pgx.NamedArgs{"group_id": in.GroupID, "user_id": in.UserID}))
 		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%w: %s is not a member", core.ErrNotFound, in.UserID)
+			return fmt.Errorf("%w: %s is not a member", apperr.ErrNotFound, in.UserID)
 		}
 		if err != nil {
 			return fmt.Errorf("get member: %w", err)
@@ -369,18 +371,18 @@ func lockLiveGroupTx(ctx context.Context, tx pgx.Tx, operatorID string, id uuid.
 		return nil, mapDBError(err)
 	}
 	if group.ArchivedAt != nil {
-		return nil, fmt.Errorf("%w: the group is archived", core.ErrInvalidState)
+		return nil, fmt.Errorf("%w: the group is archived", apperr.ErrInvalidState)
 	}
 	return group, nil
 }
 
 // userSubjectTx returns the USER subject of a known user, signed in or
 // pre-registered (GLD-093).
-func userSubjectTx(ctx context.Context, q core.Querier, userID string) (uuid.UUID, error) {
+func userSubjectTx(ctx context.Context, q sqlkit.Querier, userID string) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := q.QueryRow(ctx, userSubjectSQL, pgx.NamedArgs{"user_id": userID}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, fmt.Errorf("%w: user %s is unknown", core.ErrNotFound, userID)
+		return uuid.Nil, fmt.Errorf("%w: user %s is unknown", apperr.ErrNotFound, userID)
 	}
 	return id, err
 }
@@ -390,7 +392,7 @@ func (r *PostgresRepository) hydrate(ctx context.Context, groups []*Group) error
 	if len(groups) == 0 {
 		return nil
 	}
-	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, core.IDsOf(groups, func(g *Group) uuid.UUID { return g.ID }))
+	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, sqlkit.IDsOf(groups, func(g *Group) uuid.UUID { return g.ID }))
 	if err != nil {
 		return fmt.Errorf("hydrate groups: %w", err)
 	}
@@ -429,9 +431,9 @@ func collectMember(rows pgx.Rows, err error) (*Member, error) {
 
 // mapDBError translates a missing row and a duplicate live group name.
 func mapDBError(err error) error {
-	return core.MapDBError(err, func(pgErr *pgconn.PgError) error {
-		if pgErr.Code == core.PgUniqueViolation {
-			return fmt.Errorf("%w: a live group already has this name", core.ErrConflict)
+	return sqlkit.MapDBError(err, func(pgErr *pgconn.PgError) error {
+		if pgErr.Code == sqlkit.PgUniqueViolation {
+			return fmt.Errorf("%w: a live group already has this name", apperr.ErrConflict)
 		}
 		return nil
 	})

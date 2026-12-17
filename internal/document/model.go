@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Status mirrors the document.status column and the DocumentStatus proto enum.
@@ -253,7 +254,7 @@ type IngestResult struct {
 // UpdateInput holds the mutable metadata of a document.
 //
 // Every field replaces the stored value (no partial merge); the update fails
-// with core.ErrLocked or core.ErrDeleted when the record is not mutable.
+// with apperr.ErrLocked or apperr.ErrDeleted when the record is not mutable.
 type UpdateInput struct {
 	// Title is required; surrounding whitespace is trimmed.
 	Title string
@@ -270,14 +271,14 @@ type UpdateInput struct {
 	// Reason is the justification recorded on the audit event.
 	Reason string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 
 // SearchFilter controls document search. Results are newest first.
 type SearchFilter struct {
 	// Sort is the order of the results (documentSortFields); the zero value is the default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
@@ -304,10 +305,10 @@ type SearchFilter struct {
 	// IncludeDeleted also returns soft-deleted documents.
 	IncludeDeleted bool
 	// Official keeps the documents whose official date falls on these days (GLD-074).
-	Official core.DateRange
+	Official sqlkit.DateRange
 	// Record filters on the creation day and creator (GLD-074).
 	Record core.RecordFilter
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int
@@ -319,6 +320,6 @@ type SearchResult struct {
 	Documents []*Document
 	// TotalSize is the number of matching documents across all pages.
 	TotalSize int32
-	// TotalCapped reports that TotalSize is a lower bound (core.MaxCountedTotal, GLD-053).
+	// TotalCapped reports that TotalSize is a lower bound (sqlkit.MaxCountedTotal, GLD-053).
 	TotalCapped bool
 }

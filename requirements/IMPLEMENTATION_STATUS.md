@@ -428,7 +428,7 @@ Decisions taken when adopting v2; they complete or adjust the spec without rewri
   limited to the own origin (inline styles for Vuetify, the auth server in `connect-src` in jwt
   mode), nosniff, no framing, referrer, opener and permissions policies; checked in Chrome on
   every SPA page without a violation. HSTS stays with the TLS terminator.
-- 🧹 **Shared database plumbing** — `core.InTx` and a `core.MapDBError` base (SQLSTATE
+- 🧹 **Shared database plumbing** — `sqlkit.InTx` and a `sqlkit.MapDBError` base (SQLSTATE
   constants, `PgErrorWithCode`) replace the per-domain copies; each domain keeps its messages.
 - ⚡ **Batched search hydration** — case, actor, document, thing and org unit searches load a
   page's related rows in a fixed number of queries (`core` batch loaders), guarded by a

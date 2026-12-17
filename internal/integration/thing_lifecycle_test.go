@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/thing"
 )
 
@@ -61,10 +62,10 @@ func TestThingLifecycle(t *testing.T) {
 	assertGeometryRules(t, env, e0, n0)
 
 	// Identifiers are unique: same commune + number, and same EGID.
-	if _, _, err := env.thingSvc.Create(ctx, thing.CreateInput{TypeCode: "PARCEL", OperatorID: testOperator, Parcel: &thing.Parcel{CommuneOFS: 5586, ParcelNumber: number}}); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.thingSvc.Create(ctx, thing.CreateInput{TypeCode: "PARCEL", OperatorID: testOperator, Parcel: &thing.Parcel{CommuneOFS: 5586, ParcelNumber: number}}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("duplicate parcel number: want ErrConflict, got %v", err)
 	}
-	if _, _, err := env.thingSvc.Create(ctx, thing.CreateInput{TypeCode: "BUILDING", Name: "Twin", OperatorID: testOperator, Building: &thing.Building{EGID: &egid}}); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.thingSvc.Create(ctx, thing.CreateInput{TypeCode: "BUILDING", Name: "Twin", OperatorID: testOperator, Building: &thing.Building{EGID: &egid}}); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("duplicate EGID: want ErrConflict, got %v", err)
 	}
 
@@ -112,7 +113,7 @@ func assertGeometryRules(t *testing.T, env *testEnv, e0, n0 float64) {
 		"parcel without data": {TypeCode: "PARCEL", Name: "Sans numéro"},
 	} {
 		in.OperatorID = testOperator
-		if _, _, err := env.thingSvc.Create(env.ctx, in); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := env.thingSvc.Create(env.ctx, in); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}

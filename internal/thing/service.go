@@ -11,6 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -37,10 +39,10 @@ type Service struct {
 // service (relationships and audit). A nil logger falls back to slog.Default.
 func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if coreSvc == nil {
-		return nil, fmt.Errorf("%w: core service is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: core service is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -53,7 +55,7 @@ func NewService(repo Repository, coreSvc *core.Service, log *slog.Logger) (*Serv
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Thing, *core.AuditEvent, error) {
 	in.TypeCode = strings.TrimSpace(in.TypeCode)
 	if in.TypeCode == "" {
-		return nil, nil, fmt.Errorf("%w: thing_type_code is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: thing_type_code is required", apperr.ErrInvalidInput)
 	}
 	if err := trimTexts(&in.Name, &in.Description, &in.ExternalRef, &in.GeometryGeoJSON); err != nil {
 		return nil, nil, err
@@ -74,7 +76,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Thing, *core.Aud
 // Get loads a thing by id.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Thing, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: thing id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: thing id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -96,13 +98,13 @@ func (s *Service) RecentAudit(ctx context.Context, id uuid.UUID) ([]*core.AuditE
 // Update replaces the editable fields of a thing (rejected when locked or deleted).
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Thing, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: thing id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: thing id is required", apperr.ErrInvalidInput)
 	}
 	if err := trimTexts(&in.Name, &in.Description, &in.ExternalRef, &in.GeometryGeoJSON); err != nil {
 		return nil, nil, err
 	}
 	if in.Name == "" {
-		return nil, nil, fmt.Errorf("%w: name is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: name is required", apperr.ErrInvalidInput)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	t, ev, err := s.repo.Update(ctx, id, in)
@@ -115,14 +117,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Th
 
 // Search runs the filtered thing search.
 func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return SearchResult{}, err
 	}
 	filter.Limit, filter.Offset = limit, max(filter.Offset, 0)
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.TypeCode = strings.TrimSpace(filter.TypeCode)
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(thingSortFields), defaultThingSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(thingSortFields), defaultThingSort); err != nil {
 		return SearchResult{}, err
 	}
 	return s.repo.Search(ctx, filter)
@@ -131,7 +133,7 @@ func (s *Service) Search(ctx context.Context, filter SearchFilter) (SearchResult
 // SoftDelete logically deletes a thing.
 func (s *Service) SoftDelete(ctx context.Context, id uuid.UUID, operatorID, reason string) (*core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: thing id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: thing id is required", apperr.ErrInvalidInput)
 	}
 	ev, err := s.repo.SoftDelete(ctx, id, operatorID, strings.TrimSpace(reason))
 	if err != nil {
@@ -153,11 +155,11 @@ func trimTexts(name, description, externalRef, geometry *string) error {
 		strings.TrimSpace(*externalRef), strings.TrimSpace(*geometry)
 	switch {
 	case utf8.RuneCountInString(*name) > MaxNameLength:
-		return fmt.Errorf("%w: name exceeds %d characters", core.ErrInvalidInput, MaxNameLength)
+		return fmt.Errorf("%w: name exceeds %d characters", apperr.ErrInvalidInput, MaxNameLength)
 	case utf8.RuneCountInString(*description) > MaxDescriptionLength:
-		return fmt.Errorf("%w: description exceeds %d characters", core.ErrInvalidInput, MaxDescriptionLength)
+		return fmt.Errorf("%w: description exceeds %d characters", apperr.ErrInvalidInput, MaxDescriptionLength)
 	case utf8.RuneCountInString(*externalRef) > MaxExternalRefLength:
-		return fmt.Errorf("%w: external_ref exceeds %d characters", core.ErrInvalidInput, MaxExternalRefLength)
+		return fmt.Errorf("%w: external_ref exceeds %d characters", apperr.ErrInvalidInput, MaxExternalRefLength)
 	}
 	return nil
 }
@@ -172,7 +174,7 @@ func prepareCreate(in *CreateInput, spec Specialization) error {
 		in.Name = derivedName(spec, in.Parcel, in.Building)
 	}
 	if in.Name == "" {
-		return fmt.Errorf("%w: name is required", core.ErrInvalidInput)
+		return fmt.Errorf("%w: name is required", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -194,9 +196,9 @@ func derivedName(spec Specialization, parcel *Parcel, building *Building) string
 func checkDetails(spec Specialization, parcel *Parcel, building *Building, creating bool) error {
 	switch {
 	case parcel != nil && spec != SpecializationParcel, building != nil && spec != SpecializationBuilding:
-		return fmt.Errorf("%w: the detail block does not match the thing type", core.ErrInvalidInput)
+		return fmt.Errorf("%w: the detail block does not match the thing type", apperr.ErrInvalidInput)
 	case spec == SpecializationParcel && parcel == nil && creating:
-		return fmt.Errorf("%w: a parcel needs its commune and parcel number", core.ErrInvalidInput)
+		return fmt.Errorf("%w: a parcel needs its commune and parcel number", apperr.ErrInvalidInput)
 	case parcel != nil:
 		return checkParcel(parcel)
 	case building != nil:
@@ -211,13 +213,13 @@ func checkParcel(p *Parcel) error {
 	p.EGRID = strings.ToUpper(strings.TrimSpace(p.EGRID))
 	switch {
 	case p.CommuneOFS < 1 || p.CommuneOFS > 9999:
-		return fmt.Errorf("%w: commune_ofs must be an OFS commune number (1-9999)", core.ErrInvalidInput)
+		return fmt.Errorf("%w: commune_ofs must be an OFS commune number (1-9999)", apperr.ErrInvalidInput)
 	case p.ParcelNumber == "" || utf8.RuneCountInString(p.ParcelNumber) > 20:
-		return fmt.Errorf("%w: parcel_number is required (at most 20 characters)", core.ErrInvalidInput)
+		return fmt.Errorf("%w: parcel_number is required (at most 20 characters)", apperr.ErrInvalidInput)
 	case p.EGRID != "" && !egridPattern.MatchString(p.EGRID):
-		return fmt.Errorf("%w: egrid must be CH followed by 12 letters or digits", core.ErrInvalidInput)
+		return fmt.Errorf("%w: egrid must be CH followed by 12 letters or digits", apperr.ErrInvalidInput)
 	case p.SurfaceM2 != nil && *p.SurfaceM2 <= 0:
-		return fmt.Errorf("%w: surface_m2 must be positive", core.ErrInvalidInput)
+		return fmt.Errorf("%w: surface_m2 must be positive", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -227,13 +229,13 @@ func checkBuilding(b *Building) error {
 	b.ECANumber = strings.TrimSpace(b.ECANumber)
 	switch {
 	case b.EGID != nil && *b.EGID <= 0:
-		return fmt.Errorf("%w: egid must be positive", core.ErrInvalidInput)
+		return fmt.Errorf("%w: egid must be positive", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(b.ECANumber) > 20:
-		return fmt.Errorf("%w: eca_number exceeds 20 characters", core.ErrInvalidInput)
+		return fmt.Errorf("%w: eca_number exceeds 20 characters", apperr.ErrInvalidInput)
 	case b.ConstructionYear != nil && (*b.ConstructionYear < 1000 || *b.ConstructionYear > 2100):
-		return fmt.Errorf("%w: construction_year must be between 1000 and 2100", core.ErrInvalidInput)
+		return fmt.Errorf("%w: construction_year must be between 1000 and 2100", apperr.ErrInvalidInput)
 	case !b.Status.Valid():
-		return fmt.Errorf("%w: invalid building_status", core.ErrInvalidInput)
+		return fmt.Errorf("%w: invalid building_status", apperr.ErrInvalidInput)
 	}
 	return nil
 }

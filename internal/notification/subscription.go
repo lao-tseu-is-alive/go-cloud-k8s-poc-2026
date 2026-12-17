@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // CategorySubscription is an event of a case or a type the person follows
@@ -89,7 +91,7 @@ type SubscriptionInput struct {
 // the display order of SubscriptionEvents.
 func (in SubscriptionInput) events() ([]SubscriptionEvent, error) {
 	if (in.CaseID == nil) == (in.CaseTypeCode == "") {
-		return nil, fmt.Errorf("%w: follow a case or a case type", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: follow a case or a case type", apperr.ErrInvalidInput)
 	}
 	events := in.Events
 	if len(events) == 0 {
@@ -100,11 +102,11 @@ func (in SubscriptionInput) events() ([]SubscriptionEvent, error) {
 	}
 	for _, e := range events {
 		if !slices.Contains(SubscriptionEvents, e) {
-			return nil, fmt.Errorf("%w: unknown event %q", core.ErrInvalidInput, e)
+			return nil, fmt.Errorf("%w: unknown event %q", apperr.ErrInvalidInput, e)
 		}
 	}
 	if in.CaseID != nil && slices.Contains(events, EventCaseOpened) {
-		return nil, fmt.Errorf("%w: only a case type subscription follows new cases", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: only a case type subscription follows new cases", apperr.ErrInvalidInput)
 	}
 	ordered := make([]SubscriptionEvent, 0, len(events))
 	for _, e := range SubscriptionEvents {
@@ -146,7 +148,7 @@ func (s *Service) Subscribe(ctx context.Context, userID string, in SubscriptionI
 			return nil, err
 		}
 		if access.Level < core.LevelRead {
-			return nil, fmt.Errorf("%w: case %s", core.ErrNotFound, *in.CaseID)
+			return nil, fmt.Errorf("%w: case %s", apperr.ErrNotFound, *in.CaseID)
 		}
 	}
 	codes := make([]string, len(events))
@@ -162,7 +164,7 @@ func (s *Service) Subscribe(ctx context.Context, userID string, in SubscriptionI
 		err = s.pool.QueryRow(ctx, upsertSubscriptionSQL, args).Scan(&id)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("%w: no such case or case type", core.ErrNotFound)
+		return nil, fmt.Errorf("%w: no such case or case type", apperr.ErrNotFound)
 	} else if err != nil {
 		return nil, fmt.Errorf("subscribe: %w", err)
 	}
@@ -181,7 +183,7 @@ func (s *Service) Unsubscribe(ctx context.Context, userID string, id uuid.UUID) 
 		return fmt.Errorf("unsubscribe: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("%w: subscription %s", core.ErrNotFound, id)
+		return fmt.Errorf("%w: subscription %s", apperr.ErrNotFound, id)
 	}
 	return nil
 }
@@ -190,7 +192,7 @@ func (s *Service) Unsubscribe(ctx context.Context, userID string, id uuid.UUID) 
 // waiting for its digest to the new period's end.
 func (s *Service) SetDigest(ctx context.Context, userID string, d Digest) (Digest, error) {
 	if !d.Valid() {
-		return Digest{}, fmt.Errorf("%w: a period of 1 to 168 hours and an hour of 0 to 23", core.ErrInvalidInput)
+		return Digest{}, fmt.Errorf("%w: a period of 1 to 168 hours and an hour of 0 to 23", apperr.ErrInvalidInput)
 	}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		args := pgx.NamedArgs{"recipient_id": userID, "period_hours": d.PeriodHours, "send_hour": d.SendHour, "due": d.Next(time.Now())}
@@ -207,7 +209,7 @@ func (s *Service) SetDigest(ctx context.Context, userID string, d Digest) (Diges
 }
 
 // digestOf reads a person's digest period, the default when it chose none.
-func (s *Service) digestOf(ctx context.Context, q core.Querier, userID string) (Digest, error) {
+func (s *Service) digestOf(ctx context.Context, q sqlkit.Querier, userID string) (Digest, error) {
 	rows, err := q.Query(ctx, digestSQL, pgx.NamedArgs{"recipient_id": userID})
 	if err != nil {
 		return Digest{}, fmt.Errorf("read digest: %w", err)

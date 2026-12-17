@@ -7,6 +7,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // TestAuditLogsAreAppendOnly checks that the database itself refuses to rewrite,
@@ -45,7 +46,7 @@ func TestAuditLogsAreAppendOnly(t *testing.T) {
 			_, err := tx.Exec(env.ctx, stmt)
 			return err
 		})
-		if _, refused := core.PgErrorWithCode(err, "23000"); !refused { // integrity_constraint_violation
+		if _, refused := sqlkit.PgErrorWithCode(err, "23000"); !refused { // integrity_constraint_violation
 			t.Fatalf("%s: want the append-only refusal, got %v", stmt, err)
 		}
 	}

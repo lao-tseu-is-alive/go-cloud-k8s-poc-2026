@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Kind mirrors the actor.actor_kind column and the ActorKind proto enum.
@@ -212,7 +213,7 @@ type Actor struct {
 // ContactInput is a single contact carried on create/update.
 //
 // The service trims Value and Label and rejects an invalid type or a blank or
-// over-long value with core.ErrInvalidInput.
+// over-long value with apperr.ErrInvalidInput.
 type ContactInput struct {
 	// ContactType must be Valid.
 	ContactType ContactType
@@ -271,9 +272,9 @@ type CreateInput struct {
 // UpdateInput holds the mutable fields of an actor. Pointer fields are only
 // applied when non-nil so partial updates leave untouched columns intact.
 //
-// The update fails with core.ErrLocked or core.ErrDeleted when the record is
-// not mutable, core.ErrStaleVersion when ExpectedVersion is stale, and
-// core.ErrInvalidInput for a field of the other kind (checkUpdateKind; the
+// The update fails with apperr.ErrLocked or apperr.ErrDeleted when the record is
+// not mutable, apperr.ErrStaleVersion when ExpectedVersion is stale, and
+// apperr.ErrInvalidInput for a field of the other kind (checkUpdateKind; the
 // database CHECK constraints back it).
 type UpdateInput struct {
 	// DisplayName renames the actor and resyncs the subject label when non-nil.
@@ -317,7 +318,7 @@ type UpdateInput struct {
 	// Reason is the justification recorded on the audit event.
 	Reason string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 
@@ -325,7 +326,7 @@ type UpdateInput struct {
 // Results are ordered by display name.
 type SearchFilter struct {
 	// Sort is the order of the results (actorSortFields); the zero value is the default.
-	Sort core.Sort
+	Sort sqlkit.Sort
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Viewer is who searches: only the subjects it may read are returned (GLD-049).
@@ -344,7 +345,7 @@ type SearchFilter struct {
 	IncludeDeleted bool
 	// Record filters on the creation day and creator (GLD-074).
 	Record core.RecordFilter
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int
@@ -356,6 +357,6 @@ type SearchResult struct {
 	Actors []*Actor
 	// TotalSize is the number of matching actors across all pages.
 	TotalSize int32
-	// TotalCapped reports that TotalSize is a lower bound (core.MaxCountedTotal, GLD-053).
+	// TotalCapped reports that TotalSize is a lower bound (sqlkit.MaxCountedTotal, GLD-053).
 	TotalCapped bool
 }

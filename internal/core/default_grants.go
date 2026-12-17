@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // MaxDefaultGrants bounds a default grant template.
@@ -51,27 +53,27 @@ func (g DefaultGrant) State() map[string]any {
 func NewDefaultGrant(kind GranteeKind, granteeID string, level Level) (DefaultGrant, error) {
 	g := DefaultGrant{GranteeKind: kind, Level: level}
 	if level < LevelRead || level > LevelFullControl {
-		return g, fmt.Errorf("%w: a default grant gives READ to FULL_CONTROL", ErrInvalidInput)
+		return g, fmt.Errorf("%w: a default grant gives READ to FULL_CONTROL", apperr.ErrInvalidInput)
 	}
 	granteeID = strings.TrimSpace(granteeID)
 	switch kind {
 	case GranteeUser:
 		if granteeID == "" {
-			return g, fmt.Errorf("%w: a user default grant names the user", ErrInvalidInput)
+			return g, fmt.Errorf("%w: a user default grant names the user", apperr.ErrInvalidInput)
 		}
 		g.GranteeUserID = &granteeID
 	case GranteeGroup, GranteeOrgUnit:
 		id, err := uuid.Parse(granteeID)
 		if err != nil {
-			return g, fmt.Errorf("%w: invalid %s id %q", ErrInvalidInput, strings.ToLower(string(kind)), granteeID)
+			return g, fmt.Errorf("%w: invalid %s id %q", apperr.ErrInvalidInput, strings.ToLower(string(kind)), granteeID)
 		}
 		g.GranteeSubjectID = &id
 	case GranteeCreatorUnits:
 		if granteeID != "" {
-			return g, fmt.Errorf("%w: the creator's units name no grantee", ErrInvalidInput)
+			return g, fmt.Errorf("%w: the creator's units name no grantee", apperr.ErrInvalidInput)
 		}
 	default:
-		return g, fmt.Errorf("%w: unknown grantee kind %q", ErrInvalidInput, kind)
+		return g, fmt.Errorf("%w: unknown grantee kind %q", apperr.ErrInvalidInput, kind)
 	}
 	return g, nil
 }
@@ -79,15 +81,15 @@ func NewDefaultGrant(kind GranteeKind, granteeID string, level Level) (DefaultGr
 // ValidateDefaultGrantsTx checks a whole template: at most MaxDefaultGrants
 // lines, one per grantee, each naming a known user, a live group or a live
 // org unit.
-func ValidateDefaultGrantsTx(ctx context.Context, q Querier, template []DefaultGrant) error {
+func ValidateDefaultGrantsTx(ctx context.Context, q sqlkit.Querier, template []DefaultGrant) error {
 	if len(template) > MaxDefaultGrants {
-		return fmt.Errorf("%w: at most %d default grants", ErrInvalidInput, MaxDefaultGrants)
+		return fmt.Errorf("%w: at most %d default grants", apperr.ErrInvalidInput, MaxDefaultGrants)
 	}
 	seen := make(map[string]bool, len(template))
 	for _, g := range template {
 		key := string(g.GranteeKind) + ":" + g.GranteeID()
 		if seen[key] {
-			return fmt.Errorf("%w: grantee %s appears twice", ErrInvalidInput, key)
+			return fmt.Errorf("%w: grantee %s appears twice", apperr.ErrInvalidInput, key)
 		}
 		seen[key] = true
 		if err := ensureLiveGranteeTx(ctx, q, g); err != nil {
@@ -98,7 +100,7 @@ func ValidateDefaultGrantsTx(ctx context.Context, q Querier, template []DefaultG
 }
 
 // ensureLiveGranteeTx requires the grantee of a template line to exist and be live.
-func ensureLiveGranteeTx(ctx context.Context, q Querier, g DefaultGrant) error {
+func ensureLiveGranteeTx(ctx context.Context, q sqlkit.Querier, g DefaultGrant) error {
 	var query string
 	var args pgx.NamedArgs
 	switch g.GranteeKind {
@@ -116,7 +118,7 @@ func ensureLiveGranteeTx(ctx context.Context, q Querier, g DefaultGrant) error {
 		return fmt.Errorf("check grantee: %w", err)
 	}
 	if !ok {
-		return fmt.Errorf("%w: grantee %s %s is unknown or inactive", ErrInvalidInput, g.GranteeKind, g.GranteeID())
+		return fmt.Errorf("%w: grantee %s %s is unknown or inactive", apperr.ErrInvalidInput, g.GranteeKind, g.GranteeID())
 	}
 	return nil
 }
@@ -126,7 +128,7 @@ func ensureLiveGranteeTx(ctx context.Context, q Querier, g DefaultGrant) error {
 // Creator units are resolved now; a grantee already holding a grant (the
 // creator, the owning unit) keeps the highest level; a group archived or a
 // unit dissolved since the template was set gets nothing.
-func ApplyDefaultGrantsTx(ctx context.Context, q Querier, subjectID uuid.UUID, operatorID, reason string, template []DefaultGrant) ([]map[string]any, error) {
+func ApplyDefaultGrantsTx(ctx context.Context, q sqlkit.Querier, subjectID uuid.UUID, operatorID, reason string, template []DefaultGrant) ([]map[string]any, error) {
 	resolved, err := resolveCreatorUnitsTx(ctx, q, operatorID, template)
 	if err != nil {
 		return nil, err
@@ -156,7 +158,7 @@ func ApplyDefaultGrantsTx(ctx context.Context, q Querier, subjectID uuid.UUID, o
 
 // resolveCreatorUnitsTx replaces a GranteeCreatorUnits line by one ORG_UNIT
 // line per live unit the creator is a direct member of.
-func resolveCreatorUnitsTx(ctx context.Context, q Querier, operatorID string, template []DefaultGrant) ([]DefaultGrant, error) {
+func resolveCreatorUnitsTx(ctx context.Context, q sqlkit.Querier, operatorID string, template []DefaultGrant) ([]DefaultGrant, error) {
 	out := make([]DefaultGrant, 0, len(template))
 	for _, g := range template {
 		if g.GranteeKind != GranteeCreatorUnits {

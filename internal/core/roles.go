@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Application roles are stored in Goéland (GLD-047): the token only
@@ -90,13 +91,13 @@ func (in RoleChangeInput) normalize() (RoleChangeInput, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
 	switch {
 	case in.UserID == "":
-		return in, fmt.Errorf("%w: user id is required", ErrInvalidInput)
+		return in, fmt.Errorf("%w: user id is required", apperr.ErrInvalidInput)
 	case !roleCodePattern.MatchString(in.RoleCode):
-		return in, fmt.Errorf("%w: role code %q is not a valid code", ErrInvalidInput, in.RoleCode)
+		return in, fmt.Errorf("%w: role code %q is not a valid code", apperr.ErrInvalidInput, in.RoleCode)
 	case in.Reason == "":
-		return in, fmt.Errorf("%w: a reason is required", ErrInvalidInput)
+		return in, fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	case strings.TrimSpace(in.OperatorID) == "":
-		return in, fmt.Errorf("%w: operator id is required", ErrInvalidInput)
+		return in, fmt.Errorf("%w: operator id is required", apperr.ErrInvalidInput)
 	}
 	return in, nil
 }
@@ -118,7 +119,7 @@ func (s *Service) ListUserRoles(ctx context.Context, userID string, includeRevok
 }
 
 // GrantUserRole grants a role to a known user; the role must be active and not
-// already held (ErrConflict).
+// already held (apperr.ErrConflict).
 func (s *Service) GrantUserRole(ctx context.Context, in RoleChangeInput) (*UserRole, *AuditEvent, error) {
 	in, err := in.normalize()
 	if err != nil {
@@ -132,7 +133,7 @@ func (s *Service) GrantUserRole(ctx context.Context, in RoleChangeInput) (*UserR
 }
 
 // RevokeUserRole revokes a held role, kept as history; revoking the last
-// administrator is refused (ErrInvalidState).
+// administrator is refused (apperr.ErrInvalidState).
 func (s *Service) RevokeUserRole(ctx context.Context, in RoleChangeInput) (*UserRole, *AuditEvent, error) {
 	in, err := in.normalize()
 	if err != nil {

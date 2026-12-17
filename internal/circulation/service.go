@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -32,7 +33,7 @@ type Service struct {
 // logger falls back to slog.Default.
 func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -43,17 +44,17 @@ func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 // Create validates and sends an open case to its recipients.
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Circulation, *core.AuditEvent, error) {
 	if in.CaseID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	in.Message = strings.TrimSpace(in.Message)
 	switch {
 	case in.Title == "":
-		return nil, nil, fmt.Errorf("%w: title is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: title is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(in.Title) > MaxTitleLength:
-		return nil, nil, fmt.Errorf("%w: title exceeds %d characters", core.ErrInvalidInput, MaxTitleLength)
+		return nil, nil, fmt.Errorf("%w: title exceeds %d characters", apperr.ErrInvalidInput, MaxTitleLength)
 	case utf8.RuneCountInString(in.Message) > MaxTextLength:
-		return nil, nil, fmt.Errorf("%w: message exceeds %d characters", core.ErrInvalidInput, MaxTextLength)
+		return nil, nil, fmt.Errorf("%w: message exceeds %d characters", apperr.ErrInvalidInput, MaxTextLength)
 	}
 	recipients, err := NormalizeRecipients(in.Recipients)
 	if err != nil {
@@ -71,7 +72,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Circulation, *co
 // Get loads a circulation with its recipients.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Circulation, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: circulation id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: circulation id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -79,7 +80,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Circulation, error) {
 // ListCase returns the circulations of a case, newest first.
 func (s *Service) ListCase(ctx context.Context, caseID uuid.UUID) ([]*Circulation, error) {
 	if caseID == uuid.Nil {
-		return nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.ListCase(ctx, caseID)
 }
@@ -103,16 +104,16 @@ func (s *Service) Respond(ctx context.Context, in RespondInput) (*Circulation, *
 // the response needs one, at most MaxTextLength characters.
 func NormalizeResponse(in RespondInput) (RespondInput, error) {
 	if in.RecipientID == uuid.Nil {
-		return in, fmt.Errorf("%w: recipient id is required", core.ErrInvalidInput)
+		return in, fmt.Errorf("%w: recipient id is required", apperr.ErrInvalidInput)
 	}
 	in.Text = strings.TrimSpace(in.Text)
 	switch {
 	case !in.Response.Valid():
-		return in, fmt.Errorf("%w: unknown response %d", core.ErrInvalidInput, in.Response)
+		return in, fmt.Errorf("%w: unknown response %d", apperr.ErrInvalidInput, in.Response)
 	case in.Response.NeedsText() && in.Text == "":
-		return in, fmt.Errorf("%w: a %s answer needs a text", core.ErrInvalidInput, in.Response)
+		return in, fmt.Errorf("%w: a %s answer needs a text", apperr.ErrInvalidInput, in.Response)
 	case utf8.RuneCountInString(in.Text) > MaxTextLength:
-		return in, fmt.Errorf("%w: text exceeds %d characters", core.ErrInvalidInput, MaxTextLength)
+		return in, fmt.Errorf("%w: text exceeds %d characters", apperr.ErrInvalidInput, MaxTextLength)
 	}
 	return in, nil
 }
@@ -120,11 +121,11 @@ func NormalizeResponse(in RespondInput) (RespondInput, error) {
 // Cancel stops an open circulation; a reason is required.
 func (s *Service) Cancel(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Circulation, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: circulation id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: circulation id is required", apperr.ErrInvalidInput)
 	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		return nil, nil, fmt.Errorf("%w: a reason is required to cancel a circulation", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required to cancel a circulation", apperr.ErrInvalidInput)
 	}
 	c, ev, err := s.repo.Cancel(ctx, id, operatorID, reason)
 	if err != nil {
@@ -138,7 +139,7 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, operatorID, reason s
 // steps 0 and 1 are the first, and 1, 3, 3 becomes 1, 2, 2.
 func NormalizeRecipients(in []RecipientInput) ([]RecipientInput, error) {
 	if len(in) == 0 || len(in) > MaxRecipients {
-		return nil, fmt.Errorf("%w: a circulation needs 1 to %d recipients", core.ErrInvalidInput, MaxRecipients)
+		return nil, fmt.Errorf("%w: a circulation needs 1 to %d recipients", apperr.ErrInvalidInput, MaxRecipients)
 	}
 	seen := map[string]bool{}
 	steps := make([]int32, 0, len(in))
@@ -150,7 +151,7 @@ func NormalizeRecipients(in []RecipientInput) ([]RecipientInput, error) {
 			return nil, err
 		}
 		if seen[key] {
-			return nil, fmt.Errorf("%w: a recipient appears twice", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: a recipient appears twice", apperr.ErrInvalidInput)
 		}
 		seen[key] = true
 		rec.Step = max(rec.Step, 1)
@@ -174,5 +175,5 @@ func recipientKey(a task.Assignee) (string, error) {
 	case a.OrgUnitID != nil && a.UserID == nil:
 		return "unit:" + a.OrgUnitID.String(), nil
 	}
-	return "", fmt.Errorf("%w: each recipient is exactly one user or one org unit", core.ErrInvalidInput)
+	return "", fmt.Errorf("%w: each recipient is exactly one user or one org unit", apperr.ErrInvalidInput)
 }

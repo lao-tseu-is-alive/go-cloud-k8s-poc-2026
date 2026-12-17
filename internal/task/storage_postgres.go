@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx, composing core primitives.
@@ -22,7 +24,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -30,9 +32,9 @@ func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepos
 	return &PostgresRepository{pool: pool, log: log}, nil
 }
 
-// inTx runs fn in a transaction on the repository's pool (core.InTx).
+// inTx runs fn in a transaction on the repository's pool (sqlkit.InTx).
 func (r *PostgresRepository) inTx(ctx context.Context, op string, fn func(pgx.Tx) error) error {
-	return core.InTx(ctx, r.pool, op, fn)
+	return sqlkit.InTx(ctx, r.pool, op, fn)
 }
 
 // Create adds a manual task to an open case, with its first assignment when an
@@ -95,7 +97,7 @@ func (r *PostgresRepository) Assign(ctx context.Context, id uuid.UUID, to Assign
 			return err
 		}
 		if sameAssignee(current, to) {
-			return fmt.Errorf("%w: the task is already assigned this way", core.ErrInvalidInput)
+			return fmt.Errorf("%w: the task is already assigned this way", apperr.ErrInvalidInput)
 		}
 		if err := CheckAssigneeTx(ctx, tx, to); err != nil {
 			return err
@@ -169,7 +171,7 @@ func (r *PostgresRepository) ListCase(ctx context.Context, filter CaseFilter) (L
 	if _, err := core.GetRecordMetadataTx(ctx, r.pool, filter.CaseID); err != nil {
 		return ListResult{}, err
 	}
-	res, err := r.list(ctx, core.SortedQuery(listCaseTasksSQL, filter.Sort, core.Sort{}), pgx.NamedArgs{
+	res, err := r.list(ctx, sqlkit.SortedQuery(listCaseTasksSQL, filter.Sort, sqlkit.Sort{}), pgx.NamedArgs{
 		"case_id": filter.CaseID, "statuses": statusCodes(filter.Statuses), "limit": filter.Limit, "offset": filter.Offset,
 	})
 	if err != nil {
@@ -183,7 +185,7 @@ func (r *PostgresRepository) ListCase(ctx context.Context, filter CaseFilter) (L
 
 // ListMine returns a page of the caller's tasks across live cases.
 func (r *PostgresRepository) ListMine(ctx context.Context, filter MineFilter) (ListResult, error) {
-	return r.list(ctx, core.SortedQuery(listMyTasksSQL, filter.Sort, core.Sort{}), pgx.NamedArgs{
+	return r.list(ctx, sqlkit.SortedQuery(listMyTasksSQL, filter.Sort, sqlkit.Sort{}), pgx.NamedArgs{
 		"user_id": filter.UserID, "include_units": filter.IncludeUnits, "statuses": statusCodes(filter.Statuses),
 		"limit": filter.Limit, "offset": filter.Offset,
 	})
@@ -247,12 +249,12 @@ func statusCodes(statuses []Status) []int16 {
 	return codes
 }
 
-// mapDBError translates pgx.ErrNoRows to core.ErrNotFound and an unknown
-// assigned user (foreign key) to core.ErrInvalidInput.
+// mapDBError translates pgx.ErrNoRows to apperr.ErrNotFound and an unknown
+// assigned user (foreign key) to apperr.ErrInvalidInput.
 func mapDBError(err error) error {
-	return core.MapDBError(err, func(pgErr *pgconn.PgError) error {
-		if pgErr.Code == core.PgForeignKeyViolation {
-			return fmt.Errorf("%w: unknown assignee or reference (%s)", core.ErrInvalidInput, pgErr.ConstraintName)
+	return sqlkit.MapDBError(err, func(pgErr *pgconn.PgError) error {
+		if pgErr.Code == sqlkit.PgForeignKeyViolation {
+			return fmt.Errorf("%w: unknown assignee or reference (%s)", apperr.ErrInvalidInput, pgErr.ConstraintName)
 		}
 		return nil
 	})

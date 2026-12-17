@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestContentRoundTrip(t *testing.T) {
@@ -38,7 +38,7 @@ func TestContentRoundTrip(t *testing.T) {
 			t.Errorf("%s: wire round trip: %v", name, err)
 		}
 	}
-	if _, err := (Content{}).ToMap(); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := (Content{}).ToMap(); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("an empty content: want ErrInvalidInput, got %v", err)
 	}
 	two := Content{Task: &TaskPayload{}, Answer: &AnswerPayload{}}
@@ -70,10 +70,10 @@ func TestOnlyAnAgentProposes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := svc.Propose(context.Background(), ProposeInput{}); !errors.Is(err, core.ErrPermissionDenied) {
+	if _, _, err := svc.Propose(context.Background(), ProposeInput{}); !errors.Is(err, apperr.ErrPermissionDenied) {
 		t.Fatalf("a person proposing: want ErrPermissionDenied, got %v", err)
 	}
-	if _, _, err := svc.Reject(context.Background(), uuid.New(), "bruno", "  "); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Reject(context.Background(), uuid.New(), "bruno", "  "); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a rejection without a reason: want ErrInvalidInput, got %v", err)
 	}
 }

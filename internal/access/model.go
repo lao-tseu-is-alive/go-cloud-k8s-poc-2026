@@ -130,7 +130,7 @@ type GroupInput struct {
 	// OperatorID is who makes the change (server-derived).
 	OperatorID string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 

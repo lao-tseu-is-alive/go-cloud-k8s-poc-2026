@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/timeline"
 )
 
@@ -54,11 +56,11 @@ func (r *PostgresRepository) inTx(ctx context.Context, what string, fn func(pgx.
 	return nil
 }
 
-// Citizen resolves the active account of an external id; core.ErrPermissionDenied without one.
+// Citizen resolves the active account of an external id; apperr.ErrPermissionDenied without one.
 func (r *PostgresRepository) Citizen(ctx context.Context, externalID string) (*Citizen, error) {
 	c, err := collectOne[Citizen](r.pool.Query(ctx, citizenSQL, pgx.NamedArgs{"external_id": externalID}))
-	if errors.Is(err, core.ErrNotFound) {
-		return nil, fmt.Errorf("%w: no active portal account", core.ErrPermissionDenied)
+	if errors.Is(err, apperr.ErrNotFound) {
+		return nil, fmt.Errorf("%w: no active portal account", apperr.ErrPermissionDenied)
 	}
 	return c, err
 }
@@ -88,7 +90,7 @@ func (r *PostgresRepository) RequestDetail(ctx context.Context, c *Citizen, case
 }
 
 // requestDetailTx reads a request, its steps and what was shared with the citizen.
-func requestDetailTx(ctx context.Context, q core.Querier, c *Citizen, caseID uuid.UUID) (*RequestDetail, error) {
+func requestDetailTx(ctx context.Context, q sqlkit.Querier, c *Citizen, caseID uuid.UUID) (*RequestDetail, error) {
 	req, err := collectOne[Request](q.Query(ctx, getRequestSQL, pgx.NamedArgs{"case_id": caseID, "actor_id": c.ActorID}))
 	if err != nil {
 		return nil, err
@@ -164,7 +166,7 @@ func lockAnswerableTx(ctx context.Context, tx pgx.Tx, c *Citizen, in AnswerInput
 	var title string
 	err := tx.QueryRow(ctx, sharedRequestEntrySQL, pgx.NamedArgs{"case_id": in.CaseID, "entry_id": in.RequestEntryID}).Scan(&title)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("%w: no request for more information %s was shared with you on this case", core.ErrNotFound, in.RequestEntryID)
+		return "", fmt.Errorf("%w: no request for more information %s was shared with you on this case", apperr.ErrNotFound, in.RequestEntryID)
 	}
 	if err != nil {
 		return "", fmt.Errorf("read the request: %w", err)
@@ -173,7 +175,7 @@ func lockAnswerableTx(ctx context.Context, tx pgx.Tx, c *Citizen, in AnswerInput
 }
 
 // SharedContent finds a version shared with the citizen and records the
-// download in the access log, in one transaction; core.ErrNotFound when the
+// download in the access log, in one transaction; apperr.ErrNotFound when the
 // version was not shared with it (or its bytes are gone).
 func (r *PostgresRepository) SharedContent(ctx context.Context, c *Citizen, versionID uuid.UUID) (*SharedContent, error) {
 	var content *SharedContent
@@ -220,21 +222,21 @@ func checkShareableTx(ctx context.Context, tx pgx.Tx, in ShareInput) (*uuid.UUID
 		return nil, fmt.Errorf("read the requester: %w", err)
 	}
 	if !ok {
-		return nil, fmt.Errorf("%w: the case has no requester to share with", core.ErrInvalidState)
+		return nil, fmt.Errorf("%w: the case has no requester to share with", apperr.ErrInvalidState)
 	}
 	if in.EntryID != nil {
 		if err := tx.QueryRow(ctx, shareableEntrySQL, pgx.NamedArgs{"case_id": in.CaseID, "entry_id": *in.EntryID}).Scan(&ok); err != nil {
 			return nil, fmt.Errorf("read the entry: %w", err)
 		}
 		if !ok {
-			return nil, fmt.Errorf("%w: only a validated or locked entry of the case, visible to its participants, can be shared", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: only a validated or locked entry of the case, visible to its participants, can be shared", apperr.ErrInvalidInput)
 		}
 		return nil, nil
 	}
 	var documentID uuid.UUID
 	err := tx.QueryRow(ctx, shareableVersionSQL, pgx.NamedArgs{"case_id": in.CaseID, "version_id": *in.DocumentVersionID}).Scan(&documentID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("%w: only a version of a document of the case can be shared", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: only a version of a document of the case can be shared", apperr.ErrInvalidInput)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read the version: %w", err)
@@ -245,13 +247,13 @@ func checkShareableTx(ctx context.Context, tx pgx.Tx, in ShareInput) (*uuid.UUID
 	return &documentID, nil
 }
 
-// insertShareTx records a share; core.ErrConflict when it was already shared.
-func insertShareTx(ctx context.Context, q core.Querier, caseID uuid.UUID, entryID, documentID, versionID *uuid.UUID, operatorID string) (*Share, error) {
+// insertShareTx records a share; apperr.ErrConflict when it was already shared.
+func insertShareTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID, entryID, documentID, versionID *uuid.UUID, operatorID string) (*Share, error) {
 	share, err := collectOne[Share](q.Query(ctx, insertShareSQL, pgx.NamedArgs{
 		"case_id": caseID, "entry_id": entryID, "document_id": documentID, "document_version_id": versionID, "shared_by": operatorID,
 	}))
 	if isUniqueViolation(err) {
-		return nil, fmt.Errorf("%w: already shared with the requester", core.ErrConflict)
+		return nil, fmt.Errorf("%w: already shared with the requester", apperr.ErrConflict)
 	}
 	return share, err
 }
@@ -294,12 +296,12 @@ func (r *PostgresRepository) CreateAccount(ctx context.Context, actorID uuid.UUI
 			return fmt.Errorf("read the actor: %w", err)
 		}
 		if !person {
-			return fmt.Errorf("%w: a portal account belongs to a live person actor", core.ErrInvalidInput)
+			return fmt.Errorf("%w: a portal account belongs to a live person actor", apperr.ErrInvalidInput)
 		}
 		var err error
 		account, err = collectOne[Account](tx.Query(ctx, insertAccountSQL, pgx.NamedArgs{"actor_id": actorID, "external_id": externalID, "operator_id": operatorID}))
 		if isUniqueViolation(err) {
-			return fmt.Errorf("%w: the actor or the external id already has an active portal account", core.ErrConflict)
+			return fmt.Errorf("%w: the actor or the external id already has an active portal account", apperr.ErrConflict)
 		}
 		if err != nil {
 			return err
@@ -320,9 +322,9 @@ func (r *PostgresRepository) DisableAccount(ctx context.Context, id uuid.UUID, o
 	err := r.inTx(ctx, "disable portal account", func(tx pgx.Tx) error {
 		var err error
 		account, err = collectOne[Account](tx.Query(ctx, disableAccountSQL, pgx.NamedArgs{"id": id, "operator_id": operatorID, "reason": reason}))
-		if errors.Is(err, core.ErrNotFound) {
+		if errors.Is(err, apperr.ErrNotFound) {
 			if _, getErr := collectOne[Account](tx.Query(ctx, getAccountSQL, pgx.NamedArgs{"id": id})); getErr == nil {
-				return fmt.Errorf("%w: the account is already disabled", core.ErrInvalidState)
+				return fmt.Errorf("%w: the account is already disabled", apperr.ErrInvalidState)
 			}
 		}
 		if err != nil {
@@ -346,14 +348,14 @@ func (r *PostgresRepository) ListAccounts(ctx context.Context, actorID uuid.UUID
 	return accounts, nil
 }
 
-// collectOne reads exactly one row as T; core.ErrNotFound without a row.
+// collectOne reads exactly one row as T; apperr.ErrNotFound without a row.
 func collectOne[T any](rows pgx.Rows, err error) (*T, error) {
 	if err != nil {
 		return nil, err
 	}
 	v, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[T])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, core.ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return v, err
 }

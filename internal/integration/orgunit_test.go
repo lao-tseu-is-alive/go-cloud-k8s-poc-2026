@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // newUnit creates a unit (abbreviation TST) and fails the test on error. Roots
@@ -60,7 +61,7 @@ func TestOrgUnitTree(t *testing.T) {
 		t.Fatalf("update must normalize the e-mail and sync the label: %+v / %+v (%v)", updated, ev, err)
 	}
 	edit.Email = "pas-un-email"
-	if _, _, err := env.orgUnitSvc.Update(ctx, service.ID, edit); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.orgUnitSvc.Update(ctx, service.ID, edit); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("invalid e-mail: want ErrInvalidInput, got %v", err)
 	}
 
@@ -75,7 +76,7 @@ func assertSiblingsAndRefs(t *testing.T, env *testEnv, root, direction *orgunit.
 	t.Helper()
 	ctx := env.ctx
 	twin := orgunit.CreateInput{Input: orgunit.Input{TypeCode: "SERVICE", Label: "SERVICE TEST", ParentID: &direction.ID, OperatorID: testOperator}}
-	if _, _, err := env.orgUnitSvc.Create(ctx, twin); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.orgUnitSvc.Create(ctx, twin); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a sibling with the same label (other case): want ErrConflict, got %v", err)
 	}
 	ref := "test:" + uniqueToken()
@@ -85,7 +86,7 @@ func assertSiblingsAndRefs(t *testing.T, env *testEnv, root, direction *orgunit.
 		t.Fatalf("the same label and abbreviation under another parent are fine: %+v (%v)", homonym, err)
 	}
 	elsewhere.Label = "Autre service"
-	if _, _, err := env.orgUnitSvc.Create(ctx, elsewhere); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.orgUnitSvc.Create(ctx, elsewhere); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a taken external reference: want ErrConflict, got %v", err)
 	}
 	found, err := env.orgUnitSvc.Search(ctx, orgunit.SearchFilter{Query: ref})
@@ -102,7 +103,7 @@ func assertSiblingsAndRefs(t *testing.T, env *testEnv, root, direction *orgunit.
 func assertNoCycle(t *testing.T, env *testEnv, root, descendant *orgunit.OrgUnit) {
 	t.Helper()
 	move := orgunit.Input{TypeCode: "ENTERPRISE", Label: root.Label, ParentID: &descendant.ID, OperatorID: testOperator}
-	if _, _, err := env.orgUnitSvc.Update(env.ctx, root.ID, move); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.orgUnitSvc.Update(env.ctx, root.ID, move); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("moving a unit under its descendant: want ErrInvalidInput, got %v", err)
 	}
 	if _, err := env.pool.Exec(env.ctx, `UPDATE org_unit SET parent_id = $1 WHERE id = $2`, descendant.ID, root.ID); err == nil {
@@ -114,10 +115,10 @@ func assertNoCycle(t *testing.T, env *testEnv, root, descendant *orgunit.OrgUnit
 func assertDissolution(t *testing.T, env *testEnv, parent, child *orgunit.OrgUnit) {
 	t.Helper()
 	ctx := env.ctx
-	if _, _, err := env.orgUnitSvc.Dissolve(ctx, parent.ID, testOperator, "réorganisation"); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.orgUnitSvc.Dissolve(ctx, parent.ID, testOperator, "réorganisation"); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("dissolving a unit with live sub-units: want ErrInvalidState, got %v", err)
 	}
-	if _, _, err := env.orgUnitSvc.Dissolve(ctx, child.ID, testOperator, " "); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.orgUnitSvc.Dissolve(ctx, child.ID, testOperator, " "); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("dissolving without a reason: want ErrInvalidInput, got %v", err)
 	}
 	dissolved, ev, err := env.orgUnitSvc.Dissolve(ctx, child.ID, testOperator, "fusion")
@@ -125,11 +126,11 @@ func assertDissolution(t *testing.T, env *testEnv, parent, child *orgunit.OrgUni
 		t.Fatalf("dissolve: %+v (%v)", dissolved, err)
 	}
 	edit := orgunit.Input{TypeCode: "SERVICE", Label: "Trop tard", OperatorID: testOperator}
-	if _, _, err := env.orgUnitSvc.Update(ctx, child.ID, edit); !errors.Is(err, core.ErrInvalidState) {
+	if _, _, err := env.orgUnitSvc.Update(ctx, child.ID, edit); !errors.Is(err, apperr.ErrInvalidState) {
 		t.Fatalf("editing a dissolved unit: want ErrInvalidState, got %v", err)
 	}
 	under := orgunit.CreateInput{Input: orgunit.Input{TypeCode: "UNIT", Label: "Orphelin", ParentID: &child.ID, OperatorID: testOperator}}
-	if _, _, err := env.orgUnitSvc.Create(ctx, under); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.orgUnitSvc.Create(ctx, under); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a child of a dissolved unit: want ErrInvalidInput, got %v", err)
 	}
 	live, err := env.orgUnitSvc.List(ctx, false, core.Viewer{})
@@ -168,7 +169,7 @@ func TestOrgUnitGovernanceAndRoles(t *testing.T) {
 		CaseTypeCode: "GENERIC_REQUEST", Title: "Affaire orpheline", OperatorID: testOperator,
 		Governance: core.CreateSubjectInput{OwnerOrgID: &gone.ID},
 	}
-	if _, _, err := env.caseSvc.Create(ctx, orphan); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.caseSvc.Create(ctx, orphan); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("owning unit dissolved: want ErrInvalidInput, got %v", err)
 	}
 
@@ -177,7 +178,7 @@ func TestOrgUnitGovernanceAndRoles(t *testing.T) {
 		t.Fatalf("a case can be led by a unit: %v", err)
 	}
 	leader.TargetSubjectID = gone.ID
-	if _, _, err := env.coreSvc.LinkSubjects(ctx, leader); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := env.coreSvc.LinkSubjects(ctx, leader); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("linking a dissolved unit: want ErrInvalidInput, got %v", err)
 	}
 }

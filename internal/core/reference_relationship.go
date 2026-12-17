@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // RelationshipTypeInput is a new relationship type (administrators only).
@@ -88,7 +90,7 @@ func (s *Service) CreateRelationshipType(ctx context.Context, in RelationshipTyp
 		return nil, nil, err
 	}
 	if !in.SourceKind.Valid() || !in.TargetKind.Valid() {
-		return nil, nil, fmt.Errorf("%w: source_kind and target_kind are required", ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: source_kind and target_kind are required", apperr.ErrInvalidInput)
 	}
 	if in.Label, err = NormalizeReferenceText("label", in.Label, MaxReferenceLabelLength, true); err != nil {
 		return nil, nil, err
@@ -164,22 +166,22 @@ func normalizeRoleUpdate(in *RelationshipTypeUpdate) error {
 // validateRole checks a role end and preposition.
 func validateRole(end RoleEnd, preposition string) error {
 	if end != RoleEndTarget && end != RoleEndSource {
-		return fmt.Errorf("%w: role_end must be SOURCE or TARGET", ErrInvalidInput)
+		return fmt.Errorf("%w: role_end must be SOURCE or TARGET", apperr.ErrInvalidInput)
 	}
 	if !slices.Contains(RolePrepositions, preposition) {
-		return fmt.Errorf("%w: role_preposition must be one of %s", ErrInvalidInput, strings.Join(RolePrepositions, ", "))
+		return fmt.Errorf("%w: role_preposition must be one of %s", apperr.ErrInvalidInput, strings.Join(RolePrepositions, ", "))
 	}
 	return nil
 }
 
 // ListReferenceChanges pages the reference change log, newest first.
 func (s *Service) ListReferenceChanges(ctx context.Context, filter ReferenceFilter) (ReferenceResult, error) {
-	limit, err := NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return ReferenceResult{}, err
 	}
 	filter.Limit, filter.Offset = limit, max(filter.Offset, 0)
-	if filter.Sort, err = ParseOrderBy(filter.OrderBy, SortNames(referenceChangeSortFields), defaultReferenceChangeSort); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(referenceChangeSortFields), defaultReferenceChangeSort); err != nil {
 		return ReferenceResult{}, err
 	}
 	return s.repo.ListReferenceChanges(ctx, filter)
@@ -228,7 +230,7 @@ func (r *PostgresRepository) UpdateRelationshipType(ctx context.Context, code st
 
 // ListReferenceChanges returns a page of the reference change log.
 func (r *PostgresRepository) ListReferenceChanges(ctx context.Context, filter ReferenceFilter) (ReferenceResult, error) {
-	rows, err := r.pool.Query(ctx, SortedQuery(listReferenceChangesSQL, filter.Sort, defaultReferenceChangeSort), pgx.NamedArgs{
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(listReferenceChangesSQL, filter.Sort, defaultReferenceChangeSort), pgx.NamedArgs{
 		"catalogue": filter.Catalogue, "limit": filter.Limit, "offset": filter.Offset,
 	})
 	if err != nil {

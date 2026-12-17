@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // fakeRepo records the inputs it receives and fails any call it is not meant for.
@@ -107,7 +109,7 @@ func TestCreateRejectsInvalidContent(t *testing.T) {
 			if tt.wantErr != (err != nil) {
 				t.Fatalf("wantErr=%v, got %v", tt.wantErr, err)
 			}
-			if tt.wantErr && !errors.Is(err, core.ErrInvalidInput) {
+			if tt.wantErr && !errors.Is(err, apperr.ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
 		})
@@ -116,21 +118,21 @@ func TestCreateRejectsInvalidContent(t *testing.T) {
 
 func TestCreateRequiresCaseAndCapsDocuments(t *testing.T) {
 	svc, _ := newTestService(t)
-	if _, _, err := svc.Create(context.Background(), CreateInput{Type: TypeComment, Body: "x"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Create(context.Background(), CreateInput{Type: TypeComment, Body: "x"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("missing case: want ErrInvalidInput, got %v", err)
 	}
 	docs := make([]uuid.UUID, MaxDocumentsPerRequest+1)
 	for i := range docs {
 		docs[i] = uuid.New()
 	}
-	if _, _, err := svc.Create(context.Background(), CreateInput{CaseID: uuid.New(), Type: TypeComment, Body: "x", DocumentIDs: docs}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Create(context.Background(), CreateInput{CaseID: uuid.New(), Type: TypeComment, Body: "x", DocumentIDs: docs}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("too many documents: want ErrInvalidInput, got %v", err)
 	}
 }
 
 func TestUpdateRejectsServerTypes(t *testing.T) {
 	svc, repo := newTestService(t)
-	if _, _, err := svc.Update(context.Background(), uuid.New(), UpdateInput{Type: TypeSystem, Body: "x"}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Update(context.Background(), uuid.New(), UpdateInput{Type: TypeSystem, Body: "x"}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a draft cannot become SYSTEM: got %v", err)
 	}
 	if _, _, err := svc.Update(context.Background(), uuid.New(), UpdateInput{Type: TypeRequest, Body: " demande ", Reason: " typo "}); err != nil {
@@ -143,7 +145,7 @@ func TestUpdateRejectsServerTypes(t *testing.T) {
 
 func TestWithdrawRequiresReason(t *testing.T) {
 	svc, repo := newTestService(t)
-	if _, _, err := svc.Withdraw(context.Background(), uuid.New(), "op", "  "); !errors.Is(err, core.ErrInvalidInput) {
+	if _, _, err := svc.Withdraw(context.Background(), uuid.New(), "op", "  "); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("blank reason: want ErrInvalidInput, got %v", err)
 	}
 	if repo.withdrawCall != 0 {
@@ -159,13 +161,13 @@ func TestListNormalizesFilter(t *testing.T) {
 	if _, err := svc.List(context.Background(), ListFilter{CaseID: uuid.New(), Offset: -3}); err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	if repo.lastFilter.Limit != core.DefaultPageSize || repo.lastFilter.Offset != 0 {
+	if repo.lastFilter.Limit != sqlkit.DefaultPageSize || repo.lastFilter.Offset != 0 {
 		t.Fatalf("filter must be normalized, got %+v", repo.lastFilter)
 	}
-	if _, err := svc.List(context.Background(), ListFilter{CaseID: uuid.New(), Types: []EntryType{TypeUnspecified}}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.List(context.Background(), ListFilter{CaseID: uuid.New(), Types: []EntryType{TypeUnspecified}}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("unspecified type filter: want ErrInvalidInput, got %v", err)
 	}
-	if _, err := svc.List(context.Background(), ListFilter{}); !errors.Is(err, core.ErrInvalidInput) {
+	if _, err := svc.List(context.Background(), ListFilter{}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("missing case: want ErrInvalidInput, got %v", err)
 	}
 }
@@ -205,7 +207,7 @@ func TestAgentWritesDraftsOnly(t *testing.T) {
 		"validate": func() error { _, _, err := svc.Validate(agent, uuid.New(), "2", ""); return err },
 		"lock":     func() error { _, _, err := svc.Lock(agent, uuid.New(), "2", ""); return err },
 	} {
-		if err := run(); !errors.Is(err, core.ErrPermissionDenied) {
+		if err := run(); !errors.Is(err, apperr.ErrPermissionDenied) {
 			t.Fatalf("%s by an agent: want permission denied, got %v", name, err)
 		}
 	}

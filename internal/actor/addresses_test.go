@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func validAddress() AddressInput {
@@ -58,7 +58,7 @@ func TestNormalizeAddressesRejects(t *testing.T) {
 	}
 	for name, in := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := normalizeAddresses(in); !errors.Is(err, core.ErrInvalidInput) {
+			if _, err := normalizeAddresses(in); !errors.Is(err, apperr.ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
 		})

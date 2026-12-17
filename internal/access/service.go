@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // Repository persists grants and groups; PostgresRepository implements it.
@@ -59,13 +60,13 @@ func (s *Service) SetGrant(ctx context.Context, in SetGrantInput) (*Grant, *core
 	in.GranteeID, in.Reason = strings.TrimSpace(in.GranteeID), strings.TrimSpace(in.Reason)
 	switch {
 	case in.GranteeKind != core.GranteeUser && in.GranteeKind != core.GranteeGroup && in.GranteeKind != core.GranteeOrgUnit:
-		return nil, nil, fmt.Errorf("%w: unknown grantee kind %q", core.ErrInvalidInput, in.GranteeKind)
+		return nil, nil, fmt.Errorf("%w: unknown grantee kind %q", apperr.ErrInvalidInput, in.GranteeKind)
 	case in.GranteeID == "":
-		return nil, nil, fmt.Errorf("%w: grantee id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: grantee id is required", apperr.ErrInvalidInput)
 	case !in.Level.Valid():
-		return nil, nil, fmt.Errorf("%w: level must be READ to FULL_CONTROL", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: level must be READ to FULL_CONTROL", apperr.ErrInvalidInput)
 	case in.Reason == "":
-		return nil, nil, fmt.Errorf("%w: a reason is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.SetGrant(ctx, in)
 }
@@ -73,7 +74,7 @@ func (s *Service) SetGrant(ctx context.Context, in SetGrantInput) (*Grant, *core
 // RevokeGrant revokes a current grant (FULL_CONTROL on its subject).
 func (s *Service) RevokeGrant(ctx context.Context, grantID uuid.UUID, operatorID, reason string) (*Grant, *core.AuditEvent, error) {
 	if reason = strings.TrimSpace(reason); reason == "" {
-		return nil, nil, fmt.Errorf("%w: a reason is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.RevokeGrant(ctx, grantID, operatorID, reason)
 }
@@ -109,7 +110,7 @@ func (s *Service) UpdateGroup(ctx context.Context, id uuid.UUID, in GroupInput) 
 // ArchiveGroup archives a group (FULL_CONTROL on it).
 func (s *Service) ArchiveGroup(ctx context.Context, id uuid.UUID, operatorID, reason string) (*Group, *core.AuditEvent, error) {
 	if reason = strings.TrimSpace(reason); reason == "" {
-		return nil, nil, fmt.Errorf("%w: a reason is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.ArchiveGroup(ctx, id, operatorID, reason)
 }
@@ -117,7 +118,7 @@ func (s *Service) ArchiveGroup(ctx context.Context, id uuid.UUID, operatorID, re
 // AddMember adds a user to a group (MANAGE on it).
 func (s *Service) AddMember(ctx context.Context, in MemberInput) (*Member, *core.AuditEvent, error) {
 	if in.UserID = strings.TrimSpace(in.UserID); in.UserID == "" {
-		return nil, nil, fmt.Errorf("%w: user id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: user id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.AddMember(ctx, in)
 }
@@ -132,7 +133,7 @@ func (s *Service) RemoveMember(ctx context.Context, in MemberInput) (*core.Audit
 func (in GroupInput) normalize() (GroupInput, error) {
 	in.Name, in.Description, in.Reason = strings.TrimSpace(in.Name), strings.TrimSpace(in.Description), strings.TrimSpace(in.Reason)
 	if in.Name == "" {
-		return in, fmt.Errorf("%w: a group name is required", core.ErrInvalidInput)
+		return in, fmt.Errorf("%w: a group name is required", apperr.ErrInvalidInput)
 	}
 	return in, nil
 }

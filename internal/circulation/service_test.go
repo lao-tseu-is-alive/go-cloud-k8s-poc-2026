@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -62,7 +63,7 @@ func TestNormalizeRecipientsRejects(t *testing.T) {
 		"twice (user)": {{Assignee: user("a")}, {Step: 2, Assignee: user(" a ")}},
 		"twice (unit)": {{Assignee: task.Assignee{OrgUnitID: &unit}}, {Assignee: task.Assignee{OrgUnitID: &unit}}},
 	} {
-		if _, err := NormalizeRecipients(in); !errors.Is(err, core.ErrInvalidInput) {
+		if _, err := NormalizeRecipients(in); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}
@@ -84,7 +85,7 @@ func TestRespondValidation(t *testing.T) {
 		"more info no text": {RecipientID: id, Response: ResponseNeedMoreInfo},
 		"text too long":     {RecipientID: id, Response: ResponseFavorable, Text: strings.Repeat("é", MaxTextLength+1)},
 	} {
-		if _, _, err := svc.Respond(ctx, in); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := svc.Respond(ctx, in); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
 		}
 	}

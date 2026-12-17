@@ -13,6 +13,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/blobstore"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // VerificationOutcome is the result of rereading a version's stored bytes (GLD-021).
@@ -66,7 +67,7 @@ type ContentVerification struct {
 // writes nothing. The caller's access is checked by the adapter.
 func (s *Service) VerifyContent(ctx context.Context, documentID uuid.UUID, versionID *uuid.UUID, operatorID string) (ContentVerification, error) {
 	if documentID == uuid.Nil {
-		return ContentVerification{}, fmt.Errorf("%w: document id is required", core.ErrInvalidInput)
+		return ContentVerification{}, fmt.Errorf("%w: document id is required", apperr.ErrInvalidInput)
 	}
 	if s.store == nil {
 		return ContentVerification{}, ErrNoContentStore

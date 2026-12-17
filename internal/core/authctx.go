@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 const (
@@ -60,27 +61,27 @@ func NewTimeoutInterceptor(d time.Duration) connect.Interceptor {
 // logged by the caller and surfaced as a generic internal error.
 func MapError(err error) *connect.Error {
 	switch {
-	case errors.Is(err, ErrInvalidInput):
+	case errors.Is(err, apperr.ErrInvalidInput):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, apperr.ErrNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, ErrUnauthenticated):
+	case errors.Is(err, apperr.ErrUnauthenticated):
 		return connect.NewError(connect.CodeUnauthenticated, err)
-	case errors.Is(err, ErrConflict):
+	case errors.Is(err, apperr.ErrConflict):
 		return connect.NewError(connect.CodeAlreadyExists, err)
-	case errors.Is(err, ErrKindMismatch):
+	case errors.Is(err, apperr.ErrKindMismatch):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, ErrLocked):
+	case errors.Is(err, apperr.ErrLocked):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, ErrDeleted):
+	case errors.Is(err, apperr.ErrDeleted):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, ErrInvalidState):
+	case errors.Is(err, apperr.ErrInvalidState):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, ErrPermissionDenied):
+	case errors.Is(err, apperr.ErrPermissionDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, ErrResourceExhausted):
+	case errors.Is(err, apperr.ErrResourceExhausted):
 		return connect.NewError(connect.CodeResourceExhausted, err)
-	case errors.Is(err, ErrStaleVersion):
+	case errors.Is(err, apperr.ErrStaleVersion):
 		return connect.NewError(connect.CodeAborted, err)
 	default:
 		return nil

@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx and PostGIS, composing core primitives.
@@ -22,7 +24,7 @@ type PostgresRepository struct {
 // nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -38,7 +40,7 @@ func (r *PostgresRepository) Create(ctx context.Context, in CreateInput) (*Thing
 		return nil, nil, err
 	}
 	if !thingType.IsActive {
-		return nil, nil, fmt.Errorf("%w: thing type %q is inactive", core.ErrInvalidInput, in.TypeCode)
+		return nil, nil, fmt.Errorf("%w: thing type %q is inactive", apperr.ErrInvalidInput, in.TypeCode)
 	}
 	if err := prepareCreate(&in, thingType.Specialization); err != nil {
 		return nil, nil, err
@@ -175,7 +177,7 @@ func (r *PostgresRepository) SoftDelete(ctx context.Context, id uuid.UUID, opera
 // thingListRow adds the window total to the thing columns for search scanning.
 type thingListRow struct {
 	Thing
-	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
+	// TotalSize is the capped count of the matches (sqlkit.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 
@@ -185,9 +187,9 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 	if filter.BBox != nil {
 		box = *filter.BBox
 	}
-	rows, err := r.pool.Query(ctx, core.SortedQuery(searchThingsSQL, filter.Sort, defaultThingSort), filter.Record.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
-		"count_limit": core.CountLimit,
-		"query":       filter.Query, "text_query": core.PrefixTSQuery(filter.Query), "thing_type_code": filter.TypeCode, "has_bbox": filter.BBox != nil,
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(searchThingsSQL, filter.Sort, defaultThingSort), filter.Record.AddTo(filter.Viewer.AddTo(pgx.NamedArgs{
+		"count_limit": sqlkit.CountLimit,
+		"query":       filter.Query, "text_query": sqlkit.PrefixTSQuery(filter.Query), "thing_type_code": filter.TypeCode, "has_bbox": filter.BBox != nil,
 		"e_min": box.EMin, "n_min": box.NMin, "e_max": box.EMax, "n_max": box.NMax,
 		"include_deleted": filter.IncludeDeleted, "limit": filter.Limit, "offset": filter.Offset,
 	})))
@@ -204,7 +206,7 @@ func (r *PostgresRepository) Search(ctx context.Context, filter SearchFilter) (S
 		result.Things[i] = &t
 		result.TotalSize = listRows[i].TotalSize
 	}
-	result.TotalSize, result.TotalCapped = core.CapTotal(result.TotalSize)
+	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, r.hydrateAll(ctx, result.Things)
 }
 
@@ -238,8 +240,8 @@ func saveDetails(ctx context.Context, tx pgx.Tx, id uuid.UUID, parcel *Parcel, b
 
 // mapDetailConflict turns a unique violation of a detail block into ErrConflict.
 func mapDetailConflict(err error, message string) error {
-	if _, ok := core.PgErrorWithCode(err, core.PgUniqueViolation); ok {
-		return fmt.Errorf("%w: %s", core.ErrConflict, message)
+	if _, ok := sqlkit.PgErrorWithCode(err, sqlkit.PgUniqueViolation); ok {
+		return fmt.Errorf("%w: %s", apperr.ErrConflict, message)
 	}
 	if err != nil {
 		return fmt.Errorf("save thing details: %w", err)
@@ -271,12 +273,12 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, things []*Thing) er
 	if len(things) == 0 {
 		return nil
 	}
-	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, core.IDsOf(things, func(t *Thing) uuid.UUID { return t.ID }))
+	headers, err := core.GetSubjectHeadersTx(ctx, r.pool, sqlkit.IDsOf(things, func(t *Thing) uuid.UUID { return t.ID }))
 	if err != nil {
 		return fmt.Errorf("hydrate things: %w", err)
 	}
-	types, err := core.CollectIndexedTx(ctx, r.pool, getThingTypesByIDsSQL,
-		core.IDsOf(things, func(t *Thing) uuid.UUID { return t.TypeID }), func(tt *ThingType) uuid.UUID { return tt.ID })
+	types, err := sqlkit.CollectIndexedTx(ctx, r.pool, getThingTypesByIDsSQL,
+		sqlkit.IDsOf(things, func(t *Thing) uuid.UUID { return t.TypeID }), func(tt *ThingType) uuid.UUID { return tt.ID })
 	if err != nil {
 		return fmt.Errorf("hydrate thing types: %w", err)
 	}
@@ -296,11 +298,11 @@ func (r *PostgresRepository) hydrateAll(ctx context.Context, things []*Thing) er
 // hydrateDetails attaches the parcel and building rows (one query each) to the
 // things of the matching specialization.
 func (r *PostgresRepository) hydrateDetails(ctx context.Context, things []*Thing, parcelIDs, buildingIDs []uuid.UUID) error {
-	parcels, err := core.CollectGroupedTx(ctx, r.pool, getParcelsSQL, parcelIDs, func(p *parcelRow) uuid.UUID { return p.ThingID })
+	parcels, err := sqlkit.CollectGroupedTx(ctx, r.pool, getParcelsSQL, parcelIDs, func(p *parcelRow) uuid.UUID { return p.ThingID })
 	if err != nil {
 		return fmt.Errorf("hydrate parcels: %w", err)
 	}
-	buildings, err := core.CollectGroupedTx(ctx, r.pool, getBuildingsSQL, buildingIDs, func(b *buildingRow) uuid.UUID { return b.ThingID })
+	buildings, err := sqlkit.CollectGroupedTx(ctx, r.pool, getBuildingsSQL, buildingIDs, func(b *buildingRow) uuid.UUID { return b.ThingID })
 	if err != nil {
 		return fmt.Errorf("hydrate buildings: %w", err)
 	}
@@ -322,13 +324,13 @@ func collectThing(rows pgx.Rows, err error) (*Thing, error) {
 	}
 	t, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[Thing])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, core.ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return t, err
 }
 
 // getThingType loads one thing type with the given query and arguments.
-func getThingType(ctx context.Context, q core.Querier, sql string, args pgx.NamedArgs) (*ThingType, error) {
+func getThingType(ctx context.Context, q sqlkit.Querier, sql string, args pgx.NamedArgs) (*ThingType, error) {
 	return core.CollectReferenceRow[ThingType](q.Query(ctx, sql, args))
 }
 

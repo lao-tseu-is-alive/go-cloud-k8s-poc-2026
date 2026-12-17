@@ -7,25 +7,26 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // CreateBordereau validates and prepares a bordereau of due cases.
 func (s *Service) CreateBordereau(ctx context.Context, in BordereauInput) (*Bordereau, error) {
 	if in.Disposition != DispositionArchive && in.Disposition != DispositionDestroy {
-		return nil, fmt.Errorf("%w: a bordereau archives or destroys", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a bordereau archives or destroys", apperr.ErrInvalidInput)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	if err := validReason(in.Reason); err != nil {
 		return nil, err
 	}
 	if len(in.CaseIDs) == 0 || len(in.CaseIDs) > MaxBordereauCases {
-		return nil, fmt.Errorf("%w: a bordereau holds 1 to %d cases", core.ErrInvalidInput, MaxBordereauCases)
+		return nil, fmt.Errorf("%w: a bordereau holds 1 to %d cases", apperr.ErrInvalidInput, MaxBordereauCases)
 	}
 	seen := make(map[uuid.UUID]bool, len(in.CaseIDs))
 	for _, id := range in.CaseIDs {
 		if id == uuid.Nil || seen[id] {
-			return nil, fmt.Errorf("%w: case ids must be distinct and set", core.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: case ids must be distinct and set", apperr.ErrInvalidInput)
 		}
 		seen[id] = true
 	}
@@ -44,7 +45,7 @@ func (s *Service) GetBordereau(ctx context.Context, id uuid.UUID) (*Bordereau, e
 
 // ListBordereaux pages the bordereaux.
 func (s *Service) ListBordereaux(ctx context.Context, filter BordereauFilter) (BordereauList, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return BordereauList{}, err
 	}
@@ -61,7 +62,7 @@ func (s *Service) MyApprovals(ctx context.Context, operatorID string) ([]Approva
 func (s *Service) Decide(ctx context.Context, in DecisionInput) (*Item, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
 	if in.ItemID == uuid.Nil {
-		return nil, fmt.Errorf("%w: item id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: item id is required", apperr.ErrInvalidInput)
 	}
 	if err := validReason(in.Reason); err != nil {
 		return nil, err

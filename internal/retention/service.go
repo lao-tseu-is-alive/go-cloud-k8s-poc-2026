@@ -11,6 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Repository is the persistence of the retention domain.
@@ -43,7 +45,7 @@ type Service struct {
 // NewService builds a Service. A nil logger falls back to slog.Default.
 func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -76,7 +78,7 @@ func (s *Service) CreatePolicy(ctx context.Context, in PolicyInput) (*Policy, *c
 		return nil, nil, err
 	}
 	if !in.FinalDisposition.Valid() {
-		return nil, nil, fmt.Errorf("%w: final_disposition must be ARCHIVE, DESTROY or REVIEW", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: final_disposition must be ARCHIVE, DESTROY or REVIEW", apperr.ErrInvalidInput)
 	}
 	return s.repo.CreatePolicy(ctx, in)
 }
@@ -99,7 +101,7 @@ func (s *Service) UpdatePolicy(ctx context.Context, code string, in PolicyUpdate
 		}
 	}
 	if in.FinalDisposition != nil && !in.FinalDisposition.Valid() {
-		return nil, nil, fmt.Errorf("%w: final_disposition must be ARCHIVE, DESTROY or REVIEW", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: final_disposition must be ARCHIVE, DESTROY or REVIEW", apperr.ErrInvalidInput)
 	}
 	return s.repo.UpdatePolicy(ctx, strings.TrimSpace(code), in)
 }
@@ -107,7 +109,7 @@ func (s *Service) UpdatePolicy(ctx context.Context, code string, in PolicyUpdate
 // CaseRetention describes the retention of a case.
 func (s *Service) CaseRetention(ctx context.Context, caseID uuid.UUID) (*CaseRetention, error) {
 	if caseID == uuid.Nil {
-		return nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.CaseRetention(ctx, caseID)
 }
@@ -142,18 +144,18 @@ func (s *Service) ReleaseHold(ctx context.Context, in HoldInput) (*Hold, *core.A
 
 // ListDue pages the running retentions ending on or before a day.
 func (s *Service) ListDue(ctx context.Context, filter DueFilter) (DueResult, error) {
-	limit, err := core.NormalizePageSize(filter.Limit)
+	limit, err := sqlkit.NormalizePageSize(filter.Limit)
 	if err != nil {
 		return DueResult{}, err
 	}
 	filter.Limit, filter.Offset = limit, max(filter.Offset, 0)
 	if filter.DueOn = strings.TrimSpace(filter.DueOn); filter.DueOn != "" {
 		if _, err := time.Parse(time.DateOnly, filter.DueOn); err != nil {
-			return DueResult{}, fmt.Errorf("%w: due_on must be a YYYY-MM-DD day", core.ErrInvalidInput)
+			return DueResult{}, fmt.Errorf("%w: due_on must be a YYYY-MM-DD day", apperr.ErrInvalidInput)
 		}
 	}
 	if filter.Disposition != "" && !filter.Disposition.Valid() {
-		return DueResult{}, fmt.Errorf("%w: unknown final disposition %q", core.ErrInvalidInput, filter.Disposition)
+		return DueResult{}, fmt.Errorf("%w: unknown final disposition %q", apperr.ErrInvalidInput, filter.Disposition)
 	}
 	return s.repo.ListDue(ctx, filter)
 }
@@ -163,7 +165,7 @@ func (s *Service) ListDue(ctx context.Context, filter DueFilter) (DueResult, err
 func (s *Service) ApplyCaseType(ctx context.Context, in ApplyInput) (ApplyResult, error) {
 	in.CaseTypeCode, in.Reason = strings.TrimSpace(in.CaseTypeCode), strings.TrimSpace(in.Reason)
 	if in.CaseTypeCode == "" {
-		return ApplyResult{}, fmt.Errorf("%w: case type code is required", core.ErrInvalidInput)
+		return ApplyResult{}, fmt.Errorf("%w: case type code is required", apperr.ErrInvalidInput)
 	}
 	if err := validReason(in.Reason); err != nil {
 		return ApplyResult{}, err
@@ -179,7 +181,7 @@ func (s *Service) ApplyCaseType(ctx context.Context, in ApplyInput) (ApplyResult
 // normalizeHold checks a hold change and trims its reason.
 func normalizeHold(in HoldInput) (HoldInput, error) {
 	if in.CaseID == uuid.Nil {
-		return in, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return in, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	return in, validReason(in.Reason)
@@ -189,9 +191,9 @@ func normalizeHold(in HoldInput) (HoldInput, error) {
 func validReason(reason string) error {
 	switch {
 	case reason == "":
-		return fmt.Errorf("%w: a reason is required", core.ErrInvalidInput)
+		return fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(reason) > MaxReasonLength:
-		return fmt.Errorf("%w: the reason exceeds %d characters", core.ErrInvalidInput, MaxReasonLength)
+		return fmt.Errorf("%w: the reason exceeds %d characters", apperr.ErrInvalidInput, MaxReasonLength)
 	}
 	return nil
 }
@@ -199,7 +201,7 @@ func validReason(reason string) error {
 // validDuration checks a policy duration (0-MaxDurationYears).
 func validDuration(years int32) error {
 	if years < 0 || years > MaxDurationYears {
-		return fmt.Errorf("%w: duration_years must be between 0 and %d", core.ErrInvalidInput, MaxDurationYears)
+		return fmt.Errorf("%w: duration_years must be between 0 and %d", apperr.ErrInvalidInput, MaxDurationYears)
 	}
 	return nil
 }

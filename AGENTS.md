@@ -89,9 +89,9 @@ before changing it, and keep it true in the same change:
   portal → casefile; never the reverse); contact rules change in `internal/actor/contacts.go` and
   `utils/contactRules.ts` together; never set `goeland.disposal` outside the elimination; a citizen
   never reaches an employee RPC with a filter (`internal/portal`).
-- **Lists and searches:** use `core.CappedPageSQL` + `core.MetadataLateralSQL` and index the sort key;
-  sort through a `core.SortField` whitelist; text search through `core.PrefixTSQuery` /
-  `core.TextMatchSQL`; reuse `core.RecordFilter` and `RecordFilterFields.vue`; a new relationship
+- **Lists and searches:** use `sqlkit.CappedPageSQL` + `core.MetadataLateralSQL` and index the sort key;
+  sort through a `sqlkit.SortField` whitelist; text search through `sqlkit.PrefixTSQuery` /
+  `sqlkit.TextMatchSQL`; reuse `core.RecordFilter` and `RecordFilterFields.vue`; a new relationship
   type names its role.
 - **Rights:** a new RPC adds its check and its class in `rpcMatrix` (GLD-107); a new primary read
   uses `Authorizer.AuditedRead`; a new list applies `core.ReadableSQL`; a new module keeps
@@ -166,10 +166,11 @@ cmd/goeland-server/          the command line only (main.go) and the SPA embed, 
 cmd/doccheck/                documentation checker (GoDoc coverage + exact atlas inventory + links)
 cmd/goeland-import-orgunits/ optional import of the legacy org unit tree from a read-only replica (structure only)
 cmd/goeland-import/          one-shot legacy data import (internal/legacyimport) into a brand-new local database
-internal/platform/           foundation, no domain (GLD-114, GLD-115): envconf (settings readers), dbrun (pool, DB wait,
+internal/platform/           foundation, no domain (GLD-114..116): envconf (settings readers), dbrun (pool, DB wait,
                              verified transport), observability (probes, process metrics, traces), httpserver
                              (middlewares, security headers, SPA, bearer check, REST routes, request metrics and span,
-                             in-process transport), requestid (X-Request-ID in the context)
+                             in-process transport), requestid (X-Request-ID in the context), apperr (the sentinel
+                             errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```
@@ -345,7 +346,7 @@ only the struct + SQL projection.
   the address staying out of the log); a new editable field gets a key in that state (`coretest.AssertStateCovers` fails
   otherwise). An edit of a subject's fields goes through `core.EnsureEditableTx` (GLD-106): it
   increases `record_metadata.version` and, given the request's `expected_version`, refuses a stale
-  edit with `core.ErrStaleVersion` (ABORTED, 409); the SPA edits with `useConcurrentEdit`.
+  edit with `apperr.ErrStaleVersion` (ABORTED, 409); the SPA edits with `useConcurrentEdit`.
 - Relationships are typed and validated: source/target kinds must match the
   `relationship_type` (checked by `core.LinkSubjectsTx` and, for writers that bypass it such as
   the legacy import, by the `trg_subject_relationship_kinds` trigger, GLD-060); a partial unique index allows one *open* edge (not unlinked,

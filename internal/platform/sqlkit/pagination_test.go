@@ -1,8 +1,10 @@
-package core
+package sqlkit
 
 import (
 	"errors"
 	"testing"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 func TestParsePageToken(t *testing.T) {
@@ -25,8 +27,8 @@ func TestParsePageToken(t *testing.T) {
 				if err == nil {
 					t.Fatalf("expected error, got nil")
 				}
-				if !errors.Is(err, ErrInvalidInput) {
-					t.Fatalf("expected ErrInvalidInput, got %v", err)
+				if !errors.Is(err, apperr.ErrInvalidInput) {
+					t.Fatalf("expected apperr.ErrInvalidInput, got %v", err)
 				}
 				return
 			}
@@ -69,24 +71,10 @@ func TestNormalizePageSize(t *testing.T) {
 	if got, err := NormalizePageSize(50); err != nil || got != 50 {
 		t.Fatalf("50 should pass through, got %d err %v", got, err)
 	}
-	if _, err := NormalizePageSize(MaxPageSize + 1); !errors.Is(err, ErrInvalidInput) {
-		t.Fatalf("over-max should be ErrInvalidInput, got %v", err)
+	if _, err := NormalizePageSize(MaxPageSize + 1); !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("over-max should be apperr.ErrInvalidInput, got %v", err)
 	}
-	if _, err := NormalizePageSize(-5); !errors.Is(err, ErrInvalidInput) {
-		t.Fatalf("negative should be ErrInvalidInput, got %v", err)
-	}
-}
-
-func TestSubjectKindValid(t *testing.T) {
-	valid := []SubjectKind{SubjectKindCase, SubjectKindDocument, SubjectKindThing, SubjectKindActor, SubjectKindUser, SubjectKindOrgUnit}
-	for _, k := range valid {
-		if !k.Valid() {
-			t.Fatalf("%q should be valid", k)
-		}
-	}
-	for _, k := range []SubjectKind{SubjectKindUnspecified, SubjectKind("BOGUS")} {
-		if k.Valid() {
-			t.Fatalf("%q should be invalid", k)
-		}
+	if _, err := NormalizePageSize(-5); !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("negative should be apperr.ErrInvalidInput, got %v", err)
 	}
 }

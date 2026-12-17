@@ -124,7 +124,7 @@ type Input struct {
 	// Reason is the justification recorded on the audit event.
 	Reason string
 	// ExpectedVersion, when set, is the record_metadata.version the edit is
-	// based on: a record changed since answers core.ErrStaleVersion (GLD-106).
+	// based on: a record changed since answers apperr.ErrStaleVersion (GLD-106).
 	ExpectedVersion *int32
 }
 
@@ -146,7 +146,7 @@ type SearchFilter struct {
 	Query string
 	// IncludeDissolved also returns dissolved units.
 	IncludeDissolved bool
-	// Limit is the page size, normalized to [1, core.MaxPageSize].
+	// Limit is the page size, normalized to [1, sqlkit.MaxPageSize].
 	Limit int
 	// Offset is the zero-based number of rows to skip; negative becomes 0.
 	Offset int

@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 const (
@@ -30,7 +32,7 @@ type Service struct {
 // falls back to slog.Default.
 func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 	if repo == nil {
-		return nil, fmt.Errorf("%w: repository is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: repository is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -41,7 +43,7 @@ func NewService(repo Repository, log *slog.Logger) (*Service, error) {
 // Create validates and adds a manual task to an open case.
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Task, *core.AuditEvent, error) {
 	if in.CaseID == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	var err error
 	if in.Content, err = NormalizeContent(in.Content); err != nil {
@@ -59,7 +61,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Task, *core.Audi
 // Get loads a task with its assignment history.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Task, error) {
 	if id == uuid.Nil {
-		return nil, fmt.Errorf("%w: task id is required", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: task id is required", apperr.ErrInvalidInput)
 	}
 	return s.repo.Get(ctx, id)
 }
@@ -67,7 +69,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Task, error) {
 // ListCase returns a page of the tasks of a case, pending ones first.
 func (s *Service) ListCase(ctx context.Context, filter CaseFilter) (ListResult, error) {
 	if filter.CaseID == uuid.Nil {
-		return ListResult{}, fmt.Errorf("%w: case id is required", core.ErrInvalidInput)
+		return ListResult{}, fmt.Errorf("%w: case id is required", apperr.ErrInvalidInput)
 	}
 	var err error
 	if filter.Limit, filter.Offset, err = page(filter.Limit, filter.Offset); err != nil {
@@ -76,7 +78,7 @@ func (s *Service) ListCase(ctx context.Context, filter CaseFilter) (ListResult, 
 	if err := checkStatuses(filter.Statuses); err != nil {
 		return ListResult{}, err
 	}
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(taskSortFields), core.Sort{}); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(taskSortFields), sqlkit.Sort{}); err != nil {
 		return ListResult{}, err
 	}
 	return s.repo.ListCase(ctx, filter)
@@ -86,7 +88,7 @@ func (s *Service) ListCase(ctx context.Context, filter CaseFilter) (ListResult, 
 // without statuses, the pending ones.
 func (s *Service) ListMine(ctx context.Context, filter MineFilter) (ListResult, error) {
 	if strings.TrimSpace(filter.UserID) == "" {
-		return ListResult{}, core.ErrUnauthenticated
+		return ListResult{}, apperr.ErrUnauthenticated
 	}
 	var err error
 	if filter.Limit, filter.Offset, err = page(filter.Limit, filter.Offset); err != nil {
@@ -98,7 +100,7 @@ func (s *Service) ListMine(ctx context.Context, filter MineFilter) (ListResult, 
 	if len(filter.Statuses) == 0 {
 		filter.Statuses = []Status{StatusOpen, StatusInProgress}
 	}
-	if filter.Sort, err = core.ParseOrderBy(filter.OrderBy, core.SortNames(taskSortFields), core.Sort{}); err != nil {
+	if filter.Sort, err = sqlkit.ParseOrderBy(filter.OrderBy, sqlkit.SortNames(taskSortFields), sqlkit.Sort{}); err != nil {
 		return ListResult{}, err
 	}
 	return s.repo.ListMine(ctx, filter)
@@ -107,7 +109,7 @@ func (s *Service) ListMine(ctx context.Context, filter MineFilter) (ListResult, 
 // Update validates and replaces the content of a pending task.
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Task, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: task id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: task id is required", apperr.ErrInvalidInput)
 	}
 	var err error
 	if in.Content, err = NormalizeContent(in.Content); err != nil {
@@ -125,7 +127,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (*Ta
 // (zero Assignee); the change is kept in the history.
 func (s *Service) Assign(ctx context.Context, id uuid.UUID, to Assignee, operatorID, reason string) (*Task, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: task id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: task id is required", apperr.ErrInvalidInput)
 	}
 	t, ev, err := s.repo.Assign(ctx, id, NormalizeAssignee(to), operatorID, strings.TrimSpace(reason))
 	if err != nil {
@@ -139,17 +141,17 @@ func (s *Service) Assign(ctx context.Context, id uuid.UUID, to Assignee, operato
 // reason; completing accepts an optional note.
 func (s *Service) ChangeStatus(ctx context.Context, id uuid.UUID, move Move, operatorID, note string) (*Task, *core.AuditEvent, error) {
 	if id == uuid.Nil {
-		return nil, nil, fmt.Errorf("%w: task id is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: task id is required", apperr.ErrInvalidInput)
 	}
 	if _, known := moves[move]; !known {
-		return nil, nil, fmt.Errorf("%w: unknown task move %d", core.ErrInvalidInput, move)
+		return nil, nil, fmt.Errorf("%w: unknown task move %d", apperr.ErrInvalidInput, move)
 	}
 	note = strings.TrimSpace(note)
 	switch {
 	case (move == MoveCancel || move == MoveReopen) && note == "":
-		return nil, nil, fmt.Errorf("%w: a reason is required", core.ErrInvalidInput)
+		return nil, nil, fmt.Errorf("%w: a reason is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(note) > MaxNoteLength:
-		return nil, nil, fmt.Errorf("%w: note exceeds %d characters", core.ErrInvalidInput, MaxNoteLength)
+		return nil, nil, fmt.Errorf("%w: note exceeds %d characters", apperr.ErrInvalidInput, MaxNoteLength)
 	}
 	t, ev, err := s.repo.ChangeStatus(ctx, id, move, operatorID, note)
 	if err != nil {
@@ -187,20 +189,20 @@ func NormalizeContent(c Content) (Content, error) {
 	c.Description = strings.TrimSpace(c.Description)
 	switch {
 	case c.TypeCode == "":
-		return c, fmt.Errorf("%w: task_type_code is required", core.ErrInvalidInput)
+		return c, fmt.Errorf("%w: task_type_code is required", apperr.ErrInvalidInput)
 	case c.Title == "":
-		return c, fmt.Errorf("%w: title is required", core.ErrInvalidInput)
+		return c, fmt.Errorf("%w: title is required", apperr.ErrInvalidInput)
 	case utf8.RuneCountInString(c.Title) > MaxTitleLength:
-		return c, fmt.Errorf("%w: title exceeds %d characters", core.ErrInvalidInput, MaxTitleLength)
+		return c, fmt.Errorf("%w: title exceeds %d characters", apperr.ErrInvalidInput, MaxTitleLength)
 	case utf8.RuneCountInString(c.Description) > MaxDescriptionLength:
-		return c, fmt.Errorf("%w: description exceeds %d characters", core.ErrInvalidInput, MaxDescriptionLength)
+		return c, fmt.Errorf("%w: description exceeds %d characters", apperr.ErrInvalidInput, MaxDescriptionLength)
 	}
 	return c, nil
 }
 
 // page normalizes a page size and offset.
 func page(limit, offset int) (int, int, error) {
-	limit, err := core.NormalizePageSize(limit)
+	limit, err := sqlkit.NormalizePageSize(limit)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -211,7 +213,7 @@ func page(limit, offset int) (int, int, error) {
 func checkStatuses(statuses []Status) error {
 	for _, st := range statuses {
 		if !st.Valid() {
-			return fmt.Errorf("%w: unknown task status %d", core.ErrInvalidInput, st)
+			return fmt.Errorf("%w: unknown task status %d", apperr.ErrInvalidInput, st)
 		}
 	}
 	return nil

@@ -20,6 +20,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/requestid"
@@ -72,7 +73,7 @@ func portalContentHandler(service *portal.Service, citizens *Module, store blobs
 			return
 		}
 		content, err := service.SharedContent(r.Context(), c, versionID)
-		if errors.Is(err, core.ErrNotFound) {
+		if errors.Is(err, apperr.ErrNotFound) {
 			observability.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
 			return
 		}

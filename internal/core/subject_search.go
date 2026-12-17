@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Global search (GLD-064): one query field over every kind of subject.
@@ -71,7 +73,7 @@ func (s *Service) SearchSubjects(ctx context.Context, filter SubjectSearchFilter
 	}
 	for _, k := range filter.Kinds {
 		if !k.Valid() {
-			return nil, fmt.Errorf("%w: unknown subject kind %q", ErrInvalidInput, k)
+			return nil, fmt.Errorf("%w: unknown subject kind %q", apperr.ErrInvalidInput, k)
 		}
 	}
 	filter.Kinds = slices.Compact(slices.Clone(filter.Kinds))
@@ -85,7 +87,7 @@ func (s *Service) SearchSubjects(ctx context.Context, filter SubjectSearchFilter
 	for i, k := range filter.Kinds {
 		groups[i] = &SubjectSearchGroup{Kind: k, Subjects: []*SubjectRef{}}
 	}
-	if len(QueryWords(filter.Query)) == 0 {
+	if len(sqlkit.QueryWords(filter.Query)) == 0 {
 		return groups, nil
 	}
 	rows, err := s.repo.SearchSubjects(ctx, filter)
@@ -111,9 +113,9 @@ func (r *PostgresRepository) SearchSubjects(ctx context.Context, filter SubjectS
 	query := strings.TrimSpace(filter.Query)
 	rows, err := r.pool.Query(ctx, searchSubjectsSQL, filter.Viewer.AddTo(pgx.NamedArgs{
 		"kinds":        kinds,
-		"text_query":   PrefixTSQuery(query),
+		"text_query":   sqlkit.PrefixTSQuery(query),
 		"business_ref": query,
-		"label_prefix": strings.ToLower(QueryWords(query)[0]) + "%",
+		"label_prefix": strings.ToLower(sqlkit.QueryWords(query)[0]) + "%",
 		"limit":        filter.LimitPerKind,
 		"count_limit":  maxSearchTotal + 1,
 	}))

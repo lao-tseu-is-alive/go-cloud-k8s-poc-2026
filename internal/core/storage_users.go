@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // RecordUser creates the user (USER subject, governance, app_user row and a
@@ -14,7 +16,7 @@ import (
 // refreshes last_seen_at — all in one transaction.
 func (r *PostgresRepository) RecordUser(ctx context.Context, profile UserProfile) (*AppUser, error) {
 	if profile.UserID == "" {
-		return nil, fmt.Errorf("%w: user id is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: user id is required", apperr.ErrInvalidInput)
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -47,17 +49,17 @@ func (r *PostgresRepository) RecordUser(ctx context.Context, profile UserProfile
 // RegisterUser pre-registers an employee before their first sign-in (GLD-093):
 // the USER subject, its governance, the app_user row without a sign-in and a
 // USER_PREREGISTERED audit event by the administrator, in one transaction. A
-// known user is ErrConflict.
+// known user is apperr.ErrConflict.
 func (r *PostgresRepository) RegisterUser(ctx context.Context, in RegisterUserInput) (*AppUser, *AuditEvent, error) {
 	var user *AppUser
 	var event *AuditEvent
-	err := InTx(ctx, r.pool, "register user", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "register user", func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, lockAppUserSQL, pgx.NamedArgs{"user_id": in.UserID}); err != nil {
 			return fmt.Errorf("lock app_user: %w", err)
 		}
 		_, err := collectAppUser(tx.Query(ctx, getAppUserForUpdateSQL, pgx.NamedArgs{"user_id": in.UserID}))
 		if err == nil {
-			return fmt.Errorf("%w: user %s is already known", ErrConflict, in.UserID)
+			return fmt.Errorf("%w: user %s is already known", apperr.ErrConflict, in.UserID)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("get app_user: %w", err)
@@ -90,7 +92,7 @@ func (r *PostgresRepository) RegisterUser(ctx context.Context, in RegisterUserIn
 }
 
 // registerUserTx creates the USER subject, its governance and the app_user row.
-func registerUserTx(ctx context.Context, q Querier, profile UserProfile) (*AppUser, error) {
+func registerUserTx(ctx context.Context, q sqlkit.Querier, profile UserProfile) (*AppUser, error) {
 	ref, err := InsertSubjectRefTx(ctx, q, SubjectKindUser, profile.label(), "")
 	if err != nil {
 		return nil, fmt.Errorf("insert user subject: %w", err)
@@ -121,7 +123,7 @@ func registerUserTx(ctx context.Context, q Querier, profile UserProfile) (*AppUs
 
 // refreshUserTx updates a known user; a changed profile is audited and renames
 // the USER subject, an unchanged one only refreshes last_seen_at.
-func refreshUserTx(ctx context.Context, q Querier, current *AppUser, profile UserProfile) (*AppUser, error) {
+func refreshUserTx(ctx context.Context, q sqlkit.Querier, current *AppUser, profile UserProfile) (*AppUser, error) {
 	user, err := collectAppUser(q.Query(ctx, updateAppUserSQL, pgx.NamedArgs{
 		"user_id":      profile.UserID,
 		"display_name": profile.DisplayName,

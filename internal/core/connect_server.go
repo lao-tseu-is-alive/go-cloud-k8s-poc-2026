@@ -12,6 +12,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // ConnectServer exposes Service through the generated CoreService contract.
@@ -250,7 +251,7 @@ func (s *ConnectServer) ListRelationships(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	offset, err := ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -275,7 +276,7 @@ func (s *ConnectServer) ListRelationships(ctx context.Context, req *connect.Requ
 	}
 	return connect.NewResponse(&goelandv1.ListRelationshipsResponse{
 		Relationships:   DomainRelationshipsToProto(result.Relationships),
-		NextPageToken:   NextPageToken(offset, len(result.Relationships), result.TotalSize),
+		NextPageToken:   sqlkit.NextPageToken(offset, len(result.Relationships), result.TotalSize),
 		TotalSize:       result.TotalSize,
 		TotalSizeCapped: result.TotalCapped,
 	}), nil
@@ -329,7 +330,7 @@ func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Reques
 	if _, err := s.authz.Caller(ctx, ScopeRead, id, LevelRead); err != nil {
 		return nil, err
 	}
-	offset, err := ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -346,7 +347,7 @@ func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Reques
 	}
 	return connect.NewResponse(&goelandv1.ListAuditEventsResponse{
 		Events:        DomainAuditEventsToProto(result.Events),
-		NextPageToken: NextPageToken(offset, len(result.Events), result.TotalSize),
+		NextPageToken: sqlkit.NextPageToken(offset, len(result.Events), result.TotalSize),
 		TotalSize:     result.TotalSize,
 	}), nil
 }
@@ -556,7 +557,7 @@ func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
-	offset, err := ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -574,7 +575,7 @@ func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.
 		out[i] = AccessAuditEventToProto(e)
 	}
 	return connect.NewResponse(&goelandv1.ListAccessAuditEventsResponse{
-		Events: out, NextPageToken: NextPageToken(offset, len(out), result.TotalSize),
+		Events: out, NextPageToken: sqlkit.NextPageToken(offset, len(out), result.TotalSize),
 		TotalSize: result.TotalSize, TotalSizeCapped: result.TotalCapped,
 	}), nil
 }
@@ -584,7 +585,7 @@ func (s *ConnectServer) ListReferenceChanges(ctx context.Context, req *connect.R
 	if _, err := RequireCaller(ctx, ScopeAdmin); err != nil {
 		return nil, err
 	}
-	offset, err := ParsePageToken(req.Msg.PageToken)
+	offset, err := sqlkit.ParsePageToken(req.Msg.PageToken)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -597,7 +598,7 @@ func (s *ConnectServer) ListReferenceChanges(ctx context.Context, req *connect.R
 		out[i] = DomainReferenceChangeToProto(c)
 	}
 	return connect.NewResponse(&goelandv1.ListReferenceChangesResponse{
-		Changes: out, NextPageToken: NextPageToken(offset, len(out), result.TotalSize), TotalSize: result.TotalSize,
+		Changes: out, NextPageToken: sqlkit.NextPageToken(offset, len(out), result.TotalSize), TotalSize: result.TotalSize,
 	}), nil
 }
 

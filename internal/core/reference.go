@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // Reference catalogues administered through the API (GLD-040). Their rows are
@@ -82,7 +84,7 @@ type ReferenceFilter struct {
 	// OrderBy is the requested order ("<field> [asc|desc]"), parsed into Sort by the service.
 	OrderBy string
 	// Sort is the order of the log (referenceChangeSortFields); the zero value is the default.
-	Sort Sort
+	Sort sqlkit.Sort
 }
 
 // ReferenceResult is a page of the reference_change log.
@@ -96,7 +98,7 @@ type ReferenceResult struct {
 // ValidateReferenceCode checks the code of a new catalogue entry.
 func ValidateReferenceCode(code string) error {
 	if !referenceCodePattern.MatchString(code) {
-		return fmt.Errorf("%w: code must be upper-case letters, digits and underscores (2-100), starting with a letter", ErrInvalidInput)
+		return fmt.Errorf("%w: code must be upper-case letters, digits and underscores (2-100), starting with a letter", apperr.ErrInvalidInput)
 	}
 	return nil
 }
@@ -107,9 +109,9 @@ func NormalizeReferenceText(field, value string, maxLen int, required bool) (str
 	value = strings.TrimSpace(value)
 	switch {
 	case required && value == "":
-		return "", fmt.Errorf("%w: %s is required", ErrInvalidInput, field)
+		return "", fmt.Errorf("%w: %s is required", apperr.ErrInvalidInput, field)
 	case utf8.RuneCountInString(value) > maxLen:
-		return "", fmt.Errorf("%w: %s exceeds %d characters", ErrInvalidInput, field, maxLen)
+		return "", fmt.Errorf("%w: %s exceeds %d characters", apperr.ErrInvalidInput, field, maxLen)
 	}
 	return value, nil
 }
@@ -163,7 +165,7 @@ func MutateReference[T any](ctx context.Context, pool *pgxpool.Pool, m Reference
 }
 
 // insertReferenceChangeTx appends one entry to the reference_change log.
-func insertReferenceChangeTx(ctx context.Context, q Querier, c ReferenceChange) (*ReferenceChange, error) {
+func insertReferenceChangeTx(ctx context.Context, q sqlkit.Querier, c ReferenceChange) (*ReferenceChange, error) {
 	rows, err := q.Query(ctx, insertReferenceChangeSQL, pgx.NamedArgs{
 		"catalogue":     c.Catalogue,
 		"code":          c.Code,
@@ -179,10 +181,10 @@ func insertReferenceChangeTx(ctx context.Context, q Querier, c ReferenceChange) 
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[ReferenceChange])
 }
 
-// MapReferenceConflict translates a duplicate code into ErrConflict.
+// MapReferenceConflict translates a duplicate code into apperr.ErrConflict.
 func MapReferenceConflict(err error, catalogue, code string) error {
-	if _, ok := PgErrorWithCode(err, PgUniqueViolation); ok {
-		return fmt.Errorf("%w: %s %q already exists", ErrConflict, catalogue, code)
+	if _, ok := sqlkit.PgErrorWithCode(err, sqlkit.PgUniqueViolation); ok {
+		return fmt.Errorf("%w: %s %q already exists", apperr.ErrConflict, catalogue, code)
 	}
 	return err
 }
@@ -202,14 +204,14 @@ func NormalizeOptionalReferenceText(field string, value **string, maxLen int, re
 }
 
 // CollectReferenceRow reads exactly one catalogue row from a Query result,
-// mapping no row to ErrNotFound.
+// mapping no row to apperr.ErrNotFound.
 func CollectReferenceRow[T any](rows pgx.Rows, err error) (*T, error) {
 	if err != nil {
 		return nil, err
 	}
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToAddrOfStructByNameLax[T])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return row, err
 }

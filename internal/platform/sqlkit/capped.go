@@ -1,4 +1,4 @@
-package core
+package sqlkit
 
 // MaxCountedTotal bounds the totals of searches and lists (GLD-053): at
 // production volume, counting every match of an unfiltered case search
@@ -16,7 +16,7 @@ const CountLimit = MaxCountedTotal + 1
 // early. The page (@limit, @offset) is read from those matches and projected
 // with columns over table aliased alias; every row carries total_count.
 func CappedPageSQL(match, columns, table, alias string, order SortOrder) string {
-	inner := sortOrderOf("", order)
+	inner := SortKeyOrder("", order)
 	return `
 WITH matched AS (
 ` + match + `
@@ -25,16 +25,7 @@ LIMIT @count_limit)
 SELECT ` + columns + `, (SELECT count(*) FROM matched) AS total_count
 FROM (SELECT id, sort_key FROM matched ORDER BY ` + inner + ` LIMIT @limit OFFSET @offset) m
 JOIN ` + table + ` ` + alias + ` ON ` + alias + `.id = m.id
-ORDER BY ` + sortOrderOf("m.", order) + `;`
-}
-
-// MetadataLateralSQL joins the governance of subject idExpr as rm (deleted_at,
-// confidentiality_level) for a CappedPageSQL match. A LATERAL subquery with
-// LIMIT cannot be flattened, so the scan follows the index on the sort key and
-// stops at the count limit, where a plain join let the planner hash-join every
-// subject first (GLD-053: 0.8 s → 0.05 s on the unfiltered case search).
-func MetadataLateralSQL(idExpr string) string {
-	return `CROSS JOIN LATERAL (SELECT r.deleted_at, r.confidentiality_level FROM record_metadata r WHERE r.subject_id = ` + idExpr + ` LIMIT 1) rm`
+ORDER BY ` + SortKeyOrder("m.", order) + `;`
 }
 
 // ScanWindow bounds the rows a WindowedPageSQL count examines.
@@ -48,7 +39,7 @@ const ScanWindow = 20000
 // the sort order only (windowMatch is match over that window), so it is a
 // lower bound when the table is larger (window_full, see CapWindowTotal).
 func WindowedPageSQL(match, windowMatch, windowTable, columns, table, alias string, order SortOrder) string {
-	inner := sortOrderOf("", order)
+	inner := SortKeyOrder("", order)
 	return `
 WITH page AS (
 ` + match + `
@@ -63,7 +54,7 @@ SELECT ` + columns + `, (SELECT n FROM counted) AS total_count,
        (SELECT count(*) FROM (SELECT 1 FROM ` + windowTable + ` LIMIT @scan_window) w) >= @scan_window AS window_full
 FROM page m
 JOIN ` + table + ` ` + alias + ` ON ` + alias + `.id = m.id
-ORDER BY ` + sortOrderOf("m.", order) + `;`
+ORDER BY ` + SortKeyOrder("m.", order) + `;`
 }
 
 // CapWindowTotal is CapTotal for a WindowedPageSQL query: when the window did
@@ -81,9 +72,9 @@ func CapWindowTotal(total int32, windowFull bool, offset, returned, limit int) (
 	return total, true
 }
 
-// sortOrderOf orders on sort_key (NULL last) then id, in the same
+// SortKeyOrder orders on sort_key (NULL last) then id, in the same
 // direction, the columns qualified by prefix.
-func sortOrderOf(prefix string, order SortOrder) string {
+func SortKeyOrder(prefix string, order SortOrder) string {
 	id := " ASC"
 	if order.Desc {
 		id = " DESC"

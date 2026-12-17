@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // countUserEvents counts the audit events of one type on a USER subject.
@@ -118,11 +119,11 @@ func TestRegisterUser(t *testing.T) {
 	if ev.EventType != "USER_PREREGISTERED" || ev.ActorUserID != testOperator || ev.Reason != "arrivée" {
 		t.Fatalf("pre-registration event: %+v", ev)
 	}
-	if _, _, err := env.coreSvc.RegisterUser(env.ctx, in); !errors.Is(err, core.ErrConflict) {
+	if _, _, err := env.coreSvc.RegisterUser(env.ctx, in); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("a known user is refused: %v", err)
 	}
 	for _, bad := range []string{"abc", "0", "-3", ""} {
-		if _, _, err := env.coreSvc.RegisterUser(env.ctx, core.RegisterUserInput{UserID: bad, DisplayName: "X", Reason: "r", OperatorID: testOperator}); !errors.Is(err, core.ErrInvalidInput) {
+		if _, _, err := env.coreSvc.RegisterUser(env.ctx, core.RegisterUserInput{UserID: bad, DisplayName: "X", Reason: "r", OperatorID: testOperator}); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("user id %q must be refused: %v", bad, err)
 		}
 	}

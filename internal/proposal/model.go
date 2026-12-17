@@ -9,6 +9,7 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -61,7 +62,7 @@ func (p RelationshipPayload) other(caseID uuid.UUID) (uuid.UUID, error) {
 	case p.TargetID == caseID && p.SourceID != caseID:
 		return p.SourceID, nil
 	default:
-		return uuid.Nil, fmt.Errorf("%w: one end of the proposed link must be the case, the other another subject", core.ErrInvalidInput)
+		return uuid.Nil, fmt.Errorf("%w: one end of the proposed link must be the case, the other another subject", apperr.ErrInvalidInput)
 	}
 }
 
@@ -148,7 +149,7 @@ func (c Content) payload() any {
 func (c Content) ToMap() (map[string]any, error) {
 	payload := c.payload()
 	if payload == nil {
-		return nil, fmt.Errorf("%w: a proposal holds exactly one payload", core.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: a proposal holds exactly one payload", apperr.ErrInvalidInput)
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -182,7 +183,7 @@ func ContentFromMap(kind core.AIActionKind, m map[string]any) (Content, error) {
 		c.Timeline = &TimelineTrace{}
 		err = json.Unmarshal(encoded, c.Timeline)
 	default:
-		return Content{}, fmt.Errorf("%w: unknown proposal kind %d", core.ErrInvalidInput, kind)
+		return Content{}, fmt.Errorf("%w: unknown proposal kind %d", apperr.ErrInvalidInput, kind)
 	}
 	if err != nil {
 		return Content{}, fmt.Errorf("read the proposal: %w", err)

@@ -10,6 +10,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core/coretest"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 // TestReferenceAdministrationRequiresAdmin checks that writing reference data
@@ -52,7 +53,7 @@ func TestValidateReferenceCode(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"", "A", "lower", "1ABC", "A-B", "A B"} {
-		if err := core.ValidateReferenceCode(bad); !errors.Is(err, core.ErrInvalidInput) {
+		if err := core.ValidateReferenceCode(bad); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatalf("%q: want ErrInvalidInput, got %v", bad, err)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/casefile"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // searchSubjects runs a global search and returns the groups by kind.
@@ -138,11 +139,11 @@ func TestListFilters(t *testing.T) {
 	if res := cases(casefile.SearchFilter{Record: core.RecordFilter{CreatedBy: testOperator}}); res.TotalSize != 1 || res.Cases[0].ID != mine.ID {
 		t.Fatalf("the creator filter keeps the operator's case only: %d", res.TotalSize)
 	}
-	created, _ := core.ParseDateRange(today, today)
+	created, _ := sqlkit.ParseDateRange(today, today)
 	if res := cases(casefile.SearchFilter{Record: core.RecordFilter{Created: created}}); res.TotalSize != 2 {
 		t.Fatalf("both cases were created today: %d", res.TotalSize)
 	}
-	before, _ := core.ParseDateRange("", yesterday)
+	before, _ := sqlkit.ParseDateRange("", yesterday)
 	if res := cases(casefile.SearchFilter{Record: core.RecordFilter{Created: before}}); res.TotalSize != 0 {
 		t.Fatalf("no case was created before today: %d", res.TotalSize)
 	}
@@ -160,7 +161,7 @@ func TestListFilters(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create document: %v", err)
 	}
-	documents := func(r core.DateRange) int32 {
+	documents := func(r sqlkit.DateRange) int32 {
 		t.Helper()
 		res, err := env.docSvc.Search(env.ctx, document.SearchFilter{Query: token, Viewer: operator, Official: r})
 		if err != nil {
@@ -168,8 +169,8 @@ func TestListFilters(t *testing.T) {
 		}
 		return res.TotalSize
 	}
-	in2001, _ := core.ParseDateRange("2001-01-01", "2001-05-04")
-	after, _ := core.ParseDateRange("2001-05-05", "")
+	in2001, _ := sqlkit.ParseDateRange("2001-01-01", "2001-05-04")
+	after, _ := sqlkit.ParseDateRange("2001-05-05", "")
 	if documents(in2001) != 1 || documents(after) != 0 {
 		t.Fatalf("the official date filter keeps its bounds: %d %d", documents(in2001), documents(after))
 	}

@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // PostgresRepository implements Repository with pgx. Row scanning uses pgx named
@@ -23,7 +25,7 @@ type PostgresRepository struct {
 // NewPostgresRepository builds a PostgresRepository from a connection pool. A nil logger falls back to slog.Default.
 func NewPostgresRepository(pool *pgxpool.Pool, log *slog.Logger) (*PostgresRepository, error) {
 	if pool == nil {
-		return nil, fmt.Errorf("%w: PostgreSQL pool is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: PostgreSQL pool is required", apperr.ErrInvalidInput)
 	}
 	if log == nil {
 		log = slog.Default()
@@ -210,7 +212,7 @@ func (r *PostgresRepository) UnlinkSubjects(ctx context.Context, relationshipID 
 func (r *PostgresRepository) EndRelationship(ctx context.Context, in EndInput) (*SubjectRelationship, *AuditEvent, error) {
 	var rel *SubjectRelationship
 	var ev *AuditEvent
-	err := InTx(ctx, r.pool, "end relationship", func(tx pgx.Tx) error {
+	err := sqlkit.InTx(ctx, r.pool, "end relationship", func(tx pgx.Tx) error {
 		var err error
 		rel, ev, err = EndRelationshipTx(ctx, tx, in)
 		return err
@@ -225,18 +227,18 @@ func (r *PostgresRepository) EndRelationship(ctx context.Context, in EndInput) (
 }
 
 // lockOpenRelationshipTx locks the edge and checks it can be ended: it must
-// exist, not be unlinked (ErrNotFound) and have no end yet (ErrInvalidState).
-// An explicit end before the start of validity is ErrInvalidInput.
-func lockOpenRelationshipTx(ctx context.Context, q Querier, in EndInput) (*SubjectRelationship, error) {
+// exist, not be unlinked (apperr.ErrNotFound) and have no end yet (apperr.ErrInvalidState).
+// An explicit end before the start of validity is apperr.ErrInvalidInput.
+func lockOpenRelationshipTx(ctx context.Context, q sqlkit.Querier, in EndInput) (*SubjectRelationship, error) {
 	rel, err := lockRelationshipTx(ctx, q, in.RelationshipID)
 	if err != nil {
 		return nil, err
 	}
 	switch {
 	case rel.ValidTo != nil:
-		return nil, fmt.Errorf("%w: the relationship already ended at %s", ErrInvalidState, rel.ValidTo.UTC().Format(time.RFC3339))
+		return nil, fmt.Errorf("%w: the relationship already ended at %s", apperr.ErrInvalidState, rel.ValidTo.UTC().Format(time.RFC3339))
 	case in.ValidTo != nil && rel.ValidFrom != nil && in.ValidTo.Before(*rel.ValidFrom):
-		return nil, fmt.Errorf("%w: valid_to precedes valid_from", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: valid_to precedes valid_from", apperr.ErrInvalidInput)
 	}
 	return rel, nil
 }
@@ -258,7 +260,7 @@ func LinkedEvent(in LinkInput, rel *SubjectRelationship) AuditEvent {
 
 // EndRelationshipTx ends an open relationship (valid_to, kept as history) and
 // writes RELATIONSHIP_ENDED on its source subject using q.
-func EndRelationshipTx(ctx context.Context, q Querier, in EndInput) (*SubjectRelationship, *AuditEvent, error) {
+func EndRelationshipTx(ctx context.Context, q sqlkit.Querier, in EndInput) (*SubjectRelationship, *AuditEvent, error) {
 	current, err := lockOpenRelationshipTx(ctx, q, in)
 	if err != nil {
 		return nil, nil, err
@@ -293,8 +295,8 @@ func EndRelationshipTx(ctx context.Context, q Querier, in EndInput) (*SubjectRel
 }
 
 // lockRelationshipTx locks a relationship that is not soft-deleted (ended ones
-// included); an unknown or unlinked one is ErrNotFound.
-func lockRelationshipTx(ctx context.Context, q Querier, id uuid.UUID) (*SubjectRelationship, error) {
+// included); an unknown or unlinked one is apperr.ErrNotFound.
+func lockRelationshipTx(ctx context.Context, q sqlkit.Querier, id uuid.UUID) (*SubjectRelationship, error) {
 	rows, err := q.Query(ctx, getRelationshipForUpdateSQL, pgx.NamedArgs{"id": id})
 	if err != nil {
 		return nil, fmt.Errorf("lock relationship: %w", err)
@@ -304,16 +306,16 @@ func lockRelationshipTx(ctx context.Context, q Querier, id uuid.UUID) (*SubjectR
 		return nil, mapNotFound(err)
 	}
 	if rel.DeletedAt != nil {
-		return nil, ErrNotFound
+		return nil, apperr.ErrNotFound
 	}
 	return rel, nil
 }
 
 // mapValidityOrder translates the validity-order CHECK violation (the default
-// end, now, precedes a future valid_from) into ErrInvalidInput.
+// end, now, precedes a future valid_from) into apperr.ErrInvalidInput.
 func mapValidityOrder(err error) error {
-	if _, ok := PgErrorWithCode(err, PgCheckViolation); ok {
-		return fmt.Errorf("%w: valid_to precedes valid_from", ErrInvalidInput)
+	if _, ok := sqlkit.PgErrorWithCode(err, sqlkit.PgCheckViolation); ok {
+		return fmt.Errorf("%w: valid_to precedes valid_from", apperr.ErrInvalidInput)
 	}
 	return fmt.Errorf("end relationship: %w", err)
 }
@@ -326,14 +328,14 @@ func (r *PostgresRepository) AppendAuditEvent(ctx context.Context, ev AuditEvent
 // relationshipListRow adds the window total to the base relationship columns for search scanning.
 type relationshipListRow struct {
 	SubjectRelationship
-	// TotalSize is the capped count of the matches (core.CappedPageSQL), repeated on every row.
+	// TotalSize is the capped count of the matches (sqlkit.CappedPageSQL), repeated on every row.
 	TotalSize int32 `db:"total_count"`
 }
 
 // ListRelationships returns a sorted page of the relationships of a subject, hydrated with subject refs and types.
 func (r *PostgresRepository) ListRelationships(ctx context.Context, filter RelationshipFilter) (RelationshipResult, error) {
-	rows, err := r.pool.Query(ctx, SortedQuery(listRelationshipsSQL, filter.Sort, defaultRelationshipSort), filter.Viewer.AddTo(pgx.NamedArgs{
-		"count_limit":            CountLimit,
+	rows, err := r.pool.Query(ctx, sqlkit.SortedQuery(listRelationshipsSQL, filter.Sort, defaultRelationshipSort), filter.Viewer.AddTo(pgx.NamedArgs{
+		"count_limit":            sqlkit.CountLimit,
 		"subject_id":             filter.SubjectID,
 		"outgoing":               filter.Outgoing || filter.BothDirections,
 		"incoming":               !filter.Outgoing || filter.BothDirections,
@@ -367,7 +369,7 @@ func (r *PostgresRepository) ListRelationships(ctx context.Context, filter Relat
 			return RelationshipResult{}, err
 		}
 	}
-	result.TotalSize, result.TotalCapped = CapTotal(result.TotalSize)
+	result.TotalSize, result.TotalCapped = sqlkit.CapTotal(result.TotalSize)
 	return result, nil
 }
 
@@ -467,22 +469,22 @@ func (r *PostgresRepository) ListAuditEvents(ctx context.Context, filter AuditFi
 	return result, nil
 }
 
-// mapNotFound translates pgx.ErrNoRows to the domain ErrNotFound.
+// mapNotFound translates pgx.ErrNoRows to the domain apperr.ErrNotFound.
 func mapNotFound(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return apperr.ErrNotFound
 	}
 	return err
 }
 
-// mapConflict translates a unique-violation into ErrConflict and a foreign-key violation into ErrNotFound.
+// mapConflict translates a unique-violation into apperr.ErrConflict and a foreign-key violation into apperr.ErrNotFound.
 func mapConflict(err error) error {
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
-		case PgUniqueViolation:
-			return fmt.Errorf("%w: an open relationship of this type already links the subjects", ErrConflict)
-		case PgForeignKeyViolation:
-			return fmt.Errorf("%w: referenced subject or type does not exist", ErrNotFound)
+		case sqlkit.PgUniqueViolation:
+			return fmt.Errorf("%w: an open relationship of this type already links the subjects", apperr.ErrConflict)
+		case sqlkit.PgForeignKeyViolation:
+			return fmt.Errorf("%w: referenced subject or type does not exist", apperr.ErrNotFound)
 		}
 	}
 	return err

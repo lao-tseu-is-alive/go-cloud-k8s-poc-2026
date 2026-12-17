@@ -7,12 +7,13 @@ import (
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
 // subjectAccessLog lists the access log of one subject, newest first, as seen by viewer.
 func subjectAccessLog(t *testing.T, env *testEnv, subject uuid.UUID, viewer core.Viewer) []*core.AccessAuditEvent {
 	t.Helper()
-	res, err := env.coreSvc.ListAccessAudit(env.ctx, core.AccessAuditFilter{Viewer: viewer, SubjectID: &subject, Limit: core.MaxPageSize})
+	res, err := env.coreSvc.ListAccessAudit(env.ctx, core.AccessAuditFilter{Viewer: viewer, SubjectID: &subject, Limit: sqlkit.MaxPageSize})
 	if err != nil {
 		t.Fatalf("list accesses: %v", err)
 	}
