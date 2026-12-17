@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // ConnectServer exposes Service through the generated AccessService contract.
@@ -37,7 +38,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "access", err)
+	return rpckit.ToConnectError(s.log, "access", err)
 }
 
 // caller returns the authenticated operator id for scope.
@@ -55,7 +56,7 @@ func (s *ConnectServer) GetMyAccess(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +73,7 @@ func (s *ConnectServer) ListGrants(ctx context.Context, req *connect.Request[goe
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func (s *ConnectServer) SetGrant(ctx context.Context, req *connect.Request[goela
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +115,7 @@ func (s *ConnectServer) RevokeGrant(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.GrantId)
+	id, err := rpckit.ParseUUID(req.Msg.GrantId)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +146,7 @@ func (s *ConnectServer) ListGroups(ctx context.Context, req *connect.Request[goe
 // GetGroup reads a group and its members; the read is in the group's access
 // log, allowed or refused (AuditedRead, GLD-089).
 func (s *ConnectServer) GetGroup(ctx context.Context, req *connect.Request[goelandv1.GetGroupRequest]) (*connect.Response[goelandv1.GetGroupResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +186,7 @@ func (s *ConnectServer) UpdateGroup(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +204,7 @@ func (s *ConnectServer) ArchiveGroup(ctx context.Context, req *connect.Request[g
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +221,7 @@ func (s *ConnectServer) AddGroupMember(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.GroupId)
+	id, err := rpckit.ParseUUID(req.Msg.GroupId)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +238,7 @@ func (s *ConnectServer) RemoveGroupMember(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.GroupId)
+	id, err := rpckit.ParseUUID(req.Msg.GroupId)
 	if err != nil {
 		return nil, err
 	}

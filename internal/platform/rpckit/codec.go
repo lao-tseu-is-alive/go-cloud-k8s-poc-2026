@@ -1,4 +1,4 @@
-package core
+package rpckit
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ import (
 // field (say, a typo inside initialGovernance) would otherwise be dropped in
 // silence and the request applied without it. The SPA ships with the server,
 // so there is no older or newer client to stay lenient for. Unknown query
-// parameters answer 400 too (GLD-043, cmd/goeland-server).
+// parameters answer 400 too (GLD-043, internal/platform/httpserver).
 
 // StrictJSONOption makes a Connect handler refuse JSON bodies with unknown
 // fields (INVALID_ARGUMENT). Every module adds it to its handler options.

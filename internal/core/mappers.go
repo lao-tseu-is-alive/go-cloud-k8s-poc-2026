@@ -5,6 +5,7 @@ import (
 	"time"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -109,7 +110,7 @@ func DomainRecordMetadataToProto(md *RecordMetadata) *goelandv1.RecordMetadata {
 		DeletedAt:            TimestampPtrOrNil(md.DeletedAt),
 		DeletedBy:            md.DeletedBy,
 		OwnerUserId:          md.OwnerUserID,
-		OwnerOrgId:           UUIDPtrString(md.OwnerOrgID),
+		OwnerOrgId:           rpckit.UUIDPtrString(md.OwnerOrgID),
 		ConfidentialityLevel: md.ConfidentialityLevel,
 		Version:              md.Version,
 		IsLocked:             md.IsLocked,
@@ -136,12 +137,12 @@ func DomainAuditEventToProto(ev *AuditEvent) *goelandv1.AuditEvent {
 		EventType:     ev.EventType,
 		ActorUserId:   ev.ActorUserID,
 		OccurredAt:    TimestampOrNil(ev.OccurredAt),
-		BeforeState:   StructFromMap(ev.BeforeState),
-		AfterState:    StructFromMap(ev.AfterState),
+		BeforeState:   rpckit.StructFromMap(ev.BeforeState),
+		AfterState:    rpckit.StructFromMap(ev.AfterState),
 		Reason:        ev.Reason,
 		CorrelationId: correlation,
 		RequestId:     ev.RequestID,
-		Metadata:      StructFromMap(ev.Metadata),
+		Metadata:      rpckit.StructFromMap(ev.Metadata),
 	}
 }
 
@@ -324,8 +325,8 @@ func DomainReferenceChangeToProto(c *ReferenceChange) *goelandv1.ReferenceChange
 		EventType:   c.EventType,
 		ActorUserId: c.ActorUserID,
 		OccurredAt:  TimestampOrNil(c.OccurredAt),
-		BeforeState: StructFromMap(c.BeforeState),
-		AfterState:  StructFromMap(c.AfterState),
+		BeforeState: rpckit.StructFromMap(c.BeforeState),
+		AfterState:  rpckit.StructFromMap(c.AfterState),
 		Reason:      c.Reason,
 	}
 }
@@ -368,4 +369,25 @@ func OutboxStatusToProto(s OutboxStatus, retention time.Duration) *goelandv1.Get
 		out.RecentFailed = append(out.RecentFailed, OutboxEventToProto(e))
 	}
 	return out
+}
+
+// ApplyInitialGovernance copies the governance fields a create request may set
+// (owner, owning unit, confidentiality, retention, metadata) into dst; nil
+// leaves dst as is. The operator is never taken from the request. A malformed
+// owning unit id is a Connect InvalidArgument error.
+func ApplyInitialGovernance(dst *CreateSubjectInput, gov *goelandv1.RecordMetadata) error {
+	if gov == nil {
+		return nil
+	}
+	ownerOrgID, err := rpckit.OptionalUUID(gov.OwnerOrgId)
+	if err != nil {
+		return err
+	}
+	dst.OwnerUserID = gov.OwnerUserId
+	dst.OwnerOrgID = ownerOrgID
+	dst.ConfidentialityLevel = gov.ConfidentialityLevel
+	dst.RetentionUntil = gov.RetentionUntil
+	dst.SortFinal = gov.SortFinal
+	dst.Metadata = gov.Metadata
+	return nil
 }

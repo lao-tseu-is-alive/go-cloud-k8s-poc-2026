@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // The citizen's notifications (GLD-102): its own rows only, on the requests it
@@ -47,7 +47,7 @@ func (s *ConnectServer) MarkMyPortalNotificationsRead(ctx context.Context, req *
 	}
 	ids := make([]uuid.UUID, 0, len(req.Msg.Ids))
 	for _, raw := range req.Msg.Ids {
-		id, err := core.ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}

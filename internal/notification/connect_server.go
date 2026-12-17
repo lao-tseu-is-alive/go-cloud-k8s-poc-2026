@@ -11,6 +11,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // ConnectServer exposes Service through the generated NotificationService contract.
@@ -38,7 +39,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "notification", err)
+	return rpckit.ToConnectError(s.log, "notification", err)
 }
 
 // reader authenticates an employee and resolves its READ filter.
@@ -73,7 +74,7 @@ func (s *ConnectServer) MarkNotificationsRead(ctx context.Context, req *connect.
 	}
 	ids := make([]uuid.UUID, 0, len(req.Msg.Ids))
 	for _, raw := range req.Msg.Ids {
-		id, err := core.ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -120,7 +121,7 @@ func (s *ConnectServer) ListMyNotificationSubscriptions(ctx context.Context, req
 	}
 	var caseID *uuid.UUID
 	if req.Msg.CaseId != "" {
-		id, err := core.ParseUUID(req.Msg.CaseId)
+		id, err := rpckit.ParseUUID(req.Msg.CaseId)
 		if err != nil {
 			return nil, err
 		}
@@ -145,7 +146,7 @@ func (s *ConnectServer) SetMyNotificationSubscription(ctx context.Context, req *
 	}
 	in := SubscriptionInput{CaseTypeCode: req.Msg.GetCaseTypeCode(), Events: SubscriptionEventsFromProto(req.Msg.Events)}
 	if raw := req.Msg.GetCaseId(); raw != "" {
-		id, err := core.ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -164,7 +165,7 @@ func (s *ConnectServer) DeleteMyNotificationSubscription(ctx context.Context, re
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -46,11 +47,11 @@ func (s *ConnectServer) CreateDocument(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("official_date must be an ISO date (YYYY-MM-DD)"))
 	}
-	blobID, err := core.OptionalUUID(msg.ContentBlobId)
+	blobID, err := rpckit.OptionalUUID(msg.ContentBlobId)
 	if err != nil {
 		return nil, err
 	}
-	linkCase, err := core.OptionalUUID(msg.LinkToCaseId)
+	linkCase, err := rpckit.OptionalUUID(msg.LinkToCaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +68,7 @@ func (s *ConnectServer) CreateDocument(ctx context.Context, req *connect.Request
 		IsRecord:         msg.IsRecord,
 		Language:         msg.Language,
 		PageCount:        msg.PageCount,
-		Metadata:         core.StructToMap(msg.Metadata),
+		Metadata:         rpckit.StructToMap(msg.Metadata),
 		OperatorID:       core.OperatorID(user),
 		LinkToCaseID:     linkCase,
 	}
@@ -91,7 +92,7 @@ func (s *ConnectServer) CreateDocument(ctx context.Context, req *connect.Request
 
 // AddDocumentVersion appends a new current version to a document.
 func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Request[goelandv1.AddDocumentVersionRequest]) (*connect.Response[goelandv1.AddDocumentVersionResponse], error) {
-	id, err := core.ParseUUID(req.Msg.DocumentId)
+	id, err := rpckit.ParseUUID(req.Msg.DocumentId)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +100,7 @@ func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	blobID, err := core.OptionalUUID(req.Msg.ContentBlobId)
+	blobID, err := rpckit.OptionalUUID(req.Msg.ContentBlobId)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Req
 		IsFinal:       req.Msg.IsFinal,
 		IsRecord:      req.Msg.IsRecord,
 		PageCount:     req.Msg.PageCount,
-		Metadata:      core.StructToMap(req.Msg.Metadata),
+		Metadata:      rpckit.StructToMap(req.Msg.Metadata),
 		OperatorID:    core.OperatorID(user),
 		Reason:        req.Msg.Reason,
 	})
@@ -124,7 +125,7 @@ func (s *ConnectServer) AddDocumentVersion(ctx context.Context, req *connect.Req
 
 // ListDocumentVersions lists the versions of a document, newest first.
 func (s *ConnectServer) ListDocumentVersions(ctx context.Context, req *connect.Request[goelandv1.ListDocumentVersionsRequest]) (*connect.Response[goelandv1.ListDocumentVersionsResponse], error) {
-	id, err := core.ParseUUID(req.Msg.DocumentId)
+	id, err := rpckit.ParseUUID(req.Msg.DocumentId)
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +145,7 @@ func (s *ConnectServer) ListDocumentVersions(ctx context.Context, req *connect.R
 
 // GetDocument retrieves a document with optional relationships + audit.
 func (s *ConnectServer) GetDocument(ctx context.Context, req *connect.Request[goelandv1.GetDocumentRequest]) (*connect.Response[goelandv1.GetDocumentResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +181,7 @@ func (s *ConnectServer) GetDocument(ctx context.Context, req *connect.Request[go
 
 // UpdateDocumentMetadata updates mutable metadata (respects locking).
 func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect.Request[goelandv1.UpdateDocumentMetadataRequest]) (*connect.Response[goelandv1.UpdateDocumentMetadataResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +198,7 @@ func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect
 		Description:     req.Msg.Description,
 		OfficialDate:    officialDate,
 		Language:        req.Msg.Language,
-		Metadata:        core.StructToMap(req.Msg.Metadata),
+		Metadata:        rpckit.StructToMap(req.Msg.Metadata),
 		OperatorID:      core.OperatorID(user),
 		Reason:          req.Msg.Reason,
 		ExpectedVersion: req.Msg.ExpectedVersion,
@@ -213,7 +214,7 @@ func (s *ConnectServer) UpdateDocumentMetadata(ctx context.Context, req *connect
 
 // FinalizeDocument marks a document final and optionally locks it.
 func (s *ConnectServer) FinalizeDocument(ctx context.Context, req *connect.Request[goelandv1.FinalizeDocumentRequest]) (*connect.Response[goelandv1.FinalizeDocumentResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +236,7 @@ func (s *ConnectServer) FinalizeDocument(ctx context.Context, req *connect.Reque
 // comparison (it does not read bytes from storage; VerifyDocumentContent does).
 // See Service.Verify. It runs under the read scope precisely because it writes nothing.
 func (s *ConnectServer) VerifyDocumentIntegrity(ctx context.Context, req *connect.Request[goelandv1.VerifyDocumentIntegrityRequest]) (*connect.Response[goelandv1.VerifyDocumentIntegrityResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -260,11 +261,11 @@ func (s *ConnectServer) VerifyDocumentIntegrity(ctx context.Context, req *connec
 // content's verified_at and an audit event, and READ on the document: it
 // discloses nothing a reader cannot already download.
 func (s *ConnectServer) VerifyDocumentContent(ctx context.Context, req *connect.Request[goelandv1.VerifyDocumentContentRequest]) (*connect.Response[goelandv1.VerifyDocumentContentResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
-	versionID, err := core.OptionalUUID(req.Msg.VersionId)
+	versionID, err := rpckit.OptionalUUID(req.Msg.VersionId)
 	if err != nil {
 		return nil, err
 	}
@@ -289,11 +290,11 @@ func (s *ConnectServer) SearchDocuments(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	caseID, err := core.OptionalUUID(req.Msg.CaseId)
+	caseID, err := rpckit.OptionalUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
-	thingID, err := core.OptionalUUID(req.Msg.ThingId)
+	thingID, err := rpckit.OptionalUUID(req.Msg.ThingId)
 	if err != nil {
 		return nil, err
 	}
@@ -344,7 +345,7 @@ func (s *ConnectServer) SearchDocuments(ctx context.Context, req *connect.Reques
 
 // LinkDocument creates a typed relationship from a document to another subject.
 func (s *ConnectServer) LinkDocument(ctx context.Context, req *connect.Request[goelandv1.LinkDocumentRequest]) (*connect.Response[goelandv1.LinkDocumentResponse], error) {
-	docID, err := core.ParseUUID(req.Msg.DocumentId)
+	docID, err := rpckit.ParseUUID(req.Msg.DocumentId)
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +353,7 @@ func (s *ConnectServer) LinkDocument(ctx context.Context, req *connect.Request[g
 	if err != nil {
 		return nil, err
 	}
-	targetID, err := core.ParseUUID(req.Msg.TargetSubjectId)
+	targetID, err := rpckit.ParseUUID(req.Msg.TargetSubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +375,7 @@ func (s *ConnectServer) LinkDocument(ctx context.Context, req *connect.Request[g
 
 // DeleteDocument logically deletes a document.
 func (s *ConnectServer) DeleteDocument(ctx context.Context, req *connect.Request[goelandv1.DeleteDocumentRequest]) (*connect.Response[goelandv1.DeleteDocumentResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -410,7 +411,7 @@ func (s *ConnectServer) ListDocumentTypes(ctx context.Context, req *connect.Requ
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "document", err)
+	return rpckit.ToConnectError(s.log, "document", err)
 }
 
 // CreateDocumentType adds a document type (administrators only).

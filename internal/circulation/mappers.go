@@ -5,6 +5,7 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // DomainToProto converts a circulation (with its recipients) at now, which
@@ -51,14 +52,14 @@ func RecipientToProto(rec *Recipient, c *Circulation) *goelandv1.CirculationReci
 	out := &goelandv1.CirculationRecipient{
 		Id:                rec.ID.String(),
 		Step:              rec.Step,
-		AssigneeOrgUnitId: core.UUIDPtrString(rec.AssigneeOrgUnitID),
+		AssigneeOrgUnitId: rpckit.UUIDPtrString(rec.AssigneeOrgUnitID),
 		AssigneeLabel:     rec.AssigneeLabel,
-		TaskId:            core.UUIDPtrString(rec.TaskID),
+		TaskId:            rpckit.UUIDPtrString(rec.TaskID),
 		Awaiting:          rec.Awaiting(c),
 		ResponseText:      rec.ResponseText,
 		RespondedAt:       core.TimestampPtrOrNil(rec.RespondedAt),
 		RespondedBy:       rec.RespondedBy,
-		ResponseEntryId:   core.UUIDPtrString(rec.ResponseEntryID),
+		ResponseEntryId:   rpckit.UUIDPtrString(rec.ResponseEntryID),
 	}
 	if rec.AssigneeUserID != nil {
 		out.AssigneeUserId = *rec.AssigneeUserID

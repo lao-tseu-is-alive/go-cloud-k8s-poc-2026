@@ -5,6 +5,7 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // TypeToProto converts a task type to its proto representation; nil stays nil.
@@ -36,7 +37,7 @@ func DomainToProto(t *Task, now time.Time) *goelandv1.Task {
 		Origin:             goelandv1.TaskOrigin(t.Origin),
 		OriginRef:          t.OriginRef,
 		AssigneeUserId:     stringValue(t.AssigneeUserID),
-		AssigneeOrgUnitId:  core.UUIDPtrString(t.AssigneeOrgUnitID),
+		AssigneeOrgUnitId:  rpckit.UUIDPtrString(t.AssigneeOrgUnitID),
 		AssigneeLabel:      t.AssigneeLabel,
 		DueAt:              core.TimestampPtrOrNil(t.DueAt),
 		Overdue:            t.Overdue(now),
@@ -70,7 +71,7 @@ func AssignmentToProto(a *Assignment) *goelandv1.TaskAssignment {
 	return &goelandv1.TaskAssignment{
 		Id:                a.ID.String(),
 		AssigneeUserId:    stringValue(a.AssigneeUserID),
-		AssigneeOrgUnitId: core.UUIDPtrString(a.AssigneeOrgUnitID),
+		AssigneeOrgUnitId: rpckit.UUIDPtrString(a.AssigneeOrgUnitID),
 		AssigneeLabel:     a.AssigneeLabel,
 		AssignedAt:        core.TimestampOrNil(a.AssignedAt),
 		AssignedBy:        a.AssignedBy,

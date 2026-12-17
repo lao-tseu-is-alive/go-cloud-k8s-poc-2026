@@ -9,6 +9,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/circulation"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // DomainToProto maps a proposal to its wire form.
@@ -108,7 +109,7 @@ func TaskFromProto(in *goelandv1.TaskProposal) (*TaskPayload, error) {
 	if in == nil {
 		return nil, fmt.Errorf("%w: the task is required", apperr.ErrInvalidInput)
 	}
-	unit, err := core.OptionalUUID(in.AssigneeOrgUnitId)
+	unit, err := rpckit.OptionalUUID(in.AssigneeOrgUnitId)
 	if err != nil {
 		return nil, err
 	}
@@ -125,11 +126,11 @@ func RelationshipFromProto(in *goelandv1.RelationshipProposal) (*RelationshipPay
 	if in == nil {
 		return nil, fmt.Errorf("%w: the link is required", apperr.ErrInvalidInput)
 	}
-	source, err := core.ParseUUID(in.SourceSubjectId)
+	source, err := rpckit.ParseUUID(in.SourceSubjectId)
 	if err != nil {
 		return nil, err
 	}
-	target, err := core.ParseUUID(in.TargetSubjectId)
+	target, err := rpckit.ParseUUID(in.TargetSubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +139,7 @@ func RelationshipFromProto(in *goelandv1.RelationshipProposal) (*RelationshipPay
 
 // AnswerFromProto reads a proposed circulation answer.
 func AnswerFromProto(recipientID string, response goelandv1.CirculationResponse, text string) (*AnswerPayload, error) {
-	id, err := core.ParseUUID(recipientID)
+	id, err := rpckit.ParseUUID(recipientID)
 	if err != nil {
 		return nil, err
 	}

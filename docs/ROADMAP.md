@@ -44,7 +44,7 @@ zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open 
 
 - [ ] **GLD-062 — Connect v2 migration**: Vanguard 0.5 and `connectrpc.com/validate` 0.9 (Dependabot
   #1, October 2026) build on `connectrpc.com/connect/v2`, while every handler uses Connect v1; the
-  strict JSON codec (`core.NewStrictJSONCodec`) no longer compiles against `vanguard.RESTCodec`.
+  strict JSON codec (`rpckit.NewStrictJSONCodec`) no longer compiles against `vanguard.RESTCodec`.
   Move the handlers, interceptors and codecs to Connect v2 together once v2 has settled (released
   2026-10-07), with the §50 scenario and API surface tests as the safety net. Dependabot ignores
   those two modules' minors until then.
@@ -56,7 +56,8 @@ under `internal/` with enforced layers, the mail sender as `goeland-server notif
 `cmd/goeland-server` over `internal/app`. `core` remains too large:
 
 - [~] **GLD-116 — `core` without its leaf toolkits** (after GLD-115; step 1, the sentinel errors
-  in `internal/platform/apperr` and the SQL kit in `internal/platform/sqlkit`, done): the outbox (events and
+  in `internal/platform/apperr` and the SQL kit in `internal/platform/sqlkit`, and step 2, the RPC
+  kit in `internal/platform/rpckit`, done): the outbox (events and
   worker), the RPC kit (strict JSON codec, error mapping, timeout interceptor, wire helpers) and
   the SQL kit (capped pages, sorting, text search, page tokens, batches) leave `core` for
   `internal/platform`; they depend on nothing of the domain, so no import cycle can appear.

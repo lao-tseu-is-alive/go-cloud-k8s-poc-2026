@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // ConnectServer exposes Service through the generated CaseExportService contract.
@@ -33,7 +34,7 @@ func NewConnectServer(service *Service, log *slog.Logger) (*ConnectServer, error
 // RequestCaseExport queues an export; the service checks MANAGE on the case
 // and records the request in the sensitive read audit.
 func (s *ConnectServer) RequestCaseExport(ctx context.Context, req *connect.Request[goelandv1.RequestCaseExportRequest]) (*connect.Response[goelandv1.RequestCaseExportResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +51,7 @@ func (s *ConnectServer) RequestCaseExport(ctx context.Context, req *connect.Requ
 
 // GetCaseExport returns an export to its requester or an administrator.
 func (s *ConnectServer) GetCaseExport(ctx context.Context, req *connect.Request[goelandv1.GetCaseExportRequest]) (*connect.Response[goelandv1.GetCaseExportResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +68,7 @@ func (s *ConnectServer) GetCaseExport(ctx context.Context, req *connect.Request[
 
 // ListCaseExports returns the caller's exports of a case (an administrator's: all).
 func (s *ConnectServer) ListCaseExports(ctx context.Context, req *connect.Request[goelandv1.ListCaseExportsRequest]) (*connect.Response[goelandv1.ListCaseExportsResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -88,5 +89,5 @@ func (s *ConnectServer) ListCaseExports(ctx context.Context, req *connect.Reques
 
 // mapError translates domain errors into Connect errors.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "case export", err)
+	return rpckit.ToConnectError(s.log, "case export", err)
 }

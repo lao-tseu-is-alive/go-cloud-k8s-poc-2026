@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -46,7 +47,7 @@ func (s *ConnectServer) CreateCase(ctx context.Context, req *connect.Request[goe
 		CaseTypeCode: msg.CaseTypeCode,
 		Title:        msg.Title,
 		Description:  msg.Description,
-		Metadata:     core.StructToMap(msg.Metadata),
+		Metadata:     rpckit.StructToMap(msg.Metadata),
 		BusinessRef:  core.BusinessRefRequestFromProto(msg.BusinessRef),
 		OperatorID:   core.OperatorID(user),
 	}
@@ -62,7 +63,7 @@ func (s *ConnectServer) CreateCase(ctx context.Context, req *connect.Request[goe
 
 // GetCase retrieves a case with optional relationships (both directions) and audit.
 func (s *ConnectServer) GetCase(ctx context.Context, req *connect.Request[goelandv1.GetCaseRequest]) (*connect.Response[goelandv1.GetCaseResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +99,7 @@ func (s *ConnectServer) GetCase(ctx context.Context, req *connect.Request[goelan
 
 // UpdateCase replaces the editable metadata of a case.
 func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goelandv1.UpdateCaseRequest]) (*connect.Response[goelandv1.UpdateCaseResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +110,7 @@ func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goe
 	c, ev, err := s.service.Update(ctx, id, UpdateInput{
 		Title:           req.Msg.Title,
 		Description:     req.Msg.Description,
-		Metadata:        core.StructToMap(req.Msg.Metadata),
+		Metadata:        rpckit.StructToMap(req.Msg.Metadata),
 		OperatorID:      core.OperatorID(user),
 		Reason:          req.Msg.Reason,
 		ExpectedVersion: req.Msg.ExpectedVersion,
@@ -122,7 +123,7 @@ func (s *ConnectServer) UpdateCase(ctx context.Context, req *connect.Request[goe
 
 // TransitionCase moves a case to another status.
 func (s *ConnectServer) TransitionCase(ctx context.Context, req *connect.Request[goelandv1.TransitionCaseRequest]) (*connect.Response[goelandv1.TransitionCaseResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +195,7 @@ func (s *ConnectServer) SearchCases(ctx context.Context, req *connect.Request[go
 
 // DeleteCase logically deletes a case.
 func (s *ConnectServer) DeleteCase(ctx context.Context, req *connect.Request[goelandv1.DeleteCaseRequest]) (*connect.Response[goelandv1.DeleteCaseResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +228,7 @@ func (s *ConnectServer) ListCaseTypes(ctx context.Context, req *connect.Request[
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "case", err)
+	return rpckit.ToConnectError(s.log, "case", err)
 }
 
 // CreateCaseType adds a case type (administrators only).
@@ -237,7 +238,7 @@ func (s *ConnectServer) CreateCaseType(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 	m := req.Msg
-	unit, err := core.OptionalUUID(m.ResponsibleOrgUnitId)
+	unit, err := rpckit.OptionalUUID(m.ResponsibleOrgUnitId)
 	if err != nil {
 		return nil, err
 	}
@@ -282,7 +283,7 @@ func portalUpdateFromProto(m *goelandv1.UpdateCaseTypeRequest) (PortalUpdate, er
 	if m.ResponsibleOrgUnitId != nil {
 		unit := uuid.Nil
 		if *m.ResponsibleOrgUnitId != "" {
-			id, err := core.ParseUUID(*m.ResponsibleOrgUnitId)
+			id, err := rpckit.ParseUUID(*m.ResponsibleOrgUnitId)
 			if err != nil {
 				return PortalUpdate{}, err
 			}

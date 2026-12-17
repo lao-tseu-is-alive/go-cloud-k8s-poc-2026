@@ -3,6 +3,7 @@ package orgunit
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // TypeToProto converts an org unit type to its proto representation; nil stays nil.
@@ -32,7 +33,7 @@ func DomainToProto(u *OrgUnit) *goelandv1.OrgUnit {
 		Label:             u.Label,
 		Description:       u.Description,
 		Email:             u.Email,
-		ParentId:          core.UUIDPtrString(u.ParentID),
+		ParentId:          rpckit.UUIDPtrString(u.ParentID),
 		DissolvedAt:       core.TimestampPtrOrNil(u.DissolvedAt),
 		DissolvedBy:       u.DissolvedBy,
 		DissolutionReason: u.DissolutionReason,
@@ -62,7 +63,7 @@ func NodesToProto(nodes []*Node) []*goelandv1.OrgUnitNode {
 			Abbreviation:    n.Abbreviation,
 			Label:           n.Label,
 			OrgUnitTypeCode: n.TypeCode,
-			ParentId:        core.UUIDPtrString(n.ParentID),
+			ParentId:        rpckit.UUIDPtrString(n.ParentID),
 			Dissolved:       n.Dissolved,
 		})
 	}

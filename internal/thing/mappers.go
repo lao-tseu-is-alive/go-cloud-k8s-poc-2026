@@ -3,6 +3,7 @@ package thing
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // TypeToProto converts a thing type to its proto representation.
@@ -31,7 +32,7 @@ func DomainToProto(t *Thing) *goelandv1.Thing {
 		AreaM2:          derefFloat(t.AreaM2),
 		AnchorE:         derefFloat(t.AnchorE),
 		AnchorN:         derefFloat(t.AnchorN),
-		Metadata:        core.StructFromMap(t.Metadata),
+		Metadata:        rpckit.StructFromMap(t.Metadata),
 		CreatedAt:       core.TimestampOrNil(t.CreatedAt),
 		CreatedBy:       t.CreatedBy,
 		UpdatedAt:       core.TimestampOrNil(t.UpdatedAt),

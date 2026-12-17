@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -77,7 +78,7 @@ func (s *ConnectServer) SearchOrgUnits(ctx context.Context, req *connect.Request
 
 // GetOrgUnit retrieves a unit with its place in the tree and optional relationships and audit.
 func (s *ConnectServer) GetOrgUnit(ctx context.Context, req *connect.Request[goelandv1.GetOrgUnitRequest]) (*connect.Response[goelandv1.GetOrgUnitResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +126,7 @@ func (s *ConnectServer) CreateOrgUnit(ctx context.Context, req *connect.Request[
 		return nil, err
 	}
 	m := req.Msg
-	parentID, err := core.OptionalUUID(m.ParentId)
+	parentID, err := rpckit.OptionalUUID(m.ParentId)
 	if err != nil {
 		return nil, err
 	}
@@ -149,11 +150,11 @@ func (s *ConnectServer) UpdateOrgUnit(ctx context.Context, req *connect.Request[
 		return nil, err
 	}
 	m := req.Msg
-	id, err := core.ParseUUID(m.Id)
+	id, err := rpckit.ParseUUID(m.Id)
 	if err != nil {
 		return nil, err
 	}
-	parentID, err := core.OptionalUUID(m.ParentId)
+	parentID, err := rpckit.OptionalUUID(m.ParentId)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +174,7 @@ func (s *ConnectServer) DissolveOrgUnit(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -257,5 +258,5 @@ func (s *ConnectServer) hideUnreadable(ctx context.Context, detail *Detail) erro
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "org unit", err)
+	return rpckit.ToConnectError(s.log, "org unit", err)
 }

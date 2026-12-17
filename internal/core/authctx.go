@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"strconv"
-	"time"
 
 	"connectrpc.com/connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
 )
 
 const (
@@ -44,46 +42,4 @@ func OperatorID(user *authadapter.AuthenticatedUser) string {
 		return strconv.FormatInt(user.AppUserID, 10)
 	}
 	return ""
-}
-
-// NewTimeoutInterceptor returns a Connect interceptor enforcing a hard per-RPC deadline.
-func NewTimeoutInterceptor(d time.Duration) connect.Interceptor {
-	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
-		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			ctx, cancel := context.WithTimeout(ctx, d)
-			defer cancel()
-			return next(ctx, req)
-		}
-	})
-}
-
-// MapError converts domain errors to Connect status codes. Unexpected errors are
-// logged by the caller and surfaced as a generic internal error.
-func MapError(err error) *connect.Error {
-	switch {
-	case errors.Is(err, apperr.ErrInvalidInput):
-		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, apperr.ErrNotFound):
-		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, apperr.ErrUnauthenticated):
-		return connect.NewError(connect.CodeUnauthenticated, err)
-	case errors.Is(err, apperr.ErrConflict):
-		return connect.NewError(connect.CodeAlreadyExists, err)
-	case errors.Is(err, apperr.ErrKindMismatch):
-		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, apperr.ErrLocked):
-		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, apperr.ErrDeleted):
-		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, apperr.ErrInvalidState):
-		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, apperr.ErrPermissionDenied):
-		return connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, apperr.ErrResourceExhausted):
-		return connect.NewError(connect.CodeResourceExhausted, err)
-	case errors.Is(err, apperr.ErrStaleVersion):
-		return connect.NewError(connect.CodeAborted, err)
-	default:
-		return nil
-	}
 }

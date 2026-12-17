@@ -3,6 +3,7 @@ package timeline
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // DomainToProto converts an entry (with its document links) to its proto
@@ -24,8 +25,8 @@ func DomainToProto(e *Entry) *goelandv1.TimelineEntry {
 		Body:               e.Body,
 		Visibility:         goelandv1.TimelineVisibility(e.Visibility),
 		OccurredAt:         core.TimestampOrNil(e.OccurredAt),
-		CorrectsEntryId:    core.UUIDPtrString(e.CorrectsEntryID),
-		CorrectedByEntryId: core.UUIDPtrString(e.CorrectedByEntryID),
+		CorrectsEntryId:    rpckit.UUIDPtrString(e.CorrectsEntryID),
+		CorrectedByEntryId: rpckit.UUIDPtrString(e.CorrectedByEntryID),
 		Documents:          documents,
 		CreatedAt:          core.TimestampOrNil(e.CreatedAt),
 		CreatedBy:          e.CreatedBy,
@@ -38,7 +39,7 @@ func DomainToProto(e *Entry) *goelandv1.TimelineEntry {
 		WithdrawnAt:        core.TimestampPtrOrNil(e.WithdrawnAt),
 		WithdrawnBy:        e.WithdrawnBy,
 		WithdrawalReason:   e.WithdrawalReason,
-		Metadata:           core.StructFromMap(e.Metadata),
+		Metadata:           rpckit.StructFromMap(e.Metadata),
 	}
 }
 
@@ -64,7 +65,7 @@ func LinkToProto(link *DocumentLink) *goelandv1.TimelineDocumentLink {
 		Id:                link.ID.String(),
 		DocumentId:        link.DocumentID.String(),
 		DocumentLabel:     link.DocumentLabel,
-		DocumentVersionId: core.UUIDPtrString(link.DocumentVersionID),
+		DocumentVersionId: rpckit.UUIDPtrString(link.DocumentVersionID),
 		DocumentVersionNo: versionNo,
 		CreatedAt:         core.TimestampOrNil(link.CreatedAt),
 		CreatedBy:         link.CreatedBy,

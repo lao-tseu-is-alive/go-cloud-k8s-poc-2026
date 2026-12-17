@@ -11,6 +11,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -95,7 +96,7 @@ func (s *ConnectServer) UpdateRetentionPolicy(ctx context.Context, req *connect.
 // GetCaseRetention reads the retention of a case: READ on the case, or the
 // records manager scope (who follows every case, confidential ones included).
 func (s *ConnectServer) GetCaseRetention(ctx context.Context, req *connect.Request[goelandv1.GetCaseRetentionRequest]) (*connect.Response[goelandv1.GetCaseRetentionResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +144,7 @@ func (s *ConnectServer) ReleaseRetentionHold(ctx context.Context, req *connect.R
 
 // holdInput checks the records manager scope and builds a hold change.
 func holdInput(ctx context.Context, rawCaseID, reason string) (HoldInput, error) {
-	caseID, err := core.ParseUUID(rawCaseID)
+	caseID, err := rpckit.ParseUUID(rawCaseID)
 	if err != nil {
 		return HoldInput{}, err
 	}
@@ -217,7 +218,7 @@ func (s *ConnectServer) CreateDispositionBordereau(ctx context.Context, req *con
 	}
 	ids := make([]uuid.UUID, 0, len(req.Msg.CaseIds))
 	for _, raw := range req.Msg.CaseIds {
-		id, err := core.ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -299,7 +300,7 @@ func (s *ConnectServer) ListMyDispositionApprovals(ctx context.Context, _ *conne
 
 // DecideDispositionItem approves or rejects a case of a bordereau.
 func (s *ConnectServer) DecideDispositionItem(ctx context.Context, req *connect.Request[goelandv1.DecideDispositionItemRequest]) (*connect.Response[goelandv1.DecideDispositionItemResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +389,7 @@ func (s *ConnectServer) RebuildTransferPackage(ctx context.Context, req *connect
 
 // bordereauID checks the records manager scope and parses a bordereau id.
 func (s *ConnectServer) bordereauID(ctx context.Context, raw string) (uuid.UUID, error) {
-	id, err := core.ParseUUID(raw)
+	id, err := rpckit.ParseUUID(raw)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -439,5 +440,5 @@ func (s *ConnectServer) itemsToProto(ctx context.Context, items []*Item) ([]*goe
 }
 
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "retention", err)
+	return rpckit.ToConnectError(s.log, "retention", err)
 }

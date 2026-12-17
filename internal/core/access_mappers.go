@@ -2,6 +2,7 @@ package core
 
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -66,7 +67,7 @@ func AccessAuditEventToProto(e *AccessAuditEvent) *goelandv1.AccessAuditEvent {
 		AccessLevel:          LevelToProto(e.AccessLevel),
 		AccessSource:         AccessSourceToProto(e.AccessSource),
 		ConfidentialityLevel: e.ConfidentialityLevel,
-		DocumentVersionId:    UUIDPtrString(e.DocumentVersionID),
+		DocumentVersionId:    rpckit.UUIDPtrString(e.DocumentVersionID),
 		RequestId:            e.RequestID,
 		BusinessRef:          e.BusinessRef,
 		SubjectLabel:         e.SubjectLabel,

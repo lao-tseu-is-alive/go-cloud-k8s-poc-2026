@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -45,7 +46,7 @@ func (s *ConnectServer) CreateThing(ctx context.Context, req *connect.Request[go
 	in := CreateInput{
 		TypeCode: msg.ThingTypeCode, Name: msg.Name, Description: msg.Description, ExternalRef: msg.ExternalRef,
 		GeometryGeoJSON: msg.GeometryGeojson, Parcel: parcelFromProto(msg.GetParcel()), Building: buildingFromProto(msg.GetBuilding()),
-		Metadata: core.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user),
+		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user),
 	}
 	if err := core.ApplyInitialGovernance(&in.Governance, msg.InitialGovernance); err != nil {
 		return nil, err
@@ -59,7 +60,7 @@ func (s *ConnectServer) CreateThing(ctx context.Context, req *connect.Request[go
 
 // GetThing retrieves a thing with optional relationships (both directions) and audit.
 func (s *ConnectServer) GetThing(ctx context.Context, req *connect.Request[goelandv1.GetThingRequest]) (*connect.Response[goelandv1.GetThingResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,7 @@ func (s *ConnectServer) GetThing(ctx context.Context, req *connect.Request[goela
 
 // UpdateThing replaces the editable fields of a thing.
 func (s *ConnectServer) UpdateThing(ctx context.Context, req *connect.Request[goelandv1.UpdateThingRequest]) (*connect.Response[goelandv1.UpdateThingResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +108,7 @@ func (s *ConnectServer) UpdateThing(ctx context.Context, req *connect.Request[go
 	t, ev, err := s.service.Update(ctx, id, UpdateInput{
 		Name: msg.Name, Description: msg.Description, ExternalRef: msg.ExternalRef, GeometryGeoJSON: msg.GeometryGeojson,
 		Parcel: parcelFromProto(msg.GetParcel()), Building: buildingFromProto(msg.GetBuilding()),
-		Metadata: core.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user), Reason: msg.Reason,
+		Metadata: rpckit.StructToMap(msg.Metadata), OperatorID: core.OperatorID(user), Reason: msg.Reason,
 		ExpectedVersion: msg.ExpectedVersion,
 	})
 	if err != nil {
@@ -164,7 +165,7 @@ func (s *ConnectServer) SearchThings(ctx context.Context, req *connect.Request[g
 
 // DeleteThing logically deletes a thing.
 func (s *ConnectServer) DeleteThing(ctx context.Context, req *connect.Request[goelandv1.DeleteThingRequest]) (*connect.Response[goelandv1.DeleteThingResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -225,5 +226,5 @@ func (s *ConnectServer) UpdateThingType(ctx context.Context, req *connect.Reques
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "thing", err)
+	return rpckit.ToConnectError(s.log, "thing", err)
 }

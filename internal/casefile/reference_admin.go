@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/apperr"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention"
 )
@@ -92,7 +93,7 @@ func caseTypeState(e *CaseType) map[string]any {
 		"label": e.Label, "description": e.Description, "business_ref_namespace": e.BusinessRefNamespace,
 		"is_active": e.IsActive, "default_confidentiality_level": e.DefaultConfidentialityLevel,
 		"default_retention_policy_code": e.DefaultRetentionPolicyCode,
-		"responsible_org_unit_id":       core.UUIDPtrString(e.ResponsibleOrgUnitID), "portal_open": e.PortalOpen,
+		"responsible_org_unit_id":       rpckit.UUIDPtrString(e.ResponsibleOrgUnitID), "portal_open": e.PortalOpen,
 		"portal_label": e.PortalLabel, "portal_help": e.PortalHelp,
 	}
 	if e.DefaultGrants != nil {

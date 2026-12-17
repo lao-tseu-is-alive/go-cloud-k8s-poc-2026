@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -37,7 +38,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // ListTimelineEntries returns a page of a case timeline.
 func (s *ConnectServer) ListTimelineEntries(ctx context.Context, req *connect.Request[goelandv1.ListTimelineEntriesRequest]) (*connect.Response[goelandv1.ListTimelineEntriesResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -84,17 +85,17 @@ func (s *ConnectServer) CreateTimelineEntry(ctx context.Context, req *connect.Re
 		return nil, err
 	}
 	msg := req.Msg
-	caseID, err := core.ParseUUID(msg.CaseId)
+	caseID, err := rpckit.ParseUUID(msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
-	corrects, err := core.OptionalUUID(msg.CorrectsEntryId)
+	corrects, err := rpckit.OptionalUUID(msg.CorrectsEntryId)
 	if err != nil {
 		return nil, err
 	}
 	documentIDs := make([]uuid.UUID, 0, len(msg.DocumentIds))
 	for _, raw := range msg.DocumentIds {
-		id, err := core.ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -126,7 +127,7 @@ func (s *ConnectServer) GetTimelineEntry(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +155,7 @@ func (s *ConnectServer) UpdateTimelineEntry(ctx context.Context, req *connect.Re
 		return nil, err
 	}
 	msg := req.Msg
-	id, err := core.ParseUUID(msg.Id)
+	id, err := rpckit.ParseUUID(msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +213,7 @@ func (s *ConnectServer) changeStatus(ctx context.Context, rawID, reason string, 
 	if err != nil {
 		return nil, nil, err
 	}
-	id, err := core.ParseUUID(rawID)
+	id, err := rpckit.ParseUUID(rawID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -288,15 +289,15 @@ func (s *ConnectServer) linkArgs(ctx context.Context, rawEntryID, rawDocumentID 
 	if err != nil {
 		return "", uuid.Nil, uuid.Nil, err
 	}
-	entryID, err := core.ParseUUID(rawEntryID)
+	entryID, err := rpckit.ParseUUID(rawEntryID)
 	if err != nil {
 		return "", uuid.Nil, uuid.Nil, err
 	}
-	documentID, err := core.ParseUUID(rawDocumentID)
+	documentID, err := rpckit.ParseUUID(rawDocumentID)
 	return core.OperatorID(user), entryID, documentID, err
 }
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "timeline", err)
+	return rpckit.ToConnectError(s.log, "timeline", err)
 }

@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -77,7 +78,7 @@ func (s *ConnectServer) CreateActor(ctx context.Context, req *connect.Request[go
 
 // GetActor retrieves an actor with optional relationships + audit.
 func (s *ConnectServer) GetActor(ctx context.Context, req *connect.Request[goelandv1.GetActorRequest]) (*connect.Response[goelandv1.GetActorResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +115,7 @@ func (s *ConnectServer) GetActor(ctx context.Context, req *connect.Request[goela
 // UpdateActor applies a partial update (respects locking).
 func (s *ConnectServer) UpdateActor(ctx context.Context, req *connect.Request[goelandv1.UpdateActorRequest]) (*connect.Response[goelandv1.UpdateActorResponse], error) {
 	msg := req.Msg
-	id, err := core.ParseUUID(msg.Id)
+	id, err := rpckit.ParseUUID(msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +208,7 @@ func (s *ConnectServer) SearchActors(ctx context.Context, req *connect.Request[g
 
 // DeleteActor logically deletes an actor.
 func (s *ConnectServer) DeleteActor(ctx context.Context, req *connect.Request[goelandv1.DeleteActorRequest]) (*connect.Response[goelandv1.DeleteActorResponse], error) {
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +244,7 @@ func (s *ConnectServer) ListOrganizationCategories(ctx context.Context, req *con
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "actor", err)
+	return rpckit.ToConnectError(s.log, "actor", err)
 }
 
 // CreateOrganizationCategory adds a organization category (administrators only).

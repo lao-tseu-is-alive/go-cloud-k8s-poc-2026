@@ -19,6 +19,12 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   kernel for an error or a page token; in the foundation the RPC kit can map the errors without
   importing `core`. `core.MetadataLateralSQL`, `core.RecordFilter` and `core.GetSubjectHeadersTx`
   stay in `core` (they read its tables). No behaviour change, no alias left behind.
+- **Breaking for contributors (GLD-116, step 2):** the RPC kit left `core` for
+  `internal/platform/rpckit`: the strict JSON codecs (`StrictJSONOption`, `NewStrictJSONCodec`),
+  the error mapping (`MapError`, `ToConnectError`), the timeout interceptor and the wire helpers
+  (`ParseUUID`, `OptionalUUID`, `StructFromMap`, `StructToMap`, `UUIDPtrString`). Why: a module
+  needed `core` to decode a request or map an error. The scopes, `RequireCaller`, `OperatorID` and
+  `ApplyInitialGovernance` stay in `core` (identity and governance). No behaviour change.
 
 ## [0.36.0] - 2026-12-16
 

@@ -92,8 +92,8 @@ template and logs it in `reference_change`. Existing cases never follow a templa
 
 **Strict JSON (GLD-050, GLD-065):** request bodies with an unknown field answer 400 on both surfaces
 (REST routes with path parameters too: the strict REST codec reports its errors as INVALID_ARGUMENT): every
-module adds `core.StrictJSONOption()` to its Connect handler options and every transcoder is built
-with `vanguard.WithCodec(core.NewStrictJSONCodec)` (the bundle in `internal/app/server.go` too). Keep both when
+module adds `rpckit.StrictJSONOption()` to its Connect handler options and every transcoder is built
+with `vanguard.WithCodec(rpckit.NewStrictJSONCodec)` (the bundle in `internal/app/server.go` too). Keep both when
 adding a module; the SPA must send only fields of the request message.
 
 **Application roles (GLD-047):** administrators are decided in Goéland, never by the token.

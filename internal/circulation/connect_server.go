@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/task"
 )
 
@@ -39,7 +40,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // ListCaseCirculations returns the circulations of a case.
 func (s *ConnectServer) ListCaseCirculations(ctx context.Context, req *connect.Request[goelandv1.ListCaseCirculationsRequest]) (*connect.Response[goelandv1.ListCaseCirculationsResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +60,7 @@ func (s *ConnectServer) GetCirculation(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +81,7 @@ func (s *ConnectServer) CreateCirculation(ctx context.Context, req *connect.Requ
 		return nil, err
 	}
 	m := req.Msg
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +105,7 @@ func (s *ConnectServer) RespondToCirculation(ctx context.Context, req *connect.R
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.RecipientId)
+	id, err := rpckit.ParseUUID(req.Msg.RecipientId)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +124,7 @@ func (s *ConnectServer) CancelCirculation(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +139,7 @@ func (s *ConnectServer) CancelCirculation(ctx context.Context, req *connect.Requ
 func recipientsFromProto(in []*goelandv1.CirculationRecipientInput) ([]RecipientInput, error) {
 	out := make([]RecipientInput, 0, len(in))
 	for _, rec := range in {
-		unit, err := core.OptionalUUID(rec.AssigneeOrgUnitId)
+		unit, err := rpckit.OptionalUUID(rec.AssigneeOrgUnitId)
 		if err != nil {
 			return nil, err
 		}
@@ -154,5 +155,5 @@ func recipientsFromProto(in []*goelandv1.CirculationRecipientInput) ([]Recipient
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "circulation", err)
+	return rpckit.ToConnectError(s.log, "circulation", err)
 }

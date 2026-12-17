@@ -5,6 +5,7 @@ import (
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // isoDate is the layout used for the probative official_date field on the wire.
@@ -45,7 +46,7 @@ func DomainToProto(doc *Document) *goelandv1.Document {
 		ExternalUrl:    doc.ExternalURL,
 		Language:       doc.Language,
 		Status:         goelandv1.DocumentStatus(doc.Status),
-		Metadata:       core.StructFromMap(doc.Metadata),
+		Metadata:       rpckit.StructFromMap(doc.Metadata),
 		CreatedAt:      core.TimestampOrNil(doc.CreatedAt),
 		CreatedBy:      doc.CreatedBy,
 		UpdatedAt:      core.TimestampOrNil(doc.UpdatedAt),
@@ -69,7 +70,7 @@ func VersionToProto(v *Version) *goelandv1.DocumentVersion {
 		IsRecord:    v.IsRecord,
 		ValidatedAt: core.TimestampPtrOrNil(v.ValidatedAt),
 		ValidatedBy: v.ValidatedBy,
-		Metadata:    core.StructFromMap(v.Metadata),
+		Metadata:    rpckit.StructFromMap(v.Metadata),
 		CreatedAt:   core.TimestampOrNil(v.CreatedAt),
 		CreatedBy:   v.CreatedBy,
 	}

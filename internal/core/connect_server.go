@@ -12,6 +12,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -70,7 +71,7 @@ func (s *ConnectServer) CreateSubjectRef(ctx context.Context, req *connect.Reque
 
 // GetSubjectRef retrieves a subject with optional governance + audit info.
 func (s *ConnectServer) GetSubjectRef(ctx context.Context, req *connect.Request[goelandv1.GetSubjectRefRequest]) (*connect.Response[goelandv1.GetSubjectRefResponse], error) {
-	id, err := ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -97,11 +98,11 @@ func (s *ConnectServer) LinkSubjects(ctx context.Context, req *connect.Request[g
 	if err := requireMembershipAdmin(user, req.Msg.RelationshipTypeCode); err != nil {
 		return nil, err
 	}
-	sourceID, err := ParseUUID(req.Msg.SourceSubjectId)
+	sourceID, err := rpckit.ParseUUID(req.Msg.SourceSubjectId)
 	if err != nil {
 		return nil, err
 	}
-	targetID, err := ParseUUID(req.Msg.TargetSubjectId)
+	targetID, err := rpckit.ParseUUID(req.Msg.TargetSubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +125,7 @@ func (s *ConnectServer) LinkSubjects(ctx context.Context, req *connect.Request[g
 
 // AssignBusinessRef gives an existing subject its business reference.
 func (s *ConnectServer) AssignBusinessRef(ctx context.Context, req *connect.Request[goelandv1.AssignBusinessRefRequest]) (*connect.Response[goelandv1.AssignBusinessRefResponse], error) {
-	id, err := ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +193,7 @@ func (s *ConnectServer) UnlinkSubjects(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	id, err := ParseUUID(req.Msg.RelationshipId)
+	id, err := rpckit.ParseUUID(req.Msg.RelationshipId)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +216,7 @@ func (s *ConnectServer) EndRelationship(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
-	id, err := ParseUUID(req.Msg.RelationshipId)
+	id, err := rpckit.ParseUUID(req.Msg.RelationshipId)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +240,7 @@ func (s *ConnectServer) EndRelationship(ctx context.Context, req *connect.Reques
 
 // ListRelationships lists outgoing or incoming relationships for a subject.
 func (s *ConnectServer) ListRelationships(ctx context.Context, req *connect.Request[goelandv1.ListRelationshipsRequest]) (*connect.Response[goelandv1.ListRelationshipsResponse], error) {
-	id, err := ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -285,7 +286,7 @@ func (s *ConnectServer) ListRelationships(ctx context.Context, req *connect.Requ
 // SummarizeRelationships counts a subject's edges per type and direction,
 // as the caller may see them (GLD-063).
 func (s *ConnectServer) SummarizeRelationships(ctx context.Context, req *connect.Request[goelandv1.SummarizeRelationshipsRequest]) (*connect.Response[goelandv1.SummarizeRelationshipsResponse], error) {
-	id, err := ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -323,7 +324,7 @@ func (s *ConnectServer) ListRelationshipTypes(ctx context.Context, req *connect.
 
 // ListAuditEvents returns the probative history for a subject.
 func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Request[goelandv1.ListAuditEventsRequest]) (*connect.Response[goelandv1.ListAuditEventsResponse], error) {
-	id, err := ParseUUID(req.Msg.SubjectId)
+	id, err := rpckit.ParseUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -354,7 +355,7 @@ func (s *ConnectServer) ListAuditEvents(ctx context.Context, req *connect.Reques
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return ToConnectError(s.log, "core", err)
+	return rpckit.ToConnectError(s.log, "core", err)
 }
 
 // GetCurrentUser describes the authenticated caller.
@@ -537,7 +538,7 @@ func (s *ConnectServer) UpdateRelationshipType(ctx context.Context, req *connect
 // (who consulted it, who was refused, in the open as in the legacy Goéland).
 // Labels are shown only for subjects the caller may read.
 func (s *ConnectServer) ListAccessAuditEvents(ctx context.Context, req *connect.Request[goelandv1.ListAccessAuditEventsRequest]) (*connect.Response[goelandv1.ListAccessAuditEventsResponse], error) {
-	subjectID, err := OptionalUUID(req.Msg.SubjectId)
+	subjectID, err := rpckit.OptionalUUID(req.Msg.SubjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -631,7 +632,7 @@ func (s *ConnectServer) ReplayOutboxEvents(ctx context.Context, req *connect.Req
 	}
 	ids := make([]uuid.UUID, 0, len(req.Msg.EventIds))
 	for _, raw := range req.Msg.EventIds {
-		id, err := ParseUUID(raw)
+		id, err := rpckit.ParseUUID(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -668,7 +669,7 @@ func (s *ConnectServer) requireMembershipAdminFor(ctx context.Context, user *aut
 		return nil
 	}
 	if err != nil {
-		return ToConnectError(s.authz.log, "relationship", err)
+		return rpckit.ToConnectError(s.authz.log, "relationship", err)
 	}
 	return requireMembershipAdmin(user, code)
 }

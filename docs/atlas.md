@@ -210,6 +210,12 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/blobstore/s3store/s3storetest/s3storetest.go` — `GOELAND_TEST_S3_*` settings of the test store, skipping without them or failing when `GOELAND_REQUIRE_S3_TESTS=true` (CI).
 - `internal/platform/apperr/doc.go` — Package comment: the sentinel errors shared by every layer (GLD-116).
 - `internal/platform/apperr/apperr.go` — The sentinel errors (`ErrInvalidInput`, `ErrNotFound`, `ErrConflict`, `ErrInvalidState`, `ErrPermissionDenied`, `ErrStaleVersion`, …) the domains wrap and the RPC adapters map to their codes.
+- `internal/platform/rpckit/doc.go` — Package comment: the RPC toolkit of every ConnectRPC adapter, without any domain (GLD-116).
+- `internal/platform/rpckit/codec.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
+- `internal/platform/rpckit/errors.go` — `MapError` (sentinel error → Connect code) and `ToConnectError` (an unexpected error logged and hidden behind Internal).
+- `internal/platform/rpckit/errors_test.go` — Tests the mapping of every sentinel error to its Connect code.
+- `internal/platform/rpckit/timeout.go` — `NewTimeoutInterceptor`, the hard per-RPC deadline.
+- `internal/platform/rpckit/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, optional ids.
 - `internal/platform/sqlkit/doc.go` — Package comment: the SQL toolkit of the domains, knowing no table of theirs (GLD-116).
 - `internal/platform/sqlkit/database.go` — `Querier`, `InTx` (begin, commit, rollback), SQLSTATE constants, `PgErrorWithCode` and the `MapDBError` base each domain's error translation builds on.
 - `internal/platform/sqlkit/database_test.go` — Tests `MapDBError`, `PgErrorWithCode` and `InTx` (commit, rollback, begin and commit errors).
@@ -345,10 +351,9 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/recordfilter.go` — `RecordFilter`, the list filter shared by the domain searches: creation day and creator, and the caller's activity (`RecordFilterSQL`, `MyActivitySortField`) (GLD-074, GLD-088).
 - `internal/core/recordfilter_test.go` — Unit tests of the record filter arguments.
 - `internal/core/storage_outbox.go` — Outbox status counts, failed events per consumer and replay, in PostgreSQL.
-- `internal/core/strictjson.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
 - `internal/core/access_test.go` — Tests the precedence rule of the effective level (personal, group, unit, role, baseline, confidentiality).
-- `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity, timeout interceptor, error mapping.
-- `internal/core/authctx_test.go` — Tests operator identity, error mapping and request-ID context.
+- `internal/core/authctx.go` — Scope constants, caller requirement, server-side operator identity.
+- `internal/core/authctx_test.go` — Tests operator identity and request-ID context.
 - `internal/core/coretest/database.go` — `TestDatabaseURL`: the test database DSN, skipping without one or failing when `GOELAND_REQUIRE_DB_TESTS=true` (CI).
 - `internal/core/coretest/runtime_role.go` — `RuntimeRoleURL`: a throwaway runtime role granted like production, for the tests that must run without owner rights (GLD-046), dropped under the schema lock.
 - `internal/core/coretest/coretest.go` — Test helpers: a no-op `core.Repository` stub and a core service built on it for sibling-domain unit tests.
@@ -356,7 +361,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/connect_server.go` — `CoreService` ConnectRPC adapter over the core service.
 - `internal/core/doc.go` — Package documentation for the transversal core domain.
 - `internal/core/email.go` — Shared e-mail address normalization (bare address, dotted lower-cased domain).
-- `internal/core/mappers.go` — Core domain ↔ proto mappers and timestamp helpers.
+- `internal/core/mappers.go` — Core domain ↔ proto mappers, timestamp helpers and `ApplyInitialGovernance` (the governance a create request may set).
 - `internal/core/model.go` — Core domain model with `db` tags: subjects, record metadata, audit events, relationships.
 - `internal/core/model_test.go` — Tests subject kind validation.
 - `internal/core/reference.go` — Reference catalogues, the change log model, code and text validation, and `MutateReference` (change + log in one transaction).
@@ -375,7 +380,6 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/user.go` — Internal user model, token profile and the `RecordingVerifier` that records every verified caller and sets its scopes from its stored roles (bootstrap administrators, role cache).
 - `internal/core/user_test.go` — Tests token profiles, labels and the recording verifier (change-only writes, best effort, invalid tokens, admin scope from roles, role cache, bootstrap, fail closed).
 - `internal/core/users_service_test.go` — Tests `BatchGetUsers` validation (blank, too many, repeated ids).
-- `internal/core/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, domain error to Connect error.
 - `internal/core/audit_diff.go` — `ChangedStates`: the fields an update changed, before and after, for the domains' `*_UPDATED` audit events (GLD-105).
 - `internal/core/audit_diff_test.go` — Unit test of `ChangedStates`.
 - `internal/core/module/migrate.go` — Embedded dbmate-format migrator serialized by a PostgreSQL advisory lock, and `VerifySchema`, the check of a process that never migrates (nothing pending, a warning when the role could alter the schema).

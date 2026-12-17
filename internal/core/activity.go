@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -72,7 +73,7 @@ func (a *Authorizer) MyActivity(ctx context.Context, myActivity bool, viewer Vie
 	}
 	activities, err := SubjectActivitiesTx(ctx, a.q, viewer.UserID, ids)
 	if err != nil {
-		return nil, ToConnectError(a.log, "activity", err)
+		return nil, rpckit.ToConnectError(a.log, "activity", err)
 	}
 	return SubjectActivitiesToProto(activities), nil
 }

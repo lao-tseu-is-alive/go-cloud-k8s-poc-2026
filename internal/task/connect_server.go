@@ -10,6 +10,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -39,7 +40,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // ListCaseTasks returns a page of the tasks of a case.
 func (s *ConnectServer) ListCaseTasks(ctx context.Context, req *connect.Request[goelandv1.ListCaseTasksRequest]) (*connect.Response[goelandv1.ListCaseTasksResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +97,7 @@ func (s *ConnectServer) GetTask(ctx context.Context, req *connect.Request[goelan
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +118,7 @@ func (s *ConnectServer) CreateTask(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	m := req.Msg
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +145,7 @@ func (s *ConnectServer) UpdateTask(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	m := req.Msg
-	id, err := core.ParseUUID(m.Id)
+	id, err := rpckit.ParseUUID(m.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +167,7 @@ func (s *ConnectServer) AssignTask(ctx context.Context, req *connect.Request[goe
 		return nil, err
 	}
 	m := req.Msg
-	id, err := core.ParseUUID(m.Id)
+	id, err := rpckit.ParseUUID(m.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +224,7 @@ func (s *ConnectServer) move(ctx context.Context, rawID string, move Move, note 
 	if err != nil {
 		return nil, nil, err
 	}
-	id, err := core.ParseUUID(rawID)
+	id, err := rpckit.ParseUUID(rawID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -280,7 +281,7 @@ func (s *ConnectServer) UpdateTaskType(ctx context.Context, req *connect.Request
 
 // assigneeFromWire builds an Assignee from the request fields (empty means none).
 func assigneeFromWire(userID, orgUnitID string) (Assignee, error) {
-	unit, err := core.OptionalUUID(orgUnitID)
+	unit, err := rpckit.OptionalUUID(orgUnitID)
 	if err != nil {
 		return Assignee{}, err
 	}
@@ -302,5 +303,5 @@ func statusesFromProto(in []goelandv1.TaskStatus) []Status {
 
 // mapError converts domain errors to Connect status codes, logging unexpected ones.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "task", err)
+	return rpckit.ToConnectError(s.log, "task", err)
 }

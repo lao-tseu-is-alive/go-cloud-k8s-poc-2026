@@ -18,16 +18,16 @@ import (
 	"connectrpc.com/vanguard"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
-	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 const maxRequestBodyBytes = 8 << 20 // 8 MiB
 
-// connectOption builds the strict JSON codec (core.StrictJSONOption) and the
+// connectOption builds the strict JSON codec (rpckit.StrictJSONOption) and the
 // standard interceptor chain: timeout → auth → proto validation.
 func (m *Module) connectOption() connect.Option {
-	return connect.WithOptions(core.StrictJSONOption(), connect.WithInterceptors(
-		core.NewTimeoutInterceptor(m.cfg.requestTimeout()),
+	return connect.WithOptions(rpckit.StrictJSONOption(), connect.WithInterceptors(
+		rpckit.NewTimeoutInterceptor(m.cfg.requestTimeout()),
 		authadapter.NewInterceptor(m.deps.Verifier, m.deps.Logger),
 		connectvalidate.NewInterceptor(),
 	))
@@ -49,7 +49,7 @@ func (m *Module) ServiceNames() []string {
 // RegisterRoutes mounts this module's transcoder on mux for standalone mode.
 // Bundle callers use VanguardServices() + one shared transcoder instead.
 func (m *Module) RegisterRoutes(mux *http.ServeMux) error {
-	transcoder, err := vanguard.NewTranscoder(m.VanguardServices(), vanguard.WithCodec(core.NewStrictJSONCodec))
+	transcoder, err := vanguard.NewTranscoder(m.VanguardServices(), vanguard.WithCodec(rpckit.NewStrictJSONCodec))
 	if err != nil {
 		return fmt.Errorf("access module: build transcoder: %w", err)
 	}

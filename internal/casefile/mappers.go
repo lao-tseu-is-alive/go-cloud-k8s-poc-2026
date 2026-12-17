@@ -3,6 +3,7 @@ package casefile
 import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // TypeToProto converts a case type to its proto representation; nil stays nil.
@@ -20,7 +21,7 @@ func TypeToProto(t *CaseType) *goelandv1.CaseType {
 		DefaultConfidentialityLevel: t.DefaultConfidentialityLevel,
 		DefaultGrants:               DefaultGrantsToProto(t.DefaultGrants),
 		DefaultRetentionPolicyCode:  t.DefaultRetentionPolicyCode,
-		ResponsibleOrgUnitId:        core.UUIDPtrString(t.ResponsibleOrgUnitID),
+		ResponsibleOrgUnitId:        rpckit.UUIDPtrString(t.ResponsibleOrgUnitID),
 		PortalOpen:                  t.PortalOpen,
 		PortalLabel:                 t.PortalLabel,
 		PortalHelp:                  t.PortalHelp,
@@ -67,7 +68,7 @@ func DomainToProto(c *Case) *goelandv1.Case {
 		ClosedAt:       core.TimestampPtrOrNil(c.ClosedAt),
 		ClosedBy:       c.ClosedBy,
 		ClosureReason:  c.ClosureReason,
-		Metadata:       core.StructFromMap(c.Metadata),
+		Metadata:       rpckit.StructFromMap(c.Metadata),
 		CreatedAt:      core.TimestampOrNil(c.CreatedAt),
 		CreatedBy:      c.CreatedBy,
 		UpdatedAt:      core.TimestampOrNil(c.UpdatedAt),

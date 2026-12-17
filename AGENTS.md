@@ -95,7 +95,7 @@ before changing it, and keep it true in the same change:
   type names its role.
 - **Rights:** a new RPC adds its check and its class in `rpcMatrix` (GLD-107); a new primary read
   uses `Authorizer.AuditedRead`; a new list applies `core.ReadableSQL`; a new module keeps
-  `core.StrictJSONOption()` and the strict codec; never weaken the demo-mode guard
+  `rpckit.StrictJSONOption()` and the strict codec; never weaken the demo-mode guard
   (`demodata.RequireDataset`); administrators are decided in Goéland, never by the token.
 - **Events and side services:** never insert into `audit_event` other than through
   `core.InsertAuditEventTx`; an outbox consumer is idempotent and registers in `buildOutboxWorker`;
@@ -170,7 +170,8 @@ internal/platform/           foundation, no domain (GLD-114..116): envconf (sett
                              verified transport), observability (probes, process metrics, traces), httpserver
                              (middlewares, security headers, SPA, bearer check, REST routes, request metrics and span,
                              in-process transport), requestid (X-Request-ID in the context), apperr (the sentinel
-                             errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches)
+                             errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches),
+                             rpckit (strict JSON codecs, error mapping, timeout interceptor, wire helpers)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```

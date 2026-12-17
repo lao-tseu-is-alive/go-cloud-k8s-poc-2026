@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/sqlkit"
 )
 
@@ -52,7 +53,7 @@ func (a *Authorizer) Require(ctx context.Context, user *authadapter.Authenticate
 	userID := OperatorID(user)
 	access, err := EffectiveAccessTx(ctx, a.q, userID, subjectID)
 	if err != nil {
-		return ToConnectError(a.log, "access", err)
+		return rpckit.ToConnectError(a.log, "access", err)
 	}
 	denied := access.Require(need)
 	if denied == nil {
@@ -60,10 +61,10 @@ func (a *Authorizer) Require(ctx context.Context, user *authadapter.Authenticate
 	}
 	if need > LevelRead {
 		if err := RecordWriteDeniedTx(ctx, a.q, userID, access); err != nil {
-			return ToConnectError(a.log, "access", err)
+			return rpckit.ToConnectError(a.log, "access", err)
 		}
 	}
-	return ToConnectError(a.log, "access", denied)
+	return rpckit.ToConnectError(a.log, "access", denied)
 }
 
 // AuditedRead is Caller(ctx, ScopeRead, subjectID, LevelRead) for the detail
@@ -77,7 +78,7 @@ func (a *Authorizer) AuditedRead(ctx context.Context, subjectID uuid.UUID) (*aut
 	}
 	access, err := AuditedAccessTx(ctx, a.q, OperatorID(user), subjectID, LevelRead, AccessRead)
 	if err != nil {
-		return nil, Access{}, ToConnectError(a.log, "access", err)
+		return nil, Access{}, rpckit.ToConnectError(a.log, "access", err)
 	}
 	return user, access, nil
 }
@@ -109,7 +110,7 @@ func (a *Authorizer) Unreadable(ctx context.Context, ids []uuid.UUID) (map[uuid.
 	}
 	hidden, err := UnreadableTx(ctx, a.q, viewer, ids)
 	if err != nil {
-		return nil, ToConnectError(a.log, "access", err)
+		return nil, rpckit.ToConnectError(a.log, "access", err)
 	}
 	return hidden, nil
 }
@@ -118,7 +119,7 @@ func (a *Authorizer) Unreadable(ctx context.Context, ids []uuid.UUID) (map[uuid.
 func (a *Authorizer) ViewerOf(ctx context.Context, user *authadapter.AuthenticatedUser) (Viewer, error) {
 	v, err := ViewerTx(ctx, a.q, OperatorID(user))
 	if err != nil {
-		return Viewer{}, ToConnectError(a.log, "access", err)
+		return Viewer{}, rpckit.ToConnectError(a.log, "access", err)
 	}
 	return v, nil
 }

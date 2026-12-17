@@ -33,6 +33,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/httpserver"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/observability"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 	portalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/portal/module"
 	proposalmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/proposal/module"
 	retentionmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/retention/module"
@@ -250,7 +251,7 @@ func buildTranscoder(modules []bundledModule) (http.Handler, []string, []httpser
 		services = append(services, m.VanguardServices()...)
 		serviceNames = append(serviceNames, m.ServiceNames()...)
 	}
-	transcoder, err := vanguard.NewTranscoder(services, vanguard.WithCodec(core.NewStrictJSONCodec))
+	transcoder, err := vanguard.NewTranscoder(services, vanguard.WithCodec(rpckit.NewStrictJSONCodec))
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("build shared transcoder: %w", err)
 	}

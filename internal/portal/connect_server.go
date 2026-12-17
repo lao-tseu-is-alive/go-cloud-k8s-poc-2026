@@ -13,6 +13,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // ConnectServer exposes the citizen's side through the generated PortalService contract.
@@ -51,7 +52,7 @@ func citizenOf(ctx context.Context, service *Service, log *slog.Logger) (*Citize
 	}
 	c, err := service.Citizen(ctx, user)
 	if err != nil {
-		return nil, core.ToConnectError(log, "portal", err)
+		return nil, rpckit.ToConnectError(log, "portal", err)
 	}
 	return c, nil
 }
@@ -84,7 +85,7 @@ func (s *ConnectServer) GetMyRequest(ctx context.Context, req *connect.Request[g
 	if err != nil {
 		return nil, err
 	}
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -114,11 +115,11 @@ func (s *ConnectServer) AnswerMyRequest(ctx context.Context, req *connect.Reques
 
 // answerFromProto reads an answer request.
 func answerFromProto(m *goelandv1.AnswerMyRequestRequest) (AnswerInput, error) {
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return AnswerInput{}, err
 	}
-	entryID, err := core.ParseUUID(m.RequestEntryId)
+	entryID, err := rpckit.ParseUUID(m.RequestEntryId)
 	if err != nil {
 		return AnswerInput{}, err
 	}
@@ -133,7 +134,7 @@ func answerFromProto(m *goelandv1.AnswerMyRequestRequest) (AnswerInput, error) {
 func attachmentsFromProto(list []*goelandv1.PortalAttachment) ([]Attachment, error) {
 	out := make([]Attachment, 0, len(list))
 	for _, a := range list {
-		blobID, err := core.ParseUUID(a.ContentBlobId)
+		blobID, err := rpckit.ParseUUID(a.ContentBlobId)
 		if err != nil {
 			return nil, err
 		}
@@ -178,7 +179,7 @@ func (s *ConnectServer) WithdrawMyRequest(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, err
 	}
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +192,7 @@ func (s *ConnectServer) WithdrawMyRequest(ctx context.Context, req *connect.Requ
 
 // mapError converts a domain error to a Connect error.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "portal", err)
+	return rpckit.ToConnectError(s.log, "portal", err)
 }
 
 // StaffConnectServer exposes the employees' side through the generated
@@ -237,7 +238,7 @@ func (s *StaffConnectServer) ShareWithRequester(ctx context.Context, req *connec
 
 // shareFromProto reads a share request.
 func shareFromProto(m *goelandv1.ShareWithRequesterRequest) (ShareInput, error) {
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return ShareInput{}, err
 	}
@@ -245,12 +246,12 @@ func shareFromProto(m *goelandv1.ShareWithRequesterRequest) (ShareInput, error) 
 	var target uuid.UUID
 	switch t := m.Target.(type) {
 	case *goelandv1.ShareWithRequesterRequest_EntryId:
-		if target, err = core.ParseUUID(t.EntryId); err != nil {
+		if target, err = rpckit.ParseUUID(t.EntryId); err != nil {
 			return ShareInput{}, err
 		}
 		in.EntryID = &target
 	case *goelandv1.ShareWithRequesterRequest_DocumentVersionId:
-		if target, err = core.ParseUUID(t.DocumentVersionId); err != nil {
+		if target, err = rpckit.ParseUUID(t.DocumentVersionId); err != nil {
 			return ShareInput{}, err
 		}
 		in.DocumentVersionID = &target
@@ -260,7 +261,7 @@ func shareFromProto(m *goelandv1.ShareWithRequesterRequest) (ShareInput, error) 
 
 // ListRequesterShares returns what was shared with the requester of a case (READ on the case).
 func (s *StaffConnectServer) ListRequesterShares(ctx context.Context, req *connect.Request[goelandv1.ListRequesterSharesRequest]) (*connect.Response[goelandv1.ListRequesterSharesResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +309,7 @@ func (s *StaffConnectServer) CreatePortalAccount(ctx context.Context, req *conne
 	if err != nil {
 		return nil, err
 	}
-	actorID, err := core.ParseUUID(req.Msg.ActorId)
+	actorID, err := rpckit.ParseUUID(req.Msg.ActorId)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +326,7 @@ func (s *StaffConnectServer) DisablePortalAccount(ctx context.Context, req *conn
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -341,7 +342,7 @@ func (s *StaffConnectServer) ListPortalAccounts(ctx context.Context, req *connec
 	if _, err := core.RequireCaller(ctx, core.ScopeAdmin); err != nil {
 		return nil, err
 	}
-	actorID, err := core.ParseUUID(req.Msg.ActorId)
+	actorID, err := rpckit.ParseUUID(req.Msg.ActorId)
 	if err != nil {
 		return nil, err
 	}
@@ -358,5 +359,5 @@ func (s *StaffConnectServer) ListPortalAccounts(ctx context.Context, req *connec
 
 // mapError converts a domain error to a Connect error.
 func (s *StaffConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "portal", err)
+	return rpckit.ToConnectError(s.log, "portal", err)
 }

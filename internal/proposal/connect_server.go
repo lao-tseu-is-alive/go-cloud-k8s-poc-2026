@@ -11,6 +11,7 @@ import (
 	goelandv1 "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/core"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/rpckit"
 )
 
 // ConnectServer exposes Service through the generated ProposalService contract.
@@ -37,7 +38,7 @@ func NewConnectServer(service *Service, authz *core.Authorizer, log *slog.Logger
 
 // ListCaseProposals returns the proposals of a case (READ on the case).
 func (s *ConnectServer) ListCaseProposals(ctx context.Context, req *connect.Request[goelandv1.ListCaseProposalsRequest]) (*connect.Response[goelandv1.ListCaseProposalsResponse], error) {
-	caseID, err := core.ParseUUID(req.Msg.CaseId)
+	caseID, err := rpckit.ParseUUID(req.Msg.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +77,7 @@ func (s *ConnectServer) GetProposal(ctx context.Context, req *connect.Request[go
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +97,7 @@ func (s *ConnectServer) GetProposal(ctx context.Context, req *connect.Request[go
 // ProposeTask records a task proposed by an agent.
 func (s *ConnectServer) ProposeTask(ctx context.Context, req *connect.Request[goelandv1.ProposeTaskRequest]) (*connect.Response[goelandv1.ProposeTaskResponse], error) {
 	m := req.Msg
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +115,7 @@ func (s *ConnectServer) ProposeTask(ctx context.Context, req *connect.Request[go
 // ProposeRelationship records a link proposed by an agent.
 func (s *ConnectServer) ProposeRelationship(ctx context.Context, req *connect.Request[goelandv1.ProposeRelationshipRequest]) (*connect.Response[goelandv1.ProposeRelationshipResponse], error) {
 	m := req.Msg
-	caseID, err := core.ParseUUID(m.CaseId)
+	caseID, err := rpckit.ParseUUID(m.CaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +167,7 @@ func (s *ConnectServer) AcceptProposal(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +191,7 @@ func (s *ConnectServer) RejectProposal(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	id, err := core.ParseUUID(req.Msg.Id)
+	id, err := rpckit.ParseUUID(req.Msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -229,5 +230,5 @@ func (s *ConnectServer) hideUnreadable(ctx context.Context, list []*Proposal) er
 
 // mapError converts a domain error to a Connect error.
 func (s *ConnectServer) mapError(err error) *connect.Error {
-	return core.ToConnectError(s.log, "proposal", err)
+	return rpckit.ToConnectError(s.log, "proposal", err)
 }
