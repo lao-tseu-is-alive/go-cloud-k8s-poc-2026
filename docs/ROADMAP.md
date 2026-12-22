@@ -30,7 +30,8 @@ Phases follow v2 §48; "v2 §N" cites
 
 Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
 history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
-`core` (GLD-116, GLD-117) shipped in v0.37.0; the next task is to be chosen. The demo's background
+`core` (GLD-116, GLD-117) shipped in v0.37.0; the next task is the evaluation of document
+templates (GLD-118), done in a separate trial repository. The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -55,6 +56,25 @@ zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open 
   ProcessDefinition / Version / Instance referencing a case (a case never
   depends on one), and an evaluation of Flowable, Temporal and others answering
   "what happens to running instances when a definition changes?".
+
+## Document templates (evaluation decided 2026-12-22)
+
+Business users write administrative letters (notes, notices, decisions) from the data of a case and
+must create and change their templates without a developer. The expected outputs are an editable
+DOCX and a PDF. The spec does not cover this need.
+
+- [ ] **GLD-118 — Document templates: evaluation**: find out whether an existing Word letter can be
+  filled from the data of a case without damaging it, its fields being placed with the mouse. The
+  trial lives in a separate, disposable repository, on invented data only; nothing is merged from
+  it. Chosen approach: the original DOCX stays the only source of the layout, and the PDF is
+  converted from the filled DOCX. Fallback if it fails: a web editor (TipTap) producing HTML then
+  PDF, which gives up the faithful DOCX. Step 1, without any interface: a field inside a sentence,
+  in a cell and in the header, plus one repeated table row, comparing DocxGo with direct XML edits
+  (a first try of DocxGo 2.16.0 lost explicit non-bold runs and broke the first page after a header
+  edit). Step 2, only if step 1 passes: the Vue screen to import, place fields, preview, save and
+  generate. Done when the results of the trial and the decision (build, build with limits, or
+  drop) are recorded in `requirements/IMPLEMENTATION_STATUS.md` §3 and, if built, the
+  implementation has its own `GLD` task covering rights, audit, template versions and storage.
 
 ## Actor follow-ups
 
