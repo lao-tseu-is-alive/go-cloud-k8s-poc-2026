@@ -149,6 +149,17 @@ func TestRecordingVerifierScopesComeFromStoredRoles(t *testing.T) {
 	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeRecords) {
 		t.Fatalf("the token's records scope is ignored: %v", user.Scopes)
 	}
+
+	tokenTemplates := &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{rights.ScopeRead, rights.ScopeTemplates}}
+	v, _ = NewRecordingVerifier(&fakeVerifier{user: tokenTemplates}, &fakeRecorder{}, nil, nil)
+	if user, _ := v.VerifyBearerToken(ctx, "t"); slices.Contains(user.Scopes, rights.ScopeTemplates) {
+		t.Fatalf("a token never gives goeland:templates: %v", user.Scopes)
+	}
+	rec = &fakeRecorder{roles: map[string][]string{"8": {RoleTemplateManager}}}
+	v, _ = NewRecordingVerifier(&fakeVerifier{user: tokenTemplates}, rec, nil, nil)
+	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeTemplates) || slices.Contains(user.Scopes, rights.ScopeAdmin) {
+		t.Fatalf("a holder of TEMPLATE_MANAGER gets goeland:templates only: %v", user.Scopes)
+	}
 	rec = &fakeRecorder{roles: map[string][]string{"8": {RoleRecordsManager}}}
 	v, _ = NewRecordingVerifier(&fakeVerifier{user: &authadapter.AuthenticatedUser{AppUserID: 8, Scopes: []string{rights.ScopeRead}}}, rec, nil, nil)
 	if user, _ := v.VerifyBearerToken(ctx, "t"); !slices.Contains(user.Scopes, rights.ScopeRecords) || slices.Contains(user.Scopes, rights.ScopeAdmin) {

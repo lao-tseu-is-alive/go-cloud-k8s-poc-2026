@@ -29,6 +29,10 @@ Open <http://127.0.0.1:8080/> (the default listen address) for the embedded **Vu
 - **Case export** — a MANAGE holder asks for a ZIP of the case (manifest and every document
   version's bytes, only what the requester may read); it is built in the background and
   downloadable by its requester until it expires (GLD-029).
+- **Letter templates** (GLD-119, API only until the screens of GLD-120) — a template manager turns an
+  existing Word letter into a template of a case type; an employee contributing to a case produces
+  the letter as an editable Word draft filled with the case's data, and reads it as PDF when a
+  converter is configured.
 - **Retention** — a case type names a retention policy (duration after closing, final
   disposition: transfer to the archives, destruction or review); closing a case computes its
   retention, reopening ends it. The records manager (Archiviste role) places or releases legal

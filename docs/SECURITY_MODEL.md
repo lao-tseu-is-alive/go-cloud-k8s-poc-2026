@@ -103,8 +103,10 @@ made through the core service). `GOELAND_BOOTSTRAP_ADMINS` lists user ids grante
 next request (`system:bootstrap`); the last administrator cannot be revoked. Grants and
 revocations need a reason and are audited on the user's USER subject (`USER_ROLE_GRANTED` /
 `USER_ROLE_REVOKED`); a revocation keeps the row as history. The same mechanism gives
-`goeland:records` to a holder of RECORDS_MANAGER (GLD-032, `core.roleScopes`); a token claiming it
-is ignored. `goeland:admin` satisfies every scope check, so administrators pass records checks too.
+`goeland:records` to a holder of RECORDS_MANAGER (GLD-032, `core.roleScopes`) and
+`goeland:templates` to a holder of TEMPLATE_MANAGER (GLD-119: prepares the letter templates, no right
+on any case); a token claiming either is ignored. `goeland:admin` satisfies every scope check, so administrators pass records and
+templates checks too.
 
 **Reference data administration (GLD-040):** each domain administers its catalogue with
 `Create*` / `Update*` RPCs that require `goeland:admin` (case types, relationship types,

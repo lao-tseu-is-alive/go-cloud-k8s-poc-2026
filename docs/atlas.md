@@ -97,6 +97,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `proto/goeland/v1/circulation.proto` — Authoritative `CirculationService` contract: circulations, recipients by step, responses, cancellation.
 - `proto/goeland/v1/core.proto` — Authoritative `CoreService` contract: subjects, governance, typed relationships, audit.
 - `proto/goeland/v1/document.proto` — Authoritative `DocumentService` contract: GED document lifecycle, integrity, search.
+- `proto/goeland/v1/lettertemplate.proto` — Authoritative `LetterTemplateService` contract: the field catalogue, the outline of a letter, the templates and their versions, and the letter produced on a case (GLD-119).
 - `proto/goeland/v1/orgunit.proto` — Authoritative `OrgUnitService` contract: organizational units, tree nodes, dissolution and the unit type catalogue.
 - `proto/goeland/v1/task.proto` — Authoritative `TaskService` contract: case tasks, lifecycle moves, assignment history, "my tasks" and the task type catalogue.
 - `proto/goeland/v1/retention.proto` — Authoritative `RetentionService` contract: retention policies, the retention and legal hold of a closed case, the due list and the application to closed cases (GLD-032).
@@ -113,6 +114,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/circulation.pb.go` — Go messages generated from `circulation.proto`; never edit by hand.
 - `gen/goeland/v1/core.pb.go` — Go messages generated from `core.proto`; never edit by hand.
 - `gen/goeland/v1/document.pb.go` — Go messages generated from `document.proto`; never edit by hand.
+- `gen/goeland/v1/lettertemplate.pb.go` — Go messages generated from `lettertemplate.proto`; never edit by hand.
 - `gen/goeland/v1/orgunit.pb.go` — Go messages generated from `orgunit.proto`; never edit by hand.
 - `gen/goeland/v1/task.pb.go` — Go messages generated from `task.proto`; never edit by hand.
 - `gen/goeland/v1/retention.pb.go` — Go messages generated from `retention.proto`; never edit by hand.
@@ -132,6 +134,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `gen/goeland/v1/goelandv1connect/task.connect.go` — ConnectRPC stubs generated for `TaskService`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/retention.connect.go` — ConnectRPC `RetentionService` client and handler generated from `retention.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/proposal.connect.go` — ConnectRPC `ProposalService` client and handler generated from `proposal.proto`; never edit by hand.
+- `gen/goeland/v1/goelandv1connect/lettertemplate.connect.go` — ConnectRPC `LetterTemplateService` client and handler generated from `lettertemplate.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/portal.connect.go` — ConnectRPC `PortalService` and `PortalStaffService` clients and handlers generated from `portal.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/notification.connect.go` — ConnectRPC `NotificationService` client and handler generated from `notification.proto`; never edit by hand.
 - `gen/goeland/v1/goelandv1connect/timeline.connect.go` — ConnectRPC stubs generated for `TimelineService`; never edit by hand.
@@ -179,7 +182,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/app/demo.go` — `DemoSeed`, the `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, writes the synthetic demo through the API without listening on a network (`demodata.Seed`); the demo mode guard (GLD-085).
 - `internal/app/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `internal/app/doc.go` — Package comment: the server application, its commands as exported entry points and the end-to-end tests (GLD-115).
-- `internal/app/frontend_config.go` — `GET /config` for the SPA: the auth mode and its server, the demo users, whether an elimination destroys, the map source, whether notifications are mailed.
+- `internal/app/frontend_config.go` — `GET /config` for the SPA: the auth mode and its server, the demo users, whether an elimination destroys, the map source, whether notifications are mailed, whether a document converts to PDF.
 - `internal/app/frontend_config_test.go` — Tests that `/config` announces mailed notifications only when serve has an SMTP relay.
 - `internal/app/headers.go` — The origins of this configuration's CSP: the auth server in jwt mode and the tiles of the map source (GLD-080), given to `httpserver.ContentSecurityPolicy`.
 - `internal/app/headers_test.go` — Tests the CSP per auth mode and per map source.
@@ -269,6 +272,19 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/outbox/sql.go` — Raw SQL of the delivery: claim, publish, retry, give up, purge, status counts and replay of `outbox_event`.
 - `internal/platform/requestid/requestid_test.go` — Tests the request id round trip through the context (an empty id is not stored).
 - `internal/platform/requestid/requestid.go` — The request id (X-Request-ID) carried through the context down to the audit events.
+- `internal/platform/gotenberg/client.go` — Client of a Gotenberg server converting a DOCX to PDF (GLD-119): two conversions at once, bounded time and size, no redirect followed.
+- `internal/platform/gotenberg/client_test.go` — Tests the client against a fake server: converted, refused, not a PDF, redirected.
+- `internal/platform/ooxml/doc.go` — Package comment: reading and editing Word documents at the byte level, without any domain (GLD-119).
+- `internal/platform/ooxml/package.go` — The DOCX archive: opening within the decompression limits (entries, sizes, no macro), the parts holding text, replacing a part, writing it back with every other part unchanged.
+- `internal/platform/ooxml/relations.go` — The relationships of a document: finds content loaded from outside (`ExternalContent`), other than a link or the attached template.
+- `internal/platform/ooxml/outline.go` — The `Outline` of a part: paragraphs, runs, segments of text, tables, rows, cells and content controls with their byte positions; the example rows below a row.
+- `internal/platform/ooxml/scan.go` — `Scan`: reads one WordprocessingML part into its outline, refusing a document type, an unknown reference or a depth over the limit.
+- `internal/platform/ooxml/text.go` — Text of a part: XML references decoded and escaped, positions in characters, line breaks and tabs.
+- `internal/platform/ooxml/edit.go` — `Splice`, `Apply`, `Merge`, and the text edits: replacing a range across runs, repeating a table row.
+- `internal/platform/ooxml/control.go` — Content controls (`w:sdt`): wrapping a range, inserting one at a point with the formatting around it, removing them.
+- `internal/platform/ooxml/ooxml_test.go` — Tests of the engine: outline, refusals, edits across runs, controls, repeated rows, untouched parts byte for byte, archive limits, outside content.
+- `internal/platform/ooxml/ooxmltest/letter.go` — Test helper: the fixture letter, or a copy unique by its content for a test that stores it.
+- `internal/platform/ooxml/ooxmltest/felling-note.docx` — An invented tree-felling letter saved by Word (tables, header, floating shape, annexes), the fixture of the letter tests.
 - `internal/version/version.go` — Release version constant (source of truth) and build provenance variables injected by ldflags.
 - `internal/authadapter/composite_verifier.go` — Routes `pat_` tokens to introspection and other bearer tokens to the JWT verifier.
 - `internal/authadapter/context.go` — Authenticated user model, context storage and scope checks.
@@ -329,6 +345,25 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/caseexport/module/http.go` — `MountHTTP`: the out-of-proto archive download (GLD-029), streamed to its requester (MANAGE on the case) or to a records manager, with a longer write deadline.
 - `internal/caseexport/module/routes.go` — Case export module routes: Vanguard services for bundling and standalone registration.
 
+## Letter template domain (`internal/lettertemplate`)
+
+- `internal/lettertemplate/doc.go` — Package documentation of the letter templates (GLD-119): a Word letter with fields, versions, production.
+- `internal/lettertemplate/catalogue.go` — The field catalogue the server fills (case, requester, owner, manager, linked things and their lists), with French labels and invented samples.
+- `internal/lettertemplate/document.go` — Reading a letter and its fields (content controls tagged with a field code), and `prepare`: checking the placements (overlaps, one row per list, example rows) and writing the working copy.
+- `internal/lettertemplate/fill.go` — `fill`: the values put in the fields, the list row repeated, the examples removed, every missing required field named, the notices.
+- `internal/lettertemplate/document_test.go` — Tests of the preparation and the filling on the fixture letter: fields found again, refusals, missing values, empty list, outline, dates and addresses.
+- `internal/lettertemplate/model.go` — Template, version, inputs and limits.
+- `internal/lettertemplate/service.go` — Templates and versions: list, read, outline of an upload, creation, new version against the expected one, changes logged in `reference_change`, letter bytes.
+- `internal/lettertemplate/sql.go` — Raw SQL of the templates and of the values of a letter, filtered by what the operator may read.
+- `internal/lettertemplate/values.go` — The values of a letter read for its author (each subject read is logged), French dates, addresses.
+- `internal/lettertemplate/generate.go` — `Generate`: CONTRIBUTE on an open case of the right type, the letter filled and deposited as a draft document with its template version in the audit.
+- `internal/lettertemplate/pdf.go` — The PDF of a DOCX document for a reader of it, through the `PDFConverter` (never stored), and the copy prepared for LibreOffice.
+- `internal/lettertemplate/mappers.go` — Domain ↔ proto mappers, the outline of a letter as nested blocks included.
+- `internal/lettertemplate/connect_server.go` — `LetterTemplateService` ConnectRPC adapter: `goeland:templates` to prepare, CONTRIBUTE on the case to produce.
+- `internal/lettertemplate/module/module.go` — Bundleable letter template module: dependency validation, the optional PDF converter.
+- `internal/lettertemplate/module/http.go` — `MountHTTP`: the letter of a template version (template managers) and the PDF of a document (its readers).
+- `internal/lettertemplate/module/routes.go` — Letter template module routes: Vanguard services for bundling and standalone registration.
+
 ## Circulation domain (`internal/circulation`)
 
 - `internal/circulation/connect_server.go` — `CirculationService` ConnectRPC adapter.
@@ -383,7 +418,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/reference_relationship.go` — Relationship type administration (create, update, kinds immutable) and the change log listing.
 - `internal/core/relationship_summary.go` — Relationship groups of a subject (GLD-063): counts per type and direction as the viewer may read them, open cases, split by case, document or thing type; details of a list's other end.
 - `internal/core/repository.go` — Core persistence interface.
-- `internal/core/roles.go` — Application roles (GLD-047): ADMIN, role and assignment models, grant / revoke validation and the role-change listener.
+- `internal/core/roles.go` — Application roles (GLD-047): ADMIN, RECORDS_MANAGER, TEMPLATE_MANAGER, role and assignment models, grant / revoke validation and the role-change listener.
 - `internal/core/storage_roles.go` — PostgreSQL storage of roles: catalogue, holders, history, audited grant and revocation, last-administrator guard.
 - `internal/core/service.go` — Core business rules: subject creation, typed linking, audit listing.
 - `internal/core/sql.go` — Raw SQL and column projections for core tables (named parameters; the user, role and relationship-list projections alias-prefixed; the outbox announcement) and `MetadataLateralSQL`, the governance join of a capped match.
@@ -440,6 +475,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/core/module/db/migrations/0049_elimination_reasons.sql` — Schema migration: `eliminate_case_records` gives a withdrawn timeline entry the fixed eliminated text as its reason, which the database requires, instead of emptying it (GLD-110).
 - `internal/core/module/db/migrations/0050_notification.sql` — Schema migration: the `USER_DISPATCHES_ORG_UNIT` relationship type (a unit's dispatcher), the `notification` table (one row per event and recipient, read mark, mail status and retries) and `notification_preference` (GLD-102).
 - `internal/core/module/db/migrations/0051_notification_subscription.sql` — Schema migration: `notification_subscription` (a person's case or type and its events), `notification_digest` (its period and hour), the `SUBSCRIPTION` category and the `digest` flag of a notification (GLD-111).
+- `internal/core/module/db/migrations/0052_letter_template.sql` — Schema migration: `letter_template` and its immutable numbered `letter_template_version`, the `letter_template` catalogue of the reference log, the role TEMPLATE_MANAGER (GLD-119).
 - `internal/core/module/db/migrations/0042_user_activity_indexes.sql` — Schema migration: indexes by user, subject and time on the audit and the access log, for « Mon tableau de bord » (GLD-088).
 - `internal/core/module/db/migrations/0033_creator_indexes.sql` — Schema migration: `created_by` indexes on cases, documents, things and actors for the creator filter of the lists (GLD-074).
 - `internal/core/module/db/migrations/0032_subject_search.sql` — Schema migration: the per-kind search index of `subject_ref` (accent-folded label and reference, kind token) replacing the unused label index (GLD-064).
@@ -459,8 +495,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/document/doc.go` — Package documentation for the GED document domain.
 - `internal/document/mappers.go` — Document domain ↔ proto mappers.
 - `internal/document/model.go` — Document, Version and ContentBlob models with `db` tags, create/version/ingest inputs and results, search filter.
-- `internal/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086): final version 1, the case's governance and grants, linked to the case and its author, no creator grant.
-- `internal/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version references after the delay, by locked batches, marking them `disposed_at`.
+- `internal/document/deposit.go` — `DepositTx`: a document deposited into a case on the server's authority (a citizen's attachment, GLD-086, final and without creator grant; an employee's letter, GLD-119, a draft it owns): the case's governance and grants, linked to the case and its author; `LockUploadTx` for the letter templates.
+- `internal/document/orphans.go` — Orphan upload collector (GLD-045): destroys the bytes of blobs no version of a document or letter template references after the delay, by locked batches, marking them `disposed_at`.
 - `internal/document/reference_admin.go` — Document type administration (label, description, category, activation) over `core.MutateReference`.
 - `internal/document/repository.go` — Document persistence interface (the content bytes are `blobstore.Store`).
 - `internal/document/service.go` — Document business rules: content ingestion with deduplication, creation or reuse, versions, finalize, verify, link, soft delete.
@@ -733,6 +769,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/integration/sorting_test.go` — DB test: a sorted case search in both directions, an unknown sort field refused, sorted tasks.
 - `internal/integration/orgunit_test.go` — Org units: seeded types, tree path, sibling labels, external references, no cycle (service and trigger), dissolution rules, owning unit and case roles.
 - `internal/integration/orphan_uploads_test.go` — DB test of the orphan upload collection: old orphan destroyed and refused, fresh, attached, imported and being-attached blobs kept, identical upload restoring the bytes and restarting the delay (GLD-045).
+- `internal/integration/letter_template_test.go` — DB tests of the letter templates (GLD-119): immutable versions and stale ones, production as a draft with its origin audited, missing and unreadable values, who may produce, the letters spared by the orphan collection and an elimination.
 - `internal/integration/task_test.go` — Tasks: creation, reassignment history, assignee checks, state machine, SYSTEM timeline entries, "my tasks" with unit membership, closure rules.
 - `internal/integration/retention_test.go` — Retention: snapshot at closing, end at reopening, policy change kept out of running retentions, holds, due list, application to closed cases, inactive policy refused.
 - `internal/integration/elimination_test.go` — Elimination: notice, blanked timeline and audit, reasons of cancelled or withdrawn work replaced by the fixed text (GLD-110), own document eliminated and file destroyed, shared document kept, guards outside an elimination, revived file; rebuilding a failed transfer package.
@@ -790,6 +827,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/document_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/document.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/export_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/export.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/orgunit_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/orgunit.proto` for the SPA types contract only (GLD-072); never edit by hand.
+- `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/lettertemplate_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/lettertemplate.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/task_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/task.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/retention_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/retention.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/proposal_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/proposal.proto` for the SPA types contract only (GLD-072); never edit by hand.

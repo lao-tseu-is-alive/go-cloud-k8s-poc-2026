@@ -24,11 +24,11 @@ import (
 // application code must be listed here (a unit test checks the sources).
 var RuntimeDeletableTables = []string{"case_type_default_grant", "outbox_event", "notification", "notification_subscription"}
 
-// RuntimeAppendOnlyTables are the logs the runtime role may only read and
-// append to: no UPDATE, so neither a bug nor a stolen runtime credential can
+// RuntimeAppendOnlyTables are the logs, and the immutable versions of the letter
+// templates (GLD-119), the runtime role may only read and append to: no UPDATE, so neither a bug nor a stolen runtime credential can
 // rewrite them. The elimination blanks audit_event through the schema owner's
 // eliminate_case_records (migration 0048, GLD-105).
-var RuntimeAppendOnlyTables = []string{"audit_event", "access_audit_event", "reference_change"}
+var RuntimeAppendOnlyTables = []string{"audit_event", "access_audit_event", "reference_change", "letter_template_version"}
 
 // roleNamePattern accepts a plain PostgreSQL role name.
 var roleNamePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)

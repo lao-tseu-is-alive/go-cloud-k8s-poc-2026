@@ -367,9 +367,16 @@ func (s *scenario) link(source, target, typeCode string) {
 
 // upload posts bytes to the out-of-proto upload endpoint and returns the blob id.
 func (s *scenario) upload(content string) (string, bool) {
+	s.t.Helper()
+	return s.uploadAs("plan.pdf", content)
+}
+
+// uploadAs is upload under a file name.
+func (s *scenario) uploadAs(name, content string) (string, bool) {
+	s.t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
-	part, _ := w.CreateFormFile("file", "plan.pdf")
+	part, _ := w.CreateFormFile("file", name)
 	_, _ = part.Write([]byte(content))
 	_ = w.Close()
 	req, _ := http.NewRequest("POST", s.admin.URL+"/api/documents/upload", &buf)

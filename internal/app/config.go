@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -68,6 +69,9 @@ type serverConfig struct {
 	// (GOELAND_DISPOSAL_ENABLED=true, GLD-077); off by default, an elimination
 	// is only simulated.
 	DisposalEnabled bool
+	// GotenbergURL is the server converting Word documents to PDF
+	// (GOELAND_GOTENBERG_URL, GLD-119); empty offers no PDF.
+	GotenbergURL string
 	// spa is the built SPA served at "/" (the embed of the command, GLD-115);
 	// nil serves no SPA, as demo-seed does; the end-to-end tests give a
 	// stand-in index.html (e2eSPA).
@@ -277,7 +281,7 @@ func loadConfig() (serverConfig, error) {
 	var c serverConfig
 	for _, read := range []func() error{
 		c.readDB, c.readAuth, c.readHTTP, c.readGeneral, c.readStorage, c.readExport,
-		c.readOutbox, c.readPortal, c.readFrontend, c.readDemo, c.readNotify,
+		c.readOutbox, c.readPortal, c.readFrontend, c.readDemo, c.readNotify, c.readGotenberg,
 	} {
 		if err := read(); err != nil {
 			return serverConfig{}, err
@@ -465,6 +469,29 @@ func (c *serverConfig) readPortal() error {
 	filings, err := envconf.EnvInt64InRange("GOELAND_PORTAL_MAX_FILINGS_PER_DAY", portal.DefaultFilingsPerDay, 1, 1000)
 	c.Portal.FilingsPerDay = int(filings)
 	return err
+}
+
+// readGotenberg fills GotenbergURL: the letters sent there hold personal data,
+// so plain http is accepted only for a loopback host, or anywhere with
+// GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP=true (e.g. a private container network).
+func (c *serverConfig) readGotenberg() error {
+	raw := strings.TrimRight(envconf.EnvOrDefault("GOELAND_GOTENBERG_URL", ""), "/")
+	if raw == "" {
+		return nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" {
+		return errors.New("GOELAND_GOTENBERG_URL must be an http(s) URL without credentials nor query")
+	}
+	allowPlain, err := envconf.EnvBool("GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP", false)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme == "http" && !allowPlain && !envconf.IsLoopbackHost(parsed.Hostname()) {
+		return errors.New("GOELAND_GOTENBERG_URL must use https outside loopback; set GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP=true to accept http on a private network")
+	}
+	c.GotenbergURL = raw
+	return nil
 }
 
 // readFrontend fills the Frontend subject: GOELAND_PUBLIC_URL, an absolute

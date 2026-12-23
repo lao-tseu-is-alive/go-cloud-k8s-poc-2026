@@ -26,6 +26,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
+	lettertemplatemodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/lettertemplate/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/mcpserver"
 	notificationmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification/module"
 	orgunitmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/orgunit/module"
@@ -230,7 +231,8 @@ func mountAgentEndpoint(mux *http.ServeMux, config serverConfig, log *slog.Logge
 
 // mountModuleRoutes mounts the routes the modules serve outside the
 // transcoder: the document upload and content, the citizen's upload and
-// download (GLD-086), the case export archive download (GLD-029).
+// download (GLD-086), the case export archive download (GLD-029), the letter of
+// a template version and the PDF of a document (GLD-119).
 func mountModuleRoutes(mux *http.ServeMux, docMod *documentmodule.Module, domain domainModules) error {
 	if err := docMod.MountHTTP(mux); err != nil {
 		return err
@@ -239,6 +241,7 @@ func mountModuleRoutes(mux *http.ServeMux, docMod *documentmodule.Module, domain
 		return err
 	}
 	domain.export.MountHTTP(mux)
+	domain.letters.MountHTTP(mux)
 	return nil
 }
 
@@ -280,7 +283,7 @@ type moduleDeps struct {
 	log      *slog.Logger
 }
 
-// domainModules are the subject domains, with the two that also serve plain
+// domainModules are the subject domains, with the three that also serve plain
 // HTTP routes.
 type domainModules struct {
 	// all are every domain module, bundled in the transcoder.
@@ -289,14 +292,16 @@ type domainModules struct {
 	export *caseexportmodule.Module
 	// portal is the citizen portal module (uploads and downloads).
 	portal *portalmodule.Module
+	// letters is the letter template module (letters and PDF downloads).
+	letters *lettertemplatemodule.Module
 }
 
 // buildDomainModules wires the subject domains (actor, case, thing, org unit,
 // timeline, tasks, circulations, access, AI proposals, citizen portal,
-// retention) on the shared pool, verifier and logger, with the core service,
+// retention, letter templates) on the shared pool, verifier and logger, with the core service,
 // document service or blob store each needs, then the case export over their
-// services; the export and portal modules are also returned for their worker
-// and plain HTTP routes.
+// services; the export, portal and letter template modules are also returned for
+// their worker and plain HTTP routes.
 func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDeps) (domainModules, error) {
 	pool, verifier, coreSvc, log := deps.pool, deps.verifier, deps.coreSvc, deps.log
 	timeout := config.HTTP.RequestTimeout
@@ -345,6 +350,11 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 	if err != nil {
 		return domainModules{}, fmt.Errorf("portal module: %w", err)
 	}
+	letterMod, err := lettertemplatemodule.New(ctx, lettertemplatemodule.Config{RequestTimeout: timeout, GotenbergURL: config.GotenbergURL},
+		lettertemplatemodule.Deps{Pool: pool, Verifier: verifier, Documents: deps.docSvc, BlobStore: deps.store, Logger: log})
+	if err != nil {
+		return domainModules{}, fmt.Errorf("letter template module: %w", err)
+	}
 	exportMod, err := caseexportmodule.New(ctx, caseexportmodule.Config{
 		RequestTimeout: timeout,
 		Worker:         caseexport.Config{TTL: config.Export.TTL, PollInterval: config.Export.PollInterval},
@@ -359,8 +369,8 @@ func buildDomainModules(ctx context.Context, config serverConfig, deps moduleDep
 		return domainModules{}, fmt.Errorf("case export module: %w", err)
 	}
 	return domainModules{
-		all:    []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, proposalMod, portalMod, retentionMod, exportMod},
-		export: exportMod, portal: portalMod,
+		all:    []bundledModule{actorMod, caseMod, thingMod, orgUnitMod, timelineMod, taskMod, circulationMod, accessMod, proposalMod, portalMod, retentionMod, letterMod, exportMod},
+		export: exportMod, portal: portalMod, letters: letterMod,
 	}, nil
 }
 

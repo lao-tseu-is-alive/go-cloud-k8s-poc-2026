@@ -74,6 +74,7 @@ before changing it, and keep it true in the same change:
 | a domain (`internal/<domain>`), a list, a search, a relationship panel, the legacy import | [`docs/DOMAINS.md`](docs/DOMAINS.md) |
 | authentication, rights, the access log, read filtering, roles, internal users | [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) |
 | an RPC, a REST route, the transcoder | [`docs/API.md`](docs/API.md) |
+| the letter templates (`internal/lettertemplate`, `internal/platform/ooxml`) | [`docs/DOMAINS.md`](docs/DOMAINS.md), [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) §12 (PDF) |
 | the SPA (`cmd/goeland-server/goeland-front`), the upload, the blob stores | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
 | the outbox, the MCP endpoint, metrics and traces, the core data model | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | local setup, migrations list, make targets, CI, scripts | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
@@ -86,7 +87,7 @@ before changing it, and keep it true in the same change:
 
 - **Domains:** a new domain is a first-class subject reusing the core primitives; keep the import
   order (casefile → proposal → circulation → task → timeline → core, casefile → retention → core,
-  portal → casefile; never the reverse); contact rules change in `internal/actor/contacts.go` and
+  portal → casefile, lettertemplate → casefile/guard, document; never the reverse); contact rules change in `internal/actor/contacts.go` and
   `utils/contactRules.ts` together; never set `goeland.disposal` outside the elimination; a citizen
   never reaches an employee RPC with a filter (`internal/portal`).
 - **Lists and searches:** use `sqlkit.CappedPageSQL` + `core.MetadataLateralSQL` and index the sort key;
@@ -108,7 +109,7 @@ before changing it, and keep it true in the same change:
 ## Key paths
 
 ```text
-proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto  (API contract, source of truth)
+proto/goeland/v1/            core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto, notification.proto, lettertemplate.proto  (API contract, source of truth)
 gen/goeland/v1/              generated Go + ConnectRPC          (never hand-edit)
 api/openapi/                 generated OpenAPI (goeland.swagger.yaml, from google.api.http; never hand-edit)
 internal/version/                 build/version metadata
@@ -118,7 +119,7 @@ internal/rights/                  evaluation of rights (GLD-117): levels, effect
 internal/core/                    transversal domain
   ├── tx.go                  exported tx-scoped helpers reused by sibling domains
   ├── module/                bundleable module + OWNS the full schema bootstrap
-  │   └── db/migrations/     0001..0051 (dbmate format)
+  │   └── db/migrations/     0001..0052 (dbmate format)
 internal/document/                document domain (reuses core primitives)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/blobstore/               content-bytes contract (Put/Get/Delete, spec v2 §23), domain-neutral; Chain
@@ -138,6 +139,8 @@ internal/access/                  grants and security groups (AccessService; the
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/caseexport/              case export jobs: ZIP archive builder, worker, expiry (CaseExportService)
   └── module/                bundleable module (NO migrations; core owns schema) + worker
+internal/lettertemplate/          letter templates (GLD-119): Word letters with fields, versions, letters produced on a case
+  └── module/                bundleable module (NO migrations; core owns schema) + letter and PDF routes
 internal/retention/               retention of closed cases: policies, snapshot at closing, holds, due list (RetentionService)
   └── module/                bundleable module (NO migrations; core owns schema)
 internal/circulation/             case circulations (recipients by step, answers in the timeline)
@@ -160,7 +163,7 @@ internal/integration/             env-gated DB integration tests (every domain, 
 internal/app/                the server application (GLD-115): pool → migrate → wire the modules → one shared
                              transcoder; the commands Serve, Migrate, DemoSeed, Notify; the end-to-end tests
   ├── server.go              routes; the out-of-proto routes are mounted by their modules (document,
-  │                          portal and caseexport `MountHTTP`, GLD-115); serves the SPA it is given
+  │                          portal, caseexport and lettertemplate `MountHTTP`, GLD-115); serves the SPA it is given
   ├── frontend_config.go     GET /config for the SPA
   ├── notify_cmd.go          `goeland-server notify [-watch]`: the mail sender run apart (GLD-112, GLD-114)
   └── config.go              server configuration by subject (HTTP, DB, Auth, Storage, …), e.g.
@@ -177,7 +180,8 @@ internal/platform/           foundation, no domain (GLD-114..117): envconf (sett
                              errors), sqlkit (Querier, InTx, capped pages, sorting, text search, page tokens, batches),
                              rpckit (strict JSON codecs, error mapping, timeout interceptor, wire helpers), outbox
                              (delivery of the transactional outbox: worker, status, replay), agentctx (the agent
-                             behind a request)
+                             behind a request), ooxml (Word documents edited at the byte level), gotenberg
+                             (DOCX to PDF)
 .github/workflows/           CI: ci (make release-check), cve-trivy-scan, docker-publish, release
 docs/                        README.md (index by subject), DOCUMENTATION.md (normative doc contract), ROADMAP.md (GLD-NNN tasks), atlas.md, one page per subject
 ```
@@ -221,7 +225,7 @@ docs/                        README.md (index by subject), DOCUMENTATION.md (nor
   `internal/app/api_surface_test.go` (every RPC the scenario does not reach, once, with
   its not-found mapping) and the **authorization matrix** `internal/app/authz_matrix_test.go`
   (GLD-107: `rpcMatrix` classifies every RPC as read, create, contribute, manage, full_control,
-  admin, records, own, agent or citizen; each refused one runs as an employee holding only READ and
+  admin, records, templates, own, agent or citizen; each refused one runs as an employee holding only READ and
   must answer PERMISSION_DENIED, except the few exempt with their reason, covered in
   `internal/integration`): run them with
   `go test ./internal/app -run 'TestScenarioV2|TestAPISurface|TestRPCMatrix'` after every

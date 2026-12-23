@@ -271,6 +271,8 @@ so a pod started before its database does not crash-loop.
 | `GOELAND_DB_APP_ROLE`               | —                | Read by `goeland-server migrate` only: the runtime role granted after the migrations (§2). |
 | `GOELAND_METRICS_ADDRESS`           | — (off)          | `host:port` of the Prometheus metrics listener (`GET /metrics`, GLD-010); never the public port. |
 | `GOELAND_DISPOSAL_ENABLED`          | `false`          | Only the exact value `true` lets an approved elimination bordereau erase cases and destroy files (§11, GLD-077); otherwise eliminations are only simulated. Any other value stops the server. |
+| `GOELAND_GOTENBERG_URL`             | — (no PDF)       | URL of the Gotenberg server converting letters to PDF (§12, GLD-119). |
+| `GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP` | `false`         | Accept a plain-http `GOELAND_GOTENBERG_URL` outside loopback (§12). |
 
 ## 7. Secrets
 
@@ -380,6 +382,21 @@ they held. It is therefore **disabled by default**: until `GOELAND_DISPOSAL_ENAB
 (§6), an elimination is only simulated (what it would erase, nothing written). Enable it only after
 the archives have validated the schedule and the simulations. Full reference:
 [RETENTION.md](RETENTION.md) §5c.
+
+## 12. PDF of the letters (optional)
+
+`GET /api/documents/{id}/pdf` converts a Word document (DOCX) on request through a
+[Gotenberg](https://gotenberg.dev) server (its LibreOffice route), set by `GOELAND_GOTENBERG_URL`
+(GLD-119). Without it the letters are produced as DOCX only and the route answers 501. The PDF is
+never stored; the read is logged as a download of the document.
+
+- **The letters it receives hold personal data.** Run it next to Goéland, for Goéland only, never a
+  public or shared instance; https is required outside loopback unless
+  `GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP=true` (a private container network).
+- **Give it no outbound network** (a network policy, an internal container network): LibreOffice
+  opens files employees made. Goéland already refuses a document that loads outside content.
+- Pin its image by digest and give it the fonts of the letters, otherwise the layout changes.
+- At most two conversions run at once per replica, one minute each at most.
 
 ## Known limitations
 

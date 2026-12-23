@@ -52,6 +52,9 @@ const ScopeAdmin = "goeland:admin"
 // ScopeRecords is the records manager scope (retention, GLD-032).
 const ScopeRecords = "goeland:records"
 
+// ScopeTemplates is the template manager scope (letter templates, GLD-119).
+const ScopeTemplates = "goeland:templates"
+
 // ScopePortal is the scope of a citizen on the portal (GLD-086). A token
 // carrying it is a citizen's, whatever else it claims: core.RecordingVerifier keeps
 // that scope alone, so no employee RPC (all need goeland:read or

@@ -35,6 +35,9 @@ const (
 	CatalogueTaskType = "task_type"
 	// CatalogueRetentionPolicy is the retention_policy catalogue (GLD-032).
 	CatalogueRetentionPolicy = "retention_policy"
+	// CatalogueLetterTemplate is the letter_template catalogue (GLD-119); the
+	// code of an entry is the template id.
+	CatalogueLetterTemplate = "letter_template"
 
 	// ReferenceCreated is the event type of a new catalogue entry.
 	ReferenceCreated = "REFERENCE_CREATED"

@@ -31,7 +31,7 @@ Phases follow v2 §48; "v2 §N" cites
 Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
 history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
 `core` (GLD-116, GLD-117) shipped in v0.37.0; document templates were evaluated in
-a separate trial repository (GLD-118) and are built next, GLD-119 then GLD-120. The demo's background
+a separate trial repository (GLD-118) and are being built: the API is done (GLD-119), the screens follow (GLD-120). The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -92,14 +92,17 @@ DOCX and a PDF. The spec does not cover this need.
   stored DOCX by Gotenberg, an optional service: without it, only the DOCX is offered. Uploads are
   bounded, compressed and uncompressed. Limit: trees have no typed girth, work, opinion or
   compensation in Goéland, so those columns of the felling letter stay to be completed in Word.
+  Built 2026-12-23 (migration 0052, `internal/lettertemplate`, `internal/platform/ooxml`), closed at
+  the next release.
 
 - [ ] **GLD-120 — Document templates: screens and demo** (after GLD-119): prepare a template (import,
   place fields with the mouse or the keyboard, repeated row, preview, new version, re-import after an
   edit in Word) and "Produce a letter" on the case page. Required before release: example values left
   as fixed text are reported and confirmed when saving (a repeated row would copy them to every
   line, and a name could pass from one case to the next), and a field inserted against a word gets
-  its space. One invented template in the demo. Done when a business user makes a template without
-  help, and a second letter without a repeated table works.
+  its space; a field inserted then removed leaves its « [Label] » text as fixed text, to report too.
+  One invented template in the demo. Done when a business user makes a template without help, and a
+  second letter without a repeated table works.
 
 ## Actor follow-ups
 

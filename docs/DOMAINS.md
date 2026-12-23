@@ -113,6 +113,27 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   the requester downloads a copy (`GET /api/case-exports/{id}/content`, `internal/caseexport/module/http.go`)
   while it holds MANAGE, and a transfer package (GLD-032) goes to a records manager, until `GOELAND_EXPORT_TTL_HOURS` (default 24) expires the bytes. It
   imports the domains; no domain imports it.
+- **lettertemplate** (`internal/lettertemplate`) — letter templates (GLD-119) → `LetterTemplateService`.
+  A template is reference data, not a subject: an existing Word letter whose changing values became
+  fields, for the cases of one type. A holder of TEMPLATE_MANAGER (`goeland:templates`) uploads the
+  letter, reads its outline (`OutlineLetter`: text and positions) and places fields of the server's
+  catalogue (`catalogue.go`: case, requester, owner, managing unit, things). Each version keeps two
+  blobs, the letter as uploaded and a working copy where every field is a Word content control
+  (`w:sdt`) tagged with its code; the placements are not stored, they are read back from the
+  controls, so a working copy edited in Word and uploaded again keeps its fields. Versions are
+  numbered and immutable (trigger), a new one names the version it was prepared from
+  (`apperr.ErrStaleVersion`), changes are logged in `reference_change`, and neither the orphan
+  collection nor an elimination destroys these blobs. A column of a list (`trees[].name`) sits on
+  one table row, repeated per element; the rows below that look like it are examples, removed from
+  the letter. `GenerateLetter` needs CONTRIBUTE on an open case of the template's type, reads as
+  the caller (what it may not read is missing; each subject read is logged), refuses a missing
+  required value naming every such field, and deposits the DOCX as a draft document of the case,
+  its template version in the metadata of `DOCUMENT_CREATED`. Notices report what to check: an
+  optional field or a list left empty, or the first of several requesters, owners or managers.
+  A letter that loads outside content (an image by URL, an OLE link) is refused: the PDF converter
+  would fetch it. Edits go through `internal/platform/ooxml`, which rewrites only the bytes it
+  targets, so the layout Word gave the letter stays. Trees have no typed girth, work, opinion or
+  compensation, so such columns stay fixed text, repeated as they are and completed in Word.
 - **retention** (`internal/retention`) — retention of closed cases (GLD-032 step A, v2 §35-36) →
   `RetentionService`: the `retention_policy` catalogue (duration, final disposition ARCHIVE /
   DESTROY / REVIEW, legal basis; `goeland:admin`, logged in `reference_change`), the case type's

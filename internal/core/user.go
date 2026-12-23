@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -18,7 +19,16 @@ import (
 
 // roleScopes are the scopes that only a stored application role gives: a
 // token claiming them is ignored.
-var roleScopes = map[string]string{RoleAdmin: rights.ScopeAdmin, RoleRecordsManager: rights.ScopeRecords}
+var roleScopes = map[string]string{
+	RoleAdmin:           rights.ScopeAdmin,
+	RoleRecordsManager:  rights.ScopeRecords,
+	RoleTemplateManager: rights.ScopeTemplates,
+}
+
+// isRoleScope reports a scope that only a stored role gives.
+func isRoleScope(scope string) bool {
+	return slices.Contains(slices.Collect(maps.Values(roleScopes)), scope)
+}
 
 // MaxBatchUsers bounds BatchGetUsers.
 const MaxBatchUsers = 200
@@ -120,9 +130,9 @@ const rolesTTL = 30 * time.Second
 
 // RecordingVerifier decorates a TokenVerifier. Every successfully verified user
 // is recorded (created on first sight, updated when its profile changes), and
-// its scopes are corrected from the roles stored in Goéland: goeland:admin and
-// goeland:records are removed from what the token says and added back only for
-// a holder of the ADMIN or RECORDS_MANAGER role (roleScopes). Users named in the bootstrap list receive ADMIN on their next
+// its scopes are corrected from the roles stored in Goéland: goeland:admin,
+// goeland:records and goeland:templates are removed from what the token says
+// and added back only for a holder of the matching role (roleScopes). Users named in the bootstrap list receive ADMIN on their next
 // request (audited as system:bootstrap). It keeps the interceptor chain
 // unchanged and covers the out-of-proto HTTP endpoints too. Recording is best
 // effort; a failure to read the roles fails closed (no admin scope).
@@ -184,7 +194,7 @@ func (v *RecordingVerifier) VerifyBearerToken(ctx context.Context, token string)
 		user.Scopes = []string{rights.ScopePortal}
 		return user, nil
 	}
-	user.Scopes = slices.DeleteFunc(slices.Clone(user.Scopes), func(s string) bool { return s == rights.ScopeAdmin || s == rights.ScopeRecords })
+	user.Scopes = slices.DeleteFunc(slices.Clone(user.Scopes), isRoleScope)
 	profile := ProfileFromUser(user)
 	v.record(ctx, profile)
 	for _, role := range v.effectiveRoles(ctx, profile.UserID) {

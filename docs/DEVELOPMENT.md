@@ -141,6 +141,7 @@ Numbered, commented dbmate files in `internal/core/module/db/migrations/`:
 0049_elimination_reasons.sql    an elimination gives a withdrawn timeline entry the fixed text as its required reason (GLD-110)
 0050_notification.sql           notification + notification_preference, dispatcher relationship USER_DISPATCHES_ORG_UNIT (GLD-102)
 0051_notification_subscription.sql notification_subscription + notification_digest, SUBSCRIPTION category, digest rows (GLD-111)
+0052_letter_template.sql       letter_template + immutable letter_template_version, role TEMPLATE_MANAGER (GLD-119)
 ```
 
 The **core module owns the full schema bootstrap** for this POC because the document

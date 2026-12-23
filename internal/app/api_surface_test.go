@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/ooxml/ooxmltest"
 )
 
 // TestAPISurface calls, over REST against the real handler, every RPC the §50
@@ -31,6 +33,7 @@ func TestAPISurface(t *testing.T) {
 	s.tasksAndCirculations()
 	s.access()
 	s.retention()
+	s.letters()
 	s.portal()
 	s.notifications()
 }
@@ -809,4 +812,64 @@ func (s *surface) writerDo(method, path string, body any) map[string]any {
 		s.t.Fatalf("%s %s as writer: HTTP %d %v", method, path, r.status, r.body)
 	}
 	return r.body
+}
+
+// letterPlacements puts the case reference in the body of the felling note.
+func letterPlacements() []map[string]any {
+	return []map[string]any{{"fieldCode": "case.reference", "part": "word/document.xml", "paragraph": 2, "from": 6, "to": 12}}
+}
+
+// letters covers the letter templates (GLD-119): fields, preparation, versions,
+// production and the two plain routes; without a converter, the PDF is refused.
+func (s *surface) letters() {
+	sc := &scenario{e2e: s.e2e}
+	blob, _ := sc.uploadAs("lettre.docx", string(ooxmltest.FellingNoteWith(s.t, "z"+s.token)))
+	if len(list(s.ok("GET", "/api/letter-fields", nil), "fields")) == 0 {
+		s.t.Fatal("the field catalogue is empty")
+	}
+	outline := s.ok("POST", "/api/letter-outlines", map[string]any{"contentBlobId": blob})
+	if len(list(outline, "outline", "parts")) < 2 {
+		s.t.Fatalf("outline: %v", outline)
+	}
+	s.fails(codeInvalidArgument, "POST", "/api/letter-outlines", map[string]any{})
+	name := "Préavis surface " + s.token
+	create := map[string]any{"name": name, "caseTypeCode": "GENERIC_REQUEST", "contentBlobId": blob, "placements": letterPlacements(), "reason": "test"}
+	id := str(s.ok("POST", "/api/letter-templates", create), "template", "id")
+	s.fails(codeAlreadyExists, "POST", "/api/letter-templates", create)
+	path := "/api/letter-templates/" + id
+	version := map[string]any{"expectedVersionNo": 1, "placements": letterPlacements(), "comment": "relue"}
+	s.ok("POST", path+"/versions", version)
+	if r := s.call(s.admin, adminToken, "POST", path+"/versions", version); r.status != http.StatusConflict {
+		s.t.Fatalf("a version saved meanwhile: HTTP %d %v", r.status, r.body)
+	}
+	s.ok("PATCH", path, map[string]any{"description": "Lettre de préavis", "reason": "test"})
+	if got := s.ok("GET", path, nil); len(list(got, "versions")) != 2 || str(got, "template", "description") != "Lettre de préavis" {
+		s.t.Fatalf("template: %v", got)
+	}
+	s.fails(codeNotFound, "GET", missing("/api/letter-templates"), nil)
+	if len(list(s.ok("GET", "/api/letter-templates?caseTypeCode=GENERIC_REQUEST", nil), "templates")) == 0 {
+		s.t.Fatal("the template is listed")
+	}
+	caseID := str(s.ok("POST", "/api/cases", map[string]any{"caseTypeCode": "GENERIC_REQUEST", "title": "Lettre " + s.token}), "case", "subjectRef", "id")
+	letter := s.ok("POST", "/api/cases/"+caseID+"/letters", map[string]any{"templateId": id})
+	if str(letter, "document", "title") != name {
+		s.t.Fatalf("letter: %v", letter)
+	}
+	s.fails(codeNotFound, "POST", "/api/cases/"+caseID+"/letters", map[string]any{"templateId": uuid.NewString()})
+
+	for route, want := range map[string]int{
+		path + "/versions/2/content":                                                 200,
+		path + "/versions/1/content?source=true":                                     200,
+		path + "/versions/9/content":                                                 404,
+		path + "/versions/1/content?source=maybe":                                    400,
+		"/api/documents/" + str(letter, "document", "subjectRef", "id") + "/pdf":     501,
+		"/api/documents/" + str(letter, "document", "subjectRef", "id") + "/pdf?x=1": 400,
+	} {
+		if r := s.call(s.admin, adminToken, "GET", route, nil); r.status != want {
+			s.t.Errorf("GET %s: HTTP %d, want %d", route, r.status, want)
+		}
+	}
+	if r := s.call(s.writer, writerToken, "GET", path+"/versions/2/content", nil); r.status != http.StatusForbidden {
+		s.t.Errorf("an employee without the role downloads a template: HTTP %d", r.status)
+	}
 }

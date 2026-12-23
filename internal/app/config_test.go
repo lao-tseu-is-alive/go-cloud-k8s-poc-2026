@@ -19,7 +19,7 @@ var configEnv = []string{
 	"AUTH_SERVER_URL", "DATABASE_URL", "GOELAND_BOOTSTRAP_ADMINS", "DB_HOST", "DB_NAME", "DB_PASSWORD", "DB_PORT", "DB_SSL_MODE", "DB_USER",
 	"GOELAND_ALLOW_INSECURE_AUTH_URL", "GOELAND_AUTH_MODE", "GOELAND_BLOB_STORE", "GOELAND_DB_APP_ROLE", "GOELAND_DB_MIGRATE", "GOELAND_DB_CONNECT_TIMEOUT_SECONDS",
 	"GOELAND_DB_MAX_CONNECTIONS", "GOELAND_DEV_TOKEN", "GOELAND_DEV_USER_ADMIN", "GOELAND_DEV_USER_EMAIL",
-	"GOELAND_DEV_USER_ID", "GOELAND_DEV_USER_NAME", "GOELAND_DISPOSAL_ENABLED", "GOELAND_DOCUMENT_PATH", "GOELAND_LISTEN_ADDRESS", "GOELAND_MAP_SOURCE", "GOELAND_MCP_ENABLED", "GOELAND_PUBLIC_URL", "GOELAND_DEMO_RESET_AT", "GOELAND_METRICS_ADDRESS",
+	"GOELAND_DEV_USER_ID", "GOELAND_DEV_USER_NAME", "GOELAND_DISPOSAL_ENABLED", "GOELAND_DOCUMENT_PATH", "GOELAND_GOTENBERG_URL", "GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP", "GOELAND_LISTEN_ADDRESS", "GOELAND_MAP_SOURCE", "GOELAND_MCP_ENABLED", "GOELAND_PUBLIC_URL", "GOELAND_DEMO_RESET_AT", "GOELAND_METRICS_ADDRESS",
 	"GOELAND_MAX_UPLOAD_BYTES", "GOELAND_ORPHAN_SCAN_MINUTES", "GOELAND_ORPHAN_UPLOAD_TTL_HOURS", "GOELAND_REQUEST_TIMEOUT_SECONDS", "GOELAND_SHUTDOWN_TIMEOUT_SECONDS", "JWT_ISSUER_ID", "JWT_SECRET", "JWT_AUDIENCE", "LOG_LEVEL", "GOELAND_DB_INSECURE_TRANSPORT",
 	"GOELAND_S3_ENDPOINT", "GOELAND_S3_REGION", "GOELAND_S3_BUCKET", "GOELAND_S3_PREFIX", "GOELAND_S3_ACCESS_KEY_ID",
 	"GOELAND_S3_SECRET_ACCESS_KEY", "GOELAND_S3_ALLOW_PLAIN_HTTP",
@@ -58,7 +58,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.LogLevel != slog.LevelInfo || cfg.Auth.DevUserID != 1 || cfg.Auth.DevUserAdmin || cfg.HTTP.MetricsAddress != "" || cfg.DisposalEnabled ||
 		cfg.Auth.JWT.Issuer != "<jwt-issuer-placeholder>" || cfg.Auth.JWT.Secret == "" || cfg.DB.Migrate != "auto" ||
 		cfg.Storage.OrphanUploadTTL != 24*time.Hour || cfg.Storage.OrphanScanInterval != time.Hour || cfg.Storage.Backend != blobStoreFile ||
-		cfg.Frontend.MapSource != mapSourceLausanne || cfg.Demo.MCPEnabled || cfg.Frontend.PublicURL != "" {
+		cfg.Frontend.MapSource != mapSourceLausanne || cfg.Demo.MCPEnabled || cfg.Frontend.PublicURL != "" || cfg.GotenbergURL != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 	if !strings.HasPrefix(cfg.DB.URL, "postgres://goeland_poc_db:") || !strings.Contains(cfg.DB.URL, "@127.0.0.1:5432/goeland_poc_db?sslmode=prefer") {
@@ -84,6 +84,7 @@ func TestLoadConfigAcceptsValidSettings(t *testing.T) {
 		"GOELAND_ORPHAN_UPLOAD_TTL_HOURS":    "72",
 		"GOELAND_ORPHAN_SCAN_MINUTES":        "15",
 		"GOELAND_MAP_SOURCE":                 " SwissTopo ",
+		"GOELAND_GOTENBERG_URL":              "http://127.0.0.1:3000/",
 	})
 	cfg, err := loadConfig()
 	if err != nil {
@@ -92,7 +93,7 @@ func TestLoadConfigAcceptsValidSettings(t *testing.T) {
 	if cfg.Auth.Mode != "dev" || cfg.Auth.DevUserID != 42 || !cfg.Auth.DevUserAdmin || cfg.DB.ConnectTimeout != 0 ||
 		cfg.HTTP.RequestTimeout != 30*time.Second || cfg.LogLevel != slog.LevelDebug || cfg.HTTP.MetricsAddress != "0.0.0.0:9464" ||
 		cfg.Auth.ServerURL != "https://auth.example.ch" || !cfg.DisposalEnabled || cfg.DB.Migrate != "verify" || cfg.DB.URL != "postgresql://app@db.internal:5433/goeland?sslmode=require" ||
-		cfg.Storage.OrphanUploadTTL != 72*time.Hour || cfg.Storage.OrphanScanInterval != 15*time.Minute || cfg.Frontend.MapSource != mapSourceSwisstopo {
+		cfg.Storage.OrphanUploadTTL != 72*time.Hour || cfg.Storage.OrphanScanInterval != 15*time.Minute || cfg.Frontend.MapSource != mapSourceSwisstopo || cfg.GotenbergURL != "http://127.0.0.1:3000" {
 		t.Fatalf("settings not applied: %+v", cfg)
 	}
 }
@@ -130,6 +131,8 @@ func TestLoadConfigRejectsInvalidSettings(t *testing.T) {
 		{"mcp outside demo mode", map[string]string{"GOELAND_MCP_ENABLED": "true"}, "GOELAND_MCP_ENABLED needs GOELAND_AUTH_MODE=demo"},
 		{"reset time outside demo mode", map[string]string{"GOELAND_DEMO_RESET_AT": "03:30"}, "GOELAND_DEMO_RESET_AT needs GOELAND_AUTH_MODE=demo"},
 		{"relative public url", map[string]string{"GOELAND_PUBLIC_URL": "demo.goeland.io"}, "GOELAND_PUBLIC_URL must be an absolute http(s) URL"},
+		{"plain http converter", map[string]string{"GOELAND_GOTENBERG_URL": "http://gotenberg:3000"}, "GOELAND_GOTENBERG_URL must use https outside loopback"},
+		{"converter credentials", map[string]string{"GOELAND_GOTENBERG_URL": "https://user@pdf.example.ch"}, "GOELAND_GOTENBERG_URL must be an http(s) URL"},
 		{"unknown map source", map[string]string{"GOELAND_MAP_SOURCE": "osm"}, "GOELAND_MAP_SOURCE must be lausanne or swisstopo"},
 		{"unknown blob store", map[string]string{"GOELAND_BLOB_STORE": "minio"}, "GOELAND_BLOB_STORE must be file or s3"},
 		{"s3 without bucket", s3Env(map[string]string{"GOELAND_S3_BUCKET": ""}), "GOELAND_S3_BUCKET is required when GOELAND_BLOB_STORE=s3"},

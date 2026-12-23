@@ -57,6 +57,8 @@ tags:
     description: |-
       CaseExportService queues and follows case exports; the archive itself is
       downloaded from GET /api/case-exports/{id}/content.
+  - name: LetterTemplateService
+    description: LetterTemplateService prepares the letter templates and produces letters.
   - name: NotificationService
     description: |-
       NotificationService lists an employee's notifications and preferences, and
@@ -830,6 +832,36 @@ paths:
             $ref: '#/definitions/CaseExportServiceRequestCaseExportBody'
       tags:
         - CaseExportService
+  /api/cases/{caseId}/letters:
+    post:
+      summary: |-
+        Produce a letter on an open case, as a draft document. Requires
+        goeland:write and CONTRIBUTE on the case; the letter holds only what the
+        caller may read. A required field without value is FAILED_PRECONDITION and
+        names the field.
+      operationId: GenerateLetter
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GenerateLetterResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseId
+          description: case_id is an open case of the template's type.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/LetterTemplateServiceGenerateLetterBody'
+      tags:
+        - LetterTemplateService
   /api/cases/{caseId}/proposals:
     get:
       summary: List the proposals of a case. Requires goeland:read and READ on the case.
@@ -2368,6 +2400,164 @@ paths:
             $ref: '#/definitions/AccessServiceArchiveGroupBody'
       tags:
         - AccessService
+  /api/letter-fields:
+    get:
+      summary: List the fields a letter may hold. Requires goeland:read.
+      operationId: ListLetterFields
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListLetterFieldsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      tags:
+        - LetterTemplateService
+  /api/letter-outlines:
+    post:
+      summary: Read the text of a letter and its positions. Requires goeland:templates.
+      operationId: OutlineLetter
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1OutlineLetterResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: |-
+            OutlineLetterRequest reads an uploaded letter or a version of a template;
+            exactly one of them.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1OutlineLetterRequest'
+      tags:
+        - LetterTemplateService
+  /api/letter-templates:
+    get:
+      summary: List the templates. Requires goeland:read.
+      operationId: ListLetterTemplates
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1ListLetterTemplatesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: caseTypeCode
+          description: case_type_code keeps the templates of one case type; empty means any.
+          in: query
+          required: false
+          type: string
+        - name: includeInactive
+          description: include_inactive also returns the templates no longer offered.
+          in: query
+          required: false
+          type: boolean
+      tags:
+        - LetterTemplateService
+    post:
+      summary: Create a template from an uploaded letter. Requires goeland:templates.
+      operationId: CreateLetterTemplate
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1CreateLetterTemplateResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: body
+          description: CreateLetterTemplateRequest saves an uploaded letter as a template, version 1.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/v1CreateLetterTemplateRequest'
+      tags:
+        - LetterTemplateService
+  /api/letter-templates/{id}:
+    get:
+      summary: Read a template and its versions. Requires goeland:read.
+      operationId: GetLetterTemplate
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1GetLetterTemplateResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the template UUID.
+          in: path
+          required: true
+          type: string
+      tags:
+        - LetterTemplateService
+    patch:
+      summary: Rename, describe, offer or withdraw a template. Requires goeland:templates.
+      operationId: UpdateLetterTemplate
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1UpdateLetterTemplateResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the template UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/LetterTemplateServiceUpdateLetterTemplateBody'
+      tags:
+        - LetterTemplateService
+  /api/letter-templates/{id}/versions:
+    post:
+      summary: Save a new version of a template. Requires goeland:templates.
+      operationId: AddLetterTemplateVersion
+      responses:
+        "200":
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/v1AddLetterTemplateVersionResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/rpcStatus'
+      parameters:
+        - name: id
+          description: id is the template UUID.
+          in: path
+          required: true
+          type: string
+        - name: body
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/LetterTemplateServiceAddLetterTemplateVersionBody'
+      tags:
+        - LetterTemplateService
   /api/me:
     get:
       summary: |-
@@ -5614,6 +5804,56 @@ definitions:
         type: string
         description: version_id selects one version of this document; empty means the current version.
     description: VerifyDocumentContentRequest asks the server to reread the stored bytes of a version.
+  LetterTemplateServiceAddLetterTemplateVersionBody:
+    type: object
+    properties:
+      expectedVersionNo:
+        type: integer
+        format: int32
+        description: |-
+          expected_version_no is the last version the caller read; another one saved
+          meanwhile answers ABORTED.
+      contentBlobId:
+        type: string
+        description: |-
+          content_blob_id is a newly uploaded letter; empty keeps the letter of the
+          last version.
+      placements:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterPlacement'
+        description: placements are all the fields of the new version.
+      comment:
+        type: string
+        description: comment says what changed; it is also the reason in the reference log.
+    description: AddLetterTemplateVersionRequest saves a new version of a template.
+  LetterTemplateServiceGenerateLetterBody:
+    type: object
+    properties:
+      templateId:
+        type: string
+        description: template_id is an active template; its last version is used.
+      title:
+        type: string
+        description: title is the title of the document; empty means the template's name.
+    description: GenerateLetterRequest produces a letter on a case.
+  LetterTemplateServiceUpdateLetterTemplateBody:
+    type: object
+    properties:
+      name:
+        type: string
+        description: name replaces the name when set.
+      description:
+        type: string
+        description: description replaces the description when set.
+      isActive:
+        type: boolean
+        description: is_active offers or withdraws the template when set.
+      reason:
+        type: string
+        description: reason is the justification recorded in the reference log.
+    description: UpdateLetterTemplateRequest changes how a template is offered, never its letter.
   OrgUnitServiceDissolveOrgUnitBody:
     type: object
     properties:
@@ -6529,6 +6769,16 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the RELATIONSHIP_LINKED event on the user's subject.
     description: AddGroupMemberResponse returns the membership and its audit event.
+  v1AddLetterTemplateVersionResponse:
+    type: object
+    properties:
+      template:
+        $ref: '#/definitions/v1LetterTemplate'
+        description: template is the template with its new current version.
+      change:
+        $ref: '#/definitions/v1ReferenceChange'
+        description: change is the entry of the reference log.
+    description: AddLetterTemplateVersionResponse returns the template with its new version.
   v1AddressType:
     type: string
     enum:
@@ -7632,6 +7882,44 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the GROUP_CREATED event.
     description: CreateGroupResponse returns the group and its audit event.
+  v1CreateLetterTemplateRequest:
+    type: object
+    properties:
+      name:
+        type: string
+        description: name is unique among the templates of the case type.
+      description:
+        type: string
+        description: description helps employees choose.
+      caseTypeCode:
+        type: string
+        description: case_type_code is the type of the cases it serves.
+      documentTypeCode:
+        type: string
+        description: document_type_code is the type of the documents it produces; empty means OUTGOING_LETTER.
+      contentBlobId:
+        type: string
+        description: content_blob_id is the uploaded letter (contentBlobId of the upload), a DOCX.
+      placements:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterPlacement'
+        description: placements are the fields of the letter.
+      reason:
+        type: string
+        description: reason is the justification recorded in the reference log.
+    description: CreateLetterTemplateRequest saves an uploaded letter as a template, version 1.
+  v1CreateLetterTemplateResponse:
+    type: object
+    properties:
+      template:
+        $ref: '#/definitions/v1LetterTemplate'
+        description: template is the template with its version 1.
+      change:
+        $ref: '#/definitions/v1ReferenceChange'
+        description: change is the entry of the reference log.
+    description: CreateLetterTemplateResponse returns the new template.
   v1CreateOrgUnitRequest:
     type: object
     properties:
@@ -8520,6 +8808,19 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: finalize_event is the DOCUMENT_FINALIZED audit event.
     description: FinalizeDocumentResponse returns the finalized document.
+  v1GenerateLetterResponse:
+    type: object
+    properties:
+      document:
+        $ref: '#/definitions/v1Document'
+        description: document is the new draft document, linked to the case.
+      notices:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterNotice'
+        description: notices are the points to check before sending the letter.
+    description: GenerateLetterResponse returns the deposited letter.
   v1GetActorResponse:
     type: object
     properties:
@@ -8654,6 +8955,19 @@ definitions:
           $ref: '#/definitions/v1GroupMember'
         description: members are its current members.
     description: GetGroupResponse returns the group and its current members, by name.
+  v1GetLetterTemplateResponse:
+    type: object
+    properties:
+      template:
+        $ref: '#/definitions/v1LetterTemplate'
+        description: template is the template.
+      versions:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterTemplateVersion'
+        description: versions are its versions, newest first.
+    description: GetLetterTemplateResponse is a template with its history.
   v1GetMyAccessResponse:
     type: object
     properties:
@@ -8872,6 +9186,318 @@ definitions:
         type: string
         description: added_by is the operator who added the user.
     description: GroupMember is a current member of a group.
+  v1LetterBlock:
+    type: object
+    properties:
+      paragraph:
+        $ref: '#/definitions/v1LetterParagraph'
+        description: paragraph is a paragraph.
+      table:
+        $ref: '#/definitions/v1LetterTable'
+        description: table is a table.
+    description: LetterBlock is a paragraph or a table.
+  v1LetterCell:
+    type: object
+    properties:
+      columns:
+        type: integer
+        format: int32
+        description: columns is the number of columns it spans.
+      blocks:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterBlock'
+        description: blocks are its paragraphs and nested tables.
+    description: LetterCell is a table cell.
+  v1LetterField:
+    type: object
+    properties:
+      code:
+        type: string
+        description: |-
+          code is the stable identifier, e.g. requester.name; a list ends with []
+          (trees[]) and its columns start with it (trees[].name).
+      label:
+        type: string
+        description: label is the French name shown to employees.
+      isList:
+        type: boolean
+        description: |-
+          is_list marks a list: it is never placed itself, its columns are, all on
+          one table row, which is repeated for each element.
+      isRequired:
+        type: boolean
+        description: is_required refuses the letter of a case without a value for it.
+      sample:
+        type: string
+        description: sample is an invented example.
+    description: LetterField is a value of a case that a letter may hold.
+  v1LetterLock:
+    type: string
+    enum:
+      - LETTER_LOCK_UNSPECIFIED
+      - LETTER_LOCK_FLOATING
+      - LETTER_LOCK_COMPUTED
+      - LETTER_LOCK_BREAK
+    default: LETTER_LOCK_UNSPECIFIED
+    description: |-
+      LetterLock is why a piece of a letter cannot hold a field.
+
+       - LETTER_LOCK_UNSPECIFIED: LETTER_LOCK_UNSPECIFIED is no lock: a field can go there.
+       - LETTER_LOCK_FLOATING: LETTER_LOCK_FLOATING is a floating text box.
+       - LETTER_LOCK_COMPUTED: LETTER_LOCK_COMPUTED is a value Word computes, such as the page number.
+       - LETTER_LOCK_BREAK: LETTER_LOCK_BREAK is a tab or a line break.
+  v1LetterNotice:
+    type: object
+    properties:
+      kind:
+        $ref: '#/definitions/v1LetterNoticeKind'
+        description: kind is what to check.
+      fieldCode:
+        type: string
+        description: field_code is the field concerned.
+    description: LetterNotice is a point to check in a produced letter.
+  v1LetterNoticeKind:
+    type: string
+    enum:
+      - LETTER_NOTICE_KIND_UNSPECIFIED
+      - LETTER_NOTICE_KIND_EMPTY
+      - LETTER_NOTICE_KIND_SEVERAL
+    default: LETTER_NOTICE_KIND_UNSPECIFIED
+    description: |-
+      LetterNoticeKind is what to check in a produced letter.
+
+       - LETTER_NOTICE_KIND_UNSPECIFIED: LETTER_NOTICE_KIND_UNSPECIFIED is the zero value; never returned.
+       - LETTER_NOTICE_KIND_EMPTY: LETTER_NOTICE_KIND_EMPTY is an optional field, or a list, without value:
+      its place is blank.
+       - LETTER_NOTICE_KIND_SEVERAL: LETTER_NOTICE_KIND_SEVERAL is a value taken from the first linked of
+      several (two requesters, for example).
+  v1LetterOutline:
+    type: object
+    properties:
+      parts:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterPart'
+        description: parts are the body, the headers and the footers holding text.
+      placements:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterPlacement'
+        description: |-
+          placements are the fields found, when the letter is already a template
+          (a version, or a template edited in Word and uploaded again).
+    description: |-
+      LetterOutline is the text of a letter with its positions: no formatting
+      beyond bold and italic, no image and no link.
+  v1LetterParagraph:
+    type: object
+    properties:
+      index:
+        type: integer
+        format: int32
+        description: index is the paragraph's index in the part.
+      texts:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterText'
+        description: texts are its pieces, each with one formatting; none when it is empty.
+      lock:
+        $ref: '#/definitions/v1LetterLock'
+        description: lock is why no field can go in the paragraph.
+      isFixedHeight:
+        type: boolean
+        description: is_fixed_height warns that a longer text is cut.
+      hasImage:
+        type: boolean
+        description: has_image tells that it holds an image.
+    description: |-
+      LetterParagraph is a paragraph. A position in it counts characters
+      (Unicode code points, not UTF-16 units) from its start.
+  v1LetterPart:
+    type: object
+    properties:
+      name:
+        type: string
+        description: name identifies the part in a LetterPlacement.
+      kind:
+        $ref: '#/definitions/v1LetterPartKind'
+        description: kind is where it shows.
+      blocks:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterBlock'
+        description: blocks are its paragraphs and tables, in order.
+    description: LetterPart is the body, a header or a footer.
+  v1LetterPartKind:
+    type: string
+    enum:
+      - LETTER_PART_KIND_UNSPECIFIED
+      - LETTER_PART_KIND_BODY
+      - LETTER_PART_KIND_HEADER
+      - LETTER_PART_KIND_FOOTER
+    default: LETTER_PART_KIND_UNSPECIFIED
+    description: |-
+      LetterPartKind is where a part of a letter shows.
+
+       - LETTER_PART_KIND_UNSPECIFIED: LETTER_PART_KIND_UNSPECIFIED is the zero value; never returned.
+       - LETTER_PART_KIND_BODY: LETTER_PART_KIND_BODY is the text of the letter.
+       - LETTER_PART_KIND_HEADER: LETTER_PART_KIND_HEADER is a page header.
+       - LETTER_PART_KIND_FOOTER: LETTER_PART_KIND_FOOTER is a page footer.
+  v1LetterPlacement:
+    type: object
+    properties:
+      fieldCode:
+        type: string
+        description: field_code is a field of the catalogue, never a list itself.
+      part:
+        type: string
+        description: part is the name of a LetterPart.
+      paragraph:
+        type: integer
+        format: int32
+        description: paragraph is the index of a LetterParagraph in that part.
+      from:
+        type: integer
+        format: int32
+        description: from is the position of the first replaced character.
+      to:
+        type: integer
+        format: int32
+        description: to is the position after the last one; equal to from, the field is inserted there.
+    description: |-
+      LetterPlacement puts a field on a piece of the letter, at positions of its
+      LetterOutline.
+  v1LetterRow:
+    type: object
+    properties:
+      index:
+        type: integer
+        format: int32
+        description: index is the row's index in the part.
+      sampleRows:
+        type: array
+        items:
+          type: integer
+          format: int32
+        description: |-
+          sample_rows are the rows below that look like it: examples, removed from
+          the produced letters when this row is repeated.
+      cells:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterCell'
+        description: cells are its cells.
+    description: LetterRow is a table row.
+  v1LetterTable:
+    type: object
+    properties:
+      rows:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterRow'
+        description: rows are its rows.
+    description: LetterTable is a table.
+  v1LetterTemplate:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the template UUID.
+      name:
+        type: string
+        description: name is unique among the templates of the case type.
+      description:
+        type: string
+        description: description helps employees choose.
+      caseTypeCode:
+        type: string
+        description: case_type_code is the type of the cases it serves; fixed at creation.
+      caseTypeLabel:
+        type: string
+        description: case_type_label is the label of that type.
+      documentTypeCode:
+        type: string
+        description: document_type_code is the type given to the documents it produces.
+      isActive:
+        type: boolean
+        description: is_active offers the template on the cases.
+      currentVersion:
+        $ref: '#/definitions/v1LetterTemplateVersion'
+        description: current_version is the last version, the one producing the letters.
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the template was created.
+        readOnly: true
+      createdBy:
+        type: string
+        description: created_by is the operator who created it.
+        readOnly: true
+    description: LetterTemplate is a Word letter with fields, for the cases of one type.
+  v1LetterTemplateVersion:
+    type: object
+    properties:
+      id:
+        type: string
+        description: id is the version UUID.
+      versionNo:
+        type: integer
+        format: int32
+        description: version_no numbers the versions of a template from 1.
+      fieldCodes:
+        type: array
+        items:
+          type: string
+        description: field_codes are the fields the letter uses.
+      comment:
+        type: string
+        description: comment says what changed.
+      createdAt:
+        type: string
+        format: date-time
+        description: created_at is when the version was saved.
+        readOnly: true
+      createdBy:
+        type: string
+        description: created_by is the operator who saved it.
+        readOnly: true
+    description: LetterTemplateVersion is an immutable state of a template.
+  v1LetterText:
+    type: object
+    properties:
+      text:
+        type: string
+        description: text is the text.
+      from:
+        type: integer
+        format: int32
+        description: from is the position of its first character in the paragraph.
+      to:
+        type: integer
+        format: int32
+        description: to is the position after its last character.
+      bold:
+        type: boolean
+        description: bold is the bold set on the piece itself, not by a style.
+      italic:
+        type: boolean
+        description: italic is the italic set on the piece itself, not by a style.
+      group:
+        type: integer
+        format: int32
+        description: group is equal for the pieces one selection may cover.
+      lock:
+        $ref: '#/definitions/v1LetterLock'
+        description: lock is why the piece cannot be replaced.
+    description: LetterText is a piece of a paragraph.
   v1LinkDocumentResponse:
     type: object
     properties:
@@ -9125,6 +9751,26 @@ definitions:
           $ref: '#/definitions/v1SecurityGroup'
         description: groups are the matching groups.
     description: ListGroupsResponse returns the groups.
+  v1ListLetterFieldsResponse:
+    type: object
+    properties:
+      fields:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterField'
+        description: fields are the fields, each list followed by its columns.
+    description: ListLetterFieldsResponse is the field catalogue.
+  v1ListLetterTemplatesResponse:
+    type: object
+    properties:
+      templates:
+        type: array
+        items:
+          type: object
+          $ref: '#/definitions/v1LetterTemplate'
+        description: templates are the templates with their last version.
+    description: ListLetterTemplatesResponse holds the matching templates.
   v1ListMyDispositionApprovalsResponse:
     type: object
     properties:
@@ -9886,6 +10532,25 @@ definitions:
       OutboxEvent is a change announced to the consumers of the transactional
       outbox (GLD-028): one per audit event, written in the same transaction. It
       carries a reference only; a consumer reads the current state itself.
+  v1OutlineLetterRequest:
+    type: object
+    properties:
+      contentBlobId:
+        type: string
+        description: content_blob_id is an uploaded DOCX.
+      templateId:
+        type: string
+        description: template_id is a template, read at its last version.
+    description: |-
+      OutlineLetterRequest reads an uploaded letter or a version of a template;
+      exactly one of them.
+  v1OutlineLetterResponse:
+    type: object
+    properties:
+      outline:
+        $ref: '#/definitions/v1LetterOutline'
+        description: outline is the text and its positions.
+    description: OutlineLetterResponse is the outline of the letter.
   v1ParcelDetails:
     type: object
     properties:
@@ -11986,6 +12651,16 @@ definitions:
         $ref: '#/definitions/v1AuditEvent'
         description: audit_event is the GROUP_UPDATED event.
     description: UpdateGroupResponse returns the group and its audit event.
+  v1UpdateLetterTemplateResponse:
+    type: object
+    properties:
+      template:
+        $ref: '#/definitions/v1LetterTemplate'
+        description: template is the template.
+      change:
+        $ref: '#/definitions/v1ReferenceChange'
+        description: change is the entry of the reference log.
+    description: UpdateLetterTemplateResponse returns the changed template.
   v1UpdateMyNotificationDigestRequest:
     type: object
     properties:

@@ -174,7 +174,7 @@ consumer, not a replacement: the outbox is what makes publishing to it reliable.
 The main directories (every file is in the [atlas](atlas.md); the paths a contributor needs most are in [`AGENTS.md`](../AGENTS.md#key-paths)):
 
 ```
-proto/goeland/v1/        core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto  (API contract)
+proto/goeland/v1/        core.proto, document.proto, actor.proto, case.proto, thing.proto, timeline.proto, orgunit.proto, task.proto, circulation.proto, access.proto, export.proto, retention.proto, proposal.proto, portal.proto, notification.proto, lettertemplate.proto  (API contract)
 gen/goeland/v1/          generated Go + ConnectRPC          (do not edit)
 api/openapi/             generated OpenAPI (goeland.swagger.yaml, from google.api.http)
 internal/version/             build/version metadata
@@ -182,13 +182,14 @@ internal/platform/            foundation, no domain: envconf (settings), dbrun (
                          observability (probes, metrics, traces), httpserver (middlewares, CSP, SPA, bearer
                          check, REST routes), requestid, apperr (sentinel errors), sqlkit (transactions,
                          capped pages, sorting, text search, page tokens, batches), rpckit (strict JSON,
-                         error mapping, timeout, wire helpers), outbox (worker, status, replay), agentctx
+                         error mapping, timeout, wire helpers), outbox (worker, status, replay), agentctx,
+                         ooxml (Word documents edited at the byte level), gotenberg (DOCX to PDF)
 internal/archtest/            the layer test (TestImportLayers, TestThinCommands; GLD-113, GLD-115)
 internal/authadapter/         JWT + PAT + dev token verification (tokens of go-cloud-k8s-auth)
 internal/rights/              evaluation of rights: levels, effective access, read filter, Authorizer, scopes, access log
 internal/core/                transversal domain: model, sql, storage, service, mappers, connect_server
   └── module/            bundleable module + embedded migrations (owns schema bootstrap)
-      └── db/migrations/  0001..0051 (dbmate format)
+      └── db/migrations/  0001..0052 (dbmate format)
 internal/document/            document domain (reuses core primitives)
   └── module/            bundleable module (schema owned by core)
 internal/blobstore/           content-bytes contract (Put/Get/Delete) + Chain; filestore/ = local implementation,
@@ -212,6 +213,8 @@ internal/access/              grants and security groups (the effective level is
   └── module/            bundleable module (schema owned by core)
 internal/caseexport/          case export: background ZIP archives (manifest + blobs), worker, expiry
   └── module/            bundleable module (schema owned by core) running the export worker
+internal/lettertemplate/      letter templates: Word letters with fields, versions, letters produced on a case
+  └── module/            bundleable module (schema owned by core) + letter and PDF routes
 internal/retention/           retention of closed cases: policies, snapshot at closing, legal holds, due list
   └── module/            bundleable module (schema owned by core)
 internal/aiaction/            the ai_action records of the AI proposals (guard rank, GLD-117)

@@ -25,8 +25,12 @@ const (
 	orphanBatchSize = 100
 )
 
+// notInTemplateSQL is true for a blob b no version of a letter template holds
+// (GLD-119): a template keeps its letter without any document.
+const notInTemplateSQL = `NOT EXISTS (SELECT 1 FROM letter_template_version tv WHERE b.id IN (tv.source_blob_id, tv.document_blob_id))`
+
 // claimOrphanBlobsSQL locks the oldest blobs whose bytes Goéland holds, that no
-// version references and that waited longer than @ttl since their last upload.
+// version of a document or of a letter template references and that waited longer than @ttl since their last upload.
 // SKIP LOCKED leaves a blob being attached (locked FOR SHARE by CreateDocument
 // or AddDocumentVersion) and the batches of another replica alone.
 const claimOrphanBlobsSQL = `
@@ -34,6 +38,7 @@ SELECT b.id FROM content_blob b
 WHERE b.disposed_at IS NULL AND b.storage_ref <> ''
   AND coalesce(b.uploaded_at, b.created_at) < now() - @ttl::interval
   AND NOT EXISTS (SELECT 1 FROM document_version v WHERE v.content_blob_id = b.id)
+  AND ` + notInTemplateSQL + `
 ORDER BY coalesce(b.uploaded_at, b.created_at)
 LIMIT @limit
 FOR UPDATE OF b SKIP LOCKED;`
@@ -47,6 +52,7 @@ WITH doomed AS (
     SELECT b.id, b.storage_ref FROM content_blob b
     WHERE b.id = ANY(@ids::uuid[])
       AND NOT EXISTS (SELECT 1 FROM document_version v WHERE v.content_blob_id = b.id)
+      AND ` + notInTemplateSQL + `
 )
 UPDATE content_blob b SET disposed_at = now(), storage_ref = ''
 FROM doomed WHERE b.id = doomed.id
@@ -62,8 +68,8 @@ type OrphanConfig struct {
 	ScanInterval time.Duration
 }
 
-// OrphanCollector destroys the bytes of uploads never attached to a document
-// version (GLD-045). The blob row stays, marked disposed_at, like a blob
+// OrphanCollector destroys the bytes of uploads never attached to a version of
+// a document (GLD-045) or of a letter template (GLD-119). The blob row stays, marked disposed_at, like a blob
 // destroyed by an elimination: an identical upload stores the bytes again.
 // Blobs whose bytes Goéland does not hold (the imported ones) are never
 // candidates. It is safe to run on every replica.

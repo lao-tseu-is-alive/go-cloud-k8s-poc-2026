@@ -38,6 +38,8 @@ const (
 	classAdmin rpcClass = "admin"
 	// classRecords needs the goeland:records scope (RECORDS_MANAGER role).
 	classRecords rpcClass = "records"
+	// classTemplates needs the goeland:templates scope (TEMPLATE_MANAGER role).
+	classTemplates rpcClass = "templates"
 	// classOwn is reserved to the person concerned (assignee, recipient,
 	// approver, the person a proposal is for) or to a level on the case.
 	classOwn rpcClass = "own"
@@ -333,6 +335,22 @@ var rpcMatrix = map[string]rpcRule{
 		exempt: "a proposal is made by an agent only; internal/integration TestAIProposals refuses an agent accepting one"},
 	"goeland.v1.ProposalService/RejectProposal": {class: classOwn,
 		exempt: "a proposal is made by an agent only; internal/integration TestAIProposals refuses rejecting another's proposal without MANAGE"},
+
+	// LetterTemplateService: templates by template managers, letters with CONTRIBUTE on the case (GLD-119).
+	"goeland.v1.LetterTemplateService/ListLetterFields":    read(),
+	"goeland.v1.LetterTemplateService/ListLetterTemplates": read(),
+	"goeland.v1.LetterTemplateService/GetLetterTemplate":   read(),
+	"goeland.v1.LetterTemplateService/OutlineLetter":       rule(classTemplates, bare("templateId", randomID)),
+	"goeland.v1.LetterTemplateService/CreateLetterTemplate": rule(classTemplates, func(*authzFixtures) map[string]any {
+		return map[string]any{"name": "Matrice", "caseTypeCode": "GENERIC_REQUEST", "contentBlobId": uuid.NewString(), "placements": letterPlacements(), "reason": "matrice"}
+	}),
+	"goeland.v1.LetterTemplateService/AddLetterTemplateVersion": rule(classTemplates, func(*authzFixtures) map[string]any {
+		return map[string]any{"id": uuid.NewString(), "expectedVersionNo": 1, "placements": letterPlacements(), "comment": "matrice"}
+	}),
+	"goeland.v1.LetterTemplateService/UpdateLetterTemplate": rule(classTemplates, id("id", randomID, "name", "Matrice")),
+	"goeland.v1.LetterTemplateService/GenerateLetter": rule(classContribute, func(f *authzFixtures) map[string]any {
+		return map[string]any{"caseId": f.caseID, "templateId": uuid.NewString()}
+	}),
 
 	// RetentionService: policies by administrators, the rest by records managers (GLD-032).
 	"goeland.v1.RetentionService/ListRetentionPolicies":      read(),

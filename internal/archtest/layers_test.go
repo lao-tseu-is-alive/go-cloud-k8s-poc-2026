@@ -94,8 +94,9 @@ var layers = map[string]rank{
 
 	"internal/casefile": domain5,
 
-	"internal/caseexport": domain6,
-	"internal/portal":     domain6,
+	"internal/caseexport":     domain6,
+	"internal/lettertemplate": domain6,
+	"internal/portal":         domain6,
 
 	"internal/demodata":     adapter,
 	"internal/integration":  adapter,
