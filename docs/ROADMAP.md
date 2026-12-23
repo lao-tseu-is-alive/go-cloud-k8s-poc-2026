@@ -30,8 +30,8 @@ Phases follow v2 §48; "v2 §N" cites
 
 Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
 history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
-`core` (GLD-116, GLD-117) shipped in v0.37.0; the evaluation of document templates
-(GLD-118) is in progress in a separate trial repository. The demo's background
+`core` (GLD-116, GLD-117) shipped in v0.37.0; document templates were evaluated in
+a separate trial repository (GLD-118) and are built next, GLD-119 then GLD-120. The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -75,12 +75,31 @@ DOCX and a PDF. The spec does not cover this need.
   generate. Done when the results of the trial and the decision (build, build with limits, or
   drop) are recorded in `requirements/IMPLEMENTATION_STATUS.md` §3 and, if built, the
   implementation has its own `GLD` task covering rights, audit, template versions and storage.
-  State on 2026-12-23: step 1 passed. Targeted XML edits leave the rest of the letter identical
-  byte for byte, DocxGo is ruled out, and fields anchored as Word content controls (`w:sdt`)
-  survived an edit of the template in Word. The PDF comes from Gotenberg 9.16.0 (LibreOffice). The
-  step 2 screen works in Chrome. Remaining: warn about example values left as fixed text (a
-  repeated row would copy them to every line), open the latest files in Word, try a second and
-  different letter, and have a business user make a template without help; then the decision.
+  Decided 2026-12-23: build a first version in Goéland (`IMPLEMENTATION_STATUS.md` §3l), as
+  GLD-119 then GLD-120. The trial by a business user without help and a second, different letter
+  were not done: they move to GLD-120.
+
+- [~] **GLD-119 — Document templates: engine, storage and generation** (after GLD-118): a new
+  domain above `casefile`, rewritten from the trial and not copied: targeted XML edits, fields as
+  Word content controls (`w:sdt`), one level of repeated table row. A template belongs to a case
+  type and has numbered, immutable versions; the original letter is kept in the blob store. The
+  Templates are managed by a dedicated role, template manager, given by an administrator (decided
+  2026-12-23): neither administrators only nor every employee. The
+  field catalogue is defined by the server from typed data: case, requester, owner, manager, linked
+  things. Generating needs CONTRIBUTE on an open case, reads only what the caller may read, refuses
+  a missing required value by naming the field, and deposits the DOCX as a draft document linked to
+  the case, with the template version in its audit event. The PDF is converted on request from the
+  stored DOCX by Gotenberg, an optional service: without it, only the DOCX is offered. Uploads are
+  bounded, compressed and uncompressed. Limit: trees have no typed girth, work, opinion or
+  compensation in Goéland, so those columns of the felling letter stay to be completed in Word.
+
+- [ ] **GLD-120 — Document templates: screens and demo** (after GLD-119): prepare a template (import,
+  place fields with the mouse or the keyboard, repeated row, preview, new version, re-import after an
+  edit in Word) and "Produce a letter" on the case page. Required before release: example values left
+  as fixed text are reported and confirmed when saving (a repeated row would copy them to every
+  line, and a name could pass from one case to the next), and a field inserted against a word gets
+  its space. One invented template in the demo. Done when a business user makes a template without
+  help, and a second letter without a repeated table works.
 
 ## Actor follow-ups
 

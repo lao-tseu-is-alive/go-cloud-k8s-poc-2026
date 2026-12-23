@@ -621,6 +621,25 @@ first consumer (GLD-102). Not retained, with the reason:
 - Deferred: splitting `internal/core` (since done: GLD-116, GLD-117), idempotency keys for creations, moving the adapters' access
   checks into the transactions (a window of milliseconds), a demo build tag.
 
+### 3l. Document templates (decided 2026-12-23, GLD-118) 🚀
+
+Beyond the spec: business users turn an existing Word letter into a template and produce letters
+from a case, without a developer. A separate trial on invented data led to these decisions:
+
+- **The original DOCX is the only source of the layout** — targeted XML edits left everything
+  outside the fields identical byte for byte. DocxGo (2.16.0 and 2.19.0) is not retained: it lost
+  explicit non-bold runs and damaged the header.
+- **Fields are Word content controls (`w:sdt`)** — they survived an edit of the template in Word,
+  where positions stored apart were lost as soon as the sentence changed.
+- **The PDF is converted from the filled DOCX** by Gotenberg 9.16.0 (LibreOffice). The page layout
+  depends on the LibreOffice version, so an upgrade reruns the layout tests. A style named
+  « Heading » is renamed in the copy sent for conversion only, else its bold is lost.
+- **A web editor producing HTML (TipTap) is not retained** — it gives no editable DOCX, and its Word
+  import lost the header, the alignments and the styles of the letter.
+- **Accepted for a first version** — the trial was completed by the product owner only, on one
+  letter; the trial by a business user is an acceptance criterion of GLD-120. The warning about
+  example values left in a template was not built in the trial and is required in GLD-120.
+
 ---
 
 ## 4. Tests
