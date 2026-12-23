@@ -30,8 +30,8 @@ Phases follow v2 §48; "v2 §N" cites
 
 Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
 history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
-`core` (GLD-116, GLD-117) shipped in v0.37.0; the next task is the evaluation of document
-templates (GLD-118), done in a separate trial repository. The demo's background
+`core` (GLD-116, GLD-117) shipped in v0.37.0; the evaluation of document templates
+(GLD-118) is in progress in a separate trial repository. The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -63,7 +63,7 @@ Business users write administrative letters (notes, notices, decisions) from the
 must create and change their templates without a developer. The expected outputs are an editable
 DOCX and a PDF. The spec does not cover this need.
 
-- [ ] **GLD-118 — Document templates: evaluation**: find out whether an existing Word letter can be
+- [~] **GLD-118 — Document templates: evaluation**: find out whether an existing Word letter can be
   filled from the data of a case without damaging it, its fields being placed with the mouse. The
   trial lives in a separate, disposable repository, on invented data only; nothing is merged from
   it. Chosen approach: the original DOCX stays the only source of the layout, and the PDF is
@@ -75,6 +75,12 @@ DOCX and a PDF. The spec does not cover this need.
   generate. Done when the results of the trial and the decision (build, build with limits, or
   drop) are recorded in `requirements/IMPLEMENTATION_STATUS.md` §3 and, if built, the
   implementation has its own `GLD` task covering rights, audit, template versions and storage.
+  State on 2026-12-23: step 1 passed. Targeted XML edits leave the rest of the letter identical
+  byte for byte, DocxGo is ruled out, and fields anchored as Word content controls (`w:sdt`)
+  survived an edit of the template in Word. The PDF comes from Gotenberg 9.16.0 (LibreOffice). The
+  step 2 screen works in Chrome. Remaining: warn about example values left as fixed text (a
+  repeated row would copy them to every line), open the latest files in Word, try a second and
+  different letter, and have a business user make a template without help; then the decision.
 
 ## Actor follow-ups
 
