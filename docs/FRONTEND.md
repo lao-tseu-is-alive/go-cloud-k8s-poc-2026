@@ -31,7 +31,7 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   defaults of `utils/subscriptions.ts` mirror the server's). « Mes abonnements » (`/subscriptions`,
   from the bell's menu, the link of every digest mail) sets the digest's frequency (1 h to a week)
   and hour and lists the types and cases followed. Only oneself: no screen subscribes someone else.
-- **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl, disposalEnabled,
+- **Auth (dynamic):** the SPA calls `GET /config` → `{authMode, authBaseUrl, disposalEnabled, pdfConversion,
   mapSource, notificationEmail, demo?}` and branches — `dev` uses a manual static token; `jwt` silently mints from
   `${authBaseUrl}/auth/token` (SSO cookie) and re-mints at ~80% of token lifetime; `demo` lists the
   public demo users to sign in as (GLD-085).

@@ -1337,6 +1337,20 @@
       "applied": "{applied} Geschäft(e) verarbeitet, {remaining} verbleibend."
     }
   },
+  "letters": {
+    "produce": "Brief erstellen",
+    "hint": "Der Brief wird mit den Daten des Geschäfts ausgefüllt und dort als Entwurf abgelegt, der in Word bearbeitet werden kann.",
+    "template": "Vorlage",
+    "title": "Titel des Dokuments (optional)",
+    "submit": "Erstellen",
+    "ready": "Brief erstellt",
+    "readyHint": "Der Entwurf ist im Geschäft abgelegt:",
+    "emptyFields": "Ohne Wert im Geschäft, im Brief leer gelassen:",
+    "severalFields": "Mehrere Werte waren möglich, der erste wurde übernommen. Zu prüfen:",
+    "missing": "Der Brief kann nicht erstellt werden. Im Geschäft fehlt, oder für Sie nicht zugänglich:",
+    "word": "Herunterladen (Word)",
+    "pdf": "Als PDF herunterladen"
+  },
   "export": {
     "title": "Export des Geschäfts",
     "hint": "Ein ZIP-Archiv des Geschäfts: Daten, Einträge, Aufgaben, Zirkulationen, Verknüpfungen, Dokumente mit allen Versionen und Audit-Protokoll. Es enthält nur, was Sie lesen dürfen, wird im Hintergrund vorbereitet und kann bis zum Ablauf nur von Ihnen heruntergeladen werden. Jede Anfrage wird protokolliert.",

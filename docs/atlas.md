@@ -818,6 +818,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/coreClient.ts` — REST client for `CoreService` bindings (relationships, types, audit).
 - `cmd/goeland-server/goeland-front/src/api/documentClient.ts` — REST client for `DocumentService` plus blob upload/download.
 - `cmd/goeland-server/goeland-front/src/api/exportClient.ts` — REST client for `CaseExportService` plus the archive download.
+- `cmd/goeland-server/goeland-front/src/api/letterClient.ts` — REST client of the letters (GLD-120): templates of a case type, field labels, producing a letter, the PDF of a Word document.
 - `cmd/goeland-server/goeland-front/src/api/gen/buf/validate/validate_pb.ts` — TypeScript with proto3-JSON types generated from `buf/validate/validate.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/access_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/access.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/actor_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/actor.proto` for the SPA types contract only (GLD-072); never edit by hand.
@@ -873,6 +874,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/actor/OrganizationCategorySelect.vue` — Organization category selector bound to the category code.
 - `cmd/goeland-server/goeland-front/src/components/actor/actorForm.ts` — Actor form model and mappers to create/update requests.
 - `cmd/goeland-server/goeland-front/src/components/case/CaseExportPanel.vue` — Case export panel: request with a reason, the caller's exports refreshed while building, download of a ready archive.
+- `cmd/goeland-server/goeland-front/src/components/case/CaseLetterButton.vue` — « Produce a letter » on the case page (GLD-120): template and title, the missing values named, then what to check and the Word and PDF downloads; hidden when the case type has no template.
 - `cmd/goeland-server/goeland-front/src/components/retention/CaseRetentionPanel.vue` — Retention of a case: running retention or policy to come, legal hold placed or released by the records manager, history.
 - `cmd/goeland-server/goeland-front/src/components/retention/BordereauCreateDialog.vue` — Dialog preparing a bordereau of the selected due cases (disposition and reason).
 - `cmd/goeland-server/goeland-front/src/components/retention/BordereauList.vue` — The bordereaux by state, newest first, with their counts, each opening its page.
@@ -951,6 +953,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/document/DocumentTypeSelect.vue` — Document type selector bound to the type code.
 - `cmd/goeland-server/goeland-front/src/components/document/DocumentUploadField.vue` — File upload field returning the registered content (blob id, digest, reuse flag).
 - `cmd/goeland-server/goeland-front/src/components/document/DocumentPreview.vue` — Inline preview of a document version's content (GLD-087): image, PDF or text from the governed download, on request when confidential or large.
+- `cmd/goeland-server/goeland-front/src/components/document/DocumentPdfButton.vue` — Saves a Word document as PDF, shown for a DOCX when the server has a converter (GLD-120).
 - `cmd/goeland-server/goeland-front/src/components/document/DocumentVersionsPanel.vue` — Version list of a document and adding a new version from an upload.
 - `cmd/goeland-server/goeland-front/src/components/document/documentForm.ts` — Document metadata form model.
 - `cmd/goeland-server/goeland-front/src/composables/useSubjectLinks.ts` — Link and unlink handlers shared by the case, document and actor detail pages.
@@ -1023,6 +1026,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/retention.test.ts` — Vitest unit tests of the Zurich day, the due rule and the disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/documents.test.ts` — Vitest unit tests of the document icon and download helpers.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/letters.test.ts` — Vitest tests of the letter helpers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/globalSearch.test.ts` — Vitest unit tests of the global search suggestions and routes.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/locales.test.ts` — Vitest test that every locale holds the keys, placeholders and plural forms of fr-CH, and of the demo language mapping.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/listSort.test.ts` — Vitest unit tests of the list sort helpers.
@@ -1036,6 +1040,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/contactRules.ts` — SPA mirror of the complement rules: per-type check, placeholder, display format and link.
 - `cmd/goeland-server/goeland-front/src/utils/dateInput.ts` — Conversions between RFC3339 values and datetime-local input values (timeline, tasks).
 - `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075), and the inline preview kind and its automatic-load limits (GLD-087).
+- `cmd/goeland-server/goeland-front/src/utils/letters.ts` — Letter helpers (GLD-120): file name with its extension, field labels, the missing values named by a refusal, the notices by kind.
 - `cmd/goeland-server/goeland-front/src/utils/formatters.ts` — Display formatters for proto-JSON dates, sizes and hashes.
 - `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: WMTS base layers from the capabilities, extent, map application link; the default map source (GLD-069, GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/mapSources.ts` — The map sources of the object pages (Lausanne, swisstopo) behind one interface, picked from GET /config (GLD-080).

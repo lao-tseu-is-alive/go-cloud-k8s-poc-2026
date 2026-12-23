@@ -504,6 +504,8 @@ export interface FrontendConfig {
   mapSource?: 'lausanne' | 'swisstopo'
   /** Whether notifications are also mailed: an SMTP relay is set (GLD-102). */
   notificationEmail?: boolean
+  /** Whether the server converts Word documents to PDF (GOELAND_GOTENBERG_URL, GLD-119). */
+  pdfConversion?: boolean
   /** demo mode only: the generated demo and its users (GLD-085). */
   demo?: DemoConfig
 }
@@ -1384,6 +1386,61 @@ export interface GroupChangeResponse {
 export interface GroupMemberChangeResponse {
   member?: GroupMember
   auditEvent?: AuditEvent
+}
+
+// --- Letters (GLD-119, GLD-120) -----------------------------------------------
+
+/** A value a letter may hold; its label is French, as the letters. */
+export interface LetterField {
+  code: string
+  label?: string
+  isList?: boolean
+  isRequired?: boolean
+  sample?: string
+}
+
+export interface ListLetterFieldsResponse {
+  fields?: LetterField[]
+}
+
+export interface LetterTemplateVersion {
+  id: string
+  versionNo?: number
+  fieldCodes?: string[]
+  comment?: string
+  createdAt?: string
+  createdBy?: string
+}
+
+/** A Word letter with fields, for the cases of one type. */
+export interface LetterTemplate {
+  id: string
+  name?: string
+  description?: string
+  caseTypeCode?: string
+  caseTypeLabel?: string
+  documentTypeCode?: string
+  isActive?: boolean
+  currentVersion?: LetterTemplateVersion
+  createdAt?: string
+  createdBy?: string
+}
+
+export interface ListLetterTemplatesResponse {
+  templates?: LetterTemplate[]
+}
+
+/** What to check in a produced letter. */
+export type LetterNoticeKind = 'LETTER_NOTICE_KIND_UNSPECIFIED' | 'LETTER_NOTICE_KIND_EMPTY' | 'LETTER_NOTICE_KIND_SEVERAL'
+
+export interface LetterNotice {
+  kind?: LetterNoticeKind
+  fieldCode?: string
+}
+
+export interface GenerateLetterResponse {
+  document?: GoDocument
+  notices?: LetterNotice[]
 }
 
 // --- Case export (GLD-029) ----------------------------------------------------

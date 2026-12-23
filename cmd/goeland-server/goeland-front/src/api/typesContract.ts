@@ -19,6 +19,7 @@ import type * as circulationPb from './gen/goeland/v1/circulation_pb'
 import type * as corePb from './gen/goeland/v1/core_pb'
 import type * as documentPb from './gen/goeland/v1/document_pb'
 import type * as exportPb from './gen/goeland/v1/export_pb'
+import type * as lettertemplatePb from './gen/goeland/v1/lettertemplate_pb'
 import type * as notificationPb from './gen/goeland/v1/notification_pb'
 import type * as orgunitPb from './gen/goeland/v1/orgunit_pb'
 import type * as portalPb from './gen/goeland/v1/portal_pb'
@@ -167,6 +168,14 @@ export type TypesContract = [
   Ok<Conforms<T.GetMyAccessResponse, accessPb.GetMyAccessResponseJson>>,
   Ok<Conforms<T.ListGrantsResponse, accessPb.ListGrantsResponseJson>>,
   Ok<Conforms<T.ListGroupsResponse, accessPb.ListGroupsResponseJson>>,
+  Ok<Conforms<T.LetterField, lettertemplatePb.LetterFieldJson>>,
+  Ok<Conforms<T.ListLetterFieldsResponse, lettertemplatePb.ListLetterFieldsResponseJson>>,
+  Ok<Conforms<T.LetterTemplateVersion, lettertemplatePb.LetterTemplateVersionJson>>,
+  Ok<Conforms<T.LetterTemplate, lettertemplatePb.LetterTemplateJson>>,
+  Ok<Conforms<T.ListLetterTemplatesResponse, lettertemplatePb.ListLetterTemplatesResponseJson>>,
+  Ok<SameEnum<T.LetterNoticeKind, lettertemplatePb.LetterNoticeKindJson>>,
+  Ok<Conforms<T.LetterNotice, lettertemplatePb.LetterNoticeJson>>,
+  Ok<Conforms<T.GenerateLetterResponse, lettertemplatePb.GenerateLetterResponseJson>>,
   Ok<SameEnum<T.CaseExportStatus, exportPb.CaseExportStatusJson>>,
   Ok<Conforms<T.CaseExport, exportPb.CaseExportJson>>,
   Ok<Conforms<T.ListCaseExportsResponse, exportPb.ListCaseExportsResponseJson>>,

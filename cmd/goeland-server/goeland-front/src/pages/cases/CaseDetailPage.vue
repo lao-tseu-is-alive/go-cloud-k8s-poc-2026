@@ -9,6 +9,7 @@
   import AccessPanel from '@/components/access/AccessPanel.vue'
   import CaseExportPanel from '@/components/case/CaseExportPanel.vue'
   import { CASE_TRANSITIONS, transitionNeedsReason } from '@/components/case/caseForm'
+  import CaseLetterButton from '@/components/case/CaseLetterButton.vue'
   import CaseStatusChip from '@/components/case/CaseStatusChip.vue'
   import CaseCirculationsPanel from '@/components/circulation/CaseCirculationsPanel.vue'
   import AuditTimeline from '@/components/core/AuditTimeline.vue'
@@ -277,6 +278,7 @@
 
           <div class="d-flex flex-wrap ga-2">
             <CaseFollowButton v-if="!isDeleted" :case-id="id" :label="current.title" />
+            <CaseLetterButton v-if="contributable" :case-id="id" :case-type-code="current.caseType?.code" @created="reload" />
             <v-btn v-if="editable && !editing" prepend-icon="mdi-pencil" variant="outlined" @click="startEdit">{{ t('actions.case.edit') }}</v-btn>
 
             <v-btn

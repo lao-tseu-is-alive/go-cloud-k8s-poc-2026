@@ -1337,6 +1337,20 @@
       "applied": "{applied} case(s) handled, {remaining} remaining."
     }
   },
+  "letters": {
+    "produce": "Produce a letter",
+    "hint": "The letter is filled with the data of the case and deposited on it as a draft, editable in Word.",
+    "template": "Template",
+    "title": "Document title (optional)",
+    "submit": "Produce",
+    "ready": "Letter produced",
+    "readyHint": "The draft is deposited on the case:",
+    "emptyFields": "Without a value in the case, left blank in the letter:",
+    "severalFields": "Several values were possible, the first one was taken. To check:",
+    "missing": "The letter cannot be produced. Missing from the case, or not accessible to you:",
+    "word": "Download (Word)",
+    "pdf": "Download as PDF"
+  },
   "export": {
     "title": "Case export",
     "hint": "A ZIP archive of the case: data, timeline, tasks, circulations, links, documents with all their versions and the audit log. It holds only what you may read, is prepared in the background and stays downloadable by you alone until it expires. Every request is logged.",

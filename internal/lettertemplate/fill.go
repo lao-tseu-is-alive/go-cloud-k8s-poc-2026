@@ -72,6 +72,7 @@ func fill(docx []byte, values Values) ([]byte, []Notice, error) {
 		}
 	}
 	if len(f.missing) > 0 {
+		// The SPA reads the field codes in parentheses (utils/letters.ts).
 		return nil, nil, fmt.Errorf("%w: the case has no value for: %s", apperr.ErrInvalidState, strings.Join(f.missing, ", "))
 	}
 	out, err := f.write(pkg)

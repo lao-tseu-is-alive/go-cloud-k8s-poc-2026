@@ -1337,6 +1337,20 @@
       "applied": "{applied} affaire(s) traitée(s), {remaining} restante(s)."
     }
   },
+  "letters": {
+    "produce": "Produire une lettre",
+    "hint": "La lettre est remplie avec les données de l'affaire et y est déposée comme brouillon, modifiable dans Word.",
+    "template": "Modèle",
+    "title": "Titre du document (facultatif)",
+    "submit": "Produire",
+    "ready": "Lettre produite",
+    "readyHint": "Le brouillon est déposé dans l'affaire :",
+    "emptyFields": "Sans valeur dans l'affaire, laissés vides dans la lettre :",
+    "severalFields": "Plusieurs valeurs possibles, la première a été prise. À vérifier :",
+    "missing": "La lettre ne peut pas être produite. Il manque dans l'affaire, ou vous n'y avez pas accès :",
+    "word": "Télécharger (Word)",
+    "pdf": "Télécharger en PDF"
+  },
   "export": {
     "title": "Export de l'affaire",
     "hint": "Une archive ZIP de l'affaire : données, suivis, tâches, circulations, liens, documents avec toutes leurs versions et journal d'audit. Elle ne contient que ce que vous pouvez lire, est préparée en arrière-plan et reste téléchargeable par vous seul jusqu'à son expiration. Chaque demande est journalisée.",

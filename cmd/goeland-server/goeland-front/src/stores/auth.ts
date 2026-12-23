@@ -57,6 +57,8 @@ export const useAuthStore = defineStore('auth', () => {
   const disposalEnabled = ref(false)
   // Whether the server mails the notifications (GLD-102); otherwise their preferences are moot.
   const notificationEmail = ref(false)
+  // Whether the server converts Word documents to PDF (GOELAND_GOTENBERG_URL, GLD-119).
+  const pdfConversion = ref(false)
   // The base map of the object pages (GOELAND_MAP_SOURCE, GLD-080); Lausanne when the server does not say.
   const mapSource = ref<MapSourceId>('lausanne')
   const token = ref('')
@@ -164,6 +166,7 @@ export const useAuthStore = defineStore('auth', () => {
         authBaseUrl.value = cfg.authBaseUrl ?? ''
         disposalEnabled.value = cfg.disposalEnabled === true
         notificationEmail.value = cfg.notificationEmail === true
+        pdfConversion.value = cfg.pdfConversion === true
         mapSource.value = cfg.mapSource === 'swisstopo' ? 'swisstopo' : 'lausanne'
         demo.value = cfg.authMode === 'demo' ? cfg.demo ?? null : null
       }
@@ -255,7 +258,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    mode, demo, authBaseUrl, disposalEnabled, notificationEmail, mapSource, token, user, me, scopes, citizen, ready, error,
+    mode, demo, authBaseUrl, disposalEnabled, notificationEmail, pdfConversion, mapSource, token, user, me, scopes, citizen, ready, error,
     isAuthenticated, isCitizen, displayName, isAdmin, isRecordsManager, loadMe,
     bootstrap, applyDevToken, signInAsDemo, signInAsCitizen, mintToken, signIn, signOut, clear,
   }

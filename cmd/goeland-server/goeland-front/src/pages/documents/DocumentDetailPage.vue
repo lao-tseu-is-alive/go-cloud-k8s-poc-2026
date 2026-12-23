@@ -25,6 +25,7 @@
   import DocumentFinalizeDialog from '@/components/document/DocumentFinalizeDialog.vue'
   import DocumentIntegrityPanel from '@/components/document/DocumentIntegrityPanel.vue'
   import DocumentMetadataForm from '@/components/document/DocumentMetadataForm.vue'
+  import DocumentPdfButton from '@/components/document/DocumentPdfButton.vue'
   import DocumentPreview from '@/components/document/DocumentPreview.vue'
   import DocumentStatusChip from '@/components/document/DocumentStatusChip.vue'
   import DocumentVersionsPanel from '@/components/document/DocumentVersionsPanel.vue'
@@ -312,6 +313,14 @@
               target="_blank"
               variant="flat"
             >{{ t('documentPage.openExternal', { system: doc.externalSystem || t('documentPage.externalSystem') }) }}</v-btn>
+
+            <DocumentPdfButton
+              v-if="canDownload"
+              :document-id="id"
+              :mime-type="content?.mimeType"
+              :title="doc.title"
+              :version-id="doc.currentVersion?.id"
+            />
 
             <v-btn v-if="editable && !editing" prepend-icon="mdi-pencil" variant="outlined" @click="startEdit">{{ t('actions.document.updateMetadata') }}</v-btn>
             <v-btn v-if="editable" prepend-icon="mdi-link-plus" variant="outlined" @click="linkOpen = true">{{ t('detailPage.link') }}</v-btn>

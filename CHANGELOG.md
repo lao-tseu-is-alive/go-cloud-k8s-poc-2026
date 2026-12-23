@@ -10,11 +10,15 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ### Added
 
-- Letter templates, API only (GLD-119, migration 0052; the screens are GLD-120): a holder of the new
+- Letter templates, prepared through the API (GLD-119, migration 0052; their screens are GLD-120): a holder of the new
   role `TEMPLATE_MANAGER` turns a Word letter into a template of a case type, with fields the server
   fills and numbered, immutable versions; an employee with CONTRIBUTE on an open case produces the
   letter as a draft DOCX document, refused naming every required value the case lacks. The PDF is
   converted on request by an optional Gotenberg server (`GOELAND_GOTENBERG_URL`).
+- « Produce a letter » on the case page (GLD-120, first step): choose a template of the case's type,
+  read what to check (fields left blank, a value chosen among several) or which values are missing,
+  download the draft in Word or PDF; the document page saves any Word document as PDF. The screens
+  preparing the templates are still to come.
 - `AccessSource.ACCESS_SOURCE_REQUESTER` (API, additive): the access log showed a citizen's reads on
   the portal, recorded with the source REQUESTER since GLD-086, as `ACCESS_SOURCE_UNSPECIFIED`,
   the proto having no value for it; the SPA labels it in the three languages.
