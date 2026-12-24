@@ -12,7 +12,9 @@
   // Saves the letter as a new template, or as a new version of one (GLD-120).
   // The values left as fixed text are listed, and reading them again is
   // confirmed: they would be printed in the letters of every other case.
-  const props = defineProps<{ template?: LetterTemplate, contentBlobId?: string }>()
+  // versionNo is the version the letter was opened on: another one saved since
+  // is refused, even when the page has read the template again.
+  const props = defineProps<{ template?: LetterTemplate, contentBlobId?: string, versionNo: number }>()
   const open = defineModel<boolean>({ required: true })
   const emit = defineEmits<{ saved: [template: LetterTemplate] }>()
   const { t } = useI18n()
@@ -29,7 +31,7 @@
   const busy = ref(false)
   const failure = ref('')
 
-  const nextVersion = computed(() => (props.template?.currentVersion?.versionNo ?? 0) + 1)
+  const nextVersion = computed(() => props.versionNo + 1)
   const valid = computed(() => {
     if (!confirmed.value || comment.value.length > 1000) return false
     return !!props.template || (!!caseType.value && !!name.value.trim() && name.value.length <= 200 && description.value.length <= 2000)
@@ -51,7 +53,7 @@
     const placements = editor.state.placements
     if (props.template) {
       return addLetterTemplateVersion(props.template.id, {
-        expectedVersionNo: nextVersion.value - 1, contentBlobId: props.contentBlobId, placements, comment: comment.value.trim(),
+        expectedVersionNo: props.versionNo, contentBlobId: props.contentBlobId, placements, comment: comment.value.trim(),
       })
     }
     return createLetterTemplate({

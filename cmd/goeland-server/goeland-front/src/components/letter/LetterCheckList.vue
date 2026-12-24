@@ -8,7 +8,7 @@
   const props = defineProps<{ checks: FixedValue[], selectable?: boolean }>()
   const emit = defineEmits<{ select: [value: FixedValue] }>()
   const { t } = useI18n()
-  const KINDS: CheckKind[] = ['label', 'row', 'same', 'date', 'email', 'number']
+  const KINDS: CheckKind[] = ['label', 'row', 'same', 'date', 'email', 'number', 'floating']
 
   /** Every place when one can be chosen, otherwise each text once. */
   function valuesOf (kind: CheckKind): FixedValue[] {

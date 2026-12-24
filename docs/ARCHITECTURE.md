@@ -16,7 +16,8 @@ internal users, reference data administration) and the domains built on it: **Do
 (a modern GED entity), **Actor** (external persons & organizations), **Case** (the affaire),
 **Thing** (parcels, buildings… with LV95 PostGIS geometry), **Timeline** (case follow-ups),
 **Org units**, **Tasks**, **Circulations**, **Access** (grants and security groups), **Case
-export**, **Retention**, **AI proposals** and the **citizen portal** ([DOMAINS.md](DOMAINS.md)) — keeping the proto-first Go / gRPC /
+export**, **Retention**, **AI proposals**, the **citizen portal**, **Notifications** and
+**Letter templates** ([DOMAINS.md](DOMAINS.md)) — keeping the proto-first Go / gRPC /
 ConnectRPC / PostgreSQL approach and the structural conventions of `go-cloud-k8s-thing` +
 `go-mcp-markdown-notes`. The spec v2 §50 scenario runs end to end.
 
@@ -24,7 +25,7 @@ ConnectRPC / PostgreSQL approach and the structural conventions of `go-cloud-k8s
 
 - **Proto-first** API defined in `proto/goeland/v1/` (one `.proto` per domain: core, document,
   actor, case, thing, timeline, orgunit, task, circulation, access, export, retention, proposal,
-  portal), generated with **buf** into `gen/`.
+  portal, notification, lettertemplate), generated with **buf** into `gen/`.
 - **ConnectRPC + Vanguard**: each service is a Connect handler wrapped in a Vanguard
   transcoder — reachable over Connect, gRPC and gRPC-Web on the RPC path, **and** as
   REST/JSON via `google.api.http` annotations (documented in the generated OpenAPI).

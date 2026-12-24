@@ -940,6 +940,7 @@
       "organization_category": "Catégories d'organisation",
       "document_type": "Types de document",
       "log": "Journal des modifications",
+      "letter_template": "Modèles de lettres",
       "thing_type": "Types d'objet"
     },
     "thing": {
@@ -1346,7 +1347,7 @@
     "submit": "Produire",
     "ready": "Lettre produite",
     "readyHint": "Le brouillon est déposé dans l'affaire :",
-    "emptyFields": "Sans valeur dans l'affaire, laissés vides dans la lettre :",
+    "emptyFields": "Laissés vides dans la lettre, sans valeur dans l'affaire ou sans accès pour vous :",
     "severalFields": "Plusieurs valeurs possibles, la première a été prise. À vérifier :",
     "missing": "La lettre ne peut pas être produite. Il manque dans l'affaire, ou vous n'y avez pas accès :",
     "word": "Télécharger (Word)",
@@ -1357,7 +1358,7 @@
     "intro": "Une lettre Word existante devient un modèle : les valeurs qui changent d'une affaire à l'autre y sont remplacées par des champs.",
     "create": "Nouveau modèle",
     "empty": "Aucun modèle pour l'instant.",
-    "forbidden": "La préparation des modèles de lettres est réservée aux gestionnaires de modèles.",
+    "forbidden": "La préparation des modèles de lettres est réservée aux gestionnaires de modèles et aux administrateurs.",
     "includeInactive": "Afficher les modèles retirés",
     "inactive": "Retiré",
     "name": "Nom du modèle",
@@ -1381,8 +1382,10 @@
     "upload": "Lettre Word (.docx)",
     "uploadTitle": "Partir d'une lettre existante",
     "uploadIntro": "Choisissez une vraie lettre déjà envoyée, avec sa mise en page définitive. Vous remplacerez ensuite ses valeurs par des champs. La lettre d'origine reste conservée avec le modèle.",
+    "uploadDemo": "Démonstration publique : n'importez qu'une lettre sans données personnelles réelles.",
+    "outdated": "La version {n} a été enregistrée entre-temps, et vous travaillez sur la version {opened} : votre version sera refusée. Notez vos champs, puis rechargez la page.",
     "notDocx": "Seules les lettres Word au format .docx sont acceptées. Ouvrez le fichier dans Word et enregistrez-le au format « Document Word (.docx) ».",
-    "found": "{n} champ(s) retrouvé(s) dans la lettre. Enregistrez pour créer la nouvelle version.",
+    "found": "{n} champ(s) retrouvé(s) dans la lettre. Vérifiez-les, puis enregistrez.",
     "foundNone": "Cette lettre ne contient aucun champ : placez-les, ou importez la version téléchargée « avec les champs ».",
     "save": "Enregistrer…",
     "saveNew": "Enregistrer le modèle",
@@ -1390,6 +1393,7 @@
     "saved": "« {name} » enregistré, version {n}",
     "unsaved": "Modifications non enregistrées",
     "leave": "Des modifications ne sont pas enregistrées. Quitter quand même ?",
+    "replaceUnsaved": "Des champs placés ne sont pas enregistrés. Les abandonner et ouvrir la lettre importée ?",
     "checkIntro": "Ces textes restent fixes : ils seront identiques dans toutes les lettres, quelle que soit l'affaire.",
     "confirm": "J'ai relu la lettre : aucun nom ni aucune valeur d'une affaire précise ne reste en texte fixe.",
     "backToLetter": "Revenir à la lettre",
@@ -1401,7 +1405,7 @@
   },
   "letterEditor": {
     "letter": "Texte de la lettre",
-    "help": "Sélectionnez un texte, puis cliquez sur un champ ou glissez-le sur la sélection. Double-clic : un mot ; triple clic : tout le paragraphe. Au clavier : flèches pour avancer, Maj + flèches pour sélectionner, Entrée pour choisir le champ. La mise en page de Word se voit dans l'aperçu.",
+    "help": "Sélectionnez un texte, puis cliquez sur un champ ou glissez-le sur la sélection. Double-clic : un mot ; triple clic : tout le paragraphe. Au clavier : flèches pour avancer, Maj + gauche ou droite pour sélectionner, Entrée pour choisir le champ. La mise en page de Word se voit dans l'aperçu.",
     "ready": "Sélectionnez dans la lettre une valeur à remplacer.",
     "undo": "Annuler la dernière action",
     "guide": {
@@ -1442,6 +1446,7 @@
       "edge": "La sélection dépasse le bord d'un lien ou d'une révision.",
       "oneParagraph": "Sélectionnez un texte à l'intérieur d'un seul paragraphe.",
       "sample": "C'est une ligne d'exemple : elle est retirée des lettres produites.",
+      "nested": "Un tableau placé dans une ligne répétée ne peut pas contenir de champ.",
       "needsRow": "Les champs « {list} » se placent sur une ligne de tableau, répétée pour chaque élément.",
       "otherList": "Cette ligne est déjà répétée pour une autre liste que « {list} ».",
       "oneRow": "Les champs « {list} » vont tous sur la même ligne.",
@@ -1456,6 +1461,7 @@
       "moved": "« {field} » déplacé.",
       "repeated": "La ligne est répétée pour : {list}. Lignes d'exemple retirées : {n}.",
       "removed": "« {field} » retiré : le texte qu'il remplaçait revient.",
+      "removedInserted": "« {field} » retiré.",
       "held": "« {field} » : cliquez à l'endroit voulu, ou sélectionnez le texte à remplacer. Échap pour annuler.",
       "selected": "Sélection : « {text} ». Choisissez le champ qui la remplace.",
       "between": "Entre « {before} » et « {after} ». Choisissez le champ à insérer.",
@@ -1470,7 +1476,8 @@
       "same": "Même valeur qu'un texte déjà remplacé",
       "date": "Dates",
       "email": "Adresses e-mail",
-      "number": "Nombres et références"
+      "number": "Nombres et références",
+      "floating": "Dans une zone de texte flottante, qui ne peut pas contenir de champ : à modifier dans Word"
     },
     "preview": {
       "standard": "Affaire ordinaire",

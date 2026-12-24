@@ -147,7 +147,8 @@ func preserve(s Segment) Splice {
 var uniqueAttributes = []string{"paraId", "textId"}
 
 // RepeatRow replaces a model row by one copy per item, each with its own edits
-// of the model row; the copies drop the identifiers Word expects to be unique.
+// of the model row; every copy but the first drops the identifiers Word expects
+// to be unique.
 func (o *Outline) RepeatRow(row int, items [][]Splice) (Splice, error) {
 	model := o.Rows[row]
 	raw := o.Raw[model.Start:model.End]

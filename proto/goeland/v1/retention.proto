@@ -610,7 +610,8 @@ message EliminationPreview {
   // documents_kept counts the documents linked to a thing or to a case that stays, even by an
   // ended link kept as history: they stay untouched.
   int32 documents_kept = 3;
-  // files_destroyed counts the files no other document version references: their bytes would be destroyed.
+  // files_destroyed counts the files no other document version and no letter
+  // template references: their bytes would be destroyed.
   int32 files_destroyed = 4;
   // exports_purged counts the ordinary exports of the case that would be removed.
   int32 exports_purged = 5;

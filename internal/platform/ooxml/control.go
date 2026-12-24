@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // MaxTagLength is Word's limit for the tag of a content control.
@@ -33,7 +34,7 @@ func dropUniqueIDs(raw []byte) []byte { return uniqueIDPattern.ReplaceAll(raw, n
 
 // markup returns the opening and closing of a control.
 func (o *Outline) markup(c ControlSpec) (opening, closing string, err error) {
-	if c.Tag == "" || len(c.Tag) > MaxTagLength {
+	if c.Tag == "" || utf8.RuneCountInString(c.Tag) > MaxTagLength {
 		return "", "", fmt.Errorf("the tag %q of a content control must hold 1 to %d characters", c.Tag, MaxTagLength)
 	}
 	w := o.Prefix
@@ -71,7 +72,7 @@ func (o *Outline) WrapControl(r Range, c ControlSpec) ([]Splice, error) {
 
 // InsertControl adds a content control holding text at an insertion point,
 // with the formatting of the character before it (after it at the start of a
-// paragraph). Against a word, a space is added between it and the control.
+// paragraph). Against a word or some punctuation (spacesAround), a space is added between it and the control.
 func (o *Outline) InsertControl(r Range, c ControlSpec, text string) ([]Splice, error) {
 	opening, closing, err := o.markup(c)
 	if err != nil {
@@ -110,7 +111,9 @@ func (o *Outline) InsertControl(r Range, c ControlSpec, text string) ([]Splice, 
 }
 
 // spacesAround returns the space to add before and after a text inserted at a
-// position: none beside a space, an apostrophe, a hyphen or an opening bracket.
+// position: before it, after a word or a closing punctuation mark; after it,
+// before a word or an opening bracket or quote; none otherwise (a space, an
+// apostrophe, a hyphen).
 func spacesAround(text []rune, at int) (before, after string) {
 	isWord := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 	if at > 0 && (isWord(text[at-1]) || strings.ContainsRune(".,;:!?)]»”", text[at-1])) {

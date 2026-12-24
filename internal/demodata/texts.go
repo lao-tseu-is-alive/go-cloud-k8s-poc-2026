@@ -39,7 +39,7 @@ type textSet struct {
 	Subsidy subsidyText
 	// Signs are the advertising sign cases due for disposal (§4.5).
 	Signs signsText
-	// Ongoing are the cases in progress on the generation day (§4.8 to §4.12).
+	// Ongoing are the cases in progress on the generation day (§4.8 to §4.13).
 	Ongoing ongoingText
 	// Groups names the demo security groups.
 	Groups groupsText

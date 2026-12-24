@@ -1,6 +1,6 @@
 package demodata
 
-// ongoingEN is the English ongoing work (DEMO_SCRIPT §4.8 to §4.12).
+// ongoingEN is the English ongoing work (DEMO_SCRIPT §4.8 to §4.13).
 var ongoingEN = ongoingText{
 	Chalet: chaletText{
 		CaseTitle:       "Chalet des Pins — conversion and insulation",

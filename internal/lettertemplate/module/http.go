@@ -1,6 +1,7 @@
 package module
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/gen/goeland/v1/goelandv1connect"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/authadapter"
 	documentmodule "github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/document/module"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/lettertemplate"
@@ -19,9 +21,14 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/rights"
 )
 
-// conversionDeadline bounds the answer of a PDF conversion; the server's
-// WriteTimeout (30 s) is too short for a long letter on a busy converter.
-const conversionDeadline = 2 * time.Minute
+const (
+	// conversionDeadline bounds the answer of a PDF conversion; the server's
+	// WriteTimeout (30 s) is too short for a long letter on a busy converter.
+	conversionDeadline = 2 * time.Minute
+	// conversionTimeout bounds the conversion itself, its wait for a turn
+	// included, and leaves the time to answer an error.
+	conversionTimeout = conversionDeadline - 10*time.Second
+)
 
 // MountHTTP mounts the routes outside the transcoder on mux: the letter of a
 // template version (template managers) and the PDF of a DOCX document (its readers).
@@ -71,11 +78,11 @@ func (m *Module) servePDF(w http.ResponseWriter, r *http.Request) {
 		}
 		versionID = &parsed
 	}
-	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(conversionDeadline)); err != nil {
-		m.deps.Logger.Warn("PDF conversion: cannot extend the write deadline", "error", err)
-	}
-	user, _ := authadapter.UserFromContext(r.Context())
-	pdf, err := m.service.PDF(r.Context(), rights.OperatorID(user), id, versionID)
+	m.allowConversion(w)
+	ctx, cancel := context.WithTimeout(r.Context(), conversionTimeout)
+	defer cancel()
+	user, _ := authadapter.UserFromContext(ctx)
+	pdf, err := m.service.PDF(ctx, rights.OperatorID(user), id, versionID)
 	if err != nil {
 		writeLetterError(w, m.deps.Logger, err)
 		return
@@ -85,6 +92,24 @@ func (m *Module) servePDF(w http.ResponseWriter, r *http.Request) {
 	if _, err := w.Write(pdf); err != nil {
 		m.deps.Logger.Warn("PDF conversion: answer interrupted", "error", err, "document_id", id)
 	}
+}
+
+// allowConversion gives an answer the time of a PDF conversion.
+func (m *Module) allowConversion(w http.ResponseWriter) {
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(conversionDeadline)); err != nil {
+		m.deps.Logger.Warn("PDF conversion: cannot extend the write deadline", "error", err)
+	}
+}
+
+// withConversionDeadline gives PreviewLetter, which may answer a PDF, the time
+// of a conversion.
+func (m *Module) withConversionDeadline(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == goelandv1connect.LetterTemplateServicePreviewLetterProcedure {
+			m.allowConversion(w)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // onlyParameter reports whether a query holds no parameter but name.

@@ -6,7 +6,7 @@
   import { listOf } from '@/utils/letterOutline'
 
   // The fields a letter may hold (GLD-120), grouped by what they describe: a
-  // click takes one, or places it when a text is already selected; it can also
+  // click takes one, or places it when a text or an insertion point is already chosen; it can also
   // be dragged. The labels come from the server, in French like the letters.
   const { t } = useI18n()
   const editor = useLetterEditor()

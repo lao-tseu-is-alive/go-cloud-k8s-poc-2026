@@ -94,7 +94,7 @@ func letterText(t *testing.T, env *testEnv, doc *document.Document) string {
 	return string(text)
 }
 
-// newTemplate creates a template with the reference and the owner's name.
+// newTemplate creates a template holding the given fields.
 func newTemplate(t *testing.T, env *testEnv, svc *lettertemplate.Service, typeCode string, placements ...lettertemplate.Placement) *lettertemplate.Template {
 	t.Helper()
 	tpl, change, err := svc.Create(env.ctx, lettertemplate.CreateInput{
@@ -173,6 +173,11 @@ func TestLetterTemplateVersions(t *testing.T) {
 	}
 	if _, _, err := svc.AddVersion(ctx, second); !errors.Is(err, apperr.ErrStaleVersion) {
 		t.Fatalf("a version prepared from an old one: %v", err)
+	}
+	gone := second
+	gone.Placements = []lettertemplate.Placement{place("letter.date", 9999, 0, 1)}
+	if _, _, err := svc.AddVersion(ctx, gone); !errors.Is(err, apperr.ErrStaleVersion) {
+		t.Fatalf("the newer version is told before positions it does not have: %v", err)
 	}
 	if _, versions, err := svc.Get(ctx, tpl.ID); err != nil || len(versions) != 2 || versions[1].DocumentBlobID != tpl.Current.DocumentBlobID {
 		t.Fatalf("version 1 is unchanged: %+v (%v)", versions, err)
@@ -299,8 +304,12 @@ func TestGenerateLetterRefusals(t *testing.T) {
 		t.Fatalf("its creator reads it: %v", err)
 	}
 	other := letterCase(t, env, "GENERIC_REQUEST", 0)
-	if err := generate(other.ID, testOperator); !errors.Is(err, apperr.ErrInvalidInput) {
+	grant(t, env, other.ID, rights.GranteeUser, x.UserID, rights.LevelContribute)
+	if err := generate(other.ID, x.UserID); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("a case of another type: %v", err)
+	}
+	if reads := subjectAccessLog(t, env, other.ID, viewerOf(t, env, testOperator)); !slices.ContainsFunc(reads, func(e *rights.AccessAuditEvent) bool { return e.UserID == x.UserID }) {
+		t.Errorf("the read of the case is logged although the letter is refused: %+v", reads)
 	}
 	transition(t, env, c.ID, casefile.StatusClosed, "terminé")
 	if err := generate(c.ID, testOperator); !errors.Is(err, apperr.ErrInvalidState) && !errors.Is(err, apperr.ErrLocked) {
@@ -314,7 +323,7 @@ func TestGenerateLetterRefusals(t *testing.T) {
 func TestLetterValues(t *testing.T) {
 	env := newTestEnv(t)
 	svc := letterService(t, env)
-	// Two paragraphs of the letter hold enough text for six fields.
+	// Three paragraphs of the letter hold enough text for six fields.
 	tpl := newTemplate(t, env, svc, "GENERIC_REQUEST", place("case.reference", 2, 6, 12), place("requester.name", 11, 0, 7), place("requester.address", 11, 8, 10),
 		place("manager.name", 14, 0, 4), place("case.parcel_numbers", 14, 5, 7), place("letter.author", 14, 8, 10))
 	owning, managing := newUnit(t, env, "SERVICE", "Service "+uniqueToken(), nil), newUnit(t, env, "SERVICE", "Parcs "+uniqueToken(), nil)
@@ -394,6 +403,80 @@ func assertLetterOrigin(t *testing.T, env *testEnv, docID uuid.UUID, tpl *letter
 	}
 }
 
+// TestTemplateSavedDuringElimination covers the race of the two: a template
+// version taking the file of an eliminated document, saved but not committed
+// when the elimination starts, keeps its letter.
+func TestTemplateSavedDuringElimination(t *testing.T) {
+	env := newTestEnv(t)
+	typeCode := dueNowCaseType(t, env, retention.DispositionDestroy)
+	tpl := newTemplate(t, env, letterService(t, env), typeCode, place("case.reference", 2, 6, 12))
+	blob := uploadLetter(t, env, testOperator)
+	bordereau, archivist := approvedElimination(t, env, typeCode, blob)
+
+	tx, err := env.pool.Begin(env.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(env.ctx) }()
+	if _, err := document.LockUploadTx(env.ctx, tx, blob, testOperator); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(env.ctx, `INSERT INTO letter_template_version (template_id, version_no, source_blob_id, document_blob_id, field_codes, comment, created_by)
+		VALUES ($1, 2, $2, $2, '{case.reference}', '', $3)`, tpl.ID, blob, testOperator); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := env.retentionSvc.Execute(env.ctx, bordereau, archivist)
+		done <- err
+	}()
+	waitForBlockedQuery(t, env, "content_blob")
+	if err := tx.Commit(env.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	assertBlobHeld(t, env, blob, "the letter taken by a template during the elimination")
+}
+
+// waitForBlockedQuery waits until a statement naming a table waits for a lock.
+func waitForBlockedQuery(t *testing.T, env *testEnv, table string) {
+	t.Helper()
+	for range 100 {
+		var blocked bool
+		if err := env.pool.QueryRow(env.ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock' AND query LIKE '%' || $1 || '%')`, table).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("no statement waited for the lock")
+}
+
+// approvedElimination closes a case holding one document on a blob and approves
+// its elimination; it returns the bordereau and who may execute it.
+func approvedElimination(t *testing.T, env *testEnv, typeCode string, blob uuid.UUID) (bordereau uuid.UUID, archivist string) {
+	t.Helper()
+	c := letterCase(t, env, typeCode, 0)
+	link(t, env, c.ID, core.LinkInput{TargetSubjectID: createDocumentOn(t, env, blob), RelationshipTypeCode: "CASE_HAS_DOCUMENT"})
+	transition(t, env, c.ID, casefile.StatusClosed, "terminé")
+	archivist = newUser(t, env, "Aline Archiviste").UserID
+	b, err := env.retentionSvc.CreateBordereau(env.ctx, retention.BordereauInput{
+		Disposition: retention.DispositionDestroy, Reason: "élimination", CaseIDs: []uuid.UUID{c.ID}, OperatorID: archivist,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.retentionSvc.Decide(env.ctx, retention.DecisionInput{ItemID: b.Items[0].ID, Approve: true, Reason: "ok", OperatorID: testOperator}); err != nil {
+		t.Fatal(err)
+	}
+	return b.ID, archivist
+}
+
 // TestTemplateLettersAreKept covers the two destructions of bytes: neither the
 // collection of orphan uploads (GLD-045) nor an elimination (GLD-077) destroys
 // the letters a template holds.
@@ -418,21 +501,8 @@ func TestTemplateLettersAreKept(t *testing.T) {
 	}
 
 	// The same letter is also a document of a case eliminated.
-	c := letterCase(t, env, typeCode, 0)
-	doc := createDocumentOn(t, env, source)
-	link(t, env, c.ID, core.LinkInput{TargetSubjectID: doc, RelationshipTypeCode: "CASE_HAS_DOCUMENT"})
-	transition(t, env, c.ID, casefile.StatusClosed, "terminé")
-	archivist := newUser(t, env, "Aline Archiviste")
-	b, err := env.retentionSvc.CreateBordereau(env.ctx, retention.BordereauInput{
-		Disposition: retention.DispositionDestroy, Reason: "élimination", CaseIDs: []uuid.UUID{c.ID}, OperatorID: archivist.UserID,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := env.retentionSvc.Decide(env.ctx, retention.DecisionInput{ItemID: b.Items[0].ID, Approve: true, Reason: "ok", OperatorID: testOperator}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := env.retentionSvc.Execute(env.ctx, b.ID, archivist.UserID); err != nil {
+	bordereau, archivist := approvedElimination(t, env, typeCode, source)
+	if _, err := env.retentionSvc.Execute(env.ctx, bordereau, archivist); err != nil {
 		t.Fatal(err)
 	}
 	assertBlobHeld(t, env, source, "the original letter, its document eliminated")

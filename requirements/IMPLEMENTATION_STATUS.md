@@ -637,13 +637,13 @@ from a case, without a developer. A separate trial on invented data led to these
 - **Fields are Word content controls (`w:sdt`)** — they survived an edit of the template in Word,
   where positions stored apart were lost as soon as the sentence changed.
 - **The PDF is converted from the filled DOCX** by Gotenberg 9.16.0 (LibreOffice). The page layout
-  depends on the LibreOffice version, so an upgrade reruns the layout tests. A style named
+  depends on the LibreOffice version, so after an upgrade the PDF of a few letters is looked at again (no automated layout test here). A style named
   « Heading » is renamed in the copy sent for conversion only, else its bold is lost.
 - **A web editor producing HTML (TipTap) is not retained** — it gives no editable DOCX, and its Word
   import lost the header, the alignments and the styles of the letter.
 - **Accepted for a first version** — the trial was completed by the product owner only, on one
   letter; the trial by a business user is GLD-121. The warning about
-  example values left in a template was not built in the trial and is required in GLD-120.
+  example values left in a template was not built in the trial; GLD-120 added it.
 
 ---
 

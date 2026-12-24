@@ -192,7 +192,7 @@ func closeFallback(s *scanner, _ frame, _ Span) error { s.fallback--; return nil
 
 func openTable(s *scanner, _ xml.StartElement, f *frame, at Span) {
 	f.index = len(s.out.Tables)
-	s.out.Tables = append(s.out.Tables, Table{Span: at, Cell: top(s.cells)})
+	s.out.Tables = append(s.out.Tables, Table{Span: at, Cell: top(s.cells), Fallback: s.fallback > 0})
 	s.tables = append(s.tables, f.index)
 }
 

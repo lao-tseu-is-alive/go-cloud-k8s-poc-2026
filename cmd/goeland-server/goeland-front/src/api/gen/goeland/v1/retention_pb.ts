@@ -2842,7 +2842,8 @@ export type EliminationPreview = Message<"goeland.v1.EliminationPreview"> & {
   documentsKept: number;
 
   /**
-   * files_destroyed counts the files no other document version references: their bytes would be destroyed.
+   * files_destroyed counts the files no other document version and no letter
+   * template references: their bytes would be destroyed.
    *
    * @generated from field: int32 files_destroyed = 4;
    */
@@ -2885,7 +2886,8 @@ export type EliminationPreviewJson = {
   documentsKept?: number;
 
   /**
-   * files_destroyed counts the files no other document version references: their bytes would be destroyed.
+   * files_destroyed counts the files no other document version and no letter
+   * template references: their bytes would be destroyed.
    *
    * @generated from field: int32 files_destroyed = 4;
    */

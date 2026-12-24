@@ -940,6 +940,7 @@
       "organization_category": "Organization categories",
       "document_type": "Document types",
       "log": "Change log",
+      "letter_template": "Letter templates",
       "thing_type": "Thing types"
     },
     "thing": {
@@ -1346,7 +1347,7 @@
     "submit": "Produce",
     "ready": "Letter produced",
     "readyHint": "The draft is deposited on the case:",
-    "emptyFields": "Without a value in the case, left blank in the letter:",
+    "emptyFields": "Left blank in the letter, without a value in the case or without access for you:",
     "severalFields": "Several values were possible, the first one was taken. To check:",
     "missing": "The letter cannot be produced. Missing from the case, or not accessible to you:",
     "word": "Download (Word)",
@@ -1357,7 +1358,7 @@
     "intro": "An existing Word letter becomes a template: the values that change from one case to the next are replaced by fields.",
     "create": "New template",
     "empty": "No template yet.",
-    "forbidden": "Preparing letter templates is reserved for template managers.",
+    "forbidden": "Preparing letter templates is reserved for template managers and administrators.",
     "includeInactive": "Show withdrawn templates",
     "inactive": "Withdrawn",
     "name": "Template name",
@@ -1381,8 +1382,10 @@
     "upload": "Word letter (.docx)",
     "uploadTitle": "Start from an existing letter",
     "uploadIntro": "Choose a real letter already sent, with its final layout. You then replace its values by fields. The original letter is kept with the template.",
+    "uploadDemo": "Public demonstration: only upload a letter without real personal data.",
+    "outdated": "Version {n} was saved meanwhile, and you are working on version {opened}: your version will be refused. Note your fields, then reload the page.",
     "notDocx": "Only Word letters in .docx format are accepted. Open the file in Word and save it as “Word Document (.docx)”.",
-    "found": "{n} field(s) found in the letter. Save to create the new version.",
+    "found": "{n} field(s) found in the letter. Check them, then save.",
     "foundNone": "This letter holds no field: place them, or upload the version downloaded “with the fields”.",
     "save": "Save…",
     "saveNew": "Save the template",
@@ -1390,6 +1393,7 @@
     "saved": "“{name}” saved, version {n}",
     "unsaved": "Unsaved changes",
     "leave": "Some changes are not saved. Leave anyway?",
+    "replaceUnsaved": "Some placed fields are not saved. Drop them and open the uploaded letter?",
     "checkIntro": "These texts stay fixed: they will be the same in every letter, whatever the case.",
     "confirm": "I have read the letter again: no name or value of a particular case is left as fixed text.",
     "backToLetter": "Back to the letter",
@@ -1401,7 +1405,7 @@
   },
   "letterEditor": {
     "letter": "Text of the letter",
-    "help": "Select a text, then click a field or drag it onto the selection. Double click: a word; triple click: the whole paragraph. With the keyboard: arrows to move, Shift + arrows to select, Enter to choose the field. The layout of Word shows in the preview.",
+    "help": "Select a text, then click a field or drag it onto the selection. Double click: a word; triple click: the whole paragraph. With the keyboard: arrows to move, Shift + left or right to select, Enter to choose the field. The layout of Word shows in the preview.",
     "ready": "Select a value to replace in the letter.",
     "undo": "Undo the last action",
     "guide": {
@@ -1422,8 +1426,8 @@
     "image": "Image, kept as it is",
     "repeatedRow": "Repeated row: {list}",
     "sampleRow": "Example row, removed from the produced letters",
-    "fixedHeight": "Area of fixed height: a longer text will be cut.",
-    "fixedHeightAbout": "Hatched background: fixed height, a longer text will be cut.",
+    "fixedHeight": "Area of fixed height: a text that is too long will be cut.",
+    "fixedHeightAbout": "Hatched background: fixed height, a text that is too long will be cut.",
     "placeOne": "Place at least one field to see the preview.",
     "showInLetter": "Select in the letter",
     "part": {
@@ -1442,6 +1446,7 @@
       "edge": "The selection crosses the edge of a link or of a tracked change.",
       "oneParagraph": "Select a text inside a single paragraph.",
       "sample": "This is an example row: it is removed from the produced letters.",
+      "nested": "A table inside a repeated row cannot hold a field.",
       "needsRow": "The fields of “{list}” go on a table row, repeated for each item.",
       "otherList": "This row is already repeated for another list than “{list}”.",
       "oneRow": "The fields of “{list}” all go on the same row.",
@@ -1456,6 +1461,7 @@
       "moved": "“{field}” moved.",
       "repeated": "The row is repeated for: {list}. Example rows removed: {n}.",
       "removed": "“{field}” removed: the text it replaced comes back.",
+      "removedInserted": "“{field}” removed.",
       "held": "“{field}”: click where it goes, or select the text to replace. Escape to cancel.",
       "selected": "Selection: “{text}”. Choose the field that replaces it.",
       "between": "Between “{before}” and “{after}”. Choose the field to insert.",
@@ -1470,7 +1476,8 @@
       "same": "Same value as a text already replaced",
       "date": "Dates",
       "email": "E-mail addresses",
-      "number": "Numbers and references"
+      "number": "Numbers and references",
+      "floating": "In a floating text box, which cannot hold a field: change it in Word"
     },
     "preview": {
       "standard": "Ordinary case",

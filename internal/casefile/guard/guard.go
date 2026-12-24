@@ -19,7 +19,7 @@ const StatusClosed = 4
 // EnsureOpenCaseTx locks the case's governance row (rejecting a locked or
 // deleted case) and rejects a closed case (apperr.ErrInvalidState). It guards every
 // mutation of what belongs to a case (timeline entries, tasks, circulations,
-// AI proposals, portal requests); the governance
+// AI proposals, portal requests, letters produced from a template); the governance
 // lock serializes them with the case status changes, which take it too.
 func EnsureOpenCaseTx(ctx context.Context, q sqlkit.Querier, caseID uuid.UUID) error {
 	if _, err := core.EnsureMutableTx(ctx, q, caseID, false); err != nil {

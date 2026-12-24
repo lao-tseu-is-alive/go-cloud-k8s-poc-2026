@@ -64,7 +64,8 @@ type ReferenceChange struct {
 	Code string `db:"code"`
 	// EventType is ReferenceCreated or ReferenceUpdated.
 	EventType string `db:"event_type"`
-	// ActorUserID is the operator (administrator) who made the change.
+	// ActorUserID is the operator who made the change: an administrator or,
+	// for a letter template, possibly a template manager.
 	ActorUserID string `db:"actor_user_id"`
 	// OccurredAt is the database time of the change.
 	OccurredAt time.Time `db:"occurred_at"`
@@ -127,7 +128,8 @@ type ReferenceMutation[T any] struct {
 	Catalogue string
 	// Code is the entry's code.
 	Code string
-	// OperatorID is the administrator making the change.
+	// OperatorID is who makes the change: an administrator or, for a letter
+	// template, possibly a template manager.
 	OperatorID string
 	// Reason is the justification recorded in the log.
 	Reason string

@@ -6,26 +6,38 @@
  */
 import type { Letter, Paragraph, Placement, Range } from './letterOutline'
 import type { LetterField } from '@/api/types'
-import { chars, inParagraph, repeatsOf, textIn } from './letterOutline'
+import { chars, inParagraph, inSamples, repeatsOf, textIn } from './letterOutline'
 
 /**
  * label: the name of a field left by a removed field; same: a value replaced
  * elsewhere in the letter; row: text repeated on every line of a list; date,
- * email and number: what usually changes from one case to the next.
+ * email and number: what usually changes from one case to the next; floating:
+ * any of them in a floating text box, which cannot hold a field.
  */
-export type CheckKind = 'label' | 'same' | 'row' | 'date' | 'email' | 'number'
+export type CheckKind = 'label' | 'same' | 'row' | 'floating' | 'date' | 'email' | 'number'
 
 export interface FixedValue extends Range {
   kind: CheckKind
   text: string
 }
 
-const MONTHS = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre'
-const DATE = new RegExp(String.raw`\b\d{1,2}[./]\s?\d{1,2}[./]\s?\d{2,4}\b|\b\d{1,2}(?:er)?\s(?:${MONTHS})\s\d{4}\b`, 'giu')
+/** In French, German (Austrian January included) and English: the letters of a town may use each. */
+const MONTHS = [
+  'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre',
+  'januar|jänner|februar|märz|april|juni|juli|august|september|oktober|november|dezember',
+  'january|february|march|may|june|july|october|december',
+].join('|')
+const DATE = new RegExp([
+  String.raw`\b\d{1,2}[./]\s?\d{1,2}[./]\s?\d{2,4}\b`,
+  String.raw`\b\d{1,2}(?:er|st|nd|rd|th|\.)?\s(?:${MONTHS})\s\d{4}\b`,
+  String.raw`(?<!\p{L})(?:${MONTHS})\s\d{1,2}(?:st|nd|rd|th)?,?\s\d{4}\b`,
+].join('|'), 'giu')
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
 const NUMBER = /\d(?:[\d'’.\-/]*\d)?/g
 const HAS_WORD = /[\p{L}\p{N}]/u
 
+/** Digits a number needs to be reported: "2 arbres" is ordinary text. */
+const MIN_DIGITS = 3
 /** Shorter replaced texts ("de", "12") would be found everywhere. */
 const MIN_SAME = 3
 
@@ -81,12 +93,13 @@ export function fixedValues (letter: Letter, placements: readonly Placement[], f
   const out: FixedValue[] = []
   for (const p of letter.paragraphs) {
     const inPart = repeats.filter(r => r.part === p.part)
-    if (p.lock || inPart.some(r => r.samples.includes(p.row))) {
+    if (inPart.some(r => inSamples(p, r))) {
       continue
     }
-    const repeated = inPart.some(r => r.row === p.row)
+    const repeated = inPart.some(r => p.rows.includes(r.row))
     for (const stretch of fixedStretches(p, placements)) {
-      out.push(...valuesOf(stretch, textIn(letter, stretch), patterns, repeated))
+      const found = valuesOf(stretch, textIn(letter, stretch), patterns, repeated)
+      out.push(...(p.lock ? found.map(v => ({ ...v, kind: 'floating' as const })) : found))
     }
   }
   return out
@@ -102,7 +115,7 @@ function valuesOf (stretch: Range, text: string, patterns: readonly [CheckKind, 
       continue
     }
     const fresh = matches(stretch, text, pattern, kind)
-      .filter(v => kind !== 'number' || v.text.replaceAll(/\D/g, '').length >= 3)
+      .filter(v => kind !== 'number' || v.text.replaceAll(/\D/g, '').length >= MIN_DIGITS)
       .filter(v => found.every(f => v.to <= f.from || f.to <= v.from))
     found.push(...fresh)
   }

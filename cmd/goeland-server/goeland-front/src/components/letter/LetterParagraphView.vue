@@ -38,7 +38,7 @@
     document.querySelector<HTMLElement>(`#${LETTER_ID}`)?.focus()
   }
 
-  /** Tabs and line breaks are drawn by a sign. */
+  /** A tab is drawn by a sign; a line break is a real one. */
   function lockedText (text: string): string {
     return text === '\t' ? '⇥' : text
   }

@@ -171,6 +171,7 @@ func (s *surface) sorting() {
 		"/api/documents/search?orderBy=official_date%20desc", "/api/actors/search?orderBy=category",
 		"/api/things/search?orderBy=thing_type", "/api/tasks/mine?orderBy=due_at%20desc",
 		"/api/reference-changes?orderBy=code%20desc",
+		"/api/reference-changes?catalogue=letter_template",
 	} {
 		s.ok("GET", path, nil)
 	}

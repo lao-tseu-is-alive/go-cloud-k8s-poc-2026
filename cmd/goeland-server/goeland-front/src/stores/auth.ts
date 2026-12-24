@@ -77,9 +77,9 @@ export const useAuthStore = defineStore('auth', () => {
   const displayName = computed(() =>
     citizen.value?.displayName || me.value?.displayName || user.value?.name || user.value?.email || me.value?.email || '')
   const isAdmin = computed(() => !!me.value?.isAdmin || scopes.value.includes('goeland:admin'))
-  // The records manager (archivist) follows the retention of the cases (GLD-032); administrators too.
-  /** Prepares the letter templates (GLD-120). */
+  /** Prepares the letter templates (GLD-120); administrators too. */
   const isTemplateManager = computed(() => isAdmin.value || scopes.value.includes('goeland:templates'))
+  /** The records manager (archivist) follows the retention of the cases (GLD-032); administrators too. */
   const isRecordsManager = computed(() => isAdmin.value || scopes.value.includes('goeland:records'))
 
   /**

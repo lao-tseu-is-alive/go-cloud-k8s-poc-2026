@@ -71,7 +71,7 @@ In production the schema owner and the server's role are separate:
 | Role | Does | Configured by |
 |---|---|---|
 | Schema owner (e.g. `goeland`) | Owns the tables; runs `goeland-server migrate` (a Kubernetes init container or job), which applies the pending migrations and grants the runtime role, then exits. | `DATABASE_URL` / `DB_*` of the migrate job, `GOELAND_DB_APP_ROLE` |
-| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant`, `outbox_event`, `notification` (the notifications purged after 90 days, GLD-102) and `notification_subscription` (the subscriptions a person ends, GLD-111) (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
+| Runtime role (e.g. `goeland_app`) | Runs the server: reads, inserts and updates rows, but only reads and appends to the logs `audit_event`, `access_audit_event` and `reference_change` and to the immutable `letter_template_version` (`coremodule.RuntimeAppendOnlyTables`); deletes only from `case_type_default_grant`, `outbox_event`, `notification` (the notifications purged after 90 days, GLD-102) and `notification_subscription` (the subscriptions a person ends, GLD-111) (`coremodule.RuntimeDeletableTables`); reads `schema_migrations`. | `DATABASE_URL` / `DB_*` of the server, `GOELAND_DB_MIGRATE=verify` |
 
 Not owning the tables, the runtime role cannot alter the schema, nor drop or disable the
 triggers that keep the audit, the validated timeline entries and the document versions
@@ -83,7 +83,7 @@ CREATE ROLE goeland_app LOGIN PASSWORD '<db-app-password>';
 ```
 
 `goeland-server migrate` then grants it on every run (tables added by a new migration need the
-grant again): `GRANT SELECT, INSERT, UPDATE` on every table but no `UPDATE` on the three logs,
+grant again): `GRANT SELECT, INSERT, UPDATE` on every table but no `UPDATE` on the three logs nor on `letter_template_version`,
 `DELETE` on the four tables above (`coremodule.RuntimeDeletableTables`),
 `USAGE, SELECT` on the sequences. It refuses a role that does not exist or that is the owner
 itself. With `GOELAND_DB_MIGRATE=verify` the server never migrates: it refuses to start while a
@@ -138,9 +138,9 @@ replica (`GOELAND_EXPORT_POLL_SECONDS`, default 5, 1–3600), sharing the queue 
 database, so any replica may build an archive that another one serves: one more reason for a
 shared volume.
 
-An upload stores the bytes before `CreateDocument` or `AddDocumentVersion` attaches them, so a
-form abandoned after the upload leaves bytes no document uses. Every replica runs a collector
-(GLD-045) that destroys the bytes of a blob no version references once it has waited
+An upload stores the bytes before `CreateDocument`, `AddDocumentVersion` or a letter template
+attaches them, so a form abandoned after the upload leaves bytes nothing uses. Every replica runs a collector
+(GLD-045) that destroys the bytes of a blob no version of a document or of a letter template references once it has waited
 `GOELAND_ORPHAN_UPLOAD_TTL_HOURS` (default 24, 1–720) since its last upload, every
 `GOELAND_ORPHAN_SCAN_MINUTES` (default 60, 1–1440). The `content_blob` row stays, marked
 `disposed_at`: attaching it later is refused (upload the file again), and an identical upload
@@ -234,7 +234,7 @@ so a pod started before its database does not crash-loop.
 | Variable                            | Default          | Notes                              |
 |-------------------------------------|------------------|------------------------------------|
 | `GOELAND_LISTEN_ADDRESS`            | `127.0.0.1:8080` | Use `0.0.0.0:8080` in a container. |
-| `GOELAND_REQUEST_TIMEOUT_SECONDS`   | `10`             | Per-request timeout (1–300).       |
+| `GOELAND_REQUEST_TIMEOUT_SECONDS`   | `10`             | Per-RPC timeout (1–300); the preview of a letter template has at least the time of a PDF conversion (§12). |
 | `GOELAND_MCP_ENABLED`               | `false`          | Serves the Model Context Protocol endpoint `/mcp/<demo user>` (GLD-097): an agent (claude.ai connector, Claude Code) acts as a demo user through the API, writing draft timeline entries and making proposals (GLD-030) a person decides; it changes nothing by itself. Refused unless `GOELAND_AUTH_MODE=demo`, so an agent never reaches real data. Behind a proxy, keep the upstream `Host` (the endpoint refuses a public `Host` arriving on loopback) and rate-limit it. |
 | `GOELAND_DEMO_RESET_AT`             | *(empty)*        | Time of day (`HH:MM`, Europe/Zurich) the deployment regenerates the demo (e.g. the `goeland-demo-reset.timer`); the demo banner and the MCP agent are told that everything written is then erased. Refused outside demo mode; empty, nothing is announced. |
 | `GOELAND_PUBLIC_URL`                | *(empty)*        | Public address of the SPA (absolute http(s) URL), used for the links of the MCP answers and of the notification mails; empty, MCP links are paths, and mails cannot be sent (required with `GOELAND_SMTP_HOST`). |
@@ -254,7 +254,7 @@ so a pod started before its database does not crash-loop.
 | `GOELAND_PORTAL_MAX_FILINGS_PER_DAY` | `5`             | How many requests a citizen may file per day on the portal (1–1000, Europe/Zurich days, GLD-101); more answer RESOURCE_EXHAUSTED. |
 | `GOELAND_EXPORT_TTL_HOURS`          | `24`             | How long a case export archive stays downloadable (1–720, §3). |
 | `GOELAND_EXPORT_POLL_SECONDS`       | `5`              | How often the export worker looks for queued exports and expired archives (1–3600). |
-| `GOELAND_ORPHAN_UPLOAD_TTL_HOURS`   | `24`             | How long uploaded bytes may wait to be attached to a document before they are destroyed (1–720, §3, GLD-045). |
+| `GOELAND_ORPHAN_UPLOAD_TTL_HOURS`   | `24`             | How long uploaded bytes may wait to be attached to a document or a letter template before they are destroyed (1–720, §3, GLD-045). |
 | `GOELAND_ORPHAN_SCAN_MINUTES`       | `60`             | How often the orphan upload collector runs (1–1440). |
 | `GOELAND_BLOB_STORE`                | `file`           | Backend of new content bytes: `file` or `s3` (§3, GLD-020). |
 | `GOELAND_S3_ENDPOINT`               | —                | URL of the S3 API, required with `s3` (§3). |
@@ -394,7 +394,9 @@ never stored; the read is logged as a download of the document.
   public or shared instance; https is required outside loopback unless
   `GOELAND_GOTENBERG_ALLOW_PLAIN_HTTP=true` (a private container network).
 - **Give it no outbound network** (a network policy, an internal container network): LibreOffice
-  opens files employees made. Goéland already refuses a document that loads outside content.
+  opens files employees made. Goéland refuses a document whose relationships load outside content (a linked image
+  or object, a sub-document), but does not read the field codes of Word (`INCLUDEPICTURE`,
+  `INCLUDETEXT`): this isolation is the real protection.
 - Pin its image by digest and give it the fonts of the letters, otherwise the layout changes.
 - At most two conversions run at once per replica, one minute each at most.
 

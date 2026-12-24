@@ -287,22 +287,37 @@ func findRepeats(parts []LetterPart, placements []Placement) ([]repeat, error) {
 	return repeats, checkRows(parts, placements, repeats)
 }
 
-// checkRows refuses a field on an example row, which is removed, and a field
-// that is not a column on a repeated row.
+// checkRows refuses a field on an example row, which is removed, a field that is
+// not a column on a repeated row, and any field in a table nested in either.
 func checkRows(parts []LetterPart, placements []Placement, repeats []repeat) error {
 	for _, p := range placements {
 		here, err := rowOf(parts, p)
 		if err != nil {
 			return err
 		}
+		around := outlineOf(parts, p.Part).EnclosingRows(here.row)
 		for _, r := range repeats {
-			if here.part == r.model.part && slices.Contains(r.samples, here.row) {
-				return fmt.Errorf("%w: the field %s is on an example row of %s, which is removed", apperr.ErrInvalidInput, p.FieldCode, r.list)
+			if here.part != r.model.part {
+				continue
 			}
-			if here == r.model && listOf(p.FieldCode) != r.list {
-				return fmt.Errorf("%w: the field %s cannot be on the row repeated for %s", apperr.ErrInvalidInput, p.FieldCode, r.list)
+			if err := checkRow(p, here, around, r); err != nil {
+				return err
 			}
 		}
+	}
+	return nil
+}
+
+// checkRow is checkRows for one field and one repeat of the same part; around
+// are the rows holding the field, innermost first.
+func checkRow(p Placement, here rowRef, around []int, r repeat) error {
+	switch {
+	case slices.ContainsFunc(around, func(row int) bool { return slices.Contains(r.samples, row) }):
+		return fmt.Errorf("%w: the field %s is on an example row of %s, which is removed", apperr.ErrInvalidInput, p.FieldCode, r.list)
+	case here != r.model && slices.Contains(around, r.model.row):
+		return fmt.Errorf("%w: the field %s cannot be in a table inside the row repeated for %s", apperr.ErrInvalidInput, p.FieldCode, r.list)
+	case here == r.model && listOf(p.FieldCode) != r.list:
+		return fmt.Errorf("%w: the field %s cannot be on the row repeated for %s", apperr.ErrInvalidInput, p.FieldCode, r.list)
 	}
 	return nil
 }

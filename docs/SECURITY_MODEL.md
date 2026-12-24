@@ -60,7 +60,9 @@ New RPCs must add their check, and their class in `rpcMatrix` (GLD-107).
 **Access log (GLD-033, GLD-089):** the detail read of a subject goes through
 `rights.Authorizer.AuditedRead` (not `Caller`): whatever the confidentiality, it writes an
 `access_audit_event` (READ, GRANTED or DENIED) before answering and fails the read when it cannot.
-A case's timeline is logged the same way, the governed download records DOWNLOAD with the version
+A case's timeline is logged the same way, a letter produced on a case logs a READ of the case and of
+each actor and unit it takes values from, and of every readable thing of the case once it holds a
+field of the things (GLD-119), the governed download records DOWNLOAD with the version
 served (`rights.RequireAuditedTx` / `rights.RecordGrantedAccessTx`), a case export EXPORT (GLD-029),
 and `Authorizer.Require` records a change refused in the adapter (need above READ) as
 WRITE_DENIED. A repeated access within `rights.AccessLogWindow` (15 min; exports excepted) is
@@ -80,7 +82,7 @@ of another subject shown inside an answer (a cited document, an org unit's ances
 is blanked or left out through `rights.Authorizer.Unreadable` (GLD-070). A
 timeline entry's visibility needs READ (participants), CONTRIBUTE (internal) or MANAGE
 (restricted) on the case, except for its author, to read or to write. Document bytes are
-downloaded through `GET /api/documents/{id}/content[?versionId=]` (READ on the document), and the
+downloaded through `GET /api/documents/{id}/content[?versionId=]` (READ on the document) or, converted, `GET /api/documents/{id}/pdf` (same check), and the
 automatic reuse of identical content only picks a document the caller may read. New lists must
 apply the predicate.
 
@@ -110,7 +112,8 @@ templates checks too.
 
 **Reference data administration (GLD-040):** each domain administers its catalogue with
 `Create*` / `Update*` RPCs that require `goeland:admin` (case types, relationship types,
-organization categories, document types). Codes are immutable, entries are never deleted
+organization categories, document types…); the letter templates, logged there too, need
+`goeland:templates` (GLD-119). Codes are immutable, entries are never deleted
 (deactivate them), and every change is logged in `reference_change` (catalogues are not
 subjects, so not in `audit_event`) through `core.MutateReference` in the same transaction.
 
@@ -127,5 +130,7 @@ the directory's (the next sign-in overwrites the name and e-mail).
 
 ## Scopes
 
-Scopes: `goeland:read` (read RPCs), `goeland:write` (mutations). Env vars are
+Scopes: `goeland:read` (read RPCs), `goeland:write` (mutations). Every employee has both; roles given in Goéland
+add `goeland:admin`, `goeland:records` (retention) and `goeland:templates` (letter templates);
+`goeland:portal` is the citizen's, alone (above). Env vars are
 `GOELAND_*`; DB vars are `DB_*` / `DATABASE_URL`.

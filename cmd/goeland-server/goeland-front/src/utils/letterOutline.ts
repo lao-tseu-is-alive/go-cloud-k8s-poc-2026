@@ -35,6 +35,8 @@ export interface Paragraph {
   index: number
   /** The table row holding it, or -1. */
   row: number
+  /** That row, then the rows its table is nested in. */
+  rows: number[]
   pieces: TextPiece[]
   /** Its characters, one code point each. */
   text: string[]
@@ -94,19 +96,19 @@ export function readOutline (outline: LetterOutline): Letter {
   const letter: Letter = { parts: [], paragraphs: [], rows: [] }
   for (const source of outline.parts ?? []) {
     const part = { name: source.name ?? '', kind: source.kind ?? 'LETTER_PART_KIND_UNSPECIFIED' }
-    letter.parts.push({ ...part, blocks: (source.blocks ?? []).map(b => readBlock(letter, part, b, -1)) })
+    letter.parts.push({ ...part, blocks: (source.blocks ?? []).map(b => readBlock(letter, part, b, [])) })
   }
   return letter
 }
 
-function readBlock (letter: Letter, part: Pick<Part, 'name' | 'kind'>, block: LetterBlock, row: number): Block {
+function readBlock (letter: Letter, part: Pick<Part, 'name' | 'kind'>, block: LetterBlock, rows: number[]): Block {
   if (!block.paragraph) {
     return { rows: (block.table?.rows ?? []).map(r => {
       const read: Row = { index: r.index ?? 0, samples: r.sampleRows ?? [], cells: [] }
       letter.rows.push({ part: part.name, row: read })
       read.cells = (r.cells ?? []).map(c => ({
         columns: c.columns || 1,
-        blocks: (c.blocks ?? []).map(b => readBlock(letter, part, b, read.index)),
+        blocks: (c.blocks ?? []).map(b => readBlock(letter, part, b, [read.index, ...rows])),
       }))
       return read
     }) }
@@ -119,7 +121,8 @@ function readBlock (letter: Letter, part: Pick<Part, 'name' | 'kind'>, block: Le
     part: part.name,
     kind: part.kind,
     index: source.index ?? 0,
-    row,
+    row: rows[0] ?? -1,
+    rows,
     pieces,
     text: chars(pieces.map(x => x.text).join('')),
     lock: lockOf(source.lock),
@@ -170,6 +173,9 @@ function samplesOf (letter: Letter, part: string, row: number): number[] {
   return letter.rows.find(r => r.part === part && r.row.index === row)?.row.samples ?? []
 }
 
+/** On an example row removed from the letters, or in a table inside one. */
+export const inSamples = (paragraph: Paragraph, repeat: Repeat) => paragraph.rows.some(r => repeat.samples.includes(r))
+
 const overlaps = (a: Range, b: Range) => inParagraph(a, b) && a.from < b.to && b.from < a.to
 
 /** Why nothing can go at a place of a paragraph. */
@@ -193,7 +199,8 @@ function spotRefusal (paragraph: Paragraph, range: Range, others: readonly Place
   if (locked) {
     return { key: `letterEditor.lock.${locked.lock}` }
   }
-  return new Set(pieces.map(x => x.group)).size > 1 ? { key: 'letterEditor.refused.edge' } : null
+  // A link inside the selection is replaced whole: only the two ends count, as on the server.
+  return pieces[0]?.group === pieces.at(-1)?.group ? null : { key: 'letterEditor.refused.edge' }
 }
 
 /** Why a column cannot go on a row, others being the fields already placed. */
@@ -210,7 +217,7 @@ function columnRefusal (letter: Letter, paragraph: Paragraph, list: string, othe
     return 'oneRow'
   }
   const wanted = new Set([paragraph.row, ...samplesOf(letter, paragraph.part, paragraph.row)])
-  const busy = others.some(o => o.part === paragraph.part && wanted.has(paragraphAt(letter, o)?.row ?? -1))
+  const busy = others.some(o => o.part === paragraph.part && paragraphAt(letter, o)?.rows.some(r => wanted.has(r)))
   return busy ? 'rowHasFields' : ''
 }
 
@@ -225,8 +232,11 @@ export function refusal (letter: Letter, fields: readonly LetterField[], placeme
     return spot
   }
   const repeats = repeatsOf(letter, others).filter(r => r.part === paragraph.part)
-  if (repeats.some(r => r.samples.includes(paragraph.row))) {
+  if (repeats.some(r => inSamples(paragraph, r))) {
     return { key: 'letterEditor.refused.sample' }
+  }
+  if (repeats.some(r => r.row !== paragraph.row && paragraph.rows.includes(r.row))) {
+    return { key: 'letterEditor.refused.nested' }
   }
   const list = listOf(placement.fieldCode)
   if (list) {
@@ -302,7 +312,7 @@ export function firstPosition (letter: Letter): Range | null {
 
 export interface Keys {
   key: string
-  /** Shift: extends the selection. */
+  /** Shift: extends the selection; the up and down arrows ignore it. */
   extend: boolean
   /** Ctrl: moves by word. */
   word: boolean
@@ -366,14 +376,15 @@ function stepFrom (text: readonly string[], fields: readonly Placement[], at: nu
     return by > 0 ? field.to : field.from
   }
   const isWord = (i: number) => /[\p{L}\p{N}]/u.test(text[i] ?? '')
+  const atField = (i: number) => fields.some(p => p.to > p.from && (p.from === i || p.to === i))
   let next = Math.min(Math.max(at + by, 0), text.length)
-  while (word && next > 0 && next < text.length && isWord(next - 1) && isWord(next)) {
+  while (word && !atField(next) && next > 0 && next < text.length && isWord(next - 1) && isWord(next)) {
     next += by
   }
   return next
 }
 
-/** The position of a point of the page inside the drawn letter (data-* of LetterParagraph.vue). */
+/** The position of a point of the page inside the drawn letter (data-* of LetterParagraphView.vue). */
 export function positionOf (node: Node | null, offset: number): (Pick<Range, 'part' | 'paragraph'> & { at: number }) | null {
   const element = node instanceof Element ? node : node?.parentElement
   const paragraph = element?.closest<HTMLElement>('[data-paragraph]')

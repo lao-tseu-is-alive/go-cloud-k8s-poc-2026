@@ -2,6 +2,7 @@
   import type { LetterSource } from '@/api/letterClient'
   import type { LetterTemplate, LetterTemplateVersion } from '@/api/types'
   import type { LetterEditor } from '@/composables/useLetterEditor'
+  import type { LetterTemplateSettings as Settings } from '@/utils/letters'
   import { provide, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import LetterPreviewPanel from '@/components/letter/LetterPreviewPanel.vue'
@@ -12,7 +13,15 @@
 
   // One letter being prepared (GLD-120): place the fields, look at the preview,
   // save; an existing template adds its settings and versions.
-  const props = defineProps<{ editor: LetterEditor, source: LetterSource, template?: LetterTemplate, versions: LetterTemplateVersion[] }>()
+  const props = defineProps<{
+    editor: LetterEditor
+    source: LetterSource
+    /** The last version when the letter was opened, 0 for a new template. */
+    versionNo: number
+    template?: LetterTemplate
+    versions: LetterTemplateVersion[]
+  }>()
+  const settings = defineModel<Settings>('settings', { required: true })
   const emit = defineEmits<{ saved: [template: LetterTemplate], updated: [], uploaded: [contentBlobId: string] }>()
   // The page gives each letter its own instance (:key), so the editor never changes here.
 
@@ -48,6 +57,7 @@
 
   <LetterTemplateSettings
     v-else-if="template"
+    v-model:settings="settings"
     :template="template"
     :versions="versions"
     @updated="emit('updated')"
@@ -58,6 +68,7 @@
     v-model="saving"
     :content-blob-id="'contentBlobId' in source ? source.contentBlobId : undefined"
     :template="template"
+    :version-no="versionNo"
     @saved="emit('saved', $event)"
   />
 </template>

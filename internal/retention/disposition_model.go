@@ -110,7 +110,8 @@ type Elimination struct {
 	// DocumentsKept counts the documents linked to a thing or to a case that stays,
 	// even by an ended link kept as history.
 	DocumentsKept int
-	// FilesDestroyed counts the files no other document version referenced.
+	// FilesDestroyed counts the files no other document version and no letter
+	// template referenced.
 	FilesDestroyed int
 	// ExportsPurged counts the ordinary exports of the case removed.
 	ExportsPurged int

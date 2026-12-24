@@ -392,7 +392,7 @@ only the struct + SQL projection.
 - **Two roles (GLD-046):** in production the schema owner runs `goeland-server migrate`
   (migrations, then `coremodule.GrantRuntimeRole` for `GOELAND_DB_APP_ROLE`) and the server runs
   with `GOELAND_DB_MIGRATE=verify` as a role limited to rows: `SELECT, INSERT, UPDATE` everywhere
-  but the logs of `coremodule.RuntimeAppendOnlyTables` (read and insert only, GLD-105),
+  but the logs and the letter template versions of `coremodule.RuntimeAppendOnlyTables` (read and insert only, GLD-105),
   `DELETE` only on `coremodule.RuntimeDeletableTables`. A new `DELETE FROM` in the application
   code must be added to that list (`TestRuntimeDeletesAreGranted` scans the sources); the
   end-to-end tests run their servers as such a role (`coretest.RuntimeRoleURL`), so a statement

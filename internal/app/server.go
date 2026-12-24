@@ -61,7 +61,7 @@ type application struct {
 	notifier *notificationmodule.Module
 	// outbox delivers the outbox events to the consumers (GLD-028); serve runs it.
 	outbox *outbox.Worker
-	// orphans destroys the uploads never attached to a document (GLD-045); serve runs it.
+	// orphans destroys the uploads never attached to a document or a letter template (GLD-045); serve runs it.
 	orphans *document.OrphanCollector
 	// metrics is served by serve on the metrics listener (GLD-010).
 	metrics http.Handler

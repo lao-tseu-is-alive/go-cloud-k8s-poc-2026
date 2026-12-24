@@ -2947,7 +2947,8 @@ type EliminationPreview struct {
 	// documents_kept counts the documents linked to a thing or to a case that stays, even by an
 	// ended link kept as history: they stay untouched.
 	DocumentsKept int32 `protobuf:"varint,3,opt,name=documents_kept,json=documentsKept,proto3" json:"documents_kept,omitempty"`
-	// files_destroyed counts the files no other document version references: their bytes would be destroyed.
+	// files_destroyed counts the files no other document version and no letter
+	// template references: their bytes would be destroyed.
 	FilesDestroyed int32 `protobuf:"varint,4,opt,name=files_destroyed,json=filesDestroyed,proto3" json:"files_destroyed,omitempty"`
 	// exports_purged counts the ordinary exports of the case that would be removed.
 	ExportsPurged int32 `protobuf:"varint,5,opt,name=exports_purged,json=exportsPurged,proto3" json:"exports_purged,omitempty"`

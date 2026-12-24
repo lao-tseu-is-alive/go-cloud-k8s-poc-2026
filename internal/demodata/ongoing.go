@@ -7,7 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// The ongoing work of the demo (DEMO_SCRIPT §4.8 to §4.12, GLD-092): cases
+// The ongoing work of the demo (DEMO_SCRIPT §4.8 to §4.13, GLD-092): cases
 // still in progress on the generation day, dated from it, so every demo user
 // opens « Mon tableau de bord » on today's work: tasks open, in progress,
 // overdue, assigned to a person or a unit, reassigned, cancelled, reopened,
@@ -91,7 +91,7 @@ func (r *run) salubrityCommission(complaint string) {
 	r.grantGroup(userChloe, complaint, commission, contributeLevel, g.SalubrityGrantReason)
 }
 
-// ongoing writes §4.8 to §4.12; cafe and tutu are actors of the earlier stories.
+// ongoing writes §4.8 to §4.13; cafe and tutu are actors of the earlier stories.
 func (r *run) ongoing(cafe, tutu string) {
 	r.permitWatcher()
 	r.letterTemplate()

@@ -12,6 +12,7 @@ package module
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"connectrpc.com/connect"
 	connectvalidate "connectrpc.com/validate"
@@ -24,10 +25,13 @@ import (
 const maxRequestBodyBytes = 8 << 20 // 8 MiB
 
 // connectOption builds the strict JSON codec (rpckit.StrictJSONOption) and the
-// standard interceptor chain: timeout → auth → proto validation.
+// standard interceptor chain: timeout → auth → proto validation. A preview may
+// convert its letter to PDF, so it has the time of a conversion.
 func (m *Module) connectOption() connect.Option {
 	return connect.WithOptions(rpckit.StrictJSONOption(), connect.WithInterceptors(
-		rpckit.NewTimeoutInterceptor(m.cfg.requestTimeout()),
+		rpckit.NewProcedureTimeoutInterceptor(m.cfg.requestTimeout(), map[string]time.Duration{
+			goelandv1connect.LetterTemplateServicePreviewLetterProcedure: max(conversionTimeout, m.cfg.requestTimeout()),
+		}),
 		authadapter.NewInterceptor(m.deps.Verifier, m.deps.Logger),
 		connectvalidate.NewInterceptor(),
 	))
@@ -37,7 +41,7 @@ func (m *Module) connectOption() connect.Option {
 func (m *Module) VanguardServices() []*vanguard.Service {
 	_, handler := goelandv1connect.NewLetterTemplateServiceHandler(m.connect, m.connectOption())
 	return []*vanguard.Service{
-		vanguard.NewService(goelandv1connect.LetterTemplateServiceName, handler),
+		vanguard.NewService(goelandv1connect.LetterTemplateServiceName, m.withConversionDeadline(handler)),
 	}
 }
 

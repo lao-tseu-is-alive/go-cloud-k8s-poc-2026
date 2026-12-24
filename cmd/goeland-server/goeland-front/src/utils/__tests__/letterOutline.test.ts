@@ -66,6 +66,33 @@ describe('letter outline', () => {
     expect(why(tree, [at('letter.date', 6, 0, 7)])).toBe('refused.rowHasFields')
   })
 
+  it('keeps the fields out of a table nested in a repeated or an example row', () => {
+    const cell = (...blocks: LetterBlock[]) => ({ columns: 1, blocks })
+    const nested = (index: number, p: number) => ({ table: { rows: [row(index, [paragraph(p, 'texte')])] } })
+    const deep = readOutline({ parts: [{ name: BODY, kind: 'LETTER_PART_KIND_BODY', blocks: [{ table: { rows: [
+      { index: 0, sampleRows: [2], cells: [cell(paragraph(0, 'Tilleul'), nested(1, 1))] },
+      { index: 2, cells: [cell(paragraph(2, 'Bouleau'), nested(3, 3))] },
+    ] } }] }] })
+    const model = at('trees[].name', 0, 0, 7)
+    const key = (p: Placement, others: Placement[]) => refusal(deep, fields, p, others)?.key
+    expect(key(at('letter.date', 1, 0, 5), [model])).toBe('letterEditor.refused.nested')
+    expect(key(at('trees[].name', 1, 0, 5), [model])).toBe('letterEditor.refused.nested')
+    expect(key(at('letter.date', 3, 0, 5), [model])).toBe('letterEditor.refused.sample')
+    expect(key(model, [at('letter.date', 3, 0, 5)])).toBe('letterEditor.refused.rowHasFields')
+    expect(key(at('letter.date', 1, 0, 5), [])).toBeUndefined()
+  })
+
+  it('replaces a link whole, never one of its ends', () => {
+    const link = readOutline({ parts: [{ name: BODY, kind: 'LETTER_PART_KIND_BODY', blocks: [paragraph(0, '', { texts: [
+      { text: 'voir ', to: 5 }, { text: 'le site', from: 5, to: 12, group: 1 }, { text: ' ou', from: 12, to: 15 },
+    ] })] }] })
+    const select = (from: number, to: number) => refusal(link, fields, at('letter.date', 0, from, to), [])?.key
+    expect(select(2, 14)).toBeUndefined()
+    expect(select(6, 9)).toBeUndefined()
+    expect(select(2, 8)).toBe('letterEditor.refused.edge')
+    expect(select(8, 14)).toBe('letterEditor.refused.edge')
+  })
+
   it('draws the fields, the selection and the caret, counting code points', () => {
     const body = letter.paragraphs[1]!
     const pieces = drawnPieces(body, { placements: [{ ...reference, index: 4 }], flags: [], cursor: { ...reference, from: 0, to: 7 } })
@@ -85,6 +112,9 @@ describe('letter outline', () => {
     expect(go('ArrowRight')).toEqual([0, 14, 14])
     expect(go('ArrowLeft', false, true)).toEqual([0, 7, 7])
     expect(go('ArrowLeft', true)).toEqual([0, 7, 8])
+    // A word stops at a field touching it.
+    const glued = { ...reference, from: 3, to: 5 }
+    expect(moveCursor(letter, [glued], { ...start, from: 0, to: 0 }, { key: 'ArrowRight', extend: false, word: true }).from).toBe(3)
     expect(go('End', true)).toEqual([0, 8, 28])
     expect(go('Home')).toEqual([0, 0, 0])
     expect(go('ArrowDown')).toEqual([1, 0, 0])
@@ -101,5 +131,14 @@ describe('letter outline', () => {
     ])
     const [date] = fixedValues(letter, [reference], fields)
     expect(letter.paragraphs[1]!.text.slice(date!.from, date!.to).join('')).toBe('11.03.2030')
+  })
+
+  it('reports the values of a floating text box apart, and the dates of the three languages', () => {
+    const text = 'Le 1er mars 2030, am 3. März 2031, on 4 May 2032 or June 5, 2033; 12 arbres'
+    const read = (extra = {}) => fixedValues(readOutline({ parts: [{ name: BODY, kind: 'LETTER_PART_KIND_BODY', blocks: [paragraph(0, text, extra)] }] }), [], fields)
+    expect(read().map(v => [v.kind, v.text])).toEqual([
+      ['date', '1er mars 2030'], ['date', '3. März 2031'], ['date', '4 May 2032'], ['date', 'June 5, 2033'],
+    ])
+    expect(read({ lock: 'LETTER_LOCK_FLOATING' }).map(v => v.kind)).toEqual(['floating', 'floating', 'floating', 'floating'])
   })
 })

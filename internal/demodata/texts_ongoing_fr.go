@@ -1,6 +1,6 @@
 package demodata
 
-// ongoingFR is the French ongoing work (DEMO_SCRIPT §4.8 to §4.12).
+// ongoingFR is the French ongoing work (DEMO_SCRIPT §4.8 to §4.13).
 var ongoingFR = ongoingText{
 	Chalet: chaletText{
 		CaseTitle:       "Chalet des Pins — transformation et isolation",

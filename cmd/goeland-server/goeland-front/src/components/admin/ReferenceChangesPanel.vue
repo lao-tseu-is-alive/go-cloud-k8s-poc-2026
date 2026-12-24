@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import type { ReferenceCatalogue, ReferenceChange } from '@/api/types'
+  import type { LoggedCatalogue, ReferenceChange } from '@/api/types'
   import type { ListSort } from '@/utils/listSort'
   import { onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -12,7 +12,7 @@
 
   // Read-only view of the append-only reference change log, newest first
   // unless a header sorts it (on the server, GLD-056).
-  const props = defineProps<{ catalogue?: ReferenceCatalogue }>()
+  const props = defineProps<{ catalogue?: LoggedCatalogue }>()
   const { t } = useI18n()
   const { report } = useApiErrors()
 

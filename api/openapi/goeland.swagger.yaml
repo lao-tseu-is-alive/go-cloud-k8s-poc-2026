@@ -6501,7 +6501,8 @@ definitions:
       action:
         type: string
         description: |-
-          action is READ (detail read or case timeline), DOWNLOAD (document bytes),
+          action is READ (detail read, case timeline, or a subject a letter takes
+          values from), DOWNLOAD (document bytes),
           EXPORT (a case export and each document it includes), WRITE_DENIED (a change
           refused, always DENIED) or READ_SENSITIVE (a confidential read recorded
           before GLD-089).
@@ -8756,7 +8757,9 @@ definitions:
       filesDestroyed:
         type: integer
         format: int32
-        description: 'files_destroyed counts the files no other document version references: their bytes would be destroyed.'
+        description: |-
+          files_destroyed counts the files no other document version and no letter
+          template references: their bytes would be destroyed.
       exportsPurged:
         type: integer
         format: int32
@@ -8936,7 +8939,8 @@ definitions:
           type: string
         description: |-
           scopes are the caller's effective scopes: those of its token, plus
-          goeland:admin when the user holds the ADMIN role (never from the token).
+          goeland:admin, goeland:records and goeland:templates for the holder of the
+          ADMIN, RECORDS_MANAGER and TEMPLATE_MANAGER roles (never from the token).
     description: GetCurrentUserResponse describes the authenticated caller.
   v1GetDispositionBordereauResponse:
     type: object
@@ -9250,7 +9254,9 @@ definitions:
           one table row, which is repeated for each element.
       isRequired:
         type: boolean
-        description: is_required refuses the letter of a case without a value for it.
+        description: |-
+          is_required refuses the letter of a case without a value for it; on a
+          list, whose rows may be none, an empty one only gives a notice.
       sample:
         type: string
         description: sample is an invented example.
@@ -9528,7 +9534,9 @@ definitions:
       group:
         type: integer
         format: int32
-        description: group is equal for the pieces one selection may cover.
+        description: |-
+          group is equal for the pieces a selection may start and end in; a link
+          between them is covered whole.
       lock:
         $ref: '#/definitions/v1LetterLock'
         description: lock is why the piece cannot be replaced.
@@ -10908,7 +10916,9 @@ definitions:
         description: sample is the invented case.
       pdf:
         type: boolean
-        description: pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+        description: |-
+          pdf converts the letter, which may take up to two minutes; without a
+          converter it answers FAILED_PRECONDITION.
     description: PreviewLetterRequest fills a letter with invented values, before it is saved.
   v1PreviewLetterResponse:
     type: object
@@ -11178,11 +11188,13 @@ definitions:
         readOnly: true
       catalogue:
         type: string
-        description: catalogue is case_type, relationship_type, organization_category, document_type, thing_type, org_unit_type, task_type or retention_policy.
+        description: |-
+          catalogue is case_type, relationship_type, organization_category, document_type, thing_type, org_unit_type, task_type,
+          retention_policy or letter_template.
         readOnly: true
       code:
         type: string
-        description: code is the changed entry's code.
+        description: code is the changed entry's code; for a letter_template, its UUID.
         readOnly: true
       eventType:
         type: string
@@ -11190,7 +11202,9 @@ definitions:
         readOnly: true
       actorUserId:
         type: string
-        description: actor_user_id is the administrator (operator id) who made the change.
+        description: |-
+          actor_user_id is the operator who made the change: an administrator or, for a
+          letter template, possibly a template manager.
         readOnly: true
       occurredAt:
         type: string
@@ -11207,11 +11221,11 @@ definitions:
         readOnly: true
       reason:
         type: string
-        description: reason is the administrator's justification; empty when none was given.
+        description: reason is the operator's justification; empty when none was given.
         readOnly: true
     description: |-
       ReferenceChange is one entry of the append-only log of reference data changes
-      (case types, relationship types, organization categories, document types).
+      (the catalogues below).
   v1RegisterUserRequest:
     type: object
     properties:

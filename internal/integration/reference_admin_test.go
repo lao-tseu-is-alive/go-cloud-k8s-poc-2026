@@ -19,8 +19,8 @@ func referenceCode(prefix string) string {
 	return prefix + "_" + strings.ToUpper(uniqueToken())
 }
 
-// TestReferenceAdministration creates, renames and deactivates an entry of each
-// catalogue and checks the reference change log, conflicts and unknown codes.
+// TestReferenceAdministration creates entries of four catalogues, renames and
+// deactivates some, and checks the reference change log, conflicts and unknown codes.
 func TestReferenceAdministration(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := env.ctx

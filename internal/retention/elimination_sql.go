@@ -94,8 +94,20 @@ WITH d AS (
 UPDATE record_metadata SET deleted_at = coalesce(deleted_at, now()), deleted_by = CASE WHEN deleted_at IS NULL THEN @operator_id ELSE deleted_by END
 WHERE subject_id IN (SELECT id FROM d);`
 
-// disposeBlobsSQL marks destroyed the blobs of the eliminated documents that no
+// claimBlobsSQL locks the blobs of the eliminated documents, waiting for a
+// document version or a letter template being saved with one (LockUploadTx
+// and the document service lock it FOR SHARE).
+const claimBlobsSQL = `
+SELECT b.id FROM content_blob b
+WHERE b.disposed_at IS NULL
+  AND b.id IN (SELECT v.content_blob_id FROM document_version v WHERE v.document_id = ANY(@ids::uuid[]))
+ORDER BY b.id
+FOR UPDATE OF b;`
+
+// disposeBlobsSQL marks destroyed the claimed blobs that no
 // other document version and no letter template (GLD-119) references, and returns where their bytes are.
+// It is a second statement on purpose: under READ COMMITTED it sees what was
+// committed while the claim waited, as in the orphan collection.
 const disposeBlobsSQL = `
 WITH doomed AS (
     SELECT b.id, b.storage_ref FROM content_blob b
@@ -103,7 +115,6 @@ WITH doomed AS (
       AND b.id IN (SELECT v.content_blob_id FROM document_version v WHERE v.document_id = ANY(@ids::uuid[]))
       AND NOT EXISTS (SELECT 1 FROM document_version o WHERE o.content_blob_id = b.id AND o.document_id <> ALL(@ids::uuid[]))
       AND NOT EXISTS (SELECT 1 FROM letter_template_version tv WHERE b.id IN (tv.source_blob_id, tv.document_blob_id))
-    FOR UPDATE OF b
 )
 UPDATE content_blob b SET disposed_at = now(), storage_ref = ''
 FROM doomed WHERE b.id = doomed.id

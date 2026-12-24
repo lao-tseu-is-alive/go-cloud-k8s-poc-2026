@@ -48,7 +48,7 @@ type Options struct {
 	// about two minutes).
 	BackgroundLimit int
 	// Today is the generation day the ongoing work is dated from (§4.8 to
-	// §4.12); the zero value means today in Europe/Zurich.
+	// §4.13); the zero value means today in Europe/Zurich.
 	Today time.Time
 }
 

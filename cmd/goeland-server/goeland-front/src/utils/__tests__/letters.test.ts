@@ -1,6 +1,6 @@
-import type { LetterField } from '@/api/types'
+import type { LetterField, LetterTemplate } from '@/api/types'
 import { describe, expect, it } from 'vitest'
-import { fieldLabel, fileNameWith, missingFieldLabels, noticeLabels } from '../letters'
+import { fieldLabel, fileNameWith, missingFieldLabels, noticeLabels, sameSettings, settingsOf } from '../letters'
 
 const fields: LetterField[] = [
   { code: 'case.reference', label: 'Affaire : référence' },
@@ -31,5 +31,14 @@ describe('letters', () => {
     expect(noticeLabels(notices, 'LETTER_NOTICE_KIND_EMPTY', fields)).toEqual(['Arbres'])
     expect(noticeLabels(notices, 'LETTER_NOTICE_KIND_SEVERAL', fields)).toEqual(['Affaire : référence'])
     expect(fieldLabel('unknown', fields)).toBe('unknown')
+  })
+})
+
+describe('letter template settings', () => {
+  it('reads the defaults of the JSON and compares what is typed', () => {
+    const template = { id: '1', name: 'Préavis' } as LetterTemplate
+    expect(settingsOf(template)).toEqual({ name: 'Préavis', description: '', isActive: false })
+    expect(sameSettings(settingsOf(template), settingsOf({ ...template, isActive: false }))).toBe(true)
+    expect(sameSettings(settingsOf(template), { ...settingsOf(template), description: 'x' })).toBe(false)
   })
 })

@@ -563,7 +563,8 @@ message GetCurrentUserResponse {
   // user is the caller as recorded from its token.
   User user = 1;
   // scopes are the caller's effective scopes: those of its token, plus
-  // goeland:admin when the user holds the ADMIN role (never from the token).
+  // goeland:admin, goeland:records and goeland:templates for the holder of the
+  // ADMIN, RECORDS_MANAGER and TEMPLATE_MANAGER roles (never from the token).
   repeated string scopes = 2;
 }
 
@@ -936,17 +937,19 @@ message ListRelationshipTypesResponse {
 }
 
 // ReferenceChange is one entry of the append-only log of reference data changes
-// (case types, relationship types, organization categories, document types).
+// (the catalogues below).
 message ReferenceChange {
   // id is the server-assigned entry UUID.
   string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // catalogue is case_type, relationship_type, organization_category, document_type, thing_type, org_unit_type, task_type or retention_policy.
+  // catalogue is case_type, relationship_type, organization_category, document_type, thing_type, org_unit_type, task_type,
+  // retention_policy or letter_template.
   string catalogue = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // code is the changed entry's code.
+  // code is the changed entry's code; for a letter_template, its UUID.
   string code = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
   // event_type is REFERENCE_CREATED or REFERENCE_UPDATED.
   string event_type = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // actor_user_id is the administrator (operator id) who made the change.
+  // actor_user_id is the operator who made the change: an administrator or, for a
+  // letter template, possibly a template manager.
   string actor_user_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
   // occurred_at is when the change was made.
   google.protobuf.Timestamp occurred_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -954,7 +957,7 @@ message ReferenceChange {
   google.protobuf.Struct before_state = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
   // after_state is the entry after the change.
   google.protobuf.Struct after_state = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // reason is the administrator's justification; empty when none was given.
+  // reason is the operator's justification; empty when none was given.
   string reason = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -971,7 +974,8 @@ message ListReferenceChangesRequest {
       "thing_type",
       "org_unit_type",
       "task_type",
-      "retention_policy"
+      "retention_policy",
+      "letter_template"
     ]
   }];
   // page_size is the page length; 0 means the default (25), at most 200.
@@ -1244,7 +1248,8 @@ message AccessAuditEvent {
   string subject_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
   // subject_kind is the subject's kind.
   SubjectKind subject_kind = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // action is READ (detail read or case timeline), DOWNLOAD (document bytes),
+  // action is READ (detail read, case timeline, or a subject a letter takes
+  // values from), DOWNLOAD (document bytes),
   // EXPORT (a case export and each document it includes), WRITE_DENIED (a change
   // refused, always DENIED) or READ_SENSITIVE (a confidential read recorded
   // before GLD-089).

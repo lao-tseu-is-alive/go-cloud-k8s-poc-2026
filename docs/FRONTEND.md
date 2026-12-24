@@ -27,11 +27,13 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   `GET /config`), its menu also opens the mail preferences per category. Administrators see the failed e-mails
   (Administration › Failed e-mails); a unit page shows its dispatchers beside its members.
 - **Letter templates (GLD-120):** `/letter-templates`, for a holder of `goeland:templates`
-  (`isTemplateManager`). The editor draws the outline sent by the server (text and positions, never
+  or an administrator (`isTemplateManager`). The editor draws the outline sent by the server (text and positions, never
   HTML) and sends back placements `(part, paragraph, from, to)` counted in **code points**, not
   JavaScript indices. The rules live in `utils/letterOutline.ts` and mirror
-  `internal/lettertemplate/document.go`, which checks again; the mouse, the drag and the keyboard all
-  end in `useLetterEditor`. `utils/letterChecks.ts` reports the values left as fixed text; a name
+  `internal/lettertemplate/document.go` and `internal/platform/ooxml`, which check again (the limit of 300
+  fields is the server's alone); the mouse, the drag and the keyboard all
+  end in `useLetterEditor`. `utils/letterChecks.ts` reports the values left as fixed text, those of
+  a floating text box apart since it holds no field; a name
   standing alone is not detected, so saving always asks to confirm the letter was read again.
 - **Subscriptions (GLD-111):** an employee follows a case from its page (« Suivre »,
   `CaseFollowButton.vue`) or a case type, ticking its events in `SubscriptionDialog.vue` (the
@@ -80,7 +82,7 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
 
 When you add or change an RPC the SPA uses, update `src/api/types.ts` and the
 relevant `src/api/*` client + component, then `bun run type-check && bun run lint && bun run test`
-(Vitest unit tests of the pure modules live in `src/utils/__tests__/`).
+(Vitest unit tests live in a `__tests__` folder beside the code, most of them in `src/utils/__tests__/`).
 
 Dev workflow: run the Vite dev server with `cd cmd/goeland-server/goeland-front &&
 bun run dev` (HMR) while the Go server runs separately, or `make run` to rebuild the

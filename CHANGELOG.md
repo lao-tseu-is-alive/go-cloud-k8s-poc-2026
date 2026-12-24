@@ -34,6 +34,10 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 - `CoreService.GetSubjectRef` is recorded in the access log (`AuditedRead`), like every detail read
   (GLD-089): it only checked READ, so its reads left no trace. The SPA does not call it, but the
   API does.
+- The download of a case export had the 30 minutes announced only on paper: behind the middlewares
+  the server cut it at 30 seconds, as it would have cut a long PDF conversion.
+- An elimination could destroy the file of a document version being saved at the same moment by
+  another case: it now locks the files first and looks again at who holds them.
 
 ## [0.37.0] - 2026-12-17
 

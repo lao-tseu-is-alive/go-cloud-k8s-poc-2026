@@ -78,12 +78,12 @@ DOCX and a PDF. The spec does not cover this need.
   implementation has its own `GLD` task covering rights, audit, template versions and storage.
   Decided 2026-12-23: build a first version in Goéland (`IMPLEMENTATION_STATUS.md` §3l), as
   GLD-119 then GLD-120. The trial by a business user without help and a second, different letter
-  were not done: they move to GLD-120.
+  were not done: they move to GLD-121.
 
 - [~] **GLD-119 — Document templates: engine, storage and generation** (after GLD-118): a new
   domain above `casefile`, rewritten from the trial and not copied: targeted XML edits, fields as
   Word content controls (`w:sdt`), one level of repeated table row. A template belongs to a case
-  type and has numbered, immutable versions; the original letter is kept in the blob store. The
+  type and has numbered, immutable versions; the original letter is kept in the blob store.
   Templates are managed by a dedicated role, template manager, given by an administrator (decided
   2026-12-23): neither administrators only nor every employee. The
   field catalogue is defined by the server from typed data: case, requester, owner, manager, linked

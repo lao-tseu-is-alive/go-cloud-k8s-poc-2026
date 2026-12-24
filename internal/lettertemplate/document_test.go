@@ -215,6 +215,48 @@ func TestPrepareRefuses(t *testing.T) {
 	}
 }
 
+// TestNestedTables covers a table inside a repeated row or an example row,
+// which holds no field, and one in a text box, which is outlined once.
+func TestNestedTables(t *testing.T) {
+	para := func(text string) string { return "<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>" }
+	table := func(rows ...string) string { return "<w:tbl>" + strings.Join(rows, "") + "</w:tbl>" }
+	row := func(content string) string { return "<w:tr><w:tc>" + content + "</w:tc></w:tr>" }
+	box := `<w:p><w:r><mc:AlternateContent><mc:Choice>` + table(row(para("boîte"))) + `</mc:Choice><mc:Fallback>` + table(row(para("boîte"))) + `</mc:Fallback></mc:AlternateContent></w:r></w:p>`
+	outline, err := ooxml.Scan([]byte(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><w:body>` +
+		table(row(para("Tilleul")+table(row(para("dedans")))+para("")), row(para("Bouleau")+table(row(para("dedans")))+para(""))) + box + `</w:body></w:document>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := []LetterPart{{Name: ooxml.DocumentPart, Outline: outline}}
+	field := func(code string, paragraph int) Placement {
+		return Placement{code, ooxml.DocumentPart, ooxml.Range{Paragraph: paragraph, From: 0, To: 3}}
+	}
+	model := field(listTrees+columnName, 0)
+	for name, tt := range map[string]struct {
+		placements []Placement
+		want       string
+	}{
+		"in the repeated row":            {[]Placement{model, field(fieldDate, 1)}, "in a table inside the row"},
+		"in an example row":              {[]Placement{model, field(fieldDate, 4)}, "is on an example row"},
+		"a nested row, nothing repeated": {[]Placement{field(fieldDate, 1)}, ""},
+		"a nested row repeated":          {[]Placement{field(listTrees+columnName, 1)}, ""},
+	} {
+		_, err := findRepeats(parts, tt.placements)
+		if (err == nil) != (tt.want == "") || err != nil && !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	tables := 0
+	for _, b := range OutlineToProto(&Letter{Parts: parts}).Parts[0].Blocks {
+		if b.GetTable() != nil {
+			tables++
+		}
+	}
+	if tables != 2 {
+		t.Errorf("%d tables outlined, want the letter's and the one of the text box", tables)
+	}
+}
+
 func TestCatalogue(t *testing.T) {
 	seen := map[string]bool{}
 	for _, f := range Catalogue() {

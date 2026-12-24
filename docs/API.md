@@ -39,7 +39,8 @@ DocumentService: `GET /api/document-types` · `POST /api/documents` · `GET /api
 `POST /api/documents/{id}/links` · `DELETE /api/documents/{id}` ·
 `POST /api/documents/{documentId}/versions` · `GET /api/documents/{documentId}/versions`. Plus two
 **out-of-proto** binary endpoints (see [FRONTEND.md](FRONTEND.md)):
-`POST /api/documents/upload` and `GET /api/documents/{id}/content`.
+`POST /api/documents/upload` and `GET /api/documents/{id}/content`; the PDF of a Word document,
+`GET /api/documents/{id}/pdf`, is served by the letter templates module.
 
 ActorService: `GET /api/organization-categories` · `POST /api/actors` ·
 `GET /api/actors/{id}` · `PATCH /api/actors/{id}` · `GET /api/actors/search` ·

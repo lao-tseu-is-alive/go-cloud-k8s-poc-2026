@@ -96,7 +96,8 @@ type Row struct {
 	Table int
 	// Exact is true for a row of fixed height.
 	Exact bool
-	// Paragraphs counts the paragraphs directly in the row's cells.
+	// Paragraphs counts the paragraphs of the row's cells, those of its text
+	// boxes included, those of a nested table left out.
 	Paragraphs int
 }
 
@@ -116,6 +117,8 @@ type Table struct {
 	Span
 	// Cell is the cell holding a nested table, or None.
 	Cell int
+	// Fallback is true in the copy of alternate content meant for old readers.
+	Fallback bool
 }
 
 // Control is a content control of Word (w:sdt).
@@ -152,6 +155,21 @@ type Outline struct {
 	Cells []Cell
 	// Controls are the content controls in document order.
 	Controls []Control
+}
+
+// EnclosingRows returns a row and the rows its table is nested in, innermost
+// first; nothing for None.
+func (o *Outline) EnclosingRows(row int) []int {
+	var out []int
+	for row != None {
+		out = append(out, row)
+		cell := o.Tables[o.Rows[row].Table].Cell
+		if cell == None {
+			break
+		}
+		row = o.Cells[cell].Row
+	}
+	return out
 }
 
 // Scan outlines a part; malformed XML and a document type declaration are ErrInvalid.

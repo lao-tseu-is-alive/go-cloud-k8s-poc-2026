@@ -1,6 +1,6 @@
 package demodata
 
-// ongoingDE is the German ongoing work (DEMO_SCRIPT §4.8 to §4.12).
+// ongoingDE is the German ongoing work (DEMO_SCRIPT §4.8 to §4.13).
 var ongoingDE = ongoingText{
 	Chalet: chaletText{
 		CaseTitle:       "Chalet des Pins — Umbau und Dämmung",

@@ -1,7 +1,7 @@
 package demodata
 
-// Texts of the ongoing work (DEMO_SCRIPT §4.8 to §4.12, GLD-092), of the demo
-// security groups, and the English labels of the seeded catalogues.
+// Texts of the ongoing work (DEMO_SCRIPT §4.8 to §4.13, GLD-092), of the demo
+// security groups, and the English and German labels of the seeded catalogues.
 
 // ongoingText holds the cases still in progress on the generation day.
 type ongoingText struct {

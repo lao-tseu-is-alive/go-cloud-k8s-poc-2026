@@ -97,28 +97,34 @@ type thingRow struct {
 
 // collector reads the values of one letter, only those its fields need: each
 // actor, unit or thing read is recorded in the access log of the operator, who
-// never gets one it may not read.
+// never gets one it may not read. A letter using any field of the things reads
+// all those of the case, whatever their type.
 type collector struct {
-	tx         pgx.Tx
-	viewer     rights.Viewer
-	caseID     uuid.UUID
-	codes      []string
-	now        time.Time
-	values     Values
-	caseTypeID uuid.UUID
+	tx       pgx.Tx
+	viewer   rights.Viewer
+	caseID   uuid.UUID
+	template *Template
+	now      time.Time
+	values   Values
+	// refused is why the case cannot have this letter; nothing more is read.
+	// It is not an error of the transaction, which keeps the log of the reads.
+	refused error
 }
 
-// collect reads the values of the fields named by codes.
-func collect(ctx context.Context, tx pgx.Tx, in GenerateInput, codes []string, now time.Time) (*collector, error) {
+// collect reads the values of the fields of a template, until a refusal.
+func collect(ctx context.Context, tx pgx.Tx, in GenerateInput, t *Template, now time.Time) (*collector, error) {
 	viewer, err := rights.ViewerTx(ctx, tx, in.OperatorID)
 	if err != nil {
 		return nil, err
 	}
-	c := &collector{tx: tx, viewer: viewer, caseID: in.CaseID, codes: codes, now: now,
+	c := &collector{tx: tx, viewer: viewer, caseID: in.CaseID, template: t, now: now,
 		values: Values{Texts: map[string]string{}, Lists: map[string][]map[string]string{}}}
 	for _, read := range []func(context.Context) error{c.readCase, c.readActors, c.readUnit, c.readThings} {
 		if err := read(ctx); err != nil {
 			return nil, err
+		}
+		if c.refused != nil {
+			break
 		}
 	}
 	return c, nil
@@ -126,7 +132,7 @@ func collect(ctx context.Context, tx pgx.Tx, in GenerateInput, codes []string, n
 
 // needs reports whether a field of the letter starts with one of the prefixes.
 func (c *collector) needs(prefixes ...string) bool {
-	return slices.ContainsFunc(c.codes, func(code string) bool {
+	return slices.ContainsFunc(c.template.Current.FieldCodes, func(code string) bool {
 		return slices.ContainsFunc(prefixes, func(prefix string) bool { return strings.HasPrefix(code, prefix) })
 	})
 }
@@ -154,7 +160,8 @@ func (c *collector) logRead(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-// readCase reads the case, always needed for its type.
+// readCase reads the case, always needed for its type, which must be the
+// template's.
 func (c *collector) readCase(ctx context.Context) error {
 	k, err := row[caseRow](ctx, c, caseValuesSQL, pgx.NamedArgs{"operator_id": c.viewer.UserID})
 	if err != nil {
@@ -163,7 +170,9 @@ func (c *collector) readCase(ctx context.Context) error {
 	if k == nil {
 		return fmt.Errorf("%w: case %s", apperr.ErrNotFound, c.caseID)
 	}
-	c.caseTypeID = k.CaseTypeID
+	if k.CaseTypeID != c.template.CaseTypeID {
+		c.refused = fmt.Errorf("%w: the template %q is for the cases of type %s", apperr.ErrInvalidInput, c.template.Name, c.template.CaseTypeCode)
+	}
 	c.values.Texts[fieldDate] = frenchDate(c.now)
 	c.values.Texts[fieldAuthor] = k.Author
 	c.values.Texts[fieldCaseTitle] = k.Title
@@ -248,7 +257,8 @@ func (c *collector) readThings(ctx context.Context) error {
 		return fmt.Errorf("letter values: %w", err)
 	}
 	if len(things) > maxThings {
-		return fmt.Errorf("%w: a letter lists at most %d things", apperr.ErrInvalidState, maxThings)
+		c.refused = fmt.Errorf("%w: a letter lists at most %d things", apperr.ErrInvalidState, maxThings)
+		return nil
 	}
 	var names, parcels []string
 	for _, t := range things {
@@ -303,22 +313,20 @@ func frenchDate(t time.Time) string {
 }
 
 // readValues reads the values of a letter in one transaction, kept even when
-// the letter is then refused: the reads happened, and are logged.
+// the letter is then refused: the reads happened, and are logged (but the
+// things of a case with too many of them, none of which is used).
 func (s *Service) readValues(ctx context.Context, in GenerateInput, t *Template) (Values, error) {
-	var values Values
+	var c *collector
 	err := sqlkit.InTx(ctx, s.pool, "read letter values", func(tx pgx.Tx) error {
 		if err := checkCase(ctx, tx, in); err != nil {
 			return err
 		}
-		c, err := collect(ctx, tx, in, t.Current.FieldCodes, time.Now())
-		if err != nil {
-			return err
-		}
-		if c.caseTypeID != t.CaseTypeID {
-			return fmt.Errorf("%w: the template %q is for the cases of type %s", apperr.ErrInvalidInput, t.Name, t.CaseTypeCode)
-		}
-		values = c.values
-		return nil
+		var err error
+		c, err = collect(ctx, tx, in, t, time.Now())
+		return err
 	})
-	return values, err
+	if err != nil {
+		return Values{}, err
+	}
+	return c.values, c.refused
 }

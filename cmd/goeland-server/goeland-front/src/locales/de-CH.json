@@ -859,7 +859,7 @@
       "david": { "role": "Archivverantwortlicher — Gemeindearchiv", "hint": "Aufbewahrungsfristen und Ablieferungsverzeichnisse" },
       "emma": { "role": "Sachbearbeiterin — Energie", "hint": "Stellungnahme Energie und vertraulicher Beitrag" },
       "felix": { "role": "Sachbearbeiter — Soziales", "hint": "Gemeinsam bearbeitete Beschwerde, ohne die Notiz der Polizei" },
-      "hugo": { "role": "Sachbearbeiter und Vorlagenverwalter — Parkanlagen", "hint": "Baumfällung: Briefvorlage und zu erstellender Brief" },
+      "hugo": { "role": "Sachbearbeiter und Vorlagenverantwortlicher — Parkanlagen", "hint": "Baumfällung: Briefvorlage und zu erstellender Brief" },
       "keller": { "role": "Bürgerin", "hint": "Ihre Meldung einer erloschenen Strassenlaterne, bearbeitet und abgeschlossen" },
       "tutu": { "role": "Bürger", "hint": "Seine Beschwerden und eine Ergänzungsanfrage, die zu beantworten ist" }
     }
@@ -940,6 +940,7 @@
       "organization_category": "Organisationskategorien",
       "document_type": "Dokumentarten",
       "log": "Änderungsprotokoll",
+      "letter_template": "Briefvorlagen",
       "thing_type": "Objektarten"
     },
     "thing": {
@@ -1346,7 +1347,7 @@
     "submit": "Erstellen",
     "ready": "Brief erstellt",
     "readyHint": "Der Entwurf ist im Geschäft abgelegt:",
-    "emptyFields": "Ohne Wert im Geschäft, im Brief leer gelassen:",
+    "emptyFields": "Im Brief leer gelassen, ohne Wert im Geschäft oder ohne Zugriff für Sie:",
     "severalFields": "Mehrere Werte waren möglich, der erste wurde übernommen. Zu prüfen:",
     "missing": "Der Brief kann nicht erstellt werden. Im Geschäft fehlt, oder für Sie nicht zugänglich:",
     "word": "Herunterladen (Word)",
@@ -1357,7 +1358,7 @@
     "intro": "Ein bestehender Word-Brief wird zur Vorlage: Die Werte, die je nach Geschäft ändern, werden durch Felder ersetzt.",
     "create": "Neue Vorlage",
     "empty": "Noch keine Vorlage.",
-    "forbidden": "Das Vorbereiten von Briefvorlagen ist den Vorlagenverantwortlichen vorbehalten.",
+    "forbidden": "Das Vorbereiten von Briefvorlagen ist den Vorlagenverantwortlichen und Administratoren vorbehalten.",
     "includeInactive": "Zurückgezogene Vorlagen anzeigen",
     "inactive": "Zurückgezogen",
     "name": "Name der Vorlage",
@@ -1380,9 +1381,11 @@
     "uploadEdited": "Bearbeiteter Brief (.docx)",
     "upload": "Word-Brief (.docx)",
     "uploadTitle": "Mit einem bestehenden Brief beginnen",
-    "uploadIntro": "Wählen Sie einen bereits versandten Brief mit seinem endgültigen Layout. Danach ersetzen Sie seine Werte durch Felder. Der ursprüngliche Brief bleibt mit der Vorlage aufbewahrt.",
+    "uploadIntro": "Wählen Sie einen echten, bereits versandten Brief mit seinem endgültigen Layout. Danach ersetzen Sie seine Werte durch Felder. Der ursprüngliche Brief bleibt mit der Vorlage aufbewahrt.",
+    "uploadDemo": "Öffentliche Demonstration: Laden Sie nur einen Brief ohne echte Personendaten hoch.",
+    "outdated": "Version {n} wurde inzwischen gespeichert, und Sie arbeiten an Version {opened}: Ihre Version wird abgelehnt. Notieren Sie Ihre Felder und laden Sie die Seite neu.",
     "notDocx": "Nur Word-Briefe im Format .docx werden akzeptiert. Öffnen Sie die Datei in Word und speichern Sie sie als «Word-Dokument (.docx)».",
-    "found": "{n} Feld(er) im Brief gefunden. Speichern Sie, um die neue Version zu erstellen.",
+    "found": "{n} Feld(er) im Brief gefunden. Prüfen Sie sie und speichern Sie dann.",
     "foundNone": "Dieser Brief enthält keine Felder: Platzieren Sie sie, oder laden Sie die «mit den Feldern» heruntergeladene Version hoch.",
     "save": "Speichern…",
     "saveNew": "Vorlage speichern",
@@ -1390,6 +1393,7 @@
     "saved": "«{name}» gespeichert, Version {n}",
     "unsaved": "Nicht gespeicherte Änderungen",
     "leave": "Änderungen sind nicht gespeichert. Trotzdem verlassen?",
+    "replaceUnsaved": "Platzierte Felder sind nicht gespeichert. Verwerfen und den hochgeladenen Brief öffnen?",
     "checkIntro": "Diese Texte bleiben fest: Sie sind in jedem Brief gleich, unabhängig vom Geschäft.",
     "confirm": "Ich habe den Brief nochmals gelesen: Kein Name und kein Wert eines bestimmten Geschäfts steht noch als fester Text.",
     "backToLetter": "Zurück zum Brief",
@@ -1401,7 +1405,7 @@
   },
   "letterEditor": {
     "letter": "Text des Briefs",
-    "help": "Markieren Sie einen Text und klicken Sie dann auf ein Feld oder ziehen Sie es auf die Markierung. Doppelklick: ein Wort; Dreifachklick: der ganze Absatz. Mit der Tastatur: Pfeiltasten zum Bewegen, Umschalt + Pfeiltasten zum Markieren, Eingabe zur Feldwahl. Das Layout von Word sehen Sie in der Vorschau.",
+    "help": "Markieren Sie einen Text und klicken Sie dann auf ein Feld oder ziehen Sie es auf die Markierung. Doppelklick: ein Wort; Dreifachklick: der ganze Absatz. Mit der Tastatur: Pfeiltasten zum Bewegen, Umschalt + links oder rechts zum Markieren, Eingabe zur Feldwahl. Das Layout von Word sehen Sie in der Vorschau.",
     "ready": "Markieren Sie im Brief einen Wert, der ersetzt werden soll.",
     "undo": "Letzte Aktion rückgängig",
     "guide": {
@@ -1442,6 +1446,7 @@
       "edge": "Die Markierung überschreitet den Rand eines Links oder einer Änderungsverfolgung.",
       "oneParagraph": "Markieren Sie einen Text innerhalb eines einzigen Absatzes.",
       "sample": "Das ist eine Beispielzeile: Sie wird aus den erstellten Briefen entfernt.",
+      "nested": "Eine Tabelle in einer wiederholten Zeile kann kein Feld enthalten.",
       "needsRow": "Die Felder von «{list}» gehören auf eine Tabellenzeile, die für jedes Element wiederholt wird.",
       "otherList": "Diese Zeile wird bereits für eine andere Liste als «{list}» wiederholt.",
       "oneRow": "Die Felder von «{list}» gehören alle auf dieselbe Zeile.",
@@ -1456,6 +1461,7 @@
       "moved": "«{field}» verschoben.",
       "repeated": "Die Zeile wird wiederholt für: {list}. Entfernte Beispielzeilen: {n}.",
       "removed": "«{field}» entfernt: Der ersetzte Text erscheint wieder.",
+      "removedInserted": "«{field}» entfernt.",
       "held": "«{field}»: Klicken Sie auf die gewünschte Stelle, oder markieren Sie den zu ersetzenden Text. Escape zum Abbrechen.",
       "selected": "Markierung: «{text}». Wählen Sie das Feld, das sie ersetzt.",
       "between": "Zwischen «{before}» und «{after}». Wählen Sie das einzufügende Feld.",
@@ -1470,7 +1476,8 @@
       "same": "Gleicher Wert wie ein bereits ersetzter Text",
       "date": "Daten",
       "email": "E-Mail-Adressen",
-      "number": "Zahlen und Referenzen"
+      "number": "Zahlen und Referenzen",
+      "floating": "In einem frei schwebenden Textfeld, das kein Feld enthalten kann: in Word ändern"
     },
     "preview": {
       "standard": "Gewöhnliches Geschäft",

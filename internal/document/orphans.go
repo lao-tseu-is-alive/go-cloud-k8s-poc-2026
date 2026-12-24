@@ -17,7 +17,7 @@ import (
 // Default settings of the orphan upload collection (GLD-045).
 const (
 	// DefaultOrphanUploadTTL is how long uploaded bytes wait to be attached to
-	// a document version before they are destroyed.
+	// a document version or a letter template before they are destroyed.
 	DefaultOrphanUploadTTL = 24 * time.Hour
 	// DefaultOrphanScanInterval is how often the collector looks for them.
 	DefaultOrphanScanInterval = time.Hour
@@ -31,8 +31,8 @@ const notInTemplateSQL = `NOT EXISTS (SELECT 1 FROM letter_template_version tv W
 
 // claimOrphanBlobsSQL locks the oldest blobs whose bytes Goéland holds, that no
 // version of a document or of a letter template references and that waited longer than @ttl since their last upload.
-// SKIP LOCKED leaves a blob being attached (locked FOR SHARE by CreateDocument
-// or AddDocumentVersion) and the batches of another replica alone.
+// SKIP LOCKED leaves a blob being attached (locked FOR SHARE by a new document
+// version, a deposit or a letter template) and the batches of another replica alone.
 const claimOrphanBlobsSQL = `
 SELECT b.id FROM content_blob b
 WHERE b.disposed_at IS NULL AND b.storage_ref <> ''

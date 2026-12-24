@@ -24,7 +24,7 @@ type Values struct {
 type NoticeKind int
 
 const (
-	// NoticeEmpty is an optional field without value: its place is blank.
+	// NoticeEmpty is an optional field, or a list, without value: its place is blank.
 	NoticeEmpty NoticeKind = iota + 1
 	// NoticeSeveral is a value taken from the first of several candidates.
 	NoticeSeveral

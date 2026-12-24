@@ -2,7 +2,7 @@
   import { onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import LetterBlocks from '@/components/letter/LetterBlocks.vue'
-  import { DRAG_TYPE, LETTER_ID, useLetterEditor } from '@/composables/useLetterEditor'
+  import { DRAG_TYPE, type Held, LETTER_ID, useLetterEditor } from '@/composables/useLetterEditor'
   import { type Block, paragraphAt, positionOf, type Range } from '@/utils/letterOutline'
 
   // The letter being prepared (GLD-120): a selection, a click, a drop or the
@@ -20,8 +20,8 @@
     return blocks.some(b => (b.paragraph?.fixedHeight && b.paragraph.text.length > 0) || b.rows?.some(r => r.cells.some(c => hasFixedHeight(c.blocks))))
   }
 
-  /** Longer than the pause between the clicks of a double click. */
-  const MULTI_CLICK_MS = 350
+  /** The pause most systems allow between the clicks of a double click. */
+  const MULTI_CLICK_MS = 500
   let pending = 0
 
   /** Reads the selection of the browser, which our own highlight then replaces. */
@@ -36,12 +36,22 @@
       editor.setCursor(range)
       return
     }
-    // A click may start a double click, which selects the word to replace.
-    if (range.from === range.to) {
-      pending = window.setTimeout(() => editor.place(range), MULTI_CLICK_MS)
+    // A click may start a double click, which selects the word to replace, and
+    // that one a triple click, which selects the paragraph.
+    if (range.from === range.to || e.detail === 2) {
+      const held = state.held
+      pending = window.setTimeout(() => placeLater(range, held), MULTI_CLICK_MS)
     } else {
       editor.place(range)
     }
+  }
+
+  /** Places what was held at the click, unless it was released since; a field taken since stays held. */
+  function placeLater (range: Range, held: Held) {
+    const now = state.held
+    if (!now) return
+    editor.place(range, held)
+    if (now !== held) editor.hold(now)
   }
 
   function selectedRange (selection: Selection, clicks: number): Range | null {

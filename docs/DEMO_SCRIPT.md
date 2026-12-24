@@ -268,7 +268,7 @@ the subsidy of §4.12. A document filed in a case after the grant inherits it.
   history of the reassigned and reopened tasks); the « Accès » panel of §4.12 with the group grant;
   Bruno opening §4.12 but not §4.4.
 
-An English demo also relabels the catalogues the migrations seed in French (task, org unit, thing
+An English or German demo also relabels the catalogues the migrations seed in French (task, org unit, thing
 and relationship types and their roles).
 
 ## 5. Background data

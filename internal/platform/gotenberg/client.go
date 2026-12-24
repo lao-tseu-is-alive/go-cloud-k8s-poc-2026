@@ -52,7 +52,7 @@ func (c *Client) ConvertDOCX(ctx context.Context, docx []byte) ([]byte, error) {
 	case c.slots <- struct{}{}:
 		defer func() { <-c.slots }()
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, fmt.Errorf("%w: no turn in time: %w", ErrConversion, ctx.Err())
 	}
 	body, contentType, err := form(docx)
 	if err != nil {

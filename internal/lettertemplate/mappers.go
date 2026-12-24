@@ -124,7 +124,9 @@ func newBlockTree(o *ooxml.Outline) *blockTree {
 		}
 	}
 	for i, table := range o.Tables {
-		t.tables[table.Cell] = append(t.tables[table.Cell], i)
+		if !table.Fallback {
+			t.tables[table.Cell] = append(t.tables[table.Cell], i)
+		}
 	}
 	for i, row := range o.Rows {
 		t.rows[row.Table] = append(t.rows[row.Table], i)

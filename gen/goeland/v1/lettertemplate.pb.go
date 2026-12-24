@@ -273,7 +273,8 @@ type LetterField struct {
 	// is_list marks a list: it is never placed itself, its columns are, all on
 	// one table row, which is repeated for each element.
 	IsList bool `protobuf:"varint,3,opt,name=is_list,json=isList,proto3" json:"is_list,omitempty"`
-	// is_required refuses the letter of a case without a value for it.
+	// is_required refuses the letter of a case without a value for it; on a
+	// list, whose rows may be none, an empty one only gives a notice.
 	IsRequired bool `protobuf:"varint,4,opt,name=is_required,json=isRequired,proto3" json:"is_required,omitempty"`
 	// sample is an invented example.
 	Sample        string `protobuf:"bytes,5,opt,name=sample,proto3" json:"sample,omitempty"`
@@ -1833,7 +1834,8 @@ type LetterText struct {
 	Bold bool `protobuf:"varint,4,opt,name=bold,proto3" json:"bold,omitempty"`
 	// italic is the italic set on the piece itself, not by a style.
 	Italic bool `protobuf:"varint,5,opt,name=italic,proto3" json:"italic,omitempty"`
-	// group is equal for the pieces one selection may cover.
+	// group is equal for the pieces a selection may start and end in; a link
+	// between them is covered whole.
 	Group int32 `protobuf:"varint,6,opt,name=group,proto3" json:"group,omitempty"`
 	// lock is why the piece cannot be replaced.
 	Lock          LetterLock `protobuf:"varint,7,opt,name=lock,proto3,enum=goeland.v1.LetterLock" json:"lock,omitempty"`
@@ -2033,7 +2035,8 @@ type PreviewLetterRequest struct {
 	Placements []*LetterPlacement `protobuf:"bytes,3,rep,name=placements,proto3" json:"placements,omitempty"`
 	// sample is the invented case.
 	Sample LetterPreviewSample `protobuf:"varint,4,opt,name=sample,proto3,enum=goeland.v1.LetterPreviewSample" json:"sample,omitempty"`
-	// pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+	// pdf converts the letter, which may take up to two minutes; without a
+	// converter it answers FAILED_PRECONDITION.
 	Pdf           bool `protobuf:"varint,5,opt,name=pdf,proto3" json:"pdf,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

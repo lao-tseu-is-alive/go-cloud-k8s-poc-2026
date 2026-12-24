@@ -89,7 +89,8 @@ type httpSettings struct {
 	// ShutdownPeriod bounds the graceful shutdown
 	// (GOELAND_SHUTDOWN_TIMEOUT_SECONDS, default 10s).
 	ShutdownPeriod time.Duration
-	// RequestTimeout bounds each RPC through the timeout interceptor
+	// RequestTimeout bounds each RPC through the timeout interceptor, the preview
+	// of a letter aside, which has at least the time of a PDF conversion
 	// (GOELAND_REQUEST_TIMEOUT_SECONDS, default 10s).
 	RequestTimeout time.Duration
 }
@@ -163,7 +164,7 @@ type storageSettings struct {
 	// (GOELAND_MAX_UPLOAD_BYTES).
 	MaxUploadBytes int64
 	// OrphanUploadTTL is how long uploaded bytes may wait to be attached to a
-	// document version before the collector destroys them
+	// document version or a letter template before the collector destroys them
 	// (GOELAND_ORPHAN_UPLOAD_TTL_HOURS, default 24 h, GLD-045).
 	OrphanUploadTTL time.Duration
 	// OrphanScanInterval is how often the orphan upload collector runs

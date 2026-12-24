@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type { LetterTemplate, LetterTemplateVersion } from '@/api/types'
-  import { computed, ref, watch } from 'vue'
+  import type { LetterTemplateSettings } from '@/utils/letters'
+  import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { downloadLetterVersion, updateLetterTemplate } from '@/api/letterClient'
   import UserLabel from '@/components/core/UserLabel.vue'
@@ -12,30 +13,25 @@
 
   // How a template is offered and its versions (GLD-120): the name, the
   // description, whether employees may use it, the letters to edit in Word, and
-  // the edited letter to upload again, which keeps its fields.
+  // the edited letter to upload again, which keeps its fields. The page holds
+  // what is typed, so it survives a change of tab or a new letter.
   const props = defineProps<{ template: LetterTemplate, versions: LetterTemplateVersion[] }>()
+  const settings = defineModel<LetterTemplateSettings>('settings', { required: true })
   const emit = defineEmits<{ updated: [], uploaded: [contentBlobId: string] }>()
   const { t } = useI18n()
   const { report } = useApiErrors()
   const ui = useUiStore()
-  const name = ref('')
-  const description = ref('')
-  const isActive = ref(true)
   const busy = ref(false)
 
-  watch(() => props.template, x => {
-    name.value = x.name ?? ''
-    description.value = x.description ?? ''
-    isActive.value = !!x.isActive
-  }, { immediate: true })
-
-  const valid = computed(() => !!name.value.trim() && name.value.length <= 200 && description.value.length <= 2000)
+  const valid = computed(() => !!settings.value.name.trim() && settings.value.name.length <= 200 && settings.value.description.length <= 2000)
 
   async function save () {
     if (!valid.value) return
     busy.value = true
     try {
-      await updateLetterTemplate(props.template.id, { name: name.value.trim(), description: description.value.trim(), isActive: isActive.value })
+      await updateLetterTemplate(props.template.id, {
+        name: settings.value.name.trim(), description: settings.value.description.trim(), isActive: settings.value.isActive,
+      })
       ui.notify(t('letterTemplates.updated'), 'success')
       emit('updated')
     } catch (error) {
@@ -58,17 +54,17 @@
 <template>
   <v-card class="mb-4" :title="t('letterTemplates.settings')">
     <v-card-text>
-      <v-text-field v-model="name" :label="t('letterTemplates.name')" :rules="[required(t), maxLength(t, 200)]" />
+      <v-text-field v-model="settings.name" :label="t('letterTemplates.name')" :rules="[required(t), maxLength(t, 200)]" />
 
       <v-textarea
-        v-model="description"
+        v-model="settings.description"
         auto-grow
         :label="t('letterTemplates.description')"
         rows="2"
         :rules="[maxLength(t, 2000)]"
       />
 
-      <v-switch v-model="isActive" color="primary" hide-details :label="t('letterTemplates.isActive')" />
+      <v-switch v-model="settings.isActive" color="primary" hide-details :label="t('letterTemplates.isActive')" />
 
       <v-btn
         class="mt-3"

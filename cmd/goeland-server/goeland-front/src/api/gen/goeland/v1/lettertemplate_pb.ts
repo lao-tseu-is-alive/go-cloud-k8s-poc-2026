@@ -67,7 +67,8 @@ export type LetterField = Message<"goeland.v1.LetterField"> & {
   isList: boolean;
 
   /**
-   * is_required refuses the letter of a case without a value for it.
+   * is_required refuses the letter of a case without a value for it; on a
+   * list, whose rows may be none, an empty one only gives a notice.
    *
    * @generated from field: bool is_required = 4;
    */
@@ -111,7 +112,8 @@ export type LetterFieldJson = {
   isList?: boolean;
 
   /**
-   * is_required refuses the letter of a case without a value for it.
+   * is_required refuses the letter of a case without a value for it; on a
+   * list, whose rows may be none, an empty one only gives a notice.
    *
    * @generated from field: bool is_required = 4;
    */
@@ -1627,7 +1629,8 @@ export type LetterText = Message<"goeland.v1.LetterText"> & {
   italic: boolean;
 
   /**
-   * group is equal for the pieces one selection may cover.
+   * group is equal for the pieces a selection may start and end in; a link
+   * between them is covered whole.
    *
    * @generated from field: int32 group = 6;
    */
@@ -1683,7 +1686,8 @@ export type LetterTextJson = {
   italic?: boolean;
 
   /**
-   * group is equal for the pieces one selection may cover.
+   * group is equal for the pieces a selection may start and end in; a link
+   * between them is covered whole.
    *
    * @generated from field: int32 group = 6;
    */
@@ -1825,7 +1829,8 @@ export type PreviewLetterRequest = Message<"goeland.v1.PreviewLetterRequest"> & 
   sample: LetterPreviewSample;
 
   /**
-   * pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+   * pdf converts the letter, which may take up to two minutes; without a
+   * converter it answers FAILED_PRECONDITION.
    *
    * @generated from field: bool pdf = 5;
    */
@@ -1867,7 +1872,8 @@ export type PreviewLetterRequestJson = {
   sample?: LetterPreviewSampleJson;
 
   /**
-   * pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+   * pdf converts the letter, which may take up to two minutes; without a
+   * converter it answers FAILED_PRECONDITION.
    *
    * @generated from field: bool pdf = 5;
    */

@@ -177,10 +177,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/app/api_surface_test.go` — Calls over REST every RPC the §50 scenario does not reach (reads, searches, updates, deletions, catalogues, not-found mapping); env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `internal/app/authz_matrix_test.go` — The authorization matrix (GLD-107): every RPC classified, each refused one run as an employee holding only READ, which must get PERMISSION_DENIED (the few exempt ones with their reason, covered in `internal/integration`).
 - `internal/app/blobstore.go` — `GOELAND_BLOB_STORE` and `GOELAND_S3_*` settings (https outside loopback) and the blob store build: the filestore, or S3 chained in front of it (GLD-020).
-- `internal/app/config.go` — Server environment configuration, one sub-struct and one reader per subject (HTTP, DB, Auth, Storage, Export, Outbox, Notify, Portal, Demo, Frontend; GLD-115): defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the settings readers of `internal/platform/envconf` and the database rules of `internal/platform/dbrun`.
+- `internal/app/config.go` — Server environment configuration, one sub-struct and one reader per subject (HTTP, DB, Auth, Storage, Export, Outbox, Notify, Portal, Demo, Frontend, and the PDF converter; GLD-115): defaults, parsing and validation (HTTPS auth server outside loopback, the auth mode and its database transport rule), with the settings readers of `internal/platform/envconf` and the database rules of `internal/platform/dbrun`.
 - `internal/app/config_test.go` — Tests the configuration defaults, valid settings, every rejection, the auth server HTTP rules, the bootstrap admins, demo mode, the migrate command's settings (database only), the S3 backend and the worker notify sender.
 - `internal/app/demo.go` — `DemoSeed`, the `demo-seed` command (GLD-079): builds the application in-process with the demo users' verifier, writes the synthetic demo through the API without listening on a network (`demodata.Seed`); the demo mode guard (GLD-085).
-- `internal/app/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
+- `internal/app/demo_test.go` — Generates the small demo profile in every language, each in a fresh database as the runtime role, reads it back, checks the story dates and references, the disposal story, the rights the script shows, that the audit is immutable again, the letter template and the letter it produces, the subscribers and that the generated history notifies none of them, that a second run is refused and that the demo mode refuses an unmarked database then signs in every demo user; env-gated on `GOELAND_TEST_DATABASE_URL`.
 - `internal/app/doc.go` — Package comment: the server application, its commands as exported entry points and the end-to-end tests (GLD-115).
 - `internal/app/frontend_config.go` — `GET /config` for the SPA: the auth mode and its server, the demo users, whether an elimination destroys, the map source, whether notifications are mailed, whether a document converts to PDF.
 - `internal/app/frontend_config_test.go` — Tests that `/config` announces mailed notifications only when serve has an SMTP relay.
@@ -217,7 +217,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/rpckit/codec.go` — Strict JSON codecs (Connect and Vanguard REST) refusing request bodies with unknown fields.
 - `internal/platform/rpckit/errors.go` — `MapError` (sentinel error → Connect code) and `ToConnectError` (an unexpected error logged and hidden behind Internal).
 - `internal/platform/rpckit/errors_test.go` — Tests the mapping of every sentinel error, also wrapped, to its Connect code, and that an unknown error maps to nil.
-- `internal/platform/rpckit/timeout.go` — `NewTimeoutInterceptor`, the hard per-RPC deadline.
+- `internal/platform/rpckit/timeout.go` — `NewTimeoutInterceptor`, the hard per-RPC deadline, and `NewProcedureTimeoutInterceptor`, with another one for some procedures.
+- `internal/platform/rpckit/timeout_test.go` — Tests the common deadline and the one of a named procedure.
 - `internal/platform/rpckit/time.go` — Proto timestamp helpers: `TimestampOrNil`, `TimestampPtrOrNil`, `TimePtrFromProto`.
 - `internal/platform/rpckit/wire.go` — Wire helpers shared by every ConnectRPC adapter: UUID parsing, `structpb` conversion, optional ids.
 - `internal/platform/sqlkit/doc.go` — Package comment: the SQL toolkit of the domains, knowing no table of theirs (GLD-116).
@@ -250,7 +251,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/httpserver/httpmetrics.go` — Request metrics (GLD-010): requests and durations per RPC or route pattern, method and status, bounded labels, the request span named likewise.
 - `internal/platform/httpserver/httpmetrics_test.go` — Unit tests of the bounded handler and method labels of the request metrics.
 - `internal/platform/httpserver/middleware.go` — The request id (safe client values kept, `requestid` context), the request log, the panic recovery, and the status recorder they share.
-- `internal/platform/httpserver/middleware_test.go` — Tests that the request id middleware keeps only safe client ids, and that a recovered panic is logged with the request id and answered 500.
+- `internal/platform/httpserver/middleware_test.go` — Tests that the request id middleware keeps only safe client ids, and that a recovered panic is logged with the request id and answered 500, and that a handler can extend its write deadline behind the recorders.
 - `internal/platform/httpserver/restroutes.go` — REST bindings read from the proto descriptors, a middleware answering 400 for a query parameter that names no request field (GLD-043), and the transcoder mount with its body cap.
 - `internal/platform/httpserver/restroutes_test.go` — Tests the most specific binding match and the unknown query parameter middleware.
 - `internal/platform/httpserver/spa.go` — `SPA`: the built single-page application's files, with the fallback to `index.html` for client-side routes.
@@ -275,10 +276,10 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/platform/gotenberg/client.go` — Client of a Gotenberg server converting a DOCX to PDF (GLD-119): two conversions at once, bounded time and size, no redirect followed.
 - `internal/platform/gotenberg/client_test.go` — Tests the client against a fake server: converted, refused, not a PDF, redirected.
 - `internal/platform/ooxml/doc.go` — Package comment: reading and editing Word documents at the byte level, without any domain (GLD-119).
-- `internal/platform/ooxml/package.go` — The DOCX archive: opening within the decompression limits (entries, sizes, no macro), the parts holding text, replacing a part, writing it back with every other part unchanged.
-- `internal/platform/ooxml/relations.go` — The relationships of a document: finds content loaded from outside (`ExternalContent`), other than a link or the attached template.
-- `internal/platform/ooxml/outline.go` — The `Outline` of a part: paragraphs, runs, segments of text, tables, rows, cells and content controls with their byte positions; the example rows below a row.
-- `internal/platform/ooxml/scan.go` — `Scan`: reads one WordprocessingML part into its outline, refusing a document type, an unknown reference or a depth over the limit.
+- `internal/platform/ooxml/package.go` — The DOCX archive: opening within the decompression limits (entries, sizes, no macro), the parts holding text, replacing a part, writing it back with every other part unchanged; content loaded from outside (`ExternalContent`), other than a link or the attached template.
+- `internal/platform/ooxml/relations.go` — Reads the relationships of a part: the kinds of those leading outside the document.
+- `internal/platform/ooxml/outline.go` — `Scan` and the `Outline` of a part: paragraphs, runs, segments of text, tables, rows, cells and content controls with their byte positions; the example rows below a row, the rows around a nested one.
+- `internal/platform/ooxml/scan.go` — The scanner behind `Scan`: the handlers of each element of a WordprocessingML part, refusing a document type, an unknown reference or a depth over the limit.
 - `internal/platform/ooxml/text.go` — Text of a part: XML references decoded and escaped, positions in characters, line breaks and tabs.
 - `internal/platform/ooxml/edit.go` — `Splice`, `Apply`, `Merge`, and the text edits: replacing a range across runs, repeating a table row.
 - `internal/platform/ooxml/control.go` — Content controls (`w:sdt`): wrapping a range, inserting one at a point with the formatting around it, removing them.
@@ -363,7 +364,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/lettertemplate/mappers.go` — Domain ↔ proto mappers, the outline of a letter as nested blocks included.
 - `internal/lettertemplate/connect_server.go` — `LetterTemplateService` ConnectRPC adapter: `goeland:templates` to prepare, CONTRIBUTE on the case to produce.
 - `internal/lettertemplate/module/module.go` — Bundleable letter template module: dependency validation, the optional PDF converter.
-- `internal/lettertemplate/module/http.go` — `MountHTTP`: the letter of a template version (template managers) and the PDF of a document (its readers).
+- `internal/lettertemplate/module/http.go` — `MountHTTP`: the letter of a template version (template managers) and the PDF of a document (its readers); the longer deadline of a PDF conversion, shared with the preview RPC.
+- `internal/lettertemplate/module/http_test.go` — Tests that a preview may outlast the write timeout of the server, and only it.
 - `internal/lettertemplate/module/routes.go` — Letter template module routes: Vanguard services for bundling and standalone registration.
 
 ## Circulation domain (`internal/circulation`)
@@ -711,7 +713,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/demodata/content.go` — Generated document bytes: one-page PDFs in WinAnsi Helvetica with the demo footer.
 - `internal/demodata/generate.go` — `Generate`: language, profile and places checks, the order of the stories, the report.
 - `internal/demodata/heroes.go` — The hero cases building permit (§4.1), opposition (§4.2) and citizen report (§4.6) of docs/DEMO_SCRIPT.md; fictional register identifiers, story enum shorthands.
-- `internal/demodata/ongoing.go` — The work in progress on the generation day (§4.8 to §4.12, GLD-092): relative story times and deadlines, tasks in every state, the demo subscribers (GLD-111), the demo security groups and their grants, the English relabelling of the seeded catalogues.
+- `internal/demodata/ongoing.go` — The work in progress on the generation day (§4.8 to §4.13, GLD-092): relative story times and deadlines, tasks in every state, the demo subscribers (GLD-111), the demo security groups and their grants, the English and German relabelling of the seeded catalogues.
 - `internal/demodata/heroes_more.go` — The hero cases §4.3 (recurring complaint, reopened, restricted police note), §4.4 (confidential subsidy) and §4.5 (two sign cases due for disposal, one under a legal hold).
 - `internal/demodata/letter.go` — The letter template of the demo (GLD-120, §4.9): an invented Word letter written from the texts, its fields found in the outline and saved through the API as Hugo.
 - `internal/demodata/places.go` — Embeds `geodata/things.geojson` and the photographs; converts the WGS84 geometries to LV95 (swisstopo approximate formulas) and checks their type and extent.
@@ -734,7 +736,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/demodata/texts_background_de.go` — German texts of the background (GLD-083).
 - `internal/demodata/texts_de.go` — German texts of the demo (GLD-083), « Gemeinde Goéland-sur-Lac ».
 - `internal/demodata/texts_en.go` — English texts of the demo.
-- `internal/demodata/texts_ongoing.go` — Text types of the ongoing work, of the demo groups and of the seeded catalogue labels, and the seeded codes an English demo relabels.
+- `internal/demodata/texts_ongoing.go` — Text types of the ongoing work, of the demo groups and of the seeded catalogue labels, and the seeded codes an English or German demo relabels.
 - `internal/demodata/texts_ongoing_fr.go` — French texts of the ongoing work and of the demo groups.
 - `internal/demodata/texts_ongoing_en.go` — English texts of the ongoing work and of the demo groups.
 - `internal/demodata/texts_ongoing_de.go` — German texts of the ongoing work and of the demo groups.
@@ -759,7 +761,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/integration/actor_address_test.go` — DB test: typed addresses with a principal, non-destructive replacement, branch linked to its head and listed from both.
 - `internal/integration/actor_lifecycle_test.go` — DB test: seeded categories, organization lifecycle, person minimal identity (derived display name, search by names, required last name, audited update).
 - `internal/integration/users_test.go` — DB test: user registration, unchanged refresh, audited profile change, batch lookup, concurrent first sight.
-- `internal/integration/reference_admin_test.go` — DB test: create, update and deactivate an entry of each catalogue, conflicts, unknown codes and the change log.
+- `internal/integration/reference_admin_test.go` — DB test: entries of four catalogues created, some updated or deactivated, conflicts, unknown codes and the change log.
 - `internal/integration/relationship_end_test.go` — DB test: ending a relationship (history kept, relink allowed), double end, validity order, scheduled end, unlinked edge.
 - `internal/integration/relationship_summary_test.go` — DB test of the relationship groups: counts filtered by the viewer, open cases, families, roles from migration 0031, list filters and details.
 - `internal/integration/outbox_test.go` — DB test: one outbox event per audit event, none on rollback, delivery and publication, retries, give-up, status, replay, two concurrent workers, purge (GLD-028).
@@ -980,6 +982,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/composables/useDebouncedSearch.ts` — A search run while typing: debounced, the request in flight cancelled, errors reported.
 - `cmd/goeland-server/goeland-front/src/composables/usePagedSearch.ts` — State of a paged list: filters kept in the URL, server sort, pages, capped total; a URL change searches again (GLD-074).
 - `cmd/goeland-server/goeland-front/src/composables/useI18nEnum.ts` — Display-only translation of enum codes.
+- `cmd/goeland-server/goeland-front/src/composables/__tests__/useLetterEditor.test.ts` — Vitest unit test of the letter editor: what is left to save after an undo, the message of a removed field.
 - `cmd/goeland-server/goeland-front/src/composables/useLetterEditor.ts` — State of the letter editor (GLD-120): fields placed, held, moved, removed, undo, cursor and messages; provided to the letter components.
 - `cmd/goeland-server/goeland-front/src/locales/en.json` — English UI messages.
 - `cmd/goeland-server/goeland-front/src/locales/de-CH.json` — Swiss German UI messages (GLD-083).
@@ -1001,7 +1004,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentListPage.vue` — Document list page: title, creation button and `DocumentSearchList`.
 - `cmd/goeland-server/goeland-front/src/pages/groups/GroupDetailPage.vue` — Security group page: members (add, remove), edit, archive, its grants and audit.
 - `cmd/goeland-server/goeland-front/src/pages/letters/LetterTemplateListPage.vue` — The letter templates by case type, for template managers (GLD-120).
-- `cmd/goeland-server/goeland-front/src/pages/letters/LetterTemplatePage.vue` — Prepares a template: upload of a letter or last version of a template, editor, unsaved changes guarded (GLD-120).
+- `cmd/goeland-server/goeland-front/src/pages/letters/LetterTemplatePage.vue` — Prepares a template: upload of a letter or last version of a template, editor, unsaved fields and settings guarded, a version saved meanwhile told (GLD-120).
 - `cmd/goeland-server/goeland-front/src/pages/groups/GroupListPage.vue` — Security groups list with search, archived filter and creation.
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingCreatePage.vue` — Thing creation page (type, details, geometry).
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
@@ -1021,7 +1024,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/plugins/i18n.ts` — vue-i18n setup with fr-CH default, de-CH and English.
 - `cmd/goeland-server/goeland-front/src/plugins/index.ts` — Registers Vuetify, Pinia, router and i18n on the app.
 - `cmd/goeland-server/goeland-front/src/plugins/vuetify.ts` — Vuetify instance, theme and the SVG icon set resolving `mdi-*` names.
-- `cmd/goeland-server/goeland-front/src/router/index.ts` — Client-side routes: cases, documents, things, actors, administration and the citizen portal (with its stable request link by reference).
+- `cmd/goeland-server/goeland-front/src/router/index.ts` — Client-side routes: cases, documents, things, actors, organization, retention, letter templates, administration and the citizen portal (with its stable request link by reference).
 - `cmd/goeland-server/goeland-front/src/schemas/core.ui.schema.json` — UI schema for core components (input of the frontend brief; not imported at runtime).
 - `cmd/goeland-server/goeland-front/src/schemas/document.ui.schema.json` — UI schema for the document resource (input of the frontend brief; not imported at runtime).
 - `cmd/goeland-server/goeland-front/src/stores/auth.ts` — Auth store: `/config` bootstrap, dev token, demo user (remembered by the browser, demo mode only) or silent JWT minting and re-mint, in-memory token.
@@ -1039,7 +1042,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/portalRoutes.test.ts` — Vitest tests of the portal's routing rule and status step names.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/subscriptions.test.ts` — Vitest tests of the subscription events and defaults, the digest periods in words and the case links.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/notifications.test.ts` — Vitest tests of the notification links (by reference, by id, escaped), the case label, icons and category keys.
-- `cmd/goeland-server/goeland-front/src/utils/__tests__/navigation.test.ts` — Vitest unit test of the navigation entries shown to administrators and records managers only.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/navigation.test.ts` — Vitest unit test of the navigation entries shown to administrators, records managers and template managers only.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/retention.test.ts` — Vitest unit tests of the Zurich day, the due rule and the disposition colours.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/documents.test.ts` — Vitest unit tests of the document icon and download helpers.
@@ -1059,7 +1062,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/dateInput.ts` — Conversions between RFC3339 values and datetime-local input values (timeline, tasks).
 - `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075), and the inline preview kind and its automatic-load limits (GLD-087).
 - `cmd/goeland-server/goeland-front/src/utils/letters.ts` — Letter helpers (GLD-120): file name with its extension, field labels, the missing values named by a refusal, the notices by kind.
-- `cmd/goeland-server/goeland-front/src/utils/letterOutline.ts` — Pure model of a letter being prepared (GLD-120): paragraphs and positions in code points, placement rules mirroring the server, pieces to draw, keyboard cursor.
+- `cmd/goeland-server/goeland-front/src/utils/letterOutline.ts` — Pure model of a letter being prepared (GLD-120): paragraphs and positions in code points, placement rules mirroring the server, pieces to draw, keyboard cursor, position of a point of the page.
 - `cmd/goeland-server/goeland-front/src/utils/letterChecks.ts` — The values left as fixed text to read again before saving (GLD-120): removed field names, replaced values found elsewhere, repeated rows, dates, e-mails, numbers.
 - `cmd/goeland-server/goeland-front/src/utils/formatters.ts` — Display formatters for proto-JSON dates, sizes and hashes.
 - `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: WMTS base layers from the capabilities, extent, map application link; the default map source (GLD-069, GLD-080).

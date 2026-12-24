@@ -29,7 +29,7 @@ type run struct {
 	// now is the story time of the current step (at), in Europe/Zurich.
 	now time.Time
 	// today is midnight of the generation day in Europe/Zurich: the ongoing
-	// work (§4.8 to §4.12) is dated from it (daysAgo, dueIn).
+	// work (§4.8 to §4.13) is dated from it (daysAgo, dueIn).
 	today time.Time
 	// clock is told each story time before its step (Options.Clock).
 	clock func(context.Context, time.Time) error

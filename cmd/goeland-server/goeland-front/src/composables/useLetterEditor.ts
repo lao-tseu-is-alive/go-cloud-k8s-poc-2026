@@ -33,7 +33,8 @@ export function createLetterEditor (t: ReturnType<typeof useI18n>['t'], letter: 
     problem: false,
     dirty: false,
   })
-  const past = shallowRef<Placement[][]>([])
+  /** The states before each change, and whether they were already unsaved. */
+  const past = shallowRef<{ placements: Placement[], dirty: boolean }[]>([])
   const repeats = computed(() => repeatsOf(letter, state.placements))
   const checks = computed(() => fixedValues(letter, state.placements, fields))
   const cut = computed(() => [...new Set(state.placements.filter(p => paragraphAt(letter, p)?.fixedHeight).map(p => labelOf(p.fieldCode)))])
@@ -49,7 +50,7 @@ export function createLetterEditor (t: ReturnType<typeof useI18n>['t'], letter: 
   }
 
   function change (placements: Placement[]) {
-    past.value = [...past.value.slice(1 - MAX_UNDO), state.placements]
+    past.value = [...past.value.slice(1 - MAX_UNDO), { placements: state.placements, dirty: state.dirty }]
     state.placements = placements
     state.held = null
     state.dirty = true
@@ -61,7 +62,8 @@ export function createLetterEditor (t: ReturnType<typeof useI18n>['t'], letter: 
       return
     }
     past.value = past.value.slice(0, -1)
-    state.placements = last
+    state.placements = last.placements
+    state.dirty = last.dirty
     state.held = null
     say({ key: 'letterEditor.said.undone' })
   }
@@ -118,7 +120,7 @@ export function createLetterEditor (t: ReturnType<typeof useI18n>['t'], letter: 
       return
     }
     change(state.placements.filter((_, i) => i !== index))
-    say({ key: 'letterEditor.said.removed', params: { field: labelOf(p.fieldCode) } })
+    say({ key: `letterEditor.said.${p.from === p.to ? 'removedInserted' : 'removed'}`, params: { field: labelOf(p.fieldCode) } })
   }
 
   /** Takes a field; a place chosen first is enough, without a second gesture. */

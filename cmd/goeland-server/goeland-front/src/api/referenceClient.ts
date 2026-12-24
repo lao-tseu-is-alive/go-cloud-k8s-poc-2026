@@ -3,7 +3,7 @@
  * catalogues (administrators only) and the reference change log. Listing reuses
  * each domain client (listCaseTypes, listRelationshipTypes, ...).
  */
-import type { ListReferenceChangesResponse, ReferenceCatalogue, ReferenceChange } from './types'
+import type { ListReferenceChangesResponse, LoggedCatalogue, ReferenceCatalogue, ReferenceChange } from './types'
 import { apiFetch } from './client'
 
 /** REST collection of each catalogue. */
@@ -46,7 +46,7 @@ export async function updateReferenceEntry (catalogue: ReferenceCatalogue, code:
 
 /** A page of the reference change log, newest first. */
 export function listReferenceChanges (
-  params: { catalogue?: ReferenceCatalogue, orderBy?: string, pageSize?: number, pageToken?: string } = {},
+  params: { catalogue?: LoggedCatalogue, orderBy?: string, pageSize?: number, pageToken?: string } = {},
 ): Promise<ListReferenceChangesResponse> {
   return apiFetch<ListReferenceChangesResponse>('/api/reference-changes', { query: params as Record<string, unknown> })
 }

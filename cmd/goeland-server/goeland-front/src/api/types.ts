@@ -741,10 +741,13 @@ export interface BatchGetUsersResponse {
 /** A catalogue administered through the API. */
 export type ReferenceCatalogue = 'case_type' | 'relationship_type' | 'organization_category' | 'document_type' | 'thing_type' | 'org_unit_type' | 'task_type' | 'retention_policy'
 
+/** What the reference change log covers: the catalogues, and the letter templates kept on their own page. */
+export type LoggedCatalogue = ReferenceCatalogue | 'letter_template'
+
 /** One entry of the append-only reference change log. */
 export interface ReferenceChange {
   id: string
-  catalogue: ReferenceCatalogue
+  catalogue: LoggedCatalogue
   code: string
   eventType: 'REFERENCE_CREATED' | 'REFERENCE_UPDATED'
   actorUserId?: string

@@ -14,7 +14,8 @@ type Field struct {
 	Label string
 	// List is true for a list, whose columns follow it.
 	List bool
-	// Required refuses the letter when the case has no value for it.
+	// Required refuses the letter when the case has no value for it; a list
+	// without element only gives a notice.
 	Required bool
 	// Sample is an invented example.
 	Sample string

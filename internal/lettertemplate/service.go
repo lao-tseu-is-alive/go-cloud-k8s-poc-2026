@@ -233,14 +233,22 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Template, *core.
 }
 
 // AddVersion saves a new version of a template, from a new letter or from the
-// letter of its last version.
+// letter of its last version. A version saved meanwhile is told before the
+// letter is prepared, since the positions sent may not exist in the new one, and
+// checked again under the lock.
 func (s *Service) AddVersion(ctx context.Context, in VersionInput) (*Template, *core.ReferenceChange, error) {
+	current, err := loadTemplate(ctx, s.pool, getTemplateSQL, in.TemplateID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := ensureLastVersion(current, in.ExpectedVersionNo); err != nil {
+		return nil, nil, err
+	}
 	var docx []byte
-	var err error
 	if in.ContentBlobID != nil {
 		docx, err = s.readUpload(ctx, *in.ContentBlobID, in.OperatorID)
 	} else {
-		docx, err = s.readCurrent(ctx, in.TemplateID)
+		docx, err = s.readBytes(ctx, current.Current.DocumentRef)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -254,14 +262,22 @@ func (s *Service) AddVersion(ctx context.Context, in VersionInput) (*Template, *
 		if err != nil {
 			return nil, err
 		}
-		if before.Current.VersionNo != in.ExpectedVersionNo {
-			return nil, fmt.Errorf("%w: the template is at version %d", apperr.ErrStaleVersion, before.Current.VersionNo)
+		if err := ensureLastVersion(before, in.ExpectedVersionNo); err != nil {
+			return nil, err
 		}
 		return before, s.insertVersion(ctx, tx, newVersion{
 			templateID: in.TemplateID, no: before.Current.VersionNo + 1, upload: in.ContentBlobID, source: before.Current.SourceBlobID,
 			prepared: version, comment: in.Comment, operatorID: in.OperatorID,
 		})
 	})
+}
+
+// ensureLastVersion refuses a change prepared on another version than the last.
+func ensureLastVersion(t *Template, expected int32) error {
+	if t.Current.VersionNo != expected {
+		return fmt.Errorf("%w: the template is at version %d", apperr.ErrStaleVersion, t.Current.VersionNo)
+	}
+	return nil
 }
 
 // newVersion is a version to insert. upload is a newly uploaded letter;
@@ -276,8 +292,9 @@ type newVersion struct {
 	operatorID string
 }
 
-// insertVersion locks the blobs the version will hold, so they are not
-// collected meanwhile, and inserts it.
+// insertVersion locks the blobs stored for this version, so they are not
+// collected meanwhile, and inserts it. The letter kept from the version before
+// needs no lock: that version holds it.
 func (s *Service) insertVersion(ctx context.Context, tx pgx.Tx, v newVersion) error {
 	if v.upload != nil {
 		if _, err := document.LockUploadTx(ctx, tx, *v.upload, v.operatorID); err != nil {

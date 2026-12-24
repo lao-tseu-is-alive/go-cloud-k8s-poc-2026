@@ -121,7 +121,7 @@ func blankCaseTx(ctx context.Context, tx pgx.Tx, caseID uuid.UUID) error {
 }
 
 // eliminateDocumentsTx blanks and logically deletes the doomed documents and
-// marks destroyed the files no other document version holds; it returns their
+// marks destroyed the files no other document version and no letter template holds; it returns their
 // storage references.
 func eliminateDocumentsTx(ctx context.Context, tx pgx.Tx, docs []uuid.UUID, operatorID string) ([]string, error) {
 	if len(docs) == 0 {
@@ -134,6 +134,9 @@ func eliminateDocumentsTx(ctx context.Context, tx pgx.Tx, docs []uuid.UUID, oper
 		if _, err := tx.Exec(ctx, blankSubjectSQL, pgx.NamedArgs{"id": id, "label": eliminatedDocumentLabel}); err != nil {
 			return nil, fmt.Errorf("blank document subject: %w", err)
 		}
+	}
+	if _, err := tx.Exec(ctx, claimBlobsSQL, pgx.NamedArgs{"ids": docs}); err != nil {
+		return nil, fmt.Errorf("claim files: %w", err)
 	}
 	refs, err := collectRefs(tx.Query(ctx, disposeBlobsSQL, pgx.NamedArgs{"ids": docs}))
 	if err != nil {

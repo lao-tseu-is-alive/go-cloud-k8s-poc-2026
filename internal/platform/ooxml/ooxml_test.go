@@ -289,7 +289,7 @@ func TestPackageKeepsTheRest(t *testing.T) {
 	}
 }
 
-// archive writes a DOCX of the given parts, a valid content type added.
+// archive writes a DOCX of exactly the given parts.
 func archive(t *testing.T, parts ...[2]string) []byte {
 	t.Helper()
 	var buf bytes.Buffer

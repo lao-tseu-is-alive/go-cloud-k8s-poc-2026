@@ -74,6 +74,10 @@ func (r *statusRecorder) Flush() {
 	}
 }
 
+// Unwrap gives http.ResponseController the writer below, whose deadlines a
+// long answer extends (a PDF conversion, the download of an export).
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
 // RequestLog logs method, path, status, bytes and elapsed time per request.
 // Note: the authenticated user is intentionally not logged here — it is established
 // inside the Connect auth interceptor and is not visible to this outer middleware.

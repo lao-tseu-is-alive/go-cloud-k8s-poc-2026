@@ -64,13 +64,13 @@ Open <http://127.0.0.1:8080/> (the default listen address) for the embedded **Vu
 
 All add read-only governance and audit panels. Trilingual (fr-CH default, de-CH, en).
 
-- The SPA reads `GET /config` → `{authMode, authBaseUrl, disposalEnabled, mapSource, notificationEmail, demo?}`
+- The SPA reads `GET /config` → `{authMode, authBaseUrl, disposalEnabled, pdfConversion, mapSource, notificationEmail, demo?}`
   and drives `dev` (manual static token), `jwt` (silent-mint from the `go-cloud-k8s-auth` SSO
   session) or `demo` (one of the public demo users, picked from a list, GLD-085) auth.
 - It talks to the server over the **REST/JSON** `/api/...` bindings (plain `fetch`,
   no generated client).
 - **File upload is metadata-first.** Binary bytes never travel through the proto
-  contract: two out-of-proto HTTP endpoints carry their own bearer **and scope** check.
+  contract (the preview of a letter template aside, bytes the server just made): for the documents, two out-of-proto HTTP endpoints carry their own bearer **and scope** check.
   `POST /api/documents/upload` (multipart, field `file`, `goeland:write`) stores the bytes,
   computes SHA-256/size/mime server-side and registers a **deduplicated** `content_blob`
   (identical content returns the existing blob, `reused: true`, and the new bytes are

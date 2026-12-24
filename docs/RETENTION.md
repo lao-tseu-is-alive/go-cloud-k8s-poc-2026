@@ -141,7 +141,7 @@ in this elimination, not already eliminated), even by an ended link kept as hist
 document is kept untouched, since a document that once served another case is never destroyed. A document that
 goes is blanked (« Document éliminé », no description, metadata or external reference), its
 version metadata erased, and it is logically deleted (it leaves every list; its content is no
-longer served). Its **files** are destroyed when no other document version references them; a
+longer served). Its **files** are destroyed when no other document version and no letter template references them; a
 file shared with a kept document stays. The bytes are deleted from the blob store just after the
 transaction commits; should a deletion fail, the server logs the storage reference to remove by
 hand (the database already records the file as destroyed). Uploading the same file again later

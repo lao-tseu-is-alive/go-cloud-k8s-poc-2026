@@ -1,5 +1,5 @@
 /** Helpers of the letters produced from a template (GLD-120). */
-import type { LetterField, LetterNotice } from '@/api/types'
+import type { LetterField, LetterNotice, LetterTemplate } from '@/api/types'
 
 /** The MIME type of a Word document (DOCX), the only one converted to PDF. */
 export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -28,4 +28,19 @@ export function missingFieldLabels (message: string, fields: readonly LetterFiel
 /** The labels of the fields a kind of notice concerns. */
 export function noticeLabels (notices: readonly LetterNotice[], kind: LetterNotice['kind'], fields: readonly LetterField[]): string[] {
   return [...new Set(notices.filter(n => n.kind === kind).map(n => fieldLabel(n.fieldCode ?? '', fields)))]
+}
+
+/** How a template is offered, as the settings form edits it. */
+export interface LetterTemplateSettings {
+  name: string
+  description: string
+  isActive: boolean
+}
+
+export function settingsOf (template?: LetterTemplate): LetterTemplateSettings {
+  return { name: template?.name ?? '', description: template?.description ?? '', isActive: !!template?.isActive }
+}
+
+export function sameSettings (a: LetterTemplateSettings, b: LetterTemplateSettings): boolean {
+  return a.name === b.name && a.description === b.description && a.isActive === b.isActive
 }

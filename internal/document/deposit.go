@@ -32,7 +32,7 @@ type DepositInput struct {
 	// AuthorActorID, when set, links the document to its author
 	// (DOCUMENT_AUTHORED_BY_ACTOR).
 	AuthorActorID *uuid.UUID
-	// OperatorID is who deposits it ("portal:<actor id>"); it becomes
+	// OperatorID is who deposits it: an employee's id, or "portal:<actor id>"; it becomes
 	// created_by and the audit actor.
 	OperatorID string
 	// Metadata is secondary data of the document (e.g. {"origin": "PORTAL"}).
