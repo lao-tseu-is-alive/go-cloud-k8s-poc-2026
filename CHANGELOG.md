@@ -8,6 +8,17 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-24
+
+Letter templates, beyond the spec (GLD-118, GLD-119, GLD-120): a business user turns an existing
+Word letter into a template without a developer, and employees produce from a case a letter to
+finish in Word, or its PDF. The template is prepared in the browser, by a new role; the original
+layout stays untouched. The demo holds an invented one. Migration 0052 (run `goeland-server migrate`
+first when the server only verifies the schema); the PDF needs an optional Gotenberg server.
+The API only gains (`LetterTemplateService`). Two passes of the documentation drift audit.
+Known limits: the dates of a letter are always written in French, and no business user has tried the
+screens alone yet.
+
 ### Added
 
 - Letter templates (GLD-119, migration 0052): a holder of the new

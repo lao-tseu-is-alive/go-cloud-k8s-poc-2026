@@ -1,6 +1,6 @@
 # Goéland POC Roadmap
 
-Tracked version: **v0.37.0**.
+Tracked version: **v0.38.0**.
 
 This document is the source of truth for implementation order, scope and task
 state. How the built system relates to the spec (active: v2) lives in
@@ -28,12 +28,11 @@ Phases follow v2 §48; "v2 §N" cites
 
 ## Next action
 
-Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) and the release
-history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
-`core` (GLD-116, GLD-117) shipped in v0.37.0; document templates were evaluated in
-a separate trial repository (GLD-118) and are being built: the API (GLD-119) and the screens (GLD-120)
-and the demo template are done, to release in v0.38.0. The demo's background
-zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
+Released: v0.38.0 (2026-12-24). Every closed task (done `[x]` or dropped `[-]`) and the release
+history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The letter
+templates (GLD-118 to GLD-120) shipped in v0.38.0; next, their trial by a business user on the
+demo (GLD-121). The demo's background zones and streets (GLD-096) stay set aside.
+GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
 
@@ -63,50 +62,6 @@ zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open 
 Business users write administrative letters (notes, notices, decisions) from the data of a case and
 must create and change their templates without a developer. The expected outputs are an editable
 DOCX and a PDF. The spec does not cover this need.
-
-- [~] **GLD-118 — Document templates: evaluation**: find out whether an existing Word letter can be
-  filled from the data of a case without damaging it, its fields being placed with the mouse. The
-  trial lives in a separate, disposable repository, on invented data only; nothing is merged from
-  it. Chosen approach: the original DOCX stays the only source of the layout, and the PDF is
-  converted from the filled DOCX. Fallback if it fails: a web editor (TipTap) producing HTML then
-  PDF, which gives up the faithful DOCX. Step 1, without any interface: a field inside a sentence,
-  in a cell and in the header, plus one repeated table row, comparing DocxGo with direct XML edits
-  (a first try of DocxGo 2.16.0 lost explicit non-bold runs and broke the first page after a header
-  edit). Step 2, only if step 1 passes: the Vue screen to import, place fields, preview, save and
-  generate. Done when the results of the trial and the decision (build, build with limits, or
-  drop) are recorded in `requirements/IMPLEMENTATION_STATUS.md` §3 and, if built, the
-  implementation has its own `GLD` task covering rights, audit, template versions and storage.
-  Decided 2026-12-23: build a first version in Goéland (`IMPLEMENTATION_STATUS.md` §3l), as
-  GLD-119 then GLD-120. The trial by a business user without help and a second, different letter
-  were not done: they move to GLD-121.
-
-- [~] **GLD-119 — Document templates: engine, storage and generation** (after GLD-118): a new
-  domain above `casefile`, rewritten from the trial and not copied: targeted XML edits, fields as
-  Word content controls (`w:sdt`), one level of repeated table row. A template belongs to a case
-  type and has numbered, immutable versions; the original letter is kept in the blob store.
-  Templates are managed by a dedicated role, template manager, given by an administrator (decided
-  2026-12-23): neither administrators only nor every employee. The
-  field catalogue is defined by the server from typed data: case, requester, owner, manager, linked
-  things. Generating needs CONTRIBUTE on an open case, reads only what the caller may read, refuses
-  a missing required value by naming the field, and deposits the DOCX as a draft document linked to
-  the case, with the template version in its audit event. The PDF is converted on request from the
-  stored DOCX by Gotenberg, an optional service: without it, only the DOCX is offered. Uploads are
-  bounded, compressed and uncompressed. Limit: trees have no typed girth, work, opinion or
-  compensation in Goéland, so those columns of the felling letter stay to be completed in Word.
-  Built 2026-12-23 (migration 0052, `internal/lettertemplate`, `internal/platform/ooxml`), closed at
-  the next release.
-
-- [~] **GLD-120 — Document templates: screens and demo** (after GLD-119): prepare a template (import,
-  place fields with the mouse or the keyboard, repeated row, preview, new version, re-import after an
-  edit in Word) and "Produce a letter" on the case page. Required before release: example values left
-  as fixed text are reported and confirmed when saving (a repeated row would copy them to every
-  line, and a name could pass from one case to the next), and a field inserted against a word gets
-  its space; a field inserted then removed leaves its « [Label] » text as fixed text, to report too.
-  One invented template in the demo. Ships in v0.38.0 with GLD-119 (decided 2026-12-23: no release
-  before a template can be prepared without the API). Built 2026-12-23: « Produce a letter » on the
-  case page, the PDF download, the screens preparing a template and the reports above; built
-  2026-12-24: the invented template in the demo (Hugo, the cedar's case). Closed at the next release.
-  Limit: the dates of a letter are written in French whatever its language.
 
 - [ ] **GLD-121 — Document templates: trial by a business user** (after the release of GLD-120, on the
   demo): done when a business user makes a template without help, and a second letter, without a

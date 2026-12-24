@@ -52,7 +52,8 @@ v0.33.0; the mail sender apart, `goeland-notify` (GLD-112), in v0.34.0; the subs
 digests (GLD-111) in v0.35.0; the code layout (GLD-113 to GLD-115: `internal/` with enforced
 layers, `goeland-server notify`, a thin `cmd/goeland-server` over `internal/app`) in v0.36.0;
 the split of `core` (GLD-116, GLD-117: toolkits in `internal/platform`, `internal/rights`, a guard
-rank for `internal/aiaction` and `internal/casefile/guard`) in v0.37.0. Next: to be chosen.
+rank for `internal/aiaction` and `internal/casefile/guard`) in v0.37.0; the letter templates (GLD-118 to GLD-120)
+in v0.38.0. Next: to be chosen.
 
 ## Cross-cutting quality
 
@@ -1225,6 +1226,56 @@ without compatibility shims, and the changelog says why.
   subjects and audits (taking it out means splitting the service, an API break for little gain),
   and `EnsureLiveOrgUnitTx`, which `core`'s own governance (the owning unit) applies.
   Done 2026-12-17 (v0.37.0, with GLD-116): `core` went from 8,313 to 5,409 lines of production code.
+
+## Document templates (evaluation decided 2026-12-22)
+
+Business users write administrative letters (notes, notices, decisions) from the data of a case and
+must create and change their templates without a developer. The expected outputs are an editable
+DOCX and a PDF. The spec does not cover this need.
+
+- [x] **GLD-118 — Document templates: evaluation**: find out whether an existing Word letter can be
+  filled from the data of a case without damaging it, its fields being placed with the mouse. The
+  trial lives in a separate, disposable repository, on invented data only; nothing is merged from
+  it. Chosen approach: the original DOCX stays the only source of the layout, and the PDF is
+  converted from the filled DOCX. Fallback if it fails: a web editor (TipTap) producing HTML then
+  PDF, which gives up the faithful DOCX. Step 1, without any interface: a field inside a sentence,
+  in a cell and in the header, plus one repeated table row, comparing DocxGo with direct XML edits
+  (a first try of DocxGo 2.16.0 lost explicit non-bold runs and broke the first page after a header
+  edit). Step 2, only if step 1 passes: the Vue screen to import, place fields, preview, save and
+  generate. Done when the results of the trial and the decision (build, build with limits, or
+  drop) are recorded in `requirements/IMPLEMENTATION_STATUS.md` §3 and, if built, the
+  implementation has its own `GLD` task covering rights, audit, template versions and storage.
+  Decided 2026-12-23: build a first version in Goéland (`IMPLEMENTATION_STATUS.md` §3l), as
+  GLD-119 then GLD-120. The trial by a business user without help and a second, different letter
+  were not done: they move to GLD-121. Done 2026-12-23 (v0.38.0).
+
+- [x] **GLD-119 — Document templates: engine, storage and generation** (after GLD-118): a new
+  domain above `casefile`, rewritten from the trial and not copied: targeted XML edits, fields as
+  Word content controls (`w:sdt`), one level of repeated table row. A template belongs to a case
+  type and has numbered, immutable versions; the original letter is kept in the blob store.
+  Templates are managed by a dedicated role, template manager, given by an administrator (decided
+  2026-12-23): neither administrators only nor every employee. The
+  field catalogue is defined by the server from typed data: case, requester, owner, manager, linked
+  things. Generating needs CONTRIBUTE on an open case, reads only what the caller may read, refuses
+  a missing required value by naming the field, and deposits the DOCX as a draft document linked to
+  the case, with the template version in its audit event. The PDF is converted on request from the
+  stored DOCX by Gotenberg, an optional service: without it, only the DOCX is offered. Uploads are
+  bounded, compressed and uncompressed. Limit: trees have no typed girth, work, opinion or
+  compensation in Goéland, so those columns of the felling letter stay to be completed in Word.
+  Built 2026-12-23 (migration 0052, `internal/lettertemplate`, `internal/platform/ooxml`).
+  Done 2026-12-23 (v0.38.0).
+
+- [x] **GLD-120 — Document templates: screens and demo** (after GLD-119): prepare a template (import,
+  place fields with the mouse or the keyboard, repeated row, preview, new version, re-import after an
+  edit in Word) and "Produce a letter" on the case page. Required before release: example values left
+  as fixed text are reported and confirmed when saving (a repeated row would copy them to every
+  line, and a name could pass from one case to the next), and a field inserted against a word gets
+  its space; a field inserted then removed leaves its « [Label] » text as fixed text, to report too.
+  One invented template in the demo. Ships in v0.38.0 with GLD-119 (decided 2026-12-23: no release
+  before a template can be prepared without the API). Built 2026-12-23: « Produce a letter » on the
+  case page, the PDF download, the screens preparing a template and the reports above; built
+  2026-12-24: the invented template in the demo (Hugo, the cedar's case). Done 2026-12-24 (v0.38.0).
+  Limit: the dates of a letter are written in French whatever its language.
 
 ## UI remarks on the demo (2026-11-26)
 
