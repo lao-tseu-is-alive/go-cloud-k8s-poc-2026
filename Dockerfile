@@ -3,7 +3,7 @@
 # checkout (dist/ is git-ignored). Mirrors the `make front-build` step.
 # Base images are pinned by digest (GLD-059): a moved tag cannot change the build;
 # Dependabot proposes the updates and `make build-inputs-check` refuses a bare tag.
-FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS frontend
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS frontend
 WORKDIR /app/cmd/goeland-server/goeland-front
 # Install deps first (cached until the manifest/lockfile change).
 COPY cmd/goeland-server/goeland-front/package.json cmd/goeland-server/goeland-front/bun.lock ./
@@ -18,7 +18,7 @@ RUN bun run build-only
 # Mirrors the go build step from `make build`, without the test step (which needs a live DB).
 # The builder's Go version must be at least go.mod's (GOTOOLCHAIN=local in the
 # image refuses an older one); `make build-inputs-check` verifies it.
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 LABEL maintainer="cgil"
 # git: for module VCS metadata; ca-certificates: copied into the scratch runtime.
 RUN apk add --no-cache git ca-certificates
