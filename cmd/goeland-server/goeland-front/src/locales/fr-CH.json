@@ -859,7 +859,7 @@
       "david": { "role": "Gestionnaire d'archives — Archives communales", "hint": "Échéances de conservation et bordereaux" },
       "emma": { "role": "Agente — Énergie", "hint": "Préavis énergie et subvention confidentielle" },
       "felix": { "role": "Agent — Cohésion sociale", "hint": "Plainte suivie à plusieurs, sans la note de la police" },
-      "hugo": { "role": "Agent — Parcs et promenades", "hint": "Préavis sur le permis de construire" },
+      "hugo": { "role": "Agent et gestionnaire de modèles — Parcs et promenades", "hint": "Abattage d'arbres : modèle de lettre et lettre à produire" },
       "keller": { "role": "Citoyenne", "hint": "Son signalement d'un lampadaire éteint, traité et clos" },
       "tutu": { "role": "Citoyen", "hint": "Ses plaintes, et une demande de compléments à laquelle répondre" }
     }

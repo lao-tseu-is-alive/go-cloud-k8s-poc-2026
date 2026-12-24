@@ -6,9 +6,12 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/ooxml"
 )
 
 // TestTextsAreComplete checks that every language fills every text and names
@@ -187,5 +190,70 @@ func TestAssets(t *testing.T) {
 		if !bytes.Contains(readme, []byte("`"+e.Name()+"`")) {
 			t.Errorf("%s is not recorded in assets/README.md", e.Name())
 		}
+	}
+}
+
+// TestLetter checks the Word letter of the demo template in every language: a
+// readable document holding each line in order, the same fields everywhere, and
+// the row after the first one taken as an example.
+func TestLetter(t *testing.T) {
+	var want []string
+	for _, lang := range Languages() {
+		texts, err := textsFor(lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		letter := texts.Ongoing.Letter
+		docx, err := renderLetter(letter, texts.Footer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pkg, err := ooxml.Open(docx)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		outline, err := pkg.Outline(ooxml.DocumentPart)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		if len(outline.Rows) != 1+len(letter.Rows) || len(outline.SampleRows(1)) != len(letter.Rows)-1 {
+			t.Errorf("%s: %d table rows, examples %v", lang, len(outline.Rows), outline.SampleRows(1))
+		}
+		written := slices.Collect(func(yield func(string) bool) {
+			for _, p := range outline.Paragraphs {
+				if p.Text != "" && !yield(p.Text) {
+					return
+				}
+			}
+		})
+		var fields, lines []string
+		for _, line := range letter.lines() {
+			text, spans := letterLine(line)
+			lines = append(lines, text)
+			if strings.ContainsAny(text, "{|}") {
+				t.Errorf("%s: a field is badly written in %q", lang, line)
+			}
+			for _, s := range spans {
+				fields = append(fields, s.field)
+			}
+		}
+		if !slices.Equal(written, lines) {
+			t.Errorf("%s: the document holds %q, want %q", lang, written, lines)
+		}
+		if want == nil {
+			want = fields
+		}
+		if len(fields) == 0 || !slices.Equal(fields, want) {
+			t.Errorf("%s: fields %v, want %v", lang, fields, want)
+		}
+	}
+}
+
+// TestLetterLine checks the positions of the fields, which count characters.
+func TestLetterLine(t *testing.T) {
+	text, spans := letterLine("Référence : {case.reference|é1} / {letter.date|1er mars}")
+	want := []letterSpan{{"case.reference", 12, 14}, {"letter.date", 17, 25}}
+	if text != "Référence : é1 / 1er mars" || !slices.Equal(spans, want) {
+		t.Errorf("%q %v", text, spans)
 	}
 }

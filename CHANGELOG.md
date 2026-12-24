@@ -23,6 +23,8 @@ change bumps the **minor** version and features/fixes bump the **patch** version
   invented values (ordinary or long, `PreviewLetter`), save versions, edit the letter in Word and
   upload it again with its fields. The values left as fixed text are listed and rereading is
   confirmed when saving; a field inserted against a word gets its space.
+- The demo holds an invented letter template (GLD-120), in the three languages: Hugo is its template
+  manager and the letter can be produced on the case of the cedar, which now concerns two trees.
 - `AccessSource.ACCESS_SOURCE_REQUESTER` (API, additive): the access log showed a citizen's reads on
   the portal, recorded with the source REQUESTER since GLD-086, as `ACCESS_SOURCE_UNSPECIFIED`,
   the proto having no value for it; the SPA labels it in the three languages.

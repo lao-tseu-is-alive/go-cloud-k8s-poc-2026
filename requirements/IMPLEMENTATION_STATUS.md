@@ -139,8 +139,9 @@ These are deliberate betterments beyond the spec — keep them:
   notifications by role stay immediate. Beyond the spec.
 - 🚀 **Letter templates made by business users (GLD-119, API 2026-12-23)**: an existing Word letter
   becomes a template without a developer and stays editable in Word; the letters are drafts filled
-  with the case's typed data, the PDF optional. Beyond the spec, asked by the user; The screens
-  (GLD-120) prepare a template and produce a letter; the trial by a business user is GLD-121.
+  with the case's typed data, the PDF optional. Beyond the spec, asked by the user. The screens
+  (GLD-120) prepare a template and produce a letter, and the demo holds an invented one; the trial by
+  a business user is GLD-121. The dates of a letter are written in French whatever its language.
 - 🚀 **List filters by period and creator (GLD-074)**: the results page shows each kind's full list
   with its filters in tabs; every list filters on creation day and creator, cases on opening day,
   documents on official date, and the filters live in the URL (shareable, back button). Asked by the

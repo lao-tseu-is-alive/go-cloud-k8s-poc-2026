@@ -81,11 +81,12 @@ func (r *run) at(stamp string) {
 	}
 }
 
-// person creates a person actor.
-func (r *run) person(user string, salutation v1.Salutation, first, last, email string) string {
+// person creates a person actor, with its postal addresses if any.
+func (r *run) person(user string, salutation v1.Salutation, first, last, email string, addresses ...*v1.ActorAddress) string {
 	req := &v1.CreateActorRequest{
 		ActorKind:      v1.ActorKind_ACTOR_KIND_PERSON,
 		Specialization: &v1.CreateActorRequest_Person{Person: &v1.PersonDetails{Salutation: salutation, FirstName: first, LastName: last}},
+		Addresses:      addresses,
 	}
 	if email != "" {
 		req.Contacts = []*v1.ActorContact{{ContactType: v1.ContactType_CONTACT_TYPE_EMAIL, Value: email, IsPrimary: true}}

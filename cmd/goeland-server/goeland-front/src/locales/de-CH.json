@@ -859,7 +859,7 @@
       "david": { "role": "Archivverantwortlicher — Gemeindearchiv", "hint": "Aufbewahrungsfristen und Ablieferungsverzeichnisse" },
       "emma": { "role": "Sachbearbeiterin — Energie", "hint": "Stellungnahme Energie und vertraulicher Beitrag" },
       "felix": { "role": "Sachbearbeiter — Soziales", "hint": "Gemeinsam bearbeitete Beschwerde, ohne die Notiz der Polizei" },
-      "hugo": { "role": "Sachbearbeiter — Parkanlagen", "hint": "Stellungnahme zur Baubewilligung" },
+      "hugo": { "role": "Sachbearbeiter und Vorlagenverwalter — Parkanlagen", "hint": "Baumfällung: Briefvorlage und zu erstellender Brief" },
       "keller": { "role": "Bürgerin", "hint": "Ihre Meldung einer erloschenen Strassenlaterne, bearbeitet und abgeschlossen" },
       "tutu": { "role": "Bürger", "hint": "Seine Beschwerden und eine Ergänzungsanfrage, die zu beantworten ist" }
     }

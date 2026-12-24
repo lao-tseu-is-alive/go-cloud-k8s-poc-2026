@@ -94,6 +94,7 @@ func (r *run) salubrityCommission(complaint string) {
 // ongoing writes §4.8 to §4.12; cafe and tutu are actors of the earlier stories.
 func (r *run) ongoing(cafe, tutu string) {
 	r.permitWatcher()
+	r.letterTemplate()
 	r.chalet()
 	r.cedar()
 	r.terrace(cafe)
@@ -181,12 +182,15 @@ func (r *run) follow(user, caseID string) {
 }
 
 // cedar is the tree felling request (§4.9): Hugo's site visit in progress,
-// a call-back waiting in the parks unit.
+// a call-back waiting in the parks unit. Mme Rey has an address and the case
+// two trees, so the letter of letterTemplate can be produced on it.
 func (r *run) cedar() {
 	t := r.t.Ongoing.Cedar
 	r.daysAgo(6, "08:30")
-	resident := r.person(userHugo, madame, "Isabelle", "Rey", "isabelle.rey@example.ch")
-	tree := r.thing(userHugo, &v1.CreateThingRequest{ThingTypeCode: "TREE", Name: t.TreeName, GeometryGeojson: r.placeOf("roseraie-cedar", "TREE")})
+	resident := r.person(userHugo, madame, "Isabelle", "Rey", "isabelle.rey@example.ch", &v1.ActorAddress{
+		AddressType: v1.AddressType_ADDRESS_TYPE_RESIDENCE, IsPrincipal: true, Street: "Chemin des Rosiers", HouseNumber: "8", PostalCode: "1000", Locality: "Goéland-sur-Lac",
+	})
+	tree := r.thing(userHugo, &v1.CreateThingRequest{ThingTypeCode: "TREE", Name: t.TreeName, Description: t.TreeDescription, GeometryGeojson: r.placeOf("roseraie-cedar", "TREE")})
 	c := r.newCase(userHugo, caseTreeFelling, r.year()+"-000012", t.CaseTitle, t.CaseDescription, unitParks, 0)
 	r.link(userHugo, c, resident, "CASE_HAS_ACTOR_REQUESTER")
 	r.link(userHugo, c, tree, "CASE_CONCERNS_THING")
@@ -199,6 +203,9 @@ func (r *run) cedar() {
 	r.openCase(userHugo, c)
 	r.openThing(userHugo, tree)
 	r.start(userHugo, visit)
+	// On his way he notices the pine next to it: a second tree to check.
+	pine := r.thing(userHugo, &v1.CreateThingRequest{ThingTypeCode: "TREE", Name: t.PineName, Description: t.PineDescription, GeometryGeojson: r.placeOf("roseraie-pine", "TREE")})
+	r.link(userHugo, c, pine, "CASE_CONCERNS_THING")
 }
 
 // terrace is the café terrace (§4.10): Chloé's check open, the lighting

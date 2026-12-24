@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/demodata"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/notification"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/envconf"
+	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/ooxml"
 	"github.com/lao-tseu-is-alive/go-cloud-k8s-poc-2026/internal/platform/outbox"
 )
 
@@ -140,6 +142,7 @@ func checkDemoMode(t *testing.T, cfg serverConfig, lang, ownerDSN string) {
 	checkDemoCitizens(t, e, srv, list(config.body, "demo", "citizens"))
 	checkStoryRights(t, e, srv, ownerDSN)
 	checkMCP(t, srv, ownerDSN)
+	checkLetterStory(t, e, srv, ownerDSN)
 }
 
 // checkDemoCitizens checks the citizens of the portal (GLD-086): /config lists
@@ -308,6 +311,87 @@ func checkStoryRights(t *testing.T, e *e2e, srv *httptest.Server, ownerDSN strin
 	if !slices.Contains(refs, "2025-000031") || slices.Contains(refs, "2025-000009") {
 		t.Errorf("Bruno's dashboard lists the permit, never the subsidy: %v", refs)
 	}
+}
+
+// checkLetterStory checks the letter template of the demo (§4.9, GLD-120):
+// Hugo alone prepares templates, and the letter he produces on the cedar's
+// case is complete, both trees listed and the invented values gone.
+func checkLetterStory(t *testing.T, e *e2e, srv *httptest.Server, ownerDSN string) {
+	t.Helper()
+	pool, err := pgxpool.New(t.Context(), ownerDSN)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer pool.Close()
+	var cedar string
+	if err := pool.QueryRow(t.Context(), `SELECT id::text FROM subject_ref WHERE business_ref_namespace = 'ABA' AND business_ref LIKE '%-000012'`).Scan(&cedar); err != nil {
+		t.Fatalf("the cedar's case: %v", err)
+	}
+	hugo := demodata.PublicToken("hugo")
+	templates := list(e.call(srv, hugo, "GET", "/api/letter-templates?caseTypeCode=TREE_FELLING", nil).body, "templates")
+	if len(templates) != 1 || len(list(templates[0], "currentVersion", "fieldCodes")) < 10 {
+		t.Fatalf("the letter template of the tree felling cases: %v", templates)
+	}
+	id := str(templates[0], "id")
+	if r := e.call(srv, hugo, "POST", "/api/letter-outlines", map[string]any{"templateId": id}); r.status != 200 {
+		t.Errorf("Hugo opens his template: HTTP %d %v", r.status, r.body)
+	}
+	e.expect(e.call(srv, demodata.PublicToken("bruno"), "POST", "/api/letter-outlines", map[string]any{"templateId": id}), codePermissionDenied, "Bruno is no template manager")
+	letter := e.call(srv, hugo, "POST", "/api/cases/"+cedar+"/letters", map[string]any{"templateId": id})
+	if letter.status != 200 || len(list(letter.body, "notices")) != 0 {
+		t.Fatalf("produce the letter: HTTP %d %v", letter.status, letter.body)
+	}
+	text := letterTextOf(t, srv, hugo, str(letter.body, "document", "subjectRef", "id"))
+	var trees []string
+	rows, err := pool.Query(t.Context(), `SELECT t.name FROM subject_relationship r JOIN thing t ON t.id = r.target_subject_id WHERE r.source_subject_id = $1`, cedar)
+	if err == nil {
+		trees, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if err != nil || len(trees) != 2 {
+		t.Fatalf("the trees of the case: %v (%v)", trees, err)
+	}
+	for _, want := range append(trees, "Isabelle Rey", "Chemin des Rosiers 8", "1000 Goéland-sur-Lac", "Hugo Delessert") {
+		if !strings.Contains(text, want) {
+			t.Errorf("the letter lacks %q: %s", want, text)
+		}
+	}
+	for _, invented := range []string{"Exemple", "Fictif", "2030", "fontaine", "fountain", "Brunnen"} {
+		if strings.Contains(text, invented) {
+			t.Errorf("the letter still holds the invented %q: %s", invented, text)
+		}
+	}
+}
+
+// letterTextOf downloads a Word document and returns its text, a paragraph a line.
+func letterTextOf(t *testing.T, srv *httptest.Server, token, documentID string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/documents/"+documentID+"/content", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	docx, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, err := ooxml.Open(docx)
+	if err != nil {
+		t.Fatalf("the letter of document %q (HTTP %d): %v", documentID, resp.StatusCode, err)
+	}
+	outline, err := pkg.Outline(ooxml.DocumentPart)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text strings.Builder
+	for _, p := range outline.Paragraphs {
+		text.WriteString(p.Text + "\n")
+	}
+	return text.String()
 }
 
 // checkStoryDates checks the re-dated history: each case opens and closes on

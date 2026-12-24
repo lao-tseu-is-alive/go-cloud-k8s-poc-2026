@@ -32,7 +32,7 @@ Released: v0.37.0 (2026-12-17). Every closed task (done `[x]` or dropped `[-]`) 
 history are in the [archive](ROADMAP_ARCHIVE.md); this page keeps the work ahead. The split of
 `core` (GLD-116, GLD-117) shipped in v0.37.0; document templates were evaluated in
 a separate trial repository (GLD-118) and are being built: the API (GLD-119) and the screens (GLD-120)
-are done, the demo template follows. The demo's background
+and the demo template are done, to release in v0.38.0. The demo's background
 zones and streets (GLD-096) stay set aside. GLD-009 (frontend tests) stays open as a standing task.
 
 ## Cross-cutting quality
@@ -104,8 +104,9 @@ DOCX and a PDF. The spec does not cover this need.
   its space; a field inserted then removed leaves its « [Label] » text as fixed text, to report too.
   One invented template in the demo. Ships in v0.38.0 with GLD-119 (decided 2026-12-23: no release
   before a template can be prepared without the API). Built 2026-12-23: « Produce a letter » on the
-  case page, the PDF download, the screens preparing a template and the reports above; next, the
-  invented template in the demo.
+  case page, the PDF download, the screens preparing a template and the reports above; built
+  2026-12-24: the invented template in the demo (Hugo, the cedar's case). Closed at the next release.
+  Limit: the dates of a letter are written in French whatever its language.
 
 - [ ] **GLD-121 — Document templates: trial by a business user** (after the release of GLD-120, on the
   demo): done when a business user makes a template without help, and a second letter, without a

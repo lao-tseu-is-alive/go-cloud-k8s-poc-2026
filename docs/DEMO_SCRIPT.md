@@ -113,7 +113,7 @@ entry to the Chalet des Pins and Emma's does. Both find their settings in « Mes
 | David | records manager | Archives communales | disposal (§4.5) |
 | Emma | agent | Énergie | confidential subsidy (§4.4) |
 | Félix | agent | Cohésion sociale | complaint (§4.3); does not see the police note |
-| Hugo | agent | Parcs et promenades | answers the circulation of §4.1 |
+| Hugo | agent and template manager | Parcs et promenades | answers the circulation of §4.1; prepared the letter template of §4.9 |
 
 ### Demo citizens (GLD-086)
 
@@ -239,11 +239,22 @@ The stories above are closed; these cases are still open, dated from the day the
 | § | Case | Tasks (and what they show) |
 | --- | --- | --- |
 | 4.8 | Permit « Chalet des Pins » (Bruno, OPC D-year-000087), filed D-21 | file check **done** (D-20); circulation for opinions (D-14, due D-2): Voirie **answered** (Chloé, D-10), Parcs **overdue** (unit task), Énergie **in progress** (Emma started it on D-1); Bruno's « prepare the decision » **open**, due D+14 |
-| 4.9 | Felling of a diseased cedar, Roseraie park (Hugo, ABA), reported D-6 | site visit **in progress** for Hugo (due D+1); call-back assigned to the **Parcs unit**, nobody named (due D+5) |
+| 4.9 | Felling of a diseased cedar, Roseraie park (Hugo, ABA), reported D-6; a pine noticed next to it on D-2, so two trees | site visit **in progress** for Hugo (due D+1); call-back assigned to the **Parcs unit**, nobody named (due D+5) |
 | 4.10 | Summer terrace of the Café du Lac (Chloé, ODP), D-3 | file check **open** (D+4); lighting check **reassigned** to the street lighting unit (D-1, Chloé away), history kept |
 | 4.11 | M. Tutu's request for a bench (Félix, PLA), D-8 | « call M. Tutu back » **due today**; a duplicate order **cancelled** (D-5); the site visit **done** (D-4) then **reopened** (D-2); a « Demande de compléments » on the bench's place **shared with M. Tutu** (D-2), unanswered |
 | 4.12 | New confidential subsidy, rue du Midi 7 (Emma, SUB, level 2), D-2 | file check **open** (D+5); the group « Cellule énergie et urbanisme » (Bruno, Emma) may **read** it, so Bruno, refused the subsidy of §4.4, opens this one (D-1) |
 | 4.13 | « Grille d'égout descellée — chemin des Écoliers », filed online by M. Tutu (SIG, reference allocated), D-1 at 19:20 | « Prendre en charge la demande » **open** for the **Voirie unit** (origin PORTAL), so M. Tutu may still withdraw it; the case shows « Déposée en ligne » and the acknowledgement |
+
+**Letter template (§4.9, GLD-120):** on D-20 Hugo made the template « Annonce d'un contrôle d'arbres »
+of the felling cases from a Word letter, invented like the rest and written by the generator
+(`internal/demodata/letter.go`): recipient, date, subject, reference and signature are fields, the
+tree row is repeated, and its second row is an example removed from the letters. On the cedar's
+case, « Produire une lettre » lists both trees and has every value it needs (Mme Rey has an
+address); no letter is produced beforehand, the visitor does it. The background persons (§5) have no
+address: on an open felling case of the background the letter is refused, naming what is missing.
+Whatever the language of the demo, the date of a letter is written in French, the only form the
+server knows. The PDF needs `GOELAND_GOTENBERG_URL`
+([PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) §12).
 
 **Online counter (§4.13):** « Signaler un problème sur la voie publique » (the citizen report type,
 Voirie) and « Autre demande » (the generic request, Greffe) are open to the portal, each with its
@@ -289,6 +300,9 @@ and year, above the stories'. The profile `small` keeps the heroes only, for the
    (unit Voirie), the case « Déposée en ligne ».
 8. As Bruno: add a document to the Chalet des Pins (§4.8) and open a new building permit; as Emma,
    then Hugo, the bell and « Mes abonnements » (§3, subscribers); as any agent, « Suivre » on a case.
+9. As Hugo: the cedar (§4.9), « Produire une lettre », the draft opened in Word; then « Modèles de
+   lettres », the same template: its fields, its repeated row, its preview; to make another one, import
+   any Word letter **without real personal data**.
 
 ## 7. Generating the demo
 
@@ -350,7 +364,7 @@ can never be served this way.
 | David Perret | 4 | records manager, Archives communales |
 | Emma Jaquet | 5 | agent, Énergie |
 | Félix Morel | 6 | agent, Cohésion sociale |
-| Hugo Delessert | 7 | agent, Parcs et promenades |
+| Hugo Delessert | 7 | agent and template manager, Parcs et promenades |
 
 The server applies pending migrations at startup, as locally: a newer POC updates the schema of
 the demo database, never its data.

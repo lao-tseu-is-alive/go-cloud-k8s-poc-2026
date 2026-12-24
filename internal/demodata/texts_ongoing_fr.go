@@ -27,6 +27,9 @@ var ongoingFR = ongoingText{
 		CaseTitle:       "Abattage d'un cèdre malade, parc de la Roseraie",
 		CaseDescription: "Une riveraine signale un cèdre dépérissant dont des branches tombent sur le chemin du parc.",
 		TreeName:        "Cèdre du parc de la Roseraie",
+		TreeDescription: "Branches mortes, cime dégarnie, une branche tombée sur le chemin.",
+		PineName:        "Pin noir de la place de jeux",
+		PineDescription: "Tronc incliné, écorce fissurée à la base.",
 		Letter: docText{Title: "Courriel de Mme Isabelle Rey — cèdre du parc de la Roseraie", Lines: []string{
 			"Madame, Monsieur,",
 			"Le grand cèdre près de l'entrée du parc perd des branches depuis l'automne.",
@@ -36,6 +39,31 @@ var ongoingFR = ongoingText{
 		Received:     entryText{Title: "Signalement reçu", Body: "Courriel de Mme Rey : branches tombées près de la place de jeux."},
 		VisitTask:    "Contrôler l'état sanitaire du cèdre sur place",
 		CallbackTask: "Rappeler Mme Rey pour l'informer de la suite",
+	},
+	Letter: letterText{
+		Name:        "Annonce d'un contrôle d'arbres",
+		Description: "Répond à la personne qui signale un arbre : les arbres contrôlés et la suite de la procédure.",
+		Sender:      []string{"Commune de Goéland-sur-Lac", "{manager.name|Service des arbres}"},
+		Recipient:   []string{"{requester.name|Camille Exemple}", "{requester.street|Rue des Exemples 1}", "{requester.locality|1000 Goéland-sur-Lac}"},
+		Subject: []string{
+			"Goéland-sur-Lac, le {letter.date|15 mars 2030}",
+			"{case.title|Abattage d'un tilleul, place du Marché}",
+			"Notre référence : ABA {case.reference|2030-000001}",
+		},
+		Opening: []string{
+			"Madame, Monsieur,",
+			"Nous vous remercions de votre signalement. Notre service contrôle sur place l'état des arbres suivants :",
+		},
+		Columns: []string{"N°", "Arbre", "Observations"},
+		Rows: [][]string{
+			{"{trees[].number|1}", "{trees[].name|Tilleul de la place du Marché}", "{trees[].description|Feuillage clairsemé}"},
+			{"2", "Érable de la fontaine", "Branche fendue"},
+		},
+		Closing: []string{
+			"Si un abattage est nécessaire, il fera l'objet d'une autorisation et un nouvel arbre sera planté. Nous vous tiendrons au courant du résultat du contrôle.",
+			"Nous vous adressons, Madame, Monsieur, nos salutations distinguées.",
+		},
+		Signature: []string{"{letter.author|Dominique Fictif}", "{manager.name|Service des arbres}"},
 	},
 	Terrace: terraceText{
 		CaseTitle:       "Terrasse estivale du Café du Lac",

@@ -27,6 +27,9 @@ var ongoingEN = ongoingText{
 		CaseTitle:       "Felling of a diseased cedar, Roseraie park",
 		CaseDescription: "A resident reports a declining cedar whose branches fall on the park path.",
 		TreeName:        "Cedar of the Roseraie park",
+		TreeDescription: "Dead branches, bare crown, one branch fallen on the path.",
+		PineName:        "Black pine of the playground",
+		PineDescription: "Leaning trunk, bark split at the base.",
 		Letter: docText{Title: "E-mail from Ms Isabelle Rey — cedar of the Roseraie park", Lines: []string{
 			"Dear Sir or Madam,",
 			"The big cedar near the park entrance has been losing branches since the autumn.",
@@ -36,6 +39,31 @@ var ongoingEN = ongoingText{
 		Received:     entryText{Title: "Report received", Body: "E-mail from Ms Rey: branches fallen near the playground."},
 		VisitTask:    "Check the health of the cedar on site",
 		CallbackTask: "Call Ms Rey back about what comes next",
+	},
+	Letter: letterText{
+		Name:        "Notice of a tree inspection",
+		Description: "Answers the person who reported a tree: the trees inspected and what happens next.",
+		Sender:      []string{"Municipality of Goéland-sur-Lac", "{manager.name|Tree service}"},
+		Recipient:   []string{"{requester.name|Camille Exemple}", "{requester.street|Rue des Exemples 1}", "{requester.locality|1000 Goéland-sur-Lac}"},
+		Subject: []string{
+			"Goéland-sur-Lac, {letter.date|15 March 2030}",
+			"{case.title|Felling of a lime tree, place du Marché}",
+			"Our reference: ABA {case.reference|2030-000001}",
+		},
+		Opening: []string{
+			"Dear Sir or Madam,",
+			"Thank you for your report. Our service is inspecting the following trees on site:",
+		},
+		Columns: []string{"No.", "Tree", "Observations"},
+		Rows: [][]string{
+			{"{trees[].number|1}", "{trees[].name|Lime tree of place du Marché}", "{trees[].description|Sparse foliage}"},
+			{"2", "Maple by the fountain", "Split branch"},
+		},
+		Closing: []string{
+			"If a tree has to be felled, an authorization will be issued and a new tree planted. We will let you know the result of the inspection.",
+			"Yours faithfully,",
+		},
+		Signature: []string{"{letter.author|Dominique Fictif}", "{manager.name|Tree service}"},
 	},
 	Terrace: terraceText{
 		CaseTitle:       "Summer terrace of the Café du Lac",

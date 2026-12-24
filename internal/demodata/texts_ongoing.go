@@ -9,6 +9,8 @@ type ongoingText struct {
 	Chalet chaletText
 	// Cedar is the tree felling request (§4.9).
 	Cedar cedarText
+	// Letter is the letter template of the tree felling cases (§4.9).
+	Letter letterText
 	// Terrace is the café terrace on the public domain (§4.10).
 	Terrace terraceText
 	// Bench is M. Tutu's request for a bench (§4.11).
@@ -67,6 +69,12 @@ type cedarText struct {
 	CaseDescription string
 	// TreeName is the name of the tree.
 	TreeName string
+	// TreeDescription is what was seen on it.
+	TreeDescription string
+	// PineName is the name of the second tree, noticed on site.
+	PineName string
+	// PineDescription is what was seen on it.
+	PineDescription string
 	// Letter is the resident's request.
 	Letter docText
 	// Received is the timeline entry of the request.

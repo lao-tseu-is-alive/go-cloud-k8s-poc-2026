@@ -27,6 +27,9 @@ var ongoingDE = ongoingText{
 		CaseTitle:       "Fällung einer kranken Zeder, Parc de la Roseraie",
 		CaseDescription: "Eine Anwohnerin meldet eine absterbende Zeder, deren Äste auf den Parkweg fallen.",
 		TreeName:        "Zeder im Parc de la Roseraie",
+		TreeDescription: "Tote Äste, kahle Krone, ein Ast auf den Weg gefallen.",
+		PineName:        "Schwarzkiefer beim Spielplatz",
+		PineDescription: "Schräger Stamm, Rinde am Fuss gerissen.",
 		Letter: docText{Title: "E-Mail von Frau Isabelle Rey — Zeder im Parc de la Roseraie", Lines: []string{
 			"Sehr geehrte Damen und Herren",
 			"Die grosse Zeder beim Parkeingang verliert seit dem Herbst Äste.",
@@ -36,6 +39,31 @@ var ongoingDE = ongoingText{
 		Received:     entryText{Title: "Meldung eingegangen", Body: "E-Mail von Frau Rey: Äste neben dem Spielplatz heruntergefallen."},
 		VisitTask:    "Gesundheitszustand der Zeder vor Ort prüfen",
 		CallbackTask: "Frau Rey zurückrufen und über das weitere Vorgehen informieren",
+	},
+	Letter: letterText{
+		Name:        "Ankündigung einer Baumkontrolle",
+		Description: "Antwortet der Person, die einen Baum gemeldet hat: die kontrollierten Bäume und das weitere Vorgehen.",
+		Sender:      []string{"Gemeinde Goéland-sur-Lac", "{manager.name|Baumpflege}"},
+		Recipient:   []string{"{requester.name|Camille Exemple}", "{requester.street|Rue des Exemples 1}", "{requester.locality|1000 Goéland-sur-Lac}"},
+		Subject: []string{
+			"Goéland-sur-Lac, {letter.date|15. März 2030}",
+			"{case.title|Fällung einer Linde, place du Marché}",
+			"Unsere Referenz: ABA {case.reference|2030-000001}",
+		},
+		Opening: []string{
+			"Sehr geehrte Damen und Herren",
+			"Wir danken Ihnen für Ihre Meldung. Unser Dienst kontrolliert den Zustand der folgenden Bäume vor Ort:",
+		},
+		Columns: []string{"Nr.", "Baum", "Beobachtungen"},
+		Rows: [][]string{
+			{"{trees[].number|1}", "{trees[].name|Linde der place du Marché}", "{trees[].description|Lichtes Laub}"},
+			{"2", "Ahorn beim Brunnen", "Gespaltener Ast"},
+		},
+		Closing: []string{
+			"Falls ein Baum gefällt werden muss, wird eine Bewilligung erteilt und ein neuer Baum gepflanzt. Wir informieren Sie über das Ergebnis der Kontrolle.",
+			"Freundliche Grüsse",
+		},
+		Signature: []string{"{letter.author|Dominique Fictif}", "{manager.name|Baumpflege}"},
 	},
 	Terrace: terraceText{
 		CaseTitle:       "Sommerterrasse des Café du Lac",

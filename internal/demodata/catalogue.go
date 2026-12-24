@@ -154,7 +154,7 @@ var documentTypes = []documentType{
 }
 
 // setupUsers records every demo user (Alice first, bootstrapped as
-// administrator) and makes David a records manager.
+// administrator), makes David a records manager and Hugo a template manager.
 func (r *run) setupUsers() {
 	for _, u := range demoUsers {
 		r.users[u.Key] = call(r, u.Key, "record user", r.c.core.GetCurrentUser, &v1.GetCurrentUserRequest{}).GetUser()
@@ -163,9 +163,11 @@ func (r *run) setupUsers() {
 		r.err = errNotAdmin
 		return
 	}
-	call(r, userAlice, "grant records manager", r.c.core.GrantUserRole, &v1.GrantUserRoleRequest{
-		UserId: r.users[userDavid].GetId(), RoleCode: "RECORDS_MANAGER", Reason: r.t.Reason,
-	})
+	for _, grant := range []struct{ user, role string }{{userDavid, "RECORDS_MANAGER"}, {userHugo, "TEMPLATE_MANAGER"}} {
+		call(r, userAlice, "grant "+grant.role, r.c.core.GrantUserRole, &v1.GrantUserRoleRequest{
+			UserId: r.users[grant.user].GetId(), RoleCode: grant.role, Reason: r.t.Reason,
+		})
+	}
 }
 
 // setupOrgChart creates the org units, the memberships of the demo users and

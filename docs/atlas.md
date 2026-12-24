@@ -713,6 +713,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/demodata/heroes.go` — The hero cases building permit (§4.1), opposition (§4.2) and citizen report (§4.6) of docs/DEMO_SCRIPT.md; fictional register identifiers, story enum shorthands.
 - `internal/demodata/ongoing.go` — The work in progress on the generation day (§4.8 to §4.12, GLD-092): relative story times and deadlines, tasks in every state, the demo subscribers (GLD-111), the demo security groups and their grants, the English relabelling of the seeded catalogues.
 - `internal/demodata/heroes_more.go` — The hero cases §4.3 (recurring complaint, reopened, restricted police note), §4.4 (confidential subsidy) and §4.5 (two sign cases due for disposal, one under a legal hold).
+- `internal/demodata/letter.go` — The letter template of the demo (GLD-120, §4.9): an invented Word letter written from the texts, its fields found in the outline and saved through the API as Hugo.
 - `internal/demodata/places.go` — Embeds `geodata/things.geojson` and the photographs; converts the WGS84 geometries to LV95 (swisstopo approximate formulas) and checks their type and extent.
 - `internal/demodata/assets/README.md` — Provenance of the demo photographs: AI-generated, how they were reduced, the prompt of each.
 - `internal/demodata/assets/complaint-litter-entrance.jpg` — AI-generated photograph: litter at a building entrance (§4.3 complaint).
@@ -740,7 +741,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/demodata/seeded_en.go` — English labels of the catalogues the migrations seed in French (task, org unit, thing and relationship types).
 - `internal/demodata/seeded_de.go` — German labels of the catalogues the migrations seed in French.
 - `internal/demodata/texts_fr.go` — French texts of the demo (default language).
-- `internal/demodata/demodata_test.go` — Unit tests: every language complete, PDF structure and encoding, places and their conversion, photographs and their provenance, demo user tokens.
+- `internal/demodata/demodata_test.go` — Unit tests: every language complete, PDF structure and encoding, places and their conversion, photographs and their provenance, demo user tokens, the Word letter and its fields.
 
 ## Integration tests (`internal/integration`)
 

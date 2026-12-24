@@ -37,6 +37,14 @@ dated in the past, does not flood anyone. Two demo users have subscriptions (GLD
 follows the new building permits and Emma the Chalet des Pins ([DEMO_SCRIPT.md](DEMO_SCRIPT.md) §3);
 any visitor may follow a case (« Suivre ») or a type in « Mes abonnements », for the demo user only.
 
+## Letter templates in the demo
+
+Hugo is the template manager: his template answers the persons who report a tree, and its letter is
+ready to be produced on the cedar's case ([DEMO_SCRIPT.md](DEMO_SCRIPT.md) §4.9). The letters come as
+Word documents; the PDF appears only when `GOELAND_GOTENBERG_URL` is set. On a public demo any
+visitor may be Hugo, so Gotenberg would open files sent by strangers: leave it unset there, or give
+that Gotenberg no network and bounded memory ([PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) §12).
+
 ## Working in the demo with an AI agent (MCP)
 
 A demo served with `GOELAND_MCP_ENABLED=true` lets an AI agent work in it as one demo user, through

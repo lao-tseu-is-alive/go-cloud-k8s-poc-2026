@@ -28,7 +28,7 @@ const (
 	userDavid = "david" // records manager, Archives communales
 	userEmma  = "emma"  // agent, Énergie
 	userFelix = "felix" // agent, Cohésion sociale
-	userHugo  = "hugo"  // agent, Parcs et promenades
+	userHugo  = "hugo"  // agent and template manager, Parcs et promenades
 )
 
 // DemoUser is a demo user: its fixed application user id (as the auth
@@ -207,6 +207,7 @@ type Clients struct {
 	portalStaff  goelandv1connect.PortalStaffServiceClient
 	portal       goelandv1connect.PortalServiceClient
 	notification goelandv1connect.NotificationServiceClient
+	letters      goelandv1connect.LetterTemplateServiceClient
 
 	session *Session
 	http    *http.Client
@@ -242,6 +243,7 @@ func (s *Session) NewClients(httpClient *http.Client, baseURL string) *Clients {
 		portalStaff:  goelandv1connect.NewPortalStaffServiceClient(httpClient, baseURL, opt),
 		portal:       goelandv1connect.NewPortalServiceClient(httpClient, baseURL, opt),
 		notification: goelandv1connect.NewNotificationServiceClient(httpClient, baseURL, opt),
+		letters:      goelandv1connect.NewLetterTemplateServiceClient(httpClient, baseURL, opt),
 		session:      s,
 		http:         httpClient,
 		baseURL:      baseURL,
