@@ -8,6 +8,15 @@ change bumps the **minor** version and features/fixes bump the **patch** version
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies (Dependabot #34 to #37): Bun 1.5.0 for the frontend build stage, vue 3.5.48,
+  vue-i18n 11.5.2 (security fix of the locale fallback), vue-router 5.7.6, vuetify 4.4.1, pinia
+  4.1.1, vite 8.4.4, vue-tsc 3.4.3, sass-embedded 2.2.0, `softprops/action-gh-release` 3.1.0.
+- Development tools of the SPA, never shipped: `cross-spawn`, `minimatch`, `postcss-selector-parser`
+  and `semver` updated for the advisories of `bun audit`. Two moderate ones remain on `minimatch`
+  10, which `typescript-eslint` still requires.
+
 ## [0.38.0] - 2026-12-24
 
 Letter templates, beyond the spec (GLD-118, GLD-119, GLD-120): a business user turns an existing
