@@ -78,6 +78,8 @@ export const useAuthStore = defineStore('auth', () => {
     citizen.value?.displayName || me.value?.displayName || user.value?.name || user.value?.email || me.value?.email || '')
   const isAdmin = computed(() => !!me.value?.isAdmin || scopes.value.includes('goeland:admin'))
   // The records manager (archivist) follows the retention of the cases (GLD-032); administrators too.
+  /** Prepares the letter templates (GLD-120). */
+  const isTemplateManager = computed(() => isAdmin.value || scopes.value.includes('goeland:templates'))
   const isRecordsManager = computed(() => isAdmin.value || scopes.value.includes('goeland:records'))
 
   /**
@@ -259,7 +261,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     mode, demo, authBaseUrl, disposalEnabled, notificationEmail, pdfConversion, mapSource, token, user, me, scopes, citizen, ready, error,
-    isAuthenticated, isCitizen, displayName, isAdmin, isRecordsManager, loadMe,
+    isAuthenticated, isCitizen, displayName, isAdmin, isRecordsManager, isTemplateManager, loadMe,
     bootstrap, applyDevToken, signInAsDemo, signInAsCitizen, mintToken, signIn, signOut, clear,
   }
 })

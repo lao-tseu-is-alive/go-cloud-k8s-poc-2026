@@ -139,7 +139,7 @@ AccessService: `/api/subjects/{subject_id}/access`, `/api/subjects/{subject_id}/
 OrgUnitService: `/api/org-units` (flat tree), `/api/org-units/search`, `/api/org-units/{id}`,
 `/api/org-units/{id}/dissolve`, `/api/org-unit-types`;
 CaseExportService: `/api/cases/{case_id}/exports` (request, list), `/api/case-exports/{id}`;
-LetterTemplateService: `/api/letter-fields`, `/api/letter-outlines`, `/api/letter-templates` with
+LetterTemplateService: `/api/letter-fields`, `/api/letter-outlines`, `/api/letter-previews`, `/api/letter-templates` with
 `/{id}` and `/{id}/versions`, `/api/cases/{case_id}/letters` (produce a letter), and outside the
 transcoder `GET /api/letter-templates/{id}/versions/{version_no}/content` (`?source=true`: the letter
 as uploaded) and `GET /api/documents/{id}/pdf` (`?versionId=`; 501 without a converter);

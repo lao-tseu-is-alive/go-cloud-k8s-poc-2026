@@ -61,6 +61,9 @@ const (
 	// LetterTemplateServiceOutlineLetterProcedure is the fully-qualified name of the
 	// LetterTemplateService's OutlineLetter RPC.
 	LetterTemplateServiceOutlineLetterProcedure = "/goeland.v1.LetterTemplateService/OutlineLetter"
+	// LetterTemplateServicePreviewLetterProcedure is the fully-qualified name of the
+	// LetterTemplateService's PreviewLetter RPC.
+	LetterTemplateServicePreviewLetterProcedure = "/goeland.v1.LetterTemplateService/PreviewLetter"
 	// LetterTemplateServiceCreateLetterTemplateProcedure is the fully-qualified name of the
 	// LetterTemplateService's CreateLetterTemplate RPC.
 	LetterTemplateServiceCreateLetterTemplateProcedure = "/goeland.v1.LetterTemplateService/CreateLetterTemplate"
@@ -85,6 +88,8 @@ type LetterTemplateServiceClient interface {
 	GetLetterTemplate(context.Context, *connect.Request[v1.GetLetterTemplateRequest]) (*connect.Response[v1.GetLetterTemplateResponse], error)
 	// Read the text of a letter and its positions. Requires goeland:templates.
 	OutlineLetter(context.Context, *connect.Request[v1.OutlineLetterRequest]) (*connect.Response[v1.OutlineLetterResponse], error)
+	// Fill a letter with invented values before saving it. Requires goeland:templates.
+	PreviewLetter(context.Context, *connect.Request[v1.PreviewLetterRequest]) (*connect.Response[v1.PreviewLetterResponse], error)
 	// Create a template from an uploaded letter. Requires goeland:templates.
 	CreateLetterTemplate(context.Context, *connect.Request[v1.CreateLetterTemplateRequest]) (*connect.Response[v1.CreateLetterTemplateResponse], error)
 	// Save a new version of a template. Requires goeland:templates.
@@ -133,6 +138,12 @@ func NewLetterTemplateServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(letterTemplateServiceMethods.ByName("OutlineLetter")),
 			connect.WithClientOptions(opts...),
 		),
+		previewLetter: connect.NewClient[v1.PreviewLetterRequest, v1.PreviewLetterResponse](
+			httpClient,
+			baseURL+LetterTemplateServicePreviewLetterProcedure,
+			connect.WithSchema(letterTemplateServiceMethods.ByName("PreviewLetter")),
+			connect.WithClientOptions(opts...),
+		),
 		createLetterTemplate: connect.NewClient[v1.CreateLetterTemplateRequest, v1.CreateLetterTemplateResponse](
 			httpClient,
 			baseURL+LetterTemplateServiceCreateLetterTemplateProcedure,
@@ -166,6 +177,7 @@ type letterTemplateServiceClient struct {
 	listLetterTemplates      *connect.Client[v1.ListLetterTemplatesRequest, v1.ListLetterTemplatesResponse]
 	getLetterTemplate        *connect.Client[v1.GetLetterTemplateRequest, v1.GetLetterTemplateResponse]
 	outlineLetter            *connect.Client[v1.OutlineLetterRequest, v1.OutlineLetterResponse]
+	previewLetter            *connect.Client[v1.PreviewLetterRequest, v1.PreviewLetterResponse]
 	createLetterTemplate     *connect.Client[v1.CreateLetterTemplateRequest, v1.CreateLetterTemplateResponse]
 	addLetterTemplateVersion *connect.Client[v1.AddLetterTemplateVersionRequest, v1.AddLetterTemplateVersionResponse]
 	updateLetterTemplate     *connect.Client[v1.UpdateLetterTemplateRequest, v1.UpdateLetterTemplateResponse]
@@ -190,6 +202,11 @@ func (c *letterTemplateServiceClient) GetLetterTemplate(ctx context.Context, req
 // OutlineLetter calls goeland.v1.LetterTemplateService.OutlineLetter.
 func (c *letterTemplateServiceClient) OutlineLetter(ctx context.Context, req *connect.Request[v1.OutlineLetterRequest]) (*connect.Response[v1.OutlineLetterResponse], error) {
 	return c.outlineLetter.CallUnary(ctx, req)
+}
+
+// PreviewLetter calls goeland.v1.LetterTemplateService.PreviewLetter.
+func (c *letterTemplateServiceClient) PreviewLetter(ctx context.Context, req *connect.Request[v1.PreviewLetterRequest]) (*connect.Response[v1.PreviewLetterResponse], error) {
+	return c.previewLetter.CallUnary(ctx, req)
 }
 
 // CreateLetterTemplate calls goeland.v1.LetterTemplateService.CreateLetterTemplate.
@@ -223,6 +240,8 @@ type LetterTemplateServiceHandler interface {
 	GetLetterTemplate(context.Context, *connect.Request[v1.GetLetterTemplateRequest]) (*connect.Response[v1.GetLetterTemplateResponse], error)
 	// Read the text of a letter and its positions. Requires goeland:templates.
 	OutlineLetter(context.Context, *connect.Request[v1.OutlineLetterRequest]) (*connect.Response[v1.OutlineLetterResponse], error)
+	// Fill a letter with invented values before saving it. Requires goeland:templates.
+	PreviewLetter(context.Context, *connect.Request[v1.PreviewLetterRequest]) (*connect.Response[v1.PreviewLetterResponse], error)
 	// Create a template from an uploaded letter. Requires goeland:templates.
 	CreateLetterTemplate(context.Context, *connect.Request[v1.CreateLetterTemplateRequest]) (*connect.Response[v1.CreateLetterTemplateResponse], error)
 	// Save a new version of a template. Requires goeland:templates.
@@ -267,6 +286,12 @@ func NewLetterTemplateServiceHandler(svc LetterTemplateServiceHandler, opts ...c
 		connect.WithSchema(letterTemplateServiceMethods.ByName("OutlineLetter")),
 		connect.WithHandlerOptions(opts...),
 	)
+	letterTemplateServicePreviewLetterHandler := connect.NewUnaryHandler(
+		LetterTemplateServicePreviewLetterProcedure,
+		svc.PreviewLetter,
+		connect.WithSchema(letterTemplateServiceMethods.ByName("PreviewLetter")),
+		connect.WithHandlerOptions(opts...),
+	)
 	letterTemplateServiceCreateLetterTemplateHandler := connect.NewUnaryHandler(
 		LetterTemplateServiceCreateLetterTemplateProcedure,
 		svc.CreateLetterTemplate,
@@ -301,6 +326,8 @@ func NewLetterTemplateServiceHandler(svc LetterTemplateServiceHandler, opts ...c
 			letterTemplateServiceGetLetterTemplateHandler.ServeHTTP(w, r)
 		case LetterTemplateServiceOutlineLetterProcedure:
 			letterTemplateServiceOutlineLetterHandler.ServeHTTP(w, r)
+		case LetterTemplateServicePreviewLetterProcedure:
+			letterTemplateServicePreviewLetterHandler.ServeHTTP(w, r)
 		case LetterTemplateServiceCreateLetterTemplateProcedure:
 			letterTemplateServiceCreateLetterTemplateHandler.ServeHTTP(w, r)
 		case LetterTemplateServiceAddLetterTemplateVersionProcedure:
@@ -332,6 +359,10 @@ func (UnimplementedLetterTemplateServiceHandler) GetLetterTemplate(context.Conte
 
 func (UnimplementedLetterTemplateServiceHandler) OutlineLetter(context.Context, *connect.Request[v1.OutlineLetterRequest]) (*connect.Response[v1.OutlineLetterResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.LetterTemplateService.OutlineLetter is not implemented"))
+}
+
+func (UnimplementedLetterTemplateServiceHandler) PreviewLetter(context.Context, *connect.Request[v1.PreviewLetterRequest]) (*connect.Response[v1.PreviewLetterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("goeland.v1.LetterTemplateService.PreviewLetter is not implemented"))
 }
 
 func (UnimplementedLetterTemplateServiceHandler) CreateLetterTemplate(context.Context, *connect.Request[v1.CreateLetterTemplateRequest]) (*connect.Response[v1.CreateLetterTemplateResponse], error) {

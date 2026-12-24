@@ -128,7 +128,9 @@ Level 2 of the [documentation index](README.md). What each domain owns and the r
   the letter. `GenerateLetter` needs CONTRIBUTE on an open case of the template's type, reads as
   the caller (what it may not read is missing; each subject read is logged), refuses a missing
   required value naming every such field, and deposits the DOCX as a draft document of the case,
-  its template version in the metadata of `DOCUMENT_CREATED`. Notices report what to check: an
+  its template version in the metadata of `DOCUMENT_CREATED`. `PreviewLetter` fills a letter not saved
+  yet with the catalogue's invented values (ordinary or long), as DOCX or PDF, and stores nothing. A
+  field inserted against a word gets a space (`ooxml.InsertControl`). Notices report what to check: an
   optional field or a list left empty, or the first of several requesters, owners or managers.
   A letter that loads outside content (an image by URL, an OLE link) is refused: the PDF converter
   would fetch it. Edits go through `internal/platform/ooxml`, which rewrites only the bytes it

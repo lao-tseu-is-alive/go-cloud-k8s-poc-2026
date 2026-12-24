@@ -92,7 +92,7 @@ func TestFill(t *testing.T) {
 	}
 	body := texts(t, out, ooxml.DocumentPart)
 	for i, want := range map[int]string{
-		2: "IdAff 2030-7", 3: "Abattage <urgent> & remplacement", 11: "Hoirie Exemple", 14: "Observationsp.a. Agence",
+		2: "IdAff 2030-7", 3: "Abattage <urgent> & remplacement", 11: "Hoirie Exemple", 14: "Observations p.a. Agence",
 		17: "En vertu des lois et règlements cantonaux et communaux en vigueur, nous proposons à Hoirie Exemple de\u00a0: ",
 		26: "T1", 27: "Chêne", 28: "110", 33: "T2", 34: "Érable", 35: "110",
 		42: "Validation service effectuée le 11.03.2030 par Dominique Fictif",

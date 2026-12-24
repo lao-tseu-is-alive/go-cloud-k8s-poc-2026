@@ -41,7 +41,13 @@ func (s *Service) PDF(ctx context.Context, operatorID string, documentID uuid.UU
 	if err != nil {
 		return nil, err
 	}
-	if docx, err = forLibreOffice(docx); err != nil {
+	return s.convert(ctx, docx)
+}
+
+// convert returns the PDF of a DOCX; a converter is configured.
+func (s *Service) convert(ctx context.Context, docx []byte) ([]byte, error) {
+	docx, err := forLibreOffice(docx)
+	if err != nil {
 		return nil, err
 	}
 	return s.pdf.ConvertDOCX(ctx, docx)

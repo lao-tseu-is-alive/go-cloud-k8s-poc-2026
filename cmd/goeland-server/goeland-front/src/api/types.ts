@@ -1430,6 +1430,91 @@ export interface ListLetterTemplatesResponse {
   templates?: LetterTemplate[]
 }
 
+export interface GetLetterTemplateResponse {
+  template?: LetterTemplate
+  versions?: LetterTemplateVersion[]
+}
+
+/** A field on a piece of the letter; positions count characters (code points). */
+export interface LetterPlacement {
+  fieldCode?: string
+  part?: string
+  paragraph?: number
+  from?: number
+  to?: number
+}
+
+export type LetterPartKind = 'LETTER_PART_KIND_UNSPECIFIED' | 'LETTER_PART_KIND_BODY' | 'LETTER_PART_KIND_HEADER' | 'LETTER_PART_KIND_FOOTER'
+
+/** Why a piece of a letter cannot hold a field. */
+export type LetterLock = 'LETTER_LOCK_UNSPECIFIED' | 'LETTER_LOCK_FLOATING' | 'LETTER_LOCK_COMPUTED' | 'LETTER_LOCK_BREAK'
+
+export interface LetterText {
+  text?: string
+  from?: number
+  to?: number
+  bold?: boolean
+  italic?: boolean
+  /** Equal for the pieces one selection may cover. */
+  group?: number
+  lock?: LetterLock
+}
+
+export interface LetterParagraph {
+  index?: number
+  texts?: LetterText[]
+  lock?: LetterLock
+  /** A longer text is cut. */
+  isFixedHeight?: boolean
+  hasImage?: boolean
+}
+
+export interface LetterCell {
+  columns?: number
+  blocks?: LetterBlock[]
+}
+
+export interface LetterRow {
+  index?: number
+  /** The example rows below, removed when this row is repeated. */
+  sampleRows?: number[]
+  cells?: LetterCell[]
+}
+
+export interface LetterTable {
+  rows?: LetterRow[]
+}
+
+/** A paragraph or a table. */
+export interface LetterBlock {
+  paragraph?: LetterParagraph
+  table?: LetterTable
+}
+
+export interface LetterPart {
+  name?: string
+  kind?: LetterPartKind
+  blocks?: LetterBlock[]
+}
+
+/** The text of a letter with its positions, and the fields it already holds. */
+export interface LetterOutline {
+  parts?: LetterPart[]
+  placements?: LetterPlacement[]
+}
+
+export interface OutlineLetterResponse {
+  outline?: LetterOutline
+}
+
+/** The invented case of a preview. */
+export type LetterPreviewSample = 'LETTER_PREVIEW_SAMPLE_UNSPECIFIED' | 'LETTER_PREVIEW_SAMPLE_STANDARD' | 'LETTER_PREVIEW_SAMPLE_LONG'
+
+export interface PreviewLetterResponse {
+  /** The DOCX or the PDF, in base64. */
+  content?: string
+}
+
 /** What to check in a produced letter. */
 export type LetterNoticeKind = 'LETTER_NOTICE_KIND_UNSPECIFIED' | 'LETTER_NOTICE_KIND_EMPTY' | 'LETTER_NOTICE_KIND_SEVERAL'
 

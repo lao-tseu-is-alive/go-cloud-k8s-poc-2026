@@ -74,6 +74,21 @@ const router = createRouter({
       component: () => import('@/pages/retention/BordereauDetailPage.vue'),
     },
     {
+      path: '/letter-templates',
+      name: 'letter-templates',
+      component: () => import('@/pages/letters/LetterTemplateListPage.vue'),
+    },
+    {
+      path: '/letter-templates/new',
+      name: 'letter-template-create',
+      component: () => import('@/pages/letters/LetterTemplatePage.vue'),
+    },
+    {
+      path: '/letter-templates/:id',
+      name: 'letter-template-detail',
+      component: () => import('@/pages/letters/LetterTemplatePage.vue'),
+    },
+    {
       path: '/admin',
       name: 'admin',
       component: () => import('@/pages/admin/AdminPage.vue'),

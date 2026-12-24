@@ -103,6 +103,30 @@ func (s *ConnectServer) OutlineLetter(ctx context.Context, req *connect.Request[
 	return connect.NewResponse(&goelandv1.OutlineLetterResponse{Outline: OutlineToProto(letter)}), nil
 }
 
+// PreviewLetter returns a letter filled with invented values to a template manager.
+func (s *ConnectServer) PreviewLetter(ctx context.Context, req *connect.Request[goelandv1.PreviewLetterRequest]) (*connect.Response[goelandv1.PreviewLetterResponse], error) {
+	blobID, err := rpckit.OptionalUUID(req.Msg.ContentBlobId)
+	if err != nil {
+		return nil, err
+	}
+	templateID, err := rpckit.OptionalUUID(req.Msg.TemplateId)
+	if err != nil {
+		return nil, err
+	}
+	user, err := rights.RequireCaller(ctx, rights.ScopeTemplates)
+	if err != nil {
+		return nil, err
+	}
+	content, err := s.service.Preview(ctx, PreviewInput{
+		ContentBlobID: blobID, TemplateID: templateID, Placements: PlacementsFromProto(req.Msg.Placements), OperatorID: rights.OperatorID(user),
+		Long: req.Msg.Sample == goelandv1.LetterPreviewSample_LETTER_PREVIEW_SAMPLE_LONG, PDF: req.Msg.Pdf,
+	})
+	if err != nil {
+		return nil, s.mapError(err)
+	}
+	return connect.NewResponse(&goelandv1.PreviewLetterResponse{Content: content}), nil
+}
+
 // CreateLetterTemplate saves an uploaded letter as a template.
 func (s *ConnectServer) CreateLetterTemplate(ctx context.Context, req *connect.Request[goelandv1.CreateLetterTemplateRequest]) (*connect.Response[goelandv1.CreateLetterTemplateResponse], error) {
 	blobID, err := rpckit.ParseUUID(req.Msg.ContentBlobId)

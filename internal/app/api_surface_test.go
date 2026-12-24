@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/base64"
 	"fmt"
 	"math/rand/v2"
 	"net/http"
@@ -832,6 +833,12 @@ func (s *surface) letters() {
 		s.t.Fatalf("outline: %v", outline)
 	}
 	s.fails(codeInvalidArgument, "POST", "/api/letter-outlines", map[string]any{})
+	preview := map[string]any{"contentBlobId": blob, "placements": letterPlacements(), "sample": "LETTER_PREVIEW_SAMPLE_LONG"}
+	if docx, err := base64.StdEncoding.DecodeString(str(s.ok("POST", "/api/letter-previews", preview), "content")); err != nil || !strings.HasPrefix(string(docx), "PK") {
+		s.t.Fatalf("preview: %v, %d bytes", err, len(docx))
+	}
+	preview["pdf"] = true
+	s.fails(codeFailedPrecondition, "POST", "/api/letter-previews", preview)
 	name := "Préavis surface " + s.token
 	create := map[string]any{"name": name, "caseTypeCode": "GENERIC_REQUEST", "contentBlobId": blob, "placements": letterPlacements(), "reason": "test"}
 	id := str(s.ok("POST", "/api/letter-templates", create), "template", "id")

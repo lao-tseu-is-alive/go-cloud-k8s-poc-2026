@@ -358,6 +358,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `internal/lettertemplate/values.go` — The values of a letter read for its author (each subject read is logged), French dates, addresses.
 - `internal/lettertemplate/generate.go` — `Generate`: CONTRIBUTE on an open case of the right type, the letter filled and deposited as a draft document with its template version in the audit.
 - `internal/lettertemplate/pdf.go` — The PDF of a DOCX document for a reader of it, through the `PDFConverter` (never stored), and the copy prepared for LibreOffice.
+- `internal/lettertemplate/preview.go` — `Preview`: a letter being prepared, filled with the invented values of the catalogue (ordinary or long), as DOCX or PDF; nothing is stored (GLD-120).
+- `internal/lettertemplate/preview_test.go` — Tests of the invented values: every field has one, the rows of the lists and the long texts.
 - `internal/lettertemplate/mappers.go` — Domain ↔ proto mappers, the outline of a letter as nested blocks included.
 - `internal/lettertemplate/connect_server.go` — `LetterTemplateService` ConnectRPC adapter: `goeland:templates` to prepare, CONTRIBUTE on the case to produce.
 - `internal/lettertemplate/module/module.go` — Bundleable letter template module: dependency validation, the optional PDF converter.
@@ -818,7 +820,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/api/coreClient.ts` — REST client for `CoreService` bindings (relationships, types, audit).
 - `cmd/goeland-server/goeland-front/src/api/documentClient.ts` — REST client for `DocumentService` plus blob upload/download.
 - `cmd/goeland-server/goeland-front/src/api/exportClient.ts` — REST client for `CaseExportService` plus the archive download.
-- `cmd/goeland-server/goeland-front/src/api/letterClient.ts` — REST client of the letters (GLD-120): templates of a case type, field labels, producing a letter, the PDF of a Word document.
+- `cmd/goeland-server/goeland-front/src/api/letterClient.ts` — REST client of the letters (GLD-120): templates of a case type, producing a letter, the PDF of a Word document, and preparing the templates (outline, preview, versions).
 - `cmd/goeland-server/goeland-front/src/api/gen/buf/validate/validate_pb.ts` — TypeScript with proto3-JSON types generated from `buf/validate/validate.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/access_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/access.proto` for the SPA types contract only (GLD-072); never edit by hand.
 - `cmd/goeland-server/goeland-front/src/api/gen/goeland/v1/actor_pb.ts` — TypeScript with proto3-JSON types generated from `goeland/v1/actor.proto` for the SPA types contract only (GLD-072); never edit by hand.
@@ -895,6 +897,17 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/components/notification/CaseFollowButton.vue` — « Suivre / Suivi » on the case page (GLD-111): whether one follows the case, opening its events.
 - `cmd/goeland-server/goeland-front/src/components/notification/NotificationPreferencesDialog.vue` — Whether each kind of notification is also mailed, for an employee or a citizen (GLD-102).
 - `cmd/goeland-server/goeland-front/src/components/notification/SubscriptionDialog.vue` — Following a case or a case type for oneself (GLD-111): the events to tick with their defaults, save or stop following; asks for the type when none is given.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterEditorTabs.vue` — One letter being prepared (GLD-120): the tabs place, preview and settings, and saving.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterWorkspace.vue` — The three columns placing the fields: field panel, letter with what just happened, values to check; Ctrl+Z.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterFieldPanel.vue` — The fields of the catalogue by group, searched, clicked or dragged.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterView.vue` — The letter area: selection, click, drop with its marker, and the keyboard.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterBlocks.vue` — Paragraphs and nested tables of a part, the repeated row outlined and its examples struck.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterParagraphView.vue` — One paragraph: text, fields as pills, selection, caret, values to check underlined.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterCheckList.vue` — The values left as fixed text, grouped by reason, selectable in the letter.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterPreviewPanel.vue` — The letter filled with invented values, ordinary or long: PDF, or Word without a converter.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterSaveDialog.vue` — Saves a new template or a version: what stays fixed is listed and rereading confirmed.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterTemplateSettings.vue` — Name, description and availability of a template, its versions to download, the letter edited in Word to upload.
+- `cmd/goeland-server/goeland-front/src/components/letter/LetterUploadField.vue` — Uploads a Word letter, another format refused with what to do.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalDocumentList.vue` — Documents shared with the citizen, each downloaded with one click.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalStatusChip.vue` — The status of a citizen's request in the citizen's words.
 - `cmd/goeland-server/goeland-front/src/components/portal/PortalAccountCard.vue` — The portal accounts of a person, for administrators: open one for a citizen's sign-in id, disable it with a reason.
@@ -966,6 +979,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/composables/useDebouncedSearch.ts` — A search run while typing: debounced, the request in flight cancelled, errors reported.
 - `cmd/goeland-server/goeland-front/src/composables/usePagedSearch.ts` — State of a paged list: filters kept in the URL, server sort, pages, capped total; a URL change searches again (GLD-074).
 - `cmd/goeland-server/goeland-front/src/composables/useI18nEnum.ts` — Display-only translation of enum codes.
+- `cmd/goeland-server/goeland-front/src/composables/useLetterEditor.ts` — State of the letter editor (GLD-120): fields placed, held, moved, removed, undo, cursor and messages; provided to the letter components.
 - `cmd/goeland-server/goeland-front/src/locales/en.json` — English UI messages.
 - `cmd/goeland-server/goeland-front/src/locales/de-CH.json` — Swiss German UI messages (GLD-083).
 - `cmd/goeland-server/goeland-front/src/locales/fr-CH.json` — Swiss French UI messages (default locale).
@@ -985,6 +999,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentDetailPage.vue` — Document page on the GLD-063 model: header (state, key facts, download, jump links), its cases, actors and objects by role beside the versions, and a governance tab (GLD-075).
 - `cmd/goeland-server/goeland-front/src/pages/documents/DocumentListPage.vue` — Document list page: title, creation button and `DocumentSearchList`.
 - `cmd/goeland-server/goeland-front/src/pages/groups/GroupDetailPage.vue` — Security group page: members (add, remove), edit, archive, its grants and audit.
+- `cmd/goeland-server/goeland-front/src/pages/letters/LetterTemplateListPage.vue` — The letter templates by case type, for template managers (GLD-120).
+- `cmd/goeland-server/goeland-front/src/pages/letters/LetterTemplatePage.vue` — Prepares a template: upload of a letter or last version of a template, editor, unsaved changes guarded (GLD-120).
 - `cmd/goeland-server/goeland-front/src/pages/groups/GroupListPage.vue` — Security groups list with search, archived filter and creation.
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingCreatePage.vue` — Thing creation page (type, details, geometry).
 - `cmd/goeland-server/goeland-front/src/pages/things/ThingDetailPage.vue` — Thing detail: identifiers, geometry preview and map link, relationships (link, end, unlink), edit, soft delete, governance and audit.
@@ -1027,6 +1043,7 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/routeFilters.test.ts` — Vitest unit tests of the list filters in the URL.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/documents.test.ts` — Vitest unit tests of the document icon and download helpers.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/letters.test.ts` — Vitest tests of the letter helpers.
+- `cmd/goeland-server/goeland-front/src/utils/__tests__/letterOutline.test.ts` — Vitest tests of the letter outline, the placement rules, the keyboard cursor and the values to check.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/globalSearch.test.ts` — Vitest unit tests of the global search suggestions and routes.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/locales.test.ts` — Vitest test that every locale holds the keys, placeholders and plural forms of fr-CH, and of the demo language mapping.
 - `cmd/goeland-server/goeland-front/src/utils/__tests__/listSort.test.ts` — Vitest unit tests of the list sort helpers.
@@ -1041,6 +1058,8 @@ remove or rename an entry in the same change as the file. Git-ignored outputs
 - `cmd/goeland-server/goeland-front/src/utils/dateInput.ts` — Conversions between RFC3339 values and datetime-local input values (timeline, tasks).
 - `cmd/goeland-server/goeland-front/src/utils/documents.ts` — Document page helpers: the icon of a file family by MIME type, whether Goéland stores the content (GLD-075), and the inline preview kind and its automatic-load limits (GLD-087).
 - `cmd/goeland-server/goeland-front/src/utils/letters.ts` — Letter helpers (GLD-120): file name with its extension, field labels, the missing values named by a refusal, the notices by kind.
+- `cmd/goeland-server/goeland-front/src/utils/letterOutline.ts` — Pure model of a letter being prepared (GLD-120): paragraphs and positions in code points, placement rules mirroring the server, pieces to draw, keyboard cursor.
+- `cmd/goeland-server/goeland-front/src/utils/letterChecks.ts` — The values left as fixed text to read again before saving (GLD-120): removed field names, replaced values found elsewhere, repeated rows, dates, e-mails, numbers.
 - `cmd/goeland-server/goeland-front/src/utils/formatters.ts` — Display formatters for proto-JSON dates, sizes and hashes.
 - `cmd/goeland-server/goeland-front/src/utils/lausanneMap.ts` — City of Lausanne maps: WMTS base layers from the capabilities, extent, map application link; the default map source (GLD-069, GLD-080).
 - `cmd/goeland-server/goeland-front/src/utils/mapSources.ts` — The map sources of the object pages (Lausanne, swisstopo) behind one interface, picked from GET /config (GLD-080).

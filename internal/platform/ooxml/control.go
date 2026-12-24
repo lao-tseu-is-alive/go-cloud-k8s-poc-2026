@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // MaxTagLength is Word's limit for the tag of a content control.
@@ -70,7 +71,7 @@ func (o *Outline) WrapControl(r Range, c ControlSpec) ([]Splice, error) {
 
 // InsertControl adds a content control holding text at an insertion point,
 // with the formatting of the character before it (after it at the start of a
-// paragraph).
+// paragraph). Against a word, a space is added between it and the control.
 func (o *Outline) InsertControl(r Range, c ControlSpec, text string) ([]Splice, error) {
 	opening, closing, err := o.markup(c)
 	if err != nil {
@@ -80,9 +81,15 @@ func (o *Outline) InsertControl(r Range, c ControlSpec, text string) ([]Splice, 
 	if err != nil {
 		return nil, err
 	}
+	before, after := spacesAround([]rune(para.Text), r.From)
 	control := func(props string) string {
-		return fmt.Sprintf(`%[2]s<%[1]s:r>%[3]s<%[1]s:t xml:space="preserve">%[4]s</%[1]s:t></%[1]s:r>%[5]s`,
-			o.Prefix, opening, props, o.encode(text), closing)
+		run := func(text string) string {
+			if text == "" {
+				return ""
+			}
+			return fmt.Sprintf(`<%[1]s:r>%[2]s<%[1]s:t xml:space="preserve">%[3]s</%[1]s:t></%[1]s:r>`, o.Prefix, props, o.encode(text))
+		}
+		return run(before) + opening + run(text) + closing + run(after)
 	}
 	if len(para.Segments) == 0 {
 		return []Splice{o.insertInEmpty(para, control(para.markRunProps()))}, nil
@@ -100,6 +107,19 @@ func (o *Outline) InsertControl(r Range, c ControlSpec, text string) ([]Splice, 
 	default:
 		return o.splitText(s, run, r.From-s.From, control(run.Props)), nil
 	}
+}
+
+// spacesAround returns the space to add before and after a text inserted at a
+// position: none beside a space, an apostrophe, a hyphen or an opening bracket.
+func spacesAround(text []rune, at int) (before, after string) {
+	isWord := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+	if at > 0 && (isWord(text[at-1]) || strings.ContainsRune(".,;:!?)]»”", text[at-1])) {
+		before = " "
+	}
+	if at < len(text) && (isWord(text[at]) || strings.ContainsRune("([«“", text[at])) {
+		after = " "
+	}
+	return before, after
 }
 
 // markRunProps is the formatting of the paragraph mark, given to a first run,

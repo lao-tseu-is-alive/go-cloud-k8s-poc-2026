@@ -341,6 +341,9 @@ var rpcMatrix = map[string]rpcRule{
 	"goeland.v1.LetterTemplateService/ListLetterTemplates": read(),
 	"goeland.v1.LetterTemplateService/GetLetterTemplate":   read(),
 	"goeland.v1.LetterTemplateService/OutlineLetter":       rule(classTemplates, bare("templateId", randomID)),
+	"goeland.v1.LetterTemplateService/PreviewLetter": rule(classTemplates, func(*authzFixtures) map[string]any {
+		return map[string]any{"templateId": uuid.NewString(), "placements": letterPlacements()}
+	}),
 	"goeland.v1.LetterTemplateService/CreateLetterTemplate": rule(classTemplates, func(*authzFixtures) map[string]any {
 		return map[string]any{"name": "Matrice", "caseTypeCode": "GENERIC_REQUEST", "contentBlobId": uuid.NewString(), "placements": letterPlacements(), "reason": "matrice"}
 	}),

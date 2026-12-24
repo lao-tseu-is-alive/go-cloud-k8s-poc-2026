@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 const testNamespace = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"`
@@ -146,10 +147,10 @@ func TestInsertControl(t *testing.T) {
 		text      string
 		props     string // formatting expected right before the value
 	}{
-		{"start", 0, 0, "Xgrasmaigre", `<w:rPr><w:b/></w:rPr>`},
-		{"middle", 0, 2, "grXasmaigre", `<w:rPr><w:b/></w:rPr>`},
-		{"between styles", 0, 4, "grasXmaigre", `<w:rPr><w:b/></w:rPr>`},
-		{"end", 0, 10, "grasmaigreX", `<w:r>`},
+		{"start", 0, 0, "X grasmaigre", `<w:rPr><w:b/></w:rPr>`},
+		{"middle", 0, 2, "gr X asmaigre", `<w:rPr><w:b/></w:rPr>`},
+		{"between styles", 0, 4, "gras X maigre", `<w:rPr><w:b/></w:rPr>`},
+		{"end", 0, 10, "grasmaigre X", `<w:r>`},
 		{"paragraph of one tag", 1, 0, "X", `<w:r>`},
 		{"empty paragraph with a style", 2, 0, "X", `<w:rPr><w:i/></w:rPr>`},
 	} {
@@ -167,6 +168,27 @@ func TestInsertControl(t *testing.T) {
 	}
 	if _, err := o.InsertControl(Range{3, 6, 6}, ControlSpec{Tag: "f"}, "X"); !errors.Is(err, ErrRange) {
 		t.Errorf("inside a computed field: %v", err)
+	}
+}
+
+func TestSpacesAround(t *testing.T) {
+	for _, tt := range []struct {
+		before, after string // the text on each side of the insertion
+		want          string
+	}{
+		{"Conclusions", "", "Conclusions X"},
+		{"Le ", ", à midi", "Le X, à midi"},
+		{"Lausanne,", "le soir", "Lausanne, X le soir"},
+		{"d’", " ici", "d’X ici"},
+		{"(", ")", "(X)"},
+		{"CH-", "", "CH-X"},
+		{"", "(suite)", "X (suite)"},
+		{"", "", "X"},
+	} {
+		left, right := spacesAround([]rune(tt.before+tt.after), utf8.RuneCountInString(tt.before))
+		if got := tt.before + left + "X" + right + tt.after; got != tt.want {
+			t.Errorf("%q, want %q", got, tt.want)
+		}
 	}
 }
 

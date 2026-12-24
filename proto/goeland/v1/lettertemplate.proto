@@ -377,6 +377,45 @@ message OutlineLetterResponse {
   LetterOutline outline = 1;
 }
 
+// LetterPreviewSample is the invented case a preview is filled with.
+enum LetterPreviewSample {
+  // LETTER_PREVIEW_SAMPLE_UNSPECIFIED means STANDARD.
+  LETTER_PREVIEW_SAMPLE_UNSPECIFIED = 0;
+  // LETTER_PREVIEW_SAMPLE_STANDARD holds ordinary values and three rows per list.
+  LETTER_PREVIEW_SAMPLE_STANDARD = 1;
+  // LETTER_PREVIEW_SAMPLE_LONG holds long texts and many rows, to see what overflows.
+  LETTER_PREVIEW_SAMPLE_LONG = 2;
+}
+
+// PreviewLetterRequest fills a letter with invented values, before it is saved.
+message PreviewLetterRequest {
+  // content_blob_id is an uploaded DOCX; exactly one of it and template_id.
+  string content_blob_id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  // template_id is a template, read at its last version.
+  string template_id = 2 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  // placements are the fields to fill.
+  repeated LetterPlacement placements = 3 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 300
+  }];
+  // sample is the invented case.
+  LetterPreviewSample sample = 4 [(buf.validate.field).enum.defined_only = true];
+  // pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+  bool pdf = 5;
+}
+
+// PreviewLetterResponse is the filled letter; nothing is stored.
+message PreviewLetterResponse {
+  // content is the DOCX, or the PDF when asked.
+  bytes content = 1;
+}
+
 // =============================================
 // PRODUCING A LETTER
 // =============================================
@@ -444,6 +483,14 @@ service LetterTemplateService {
   rpc OutlineLetter(OutlineLetterRequest) returns (OutlineLetterResponse) {
     option (google.api.http) = {
       post: "/api/letter-outlines"
+      body: "*"
+    };
+  }
+
+  // Fill a letter with invented values before saving it. Requires goeland:templates.
+  rpc PreviewLetter(PreviewLetterRequest) returns (PreviewLetterResponse) {
+    option (google.api.http) = {
+      post: "/api/letter-previews"
       body: "*"
     };
   }

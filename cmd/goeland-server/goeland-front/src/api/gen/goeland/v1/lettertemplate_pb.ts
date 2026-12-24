@@ -35,7 +35,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file goeland/v1/lettertemplate.proto.
  */
 export const file_goeland_v1_lettertemplate: GenFile = /*@__PURE__*/
-  fileDesc("Ch9nb2VsYW5kL3YxL2xldHRlcnRlbXBsYXRlLnByb3RvEgpnb2VsYW5kLnYxImAKC0xldHRlckZpZWxkEgwKBGNvZGUYASABKAkSDQoFbGFiZWwYAiABKAkSDwoHaXNfbGlzdBgDIAEoCBITCgtpc19yZXF1aXJlZBgEIAEoCBIOCgZzYW1wbGUYBSABKAkiGQoXTGlzdExldHRlckZpZWxkc1JlcXVlc3QiQwoYTGlzdExldHRlckZpZWxkc1Jlc3BvbnNlEicKBmZpZWxkcxgBIAMoCzIXLmdvZWxhbmQudjEuTGV0dGVyRmllbGQiqwIKDkxldHRlclRlbXBsYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSFgoOY2FzZV90eXBlX2NvZGUYBCABKAkSFwoPY2FzZV90eXBlX2xhYmVsGAUgASgJEhoKEmRvY3VtZW50X3R5cGVfY29kZRgGIAEoCRIRCglpc19hY3RpdmUYByABKAgSOgoPY3VycmVudF92ZXJzaW9uGAggASgLMiEuZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZVZlcnNpb24SNAoKY3JlYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSGAoKY3JlYXRlZF9ieRgKIAEoCUIE4kEBAyKtAQoVTGV0dGVyVGVtcGxhdGVWZXJzaW9uEgoKAmlkGAEgASgJEhIKCnZlcnNpb25fbm8YAiABKAUSEwoLZmllbGRfY29kZXMYAyADKAkSDwoHY29tbWVudBgEIAEoCRI0CgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIE4kEBAxIYCgpjcmVhdGVkX2J5GAYgASgJQgTiQQEDIpIBCg9MZXR0ZXJQbGFjZW1lbnQSHQoKZmllbGRfY29kZRgBIAEoCUIJukgGcgQQARhAEhgKBHBhcnQYAiABKAlCCrpIB3IFEAEYyAESGgoJcGFyYWdyYXBoGAMgASgFQge6SAQaAigAEhUKBGZyb20YBCABKAVCB7pIBBoCKAASEwoCdG8YBSABKAVCB7pIBBoCKAAiVwoaTGlzdExldHRlclRlbXBsYXRlc1JlcXVlc3QSHwoOY2FzZV90eXBlX2NvZGUYASABKAlCB7pIBHICGGQSGAoQaW5jbHVkZV9pbmFjdGl2ZRgCIAEoCCJMChtMaXN0TGV0dGVyVGVtcGxhdGVzUmVzcG9uc2USLQoJdGVtcGxhdGVzGAEgAygLMhouZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZSIwChhHZXRMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QSFAoCaWQYASABKAlCCLpIBXIDsAEBIn4KGUdldExldHRlclRlbXBsYXRlUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEjMKCHZlcnNpb25zGAIgAygLMiEuZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZVZlcnNpb24imQIKG0NyZWF0ZUxldHRlclRlbXBsYXRlUmVxdWVzdBIYCgRuYW1lGAEgASgJQgq6SAdyBRABGMgBEh0KC2Rlc2NyaXB0aW9uGAIgASgJQgi6SAVyAxjQDxIhCg5jYXNlX3R5cGVfY29kZRgDIAEoCUIJukgGcgQQARhkEiMKEmRvY3VtZW50X3R5cGVfY29kZRgEIAEoCUIHukgEcgIYZBIhCg9jb250ZW50X2Jsb2JfaWQYBSABKAlCCLpIBXIDsAEBEjwKCnBsYWNlbWVudHMYBiADKAsyGy5nb2VsYW5kLnYxLkxldHRlclBsYWNlbWVudEILukgIkgEFCAEQrAISGAoGcmVhc29uGAcgASgJQgi6SAVyAxjoByJ5ChxDcmVhdGVMZXR0ZXJUZW1wbGF0ZVJlc3BvbnNlEiwKCHRlbXBsYXRlGAEgASgLMhouZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZRIrCgZjaGFuZ2UYAiABKAsyGy5nb2VsYW5kLnYxLlJlZmVyZW5jZUNoYW5nZSLcAQofQWRkTGV0dGVyVGVtcGxhdGVWZXJzaW9uUmVxdWVzdBIUCgJpZBgBIAEoCUIIukgFcgOwAQESJAoTZXhwZWN0ZWRfdmVyc2lvbl9ubxgCIAEoBUIHukgEGgIoARIkCg9jb250ZW50X2Jsb2JfaWQYAyABKAlCC7pICNgBAXIDsAEBEjwKCnBsYWNlbWVudHMYBCADKAsyGy5nb2VsYW5kLnYxLkxldHRlclBsYWNlbWVudEILukgIkgEFCAEQrAISGQoHY29tbWVudBgFIAEoCUIIukgFcgMY6AcifQogQWRkTGV0dGVyVGVtcGxhdGVWZXJzaW9uUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEisKBmNoYW5nZRgCIAEoCzIbLmdvZWxhbmQudjEuUmVmZXJlbmNlQ2hhbmdlIs8BChtVcGRhdGVMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QSFAoCaWQYASABKAlCCLpIBXIDsAEBEh0KBG5hbWUYAiABKAlCCrpIB3IFEAEYyAFIAIgBARIiCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMY0A9IAYgBARIWCglpc19hY3RpdmUYBCABKAhIAogBARIYCgZyZWFzb24YBSABKAlCCLpIBXIDGOgHQgcKBV9uYW1lQg4KDF9kZXNjcmlwdGlvbkIMCgpfaXNfYWN0aXZlInkKHFVwZGF0ZUxldHRlclRlbXBsYXRlUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEisKBmNoYW5nZRgCIAEoCzIbLmdvZWxhbmQudjEuUmVmZXJlbmNlQ2hhbmdlImcKDUxldHRlck91dGxpbmUSJQoFcGFydHMYASADKAsyFi5nb2VsYW5kLnYxLkxldHRlclBhcnQSLwoKcGxhY2VtZW50cxgCIAMoCzIbLmdvZWxhbmQudjEuTGV0dGVyUGxhY2VtZW50Im0KCkxldHRlclBhcnQSDAoEbmFtZRgBIAEoCRIoCgRraW5kGAIgASgOMhouZ29lbGFuZC52MS5MZXR0ZXJQYXJ0S2luZBInCgZibG9ja3MYAyADKAsyFy5nb2VsYW5kLnYxLkxldHRlckJsb2NrInIKC0xldHRlckJsb2NrEjAKCXBhcmFncmFwaBgBIAEoCzIbLmdvZWxhbmQudjEuTGV0dGVyUGFyYWdyYXBoSAASKAoFdGFibGUYAiABKAsyFy5nb2VsYW5kLnYxLkxldHRlclRhYmxlSABCBwoFYmxvY2siMgoLTGV0dGVyVGFibGUSIwoEcm93cxgBIAMoCzIVLmdvZWxhbmQudjEuTGV0dGVyUm93IlYKCUxldHRlclJvdxINCgVpbmRleBgBIAEoBRITCgtzYW1wbGVfcm93cxgCIAMoBRIlCgVjZWxscxgDIAMoCzIWLmdvZWxhbmQudjEuTGV0dGVyQ2VsbCJGCgpMZXR0ZXJDZWxsEg8KB2NvbHVtbnMYASABKAUSJwoGYmxvY2tzGAIgAygLMhcuZ29lbGFuZC52MS5MZXR0ZXJCbG9jayKZAQoPTGV0dGVyUGFyYWdyYXBoEg0KBWluZGV4GAEgASgFEiUKBXRleHRzGAIgAygLMhYuZ29lbGFuZC52MS5MZXR0ZXJUZXh0EiQKBGxvY2sYAyABKA4yFi5nb2VsYW5kLnYxLkxldHRlckxvY2sSFwoPaXNfZml4ZWRfaGVpZ2h0GAQgASgIEhEKCWhhc19pbWFnZRgFIAEoCCKHAQoKTGV0dGVyVGV4dBIMCgR0ZXh0GAEgASgJEgwKBGZyb20YAiABKAUSCgoCdG8YAyABKAUSDAoEYm9sZBgEIAEoCBIOCgZpdGFsaWMYBSABKAgSDQoFZ3JvdXAYBiABKAUSJAoEbG9jaxgHIAEoDjIWLmdvZWxhbmQudjEuTGV0dGVyTG9jayJeChRPdXRsaW5lTGV0dGVyUmVxdWVzdBIkCg9jb250ZW50X2Jsb2JfaWQYASABKAlCC7pICNgBAXIDsAEBEiAKC3RlbXBsYXRlX2lkGAIgASgJQgu6SAjYAQFyA7ABASJDChVPdXRsaW5lTGV0dGVyUmVzcG9uc2USKgoHb3V0bGluZRgBIAEoCzIZLmdvZWxhbmQudjEuTGV0dGVyT3V0bGluZSJOCgxMZXR0ZXJOb3RpY2USKgoEa2luZBgBIAEoDjIcLmdvZWxhbmQudjEuTGV0dGVyTm90aWNlS2luZBISCgpmaWVsZF9jb2RlGAIgASgJImoKFUdlbmVyYXRlTGV0dGVyUmVxdWVzdBIZCgdjYXNlX2lkGAEgASgJQgi6SAVyA7ABARIdCgt0ZW1wbGF0ZV9pZBgCIAEoCUIIukgFcgOwAQESFwoFdGl0bGUYAyABKAlCCLpIBXIDGPQDImsKFkdlbmVyYXRlTGV0dGVyUmVzcG9uc2USJgoIZG9jdW1lbnQYASABKAsyFC5nb2VsYW5kLnYxLkRvY3VtZW50EikKB25vdGljZXMYAiADKAsyGC5nb2VsYW5kLnYxLkxldHRlck5vdGljZSqHAQoOTGV0dGVyUGFydEtpbmQSIAocTEVUVEVSX1BBUlRfS0lORF9VTlNQRUNJRklFRBAAEhkKFUxFVFRFUl9QQVJUX0tJTkRfQk9EWRABEhsKF0xFVFRFUl9QQVJUX0tJTkRfSEVBREVSEAISGwoXTEVUVEVSX1BBUlRfS0lORF9GT09URVIQAyp0CgpMZXR0ZXJMb2NrEhsKF0xFVFRFUl9MT0NLX1VOU1BFQ0lGSUVEEAASGAoUTEVUVEVSX0xPQ0tfRkxPQVRJTkcQARIYChRMRVRURVJfTE9DS19DT01QVVRFRBACEhUKEUxFVFRFUl9MT0NLX0JSRUFLEAMqdAoQTGV0dGVyTm90aWNlS2luZBIiCh5MRVRURVJfTk9USUNFX0tJTkRfVU5TUEVDSUZJRUQQABIcChhMRVRURVJfTk9USUNFX0tJTkRfRU1QVFkQARIeChpMRVRURVJfTk9USUNFX0tJTkRfU0VWRVJBTBACMuQIChVMZXR0ZXJUZW1wbGF0ZVNlcnZpY2USeQoQTGlzdExldHRlckZpZWxkcxIjLmdvZWxhbmQudjEuTGlzdExldHRlckZpZWxkc1JlcXVlc3QaJC5nb2VsYW5kLnYxLkxpc3RMZXR0ZXJGaWVsZHNSZXNwb25zZSIagtPkkwIUEhIvYXBpL2xldHRlci1maWVsZHMShQEKE0xpc3RMZXR0ZXJUZW1wbGF0ZXMSJi5nb2VsYW5kLnYxLkxpc3RMZXR0ZXJUZW1wbGF0ZXNSZXF1ZXN0GicuZ29lbGFuZC52MS5MaXN0TGV0dGVyVGVtcGxhdGVzUmVzcG9uc2UiHYLT5JMCFxIVL2FwaS9sZXR0ZXItdGVtcGxhdGVzEoQBChFHZXRMZXR0ZXJUZW1wbGF0ZRIkLmdvZWxhbmQudjEuR2V0TGV0dGVyVGVtcGxhdGVSZXF1ZXN0GiUuZ29lbGFuZC52MS5HZXRMZXR0ZXJUZW1wbGF0ZVJlc3BvbnNlIiKC0+STAhwSGi9hcGkvbGV0dGVyLXRlbXBsYXRlcy97aWR9EnUKDU91dGxpbmVMZXR0ZXISIC5nb2VsYW5kLnYxLk91dGxpbmVMZXR0ZXJSZXF1ZXN0GiEuZ29lbGFuZC52MS5PdXRsaW5lTGV0dGVyUmVzcG9uc2UiH4LT5JMCGToBKiIUL2FwaS9sZXR0ZXItb3V0bGluZXMSiwEKFENyZWF0ZUxldHRlclRlbXBsYXRlEicuZ29lbGFuZC52MS5DcmVhdGVMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QaKC5nb2VsYW5kLnYxLkNyZWF0ZUxldHRlclRlbXBsYXRlUmVzcG9uc2UiIILT5JMCGjoBKiIVL2FwaS9sZXR0ZXItdGVtcGxhdGVzEqUBChhBZGRMZXR0ZXJUZW1wbGF0ZVZlcnNpb24SKy5nb2VsYW5kLnYxLkFkZExldHRlclRlbXBsYXRlVmVyc2lvblJlcXVlc3QaLC5nb2VsYW5kLnYxLkFkZExldHRlclRlbXBsYXRlVmVyc2lvblJlc3BvbnNlIi6C0+STAig6ASoiIy9hcGkvbGV0dGVyLXRlbXBsYXRlcy97aWR9L3ZlcnNpb25zEpABChRVcGRhdGVMZXR0ZXJUZW1wbGF0ZRInLmdvZWxhbmQudjEuVXBkYXRlTGV0dGVyVGVtcGxhdGVSZXF1ZXN0GiguZ29lbGFuZC52MS5VcGRhdGVMZXR0ZXJUZW1wbGF0ZVJlc3BvbnNlIiWC0+STAh86ASoyGi9hcGkvbGV0dGVyLXRlbXBsYXRlcy97aWR9EoABCg5HZW5lcmF0ZUxldHRlchIhLmdvZWxhbmQudjEuR2VuZXJhdGVMZXR0ZXJSZXF1ZXN0GiIuZ29lbGFuZC52MS5HZW5lcmF0ZUxldHRlclJlc3BvbnNlIieC0+STAiE6ASoiHC9hcGkvY2FzZXMve2Nhc2VfaWR9L2xldHRlcnNCuwEKDmNvbS5nb2VsYW5kLnYxQhNMZXR0ZXJ0ZW1wbGF0ZVByb3RvUAFaS2dpdGh1Yi5jb20vbGFvLXRzZXUtaXMtYWxpdmUvZ28tY2xvdWQtazhzLXBvYy0yMDI2L2dlbi9nb2VsYW5kL3YxO2dvZWxhbmR2MaICA0dYWKoCCkdvZWxhbmQuVjHKAgpHb2VsYW5kXFYx4gIWR29lbGFuZFxWMVxHUEJNZXRhZGF0YeoCC0dvZWxhbmQ6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_goeland_v1_core, file_goeland_v1_document, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
+  fileDesc("Ch9nb2VsYW5kL3YxL2xldHRlcnRlbXBsYXRlLnByb3RvEgpnb2VsYW5kLnYxImAKC0xldHRlckZpZWxkEgwKBGNvZGUYASABKAkSDQoFbGFiZWwYAiABKAkSDwoHaXNfbGlzdBgDIAEoCBITCgtpc19yZXF1aXJlZBgEIAEoCBIOCgZzYW1wbGUYBSABKAkiGQoXTGlzdExldHRlckZpZWxkc1JlcXVlc3QiQwoYTGlzdExldHRlckZpZWxkc1Jlc3BvbnNlEicKBmZpZWxkcxgBIAMoCzIXLmdvZWxhbmQudjEuTGV0dGVyRmllbGQiqwIKDkxldHRlclRlbXBsYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSFgoOY2FzZV90eXBlX2NvZGUYBCABKAkSFwoPY2FzZV90eXBlX2xhYmVsGAUgASgJEhoKEmRvY3VtZW50X3R5cGVfY29kZRgGIAEoCRIRCglpc19hY3RpdmUYByABKAgSOgoPY3VycmVudF92ZXJzaW9uGAggASgLMiEuZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZVZlcnNpb24SNAoKY3JlYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBOJBAQMSGAoKY3JlYXRlZF9ieRgKIAEoCUIE4kEBAyKtAQoVTGV0dGVyVGVtcGxhdGVWZXJzaW9uEgoKAmlkGAEgASgJEhIKCnZlcnNpb25fbm8YAiABKAUSEwoLZmllbGRfY29kZXMYAyADKAkSDwoHY29tbWVudBgEIAEoCRI0CgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIE4kEBAxIYCgpjcmVhdGVkX2J5GAYgASgJQgTiQQEDIpIBCg9MZXR0ZXJQbGFjZW1lbnQSHQoKZmllbGRfY29kZRgBIAEoCUIJukgGcgQQARhAEhgKBHBhcnQYAiABKAlCCrpIB3IFEAEYyAESGgoJcGFyYWdyYXBoGAMgASgFQge6SAQaAigAEhUKBGZyb20YBCABKAVCB7pIBBoCKAASEwoCdG8YBSABKAVCB7pIBBoCKAAiVwoaTGlzdExldHRlclRlbXBsYXRlc1JlcXVlc3QSHwoOY2FzZV90eXBlX2NvZGUYASABKAlCB7pIBHICGGQSGAoQaW5jbHVkZV9pbmFjdGl2ZRgCIAEoCCJMChtMaXN0TGV0dGVyVGVtcGxhdGVzUmVzcG9uc2USLQoJdGVtcGxhdGVzGAEgAygLMhouZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZSIwChhHZXRMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QSFAoCaWQYASABKAlCCLpIBXIDsAEBIn4KGUdldExldHRlclRlbXBsYXRlUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEjMKCHZlcnNpb25zGAIgAygLMiEuZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZVZlcnNpb24imQIKG0NyZWF0ZUxldHRlclRlbXBsYXRlUmVxdWVzdBIYCgRuYW1lGAEgASgJQgq6SAdyBRABGMgBEh0KC2Rlc2NyaXB0aW9uGAIgASgJQgi6SAVyAxjQDxIhCg5jYXNlX3R5cGVfY29kZRgDIAEoCUIJukgGcgQQARhkEiMKEmRvY3VtZW50X3R5cGVfY29kZRgEIAEoCUIHukgEcgIYZBIhCg9jb250ZW50X2Jsb2JfaWQYBSABKAlCCLpIBXIDsAEBEjwKCnBsYWNlbWVudHMYBiADKAsyGy5nb2VsYW5kLnYxLkxldHRlclBsYWNlbWVudEILukgIkgEFCAEQrAISGAoGcmVhc29uGAcgASgJQgi6SAVyAxjoByJ5ChxDcmVhdGVMZXR0ZXJUZW1wbGF0ZVJlc3BvbnNlEiwKCHRlbXBsYXRlGAEgASgLMhouZ29lbGFuZC52MS5MZXR0ZXJUZW1wbGF0ZRIrCgZjaGFuZ2UYAiABKAsyGy5nb2VsYW5kLnYxLlJlZmVyZW5jZUNoYW5nZSLcAQofQWRkTGV0dGVyVGVtcGxhdGVWZXJzaW9uUmVxdWVzdBIUCgJpZBgBIAEoCUIIukgFcgOwAQESJAoTZXhwZWN0ZWRfdmVyc2lvbl9ubxgCIAEoBUIHukgEGgIoARIkCg9jb250ZW50X2Jsb2JfaWQYAyABKAlCC7pICNgBAXIDsAEBEjwKCnBsYWNlbWVudHMYBCADKAsyGy5nb2VsYW5kLnYxLkxldHRlclBsYWNlbWVudEILukgIkgEFCAEQrAISGQoHY29tbWVudBgFIAEoCUIIukgFcgMY6AcifQogQWRkTGV0dGVyVGVtcGxhdGVWZXJzaW9uUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEisKBmNoYW5nZRgCIAEoCzIbLmdvZWxhbmQudjEuUmVmZXJlbmNlQ2hhbmdlIs8BChtVcGRhdGVMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QSFAoCaWQYASABKAlCCLpIBXIDsAEBEh0KBG5hbWUYAiABKAlCCrpIB3IFEAEYyAFIAIgBARIiCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMY0A9IAYgBARIWCglpc19hY3RpdmUYBCABKAhIAogBARIYCgZyZWFzb24YBSABKAlCCLpIBXIDGOgHQgcKBV9uYW1lQg4KDF9kZXNjcmlwdGlvbkIMCgpfaXNfYWN0aXZlInkKHFVwZGF0ZUxldHRlclRlbXBsYXRlUmVzcG9uc2USLAoIdGVtcGxhdGUYASABKAsyGi5nb2VsYW5kLnYxLkxldHRlclRlbXBsYXRlEisKBmNoYW5nZRgCIAEoCzIbLmdvZWxhbmQudjEuUmVmZXJlbmNlQ2hhbmdlImcKDUxldHRlck91dGxpbmUSJQoFcGFydHMYASADKAsyFi5nb2VsYW5kLnYxLkxldHRlclBhcnQSLwoKcGxhY2VtZW50cxgCIAMoCzIbLmdvZWxhbmQudjEuTGV0dGVyUGxhY2VtZW50Im0KCkxldHRlclBhcnQSDAoEbmFtZRgBIAEoCRIoCgRraW5kGAIgASgOMhouZ29lbGFuZC52MS5MZXR0ZXJQYXJ0S2luZBInCgZibG9ja3MYAyADKAsyFy5nb2VsYW5kLnYxLkxldHRlckJsb2NrInIKC0xldHRlckJsb2NrEjAKCXBhcmFncmFwaBgBIAEoCzIbLmdvZWxhbmQudjEuTGV0dGVyUGFyYWdyYXBoSAASKAoFdGFibGUYAiABKAsyFy5nb2VsYW5kLnYxLkxldHRlclRhYmxlSABCBwoFYmxvY2siMgoLTGV0dGVyVGFibGUSIwoEcm93cxgBIAMoCzIVLmdvZWxhbmQudjEuTGV0dGVyUm93IlYKCUxldHRlclJvdxINCgVpbmRleBgBIAEoBRITCgtzYW1wbGVfcm93cxgCIAMoBRIlCgVjZWxscxgDIAMoCzIWLmdvZWxhbmQudjEuTGV0dGVyQ2VsbCJGCgpMZXR0ZXJDZWxsEg8KB2NvbHVtbnMYASABKAUSJwoGYmxvY2tzGAIgAygLMhcuZ29lbGFuZC52MS5MZXR0ZXJCbG9jayKZAQoPTGV0dGVyUGFyYWdyYXBoEg0KBWluZGV4GAEgASgFEiUKBXRleHRzGAIgAygLMhYuZ29lbGFuZC52MS5MZXR0ZXJUZXh0EiQKBGxvY2sYAyABKA4yFi5nb2VsYW5kLnYxLkxldHRlckxvY2sSFwoPaXNfZml4ZWRfaGVpZ2h0GAQgASgIEhEKCWhhc19pbWFnZRgFIAEoCCKHAQoKTGV0dGVyVGV4dBIMCgR0ZXh0GAEgASgJEgwKBGZyb20YAiABKAUSCgoCdG8YAyABKAUSDAoEYm9sZBgEIAEoCBIOCgZpdGFsaWMYBSABKAgSDQoFZ3JvdXAYBiABKAUSJAoEbG9jaxgHIAEoDjIWLmdvZWxhbmQudjEuTGV0dGVyTG9jayJeChRPdXRsaW5lTGV0dGVyUmVxdWVzdBIkCg9jb250ZW50X2Jsb2JfaWQYASABKAlCC7pICNgBAXIDsAEBEiAKC3RlbXBsYXRlX2lkGAIgASgJQgu6SAjYAQFyA7ABASJDChVPdXRsaW5lTGV0dGVyUmVzcG9uc2USKgoHb3V0bGluZRgBIAEoCzIZLmdvZWxhbmQudjEuTGV0dGVyT3V0bGluZSLkAQoUUHJldmlld0xldHRlclJlcXVlc3QSJAoPY29udGVudF9ibG9iX2lkGAEgASgJQgu6SAjYAQFyA7ABARIgCgt0ZW1wbGF0ZV9pZBgCIAEoCUILukgI2AEBcgOwAQESPAoKcGxhY2VtZW50cxgDIAMoCzIbLmdvZWxhbmQudjEuTGV0dGVyUGxhY2VtZW50Qgu6SAiSAQUIARCsAhI5CgZzYW1wbGUYBCABKA4yHy5nb2VsYW5kLnYxLkxldHRlclByZXZpZXdTYW1wbGVCCLpIBYIBAhABEgsKA3BkZhgFIAEoCCIoChVQcmV2aWV3TGV0dGVyUmVzcG9uc2USDwoHY29udGVudBgBIAEoDCJOCgxMZXR0ZXJOb3RpY2USKgoEa2luZBgBIAEoDjIcLmdvZWxhbmQudjEuTGV0dGVyTm90aWNlS2luZBISCgpmaWVsZF9jb2RlGAIgASgJImoKFUdlbmVyYXRlTGV0dGVyUmVxdWVzdBIZCgdjYXNlX2lkGAEgASgJQgi6SAVyA7ABARIdCgt0ZW1wbGF0ZV9pZBgCIAEoCUIIukgFcgOwAQESFwoFdGl0bGUYAyABKAlCCLpIBXIDGPQDImsKFkdlbmVyYXRlTGV0dGVyUmVzcG9uc2USJgoIZG9jdW1lbnQYASABKAsyFC5nb2VsYW5kLnYxLkRvY3VtZW50EikKB25vdGljZXMYAiADKAsyGC5nb2VsYW5kLnYxLkxldHRlck5vdGljZSqHAQoOTGV0dGVyUGFydEtpbmQSIAocTEVUVEVSX1BBUlRfS0lORF9VTlNQRUNJRklFRBAAEhkKFUxFVFRFUl9QQVJUX0tJTkRfQk9EWRABEhsKF0xFVFRFUl9QQVJUX0tJTkRfSEVBREVSEAISGwoXTEVUVEVSX1BBUlRfS0lORF9GT09URVIQAyp0CgpMZXR0ZXJMb2NrEhsKF0xFVFRFUl9MT0NLX1VOU1BFQ0lGSUVEEAASGAoUTEVUVEVSX0xPQ0tfRkxPQVRJTkcQARIYChRMRVRURVJfTE9DS19DT01QVVRFRBACEhUKEUxFVFRFUl9MT0NLX0JSRUFLEAMqgAEKE0xldHRlclByZXZpZXdTYW1wbGUSJQohTEVUVEVSX1BSRVZJRVdfU0FNUExFX1VOU1BFQ0lGSUVEEAASIgoeTEVUVEVSX1BSRVZJRVdfU0FNUExFX1NUQU5EQVJEEAESHgoaTEVUVEVSX1BSRVZJRVdfU0FNUExFX0xPTkcQAip0ChBMZXR0ZXJOb3RpY2VLaW5kEiIKHkxFVFRFUl9OT1RJQ0VfS0lORF9VTlNQRUNJRklFRBAAEhwKGExFVFRFUl9OT1RJQ0VfS0lORF9FTVBUWRABEh4KGkxFVFRFUl9OT1RJQ0VfS0lORF9TRVZFUkFMEAIy2wkKFUxldHRlclRlbXBsYXRlU2VydmljZRJ5ChBMaXN0TGV0dGVyRmllbGRzEiMuZ29lbGFuZC52MS5MaXN0TGV0dGVyRmllbGRzUmVxdWVzdBokLmdvZWxhbmQudjEuTGlzdExldHRlckZpZWxkc1Jlc3BvbnNlIhqC0+STAhQSEi9hcGkvbGV0dGVyLWZpZWxkcxKFAQoTTGlzdExldHRlclRlbXBsYXRlcxImLmdvZWxhbmQudjEuTGlzdExldHRlclRlbXBsYXRlc1JlcXVlc3QaJy5nb2VsYW5kLnYxLkxpc3RMZXR0ZXJUZW1wbGF0ZXNSZXNwb25zZSIdgtPkkwIXEhUvYXBpL2xldHRlci10ZW1wbGF0ZXMShAEKEUdldExldHRlclRlbXBsYXRlEiQuZ29lbGFuZC52MS5HZXRMZXR0ZXJUZW1wbGF0ZVJlcXVlc3QaJS5nb2VsYW5kLnYxLkdldExldHRlclRlbXBsYXRlUmVzcG9uc2UiIoLT5JMCHBIaL2FwaS9sZXR0ZXItdGVtcGxhdGVzL3tpZH0SdQoNT3V0bGluZUxldHRlchIgLmdvZWxhbmQudjEuT3V0bGluZUxldHRlclJlcXVlc3QaIS5nb2VsYW5kLnYxLk91dGxpbmVMZXR0ZXJSZXNwb25zZSIfgtPkkwIZOgEqIhQvYXBpL2xldHRlci1vdXRsaW5lcxJ1Cg1QcmV2aWV3TGV0dGVyEiAuZ29lbGFuZC52MS5QcmV2aWV3TGV0dGVyUmVxdWVzdBohLmdvZWxhbmQudjEuUHJldmlld0xldHRlclJlc3BvbnNlIh+C0+STAhk6ASoiFC9hcGkvbGV0dGVyLXByZXZpZXdzEosBChRDcmVhdGVMZXR0ZXJUZW1wbGF0ZRInLmdvZWxhbmQudjEuQ3JlYXRlTGV0dGVyVGVtcGxhdGVSZXF1ZXN0GiguZ29lbGFuZC52MS5DcmVhdGVMZXR0ZXJUZW1wbGF0ZVJlc3BvbnNlIiCC0+STAho6ASoiFS9hcGkvbGV0dGVyLXRlbXBsYXRlcxKlAQoYQWRkTGV0dGVyVGVtcGxhdGVWZXJzaW9uEisuZ29lbGFuZC52MS5BZGRMZXR0ZXJUZW1wbGF0ZVZlcnNpb25SZXF1ZXN0GiwuZ29lbGFuZC52MS5BZGRMZXR0ZXJUZW1wbGF0ZVZlcnNpb25SZXNwb25zZSIugtPkkwIoOgEqIiMvYXBpL2xldHRlci10ZW1wbGF0ZXMve2lkfS92ZXJzaW9ucxKQAQoUVXBkYXRlTGV0dGVyVGVtcGxhdGUSJy5nb2VsYW5kLnYxLlVwZGF0ZUxldHRlclRlbXBsYXRlUmVxdWVzdBooLmdvZWxhbmQudjEuVXBkYXRlTGV0dGVyVGVtcGxhdGVSZXNwb25zZSIlgtPkkwIfOgEqMhovYXBpL2xldHRlci10ZW1wbGF0ZXMve2lkfRKAAQoOR2VuZXJhdGVMZXR0ZXISIS5nb2VsYW5kLnYxLkdlbmVyYXRlTGV0dGVyUmVxdWVzdBoiLmdvZWxhbmQudjEuR2VuZXJhdGVMZXR0ZXJSZXNwb25zZSIngtPkkwIhOgEqIhwvYXBpL2Nhc2VzL3tjYXNlX2lkfS9sZXR0ZXJzQrsBCg5jb20uZ29lbGFuZC52MUITTGV0dGVydGVtcGxhdGVQcm90b1ABWktnaXRodWIuY29tL2xhby10c2V1LWlzLWFsaXZlL2dvLWNsb3VkLWs4cy1wb2MtMjAyNi9nZW4vZ29lbGFuZC92MTtnb2VsYW5kdjGiAgNHWFiqAgpHb2VsYW5kLlYxygIKR29lbGFuZFxWMeICFkdvZWxhbmRcVjFcR1BCTWV0YWRhdGHqAgtHb2VsYW5kOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_goeland_v1_core, file_goeland_v1_document, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
 
 /**
  * LetterField is a value of a case that a letter may hold.
@@ -1791,6 +1791,132 @@ export const OutlineLetterResponseSchema: GenMessage<OutlineLetterResponse, {jso
   messageDesc(file_goeland_v1_lettertemplate, 25);
 
 /**
+ * PreviewLetterRequest fills a letter with invented values, before it is saved.
+ *
+ * @generated from message goeland.v1.PreviewLetterRequest
+ */
+export type PreviewLetterRequest = Message<"goeland.v1.PreviewLetterRequest"> & {
+  /**
+   * content_blob_id is an uploaded DOCX; exactly one of it and template_id.
+   *
+   * @generated from field: string content_blob_id = 1;
+   */
+  contentBlobId: string;
+
+  /**
+   * template_id is a template, read at its last version.
+   *
+   * @generated from field: string template_id = 2;
+   */
+  templateId: string;
+
+  /**
+   * placements are the fields to fill.
+   *
+   * @generated from field: repeated goeland.v1.LetterPlacement placements = 3;
+   */
+  placements: LetterPlacement[];
+
+  /**
+   * sample is the invented case.
+   *
+   * @generated from field: goeland.v1.LetterPreviewSample sample = 4;
+   */
+  sample: LetterPreviewSample;
+
+  /**
+   * pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+   *
+   * @generated from field: bool pdf = 5;
+   */
+  pdf: boolean;
+};
+
+/**
+ * PreviewLetterRequest fills a letter with invented values, before it is saved.
+ *
+ * @generated from message goeland.v1.PreviewLetterRequest
+ */
+export type PreviewLetterRequestJson = {
+  /**
+   * content_blob_id is an uploaded DOCX; exactly one of it and template_id.
+   *
+   * @generated from field: string content_blob_id = 1;
+   */
+  contentBlobId?: string;
+
+  /**
+   * template_id is a template, read at its last version.
+   *
+   * @generated from field: string template_id = 2;
+   */
+  templateId?: string;
+
+  /**
+   * placements are the fields to fill.
+   *
+   * @generated from field: repeated goeland.v1.LetterPlacement placements = 3;
+   */
+  placements?: LetterPlacementJson[];
+
+  /**
+   * sample is the invented case.
+   *
+   * @generated from field: goeland.v1.LetterPreviewSample sample = 4;
+   */
+  sample?: LetterPreviewSampleJson;
+
+  /**
+   * pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+   *
+   * @generated from field: bool pdf = 5;
+   */
+  pdf?: boolean;
+};
+
+/**
+ * Describes the message goeland.v1.PreviewLetterRequest.
+ * Use `create(PreviewLetterRequestSchema)` to create a new message.
+ */
+export const PreviewLetterRequestSchema: GenMessage<PreviewLetterRequest, {jsonType: PreviewLetterRequestJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_lettertemplate, 26);
+
+/**
+ * PreviewLetterResponse is the filled letter; nothing is stored.
+ *
+ * @generated from message goeland.v1.PreviewLetterResponse
+ */
+export type PreviewLetterResponse = Message<"goeland.v1.PreviewLetterResponse"> & {
+  /**
+   * content is the DOCX, or the PDF when asked.
+   *
+   * @generated from field: bytes content = 1;
+   */
+  content: Uint8Array;
+};
+
+/**
+ * PreviewLetterResponse is the filled letter; nothing is stored.
+ *
+ * @generated from message goeland.v1.PreviewLetterResponse
+ */
+export type PreviewLetterResponseJson = {
+  /**
+   * content is the DOCX, or the PDF when asked.
+   *
+   * @generated from field: bytes content = 1;
+   */
+  content?: string;
+};
+
+/**
+ * Describes the message goeland.v1.PreviewLetterResponse.
+ * Use `create(PreviewLetterResponseSchema)` to create a new message.
+ */
+export const PreviewLetterResponseSchema: GenMessage<PreviewLetterResponse, {jsonType: PreviewLetterResponseJson}> = /*@__PURE__*/
+  messageDesc(file_goeland_v1_lettertemplate, 27);
+
+/**
  * LetterNotice is a point to check in a produced letter.
  *
  * @generated from message goeland.v1.LetterNotice
@@ -1837,7 +1963,7 @@ export type LetterNoticeJson = {
  * Use `create(LetterNoticeSchema)` to create a new message.
  */
 export const LetterNoticeSchema: GenMessage<LetterNotice, {jsonType: LetterNoticeJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_lettertemplate, 26);
+  messageDesc(file_goeland_v1_lettertemplate, 28);
 
 /**
  * GenerateLetterRequest produces a letter on a case.
@@ -1900,7 +2026,7 @@ export type GenerateLetterRequestJson = {
  * Use `create(GenerateLetterRequestSchema)` to create a new message.
  */
 export const GenerateLetterRequestSchema: GenMessage<GenerateLetterRequest, {jsonType: GenerateLetterRequestJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_lettertemplate, 27);
+  messageDesc(file_goeland_v1_lettertemplate, 29);
 
 /**
  * GenerateLetterResponse returns the deposited letter.
@@ -1949,7 +2075,7 @@ export type GenerateLetterResponseJson = {
  * Use `create(GenerateLetterResponseSchema)` to create a new message.
  */
 export const GenerateLetterResponseSchema: GenMessage<GenerateLetterResponse, {jsonType: GenerateLetterResponseJson}> = /*@__PURE__*/
-  messageDesc(file_goeland_v1_lettertemplate, 28);
+  messageDesc(file_goeland_v1_lettertemplate, 30);
 
 /**
  * LetterPartKind is where a part of a letter shows.
@@ -2048,6 +2174,47 @@ export const LetterLockSchema: GenEnum<LetterLock, LetterLockJson> = /*@__PURE__
   enumDesc(file_goeland_v1_lettertemplate, 1);
 
 /**
+ * LetterPreviewSample is the invented case a preview is filled with.
+ *
+ * @generated from enum goeland.v1.LetterPreviewSample
+ */
+export enum LetterPreviewSample {
+  /**
+   * LETTER_PREVIEW_SAMPLE_UNSPECIFIED means STANDARD.
+   *
+   * @generated from enum value: LETTER_PREVIEW_SAMPLE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * LETTER_PREVIEW_SAMPLE_STANDARD holds ordinary values and three rows per list.
+   *
+   * @generated from enum value: LETTER_PREVIEW_SAMPLE_STANDARD = 1;
+   */
+  STANDARD = 1,
+
+  /**
+   * LETTER_PREVIEW_SAMPLE_LONG holds long texts and many rows, to see what overflows.
+   *
+   * @generated from enum value: LETTER_PREVIEW_SAMPLE_LONG = 2;
+   */
+  LONG = 2,
+}
+
+/**
+ * LetterPreviewSample is the invented case a preview is filled with.
+ *
+ * @generated from enum goeland.v1.LetterPreviewSample
+ */
+export type LetterPreviewSampleJson = "LETTER_PREVIEW_SAMPLE_UNSPECIFIED" | "LETTER_PREVIEW_SAMPLE_STANDARD" | "LETTER_PREVIEW_SAMPLE_LONG";
+
+/**
+ * Describes the enum goeland.v1.LetterPreviewSample.
+ */
+export const LetterPreviewSampleSchema: GenEnum<LetterPreviewSample, LetterPreviewSampleJson> = /*@__PURE__*/
+  enumDesc(file_goeland_v1_lettertemplate, 2);
+
+/**
  * LetterNoticeKind is what to check in a produced letter.
  *
  * @generated from enum goeland.v1.LetterNoticeKind
@@ -2088,7 +2255,7 @@ export type LetterNoticeKindJson = "LETTER_NOTICE_KIND_UNSPECIFIED" | "LETTER_NO
  * Describes the enum goeland.v1.LetterNoticeKind.
  */
 export const LetterNoticeKindSchema: GenEnum<LetterNoticeKind, LetterNoticeKindJson> = /*@__PURE__*/
-  enumDesc(file_goeland_v1_lettertemplate, 2);
+  enumDesc(file_goeland_v1_lettertemplate, 3);
 
 /**
  * LetterTemplateService prepares the letter templates and produces letters.
@@ -2135,6 +2302,16 @@ export const LetterTemplateService: GenService<{
     methodKind: "unary";
     input: typeof OutlineLetterRequestSchema;
     output: typeof OutlineLetterResponseSchema;
+  },
+  /**
+   * Fill a letter with invented values before saving it. Requires goeland:templates.
+   *
+   * @generated from rpc goeland.v1.LetterTemplateService.PreviewLetter
+   */
+  previewLetter: {
+    methodKind: "unary";
+    input: typeof PreviewLetterRequestSchema;
+    output: typeof PreviewLetterResponseSchema;
   },
   /**
    * Create a template from an uploaded letter. Requires goeland:templates.

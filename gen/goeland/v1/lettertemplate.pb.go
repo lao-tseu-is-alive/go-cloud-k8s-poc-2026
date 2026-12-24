@@ -154,6 +154,59 @@ func (LetterLock) EnumDescriptor() ([]byte, []int) {
 	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{1}
 }
 
+// LetterPreviewSample is the invented case a preview is filled with.
+type LetterPreviewSample int32
+
+const (
+	// LETTER_PREVIEW_SAMPLE_UNSPECIFIED means STANDARD.
+	LetterPreviewSample_LETTER_PREVIEW_SAMPLE_UNSPECIFIED LetterPreviewSample = 0
+	// LETTER_PREVIEW_SAMPLE_STANDARD holds ordinary values and three rows per list.
+	LetterPreviewSample_LETTER_PREVIEW_SAMPLE_STANDARD LetterPreviewSample = 1
+	// LETTER_PREVIEW_SAMPLE_LONG holds long texts and many rows, to see what overflows.
+	LetterPreviewSample_LETTER_PREVIEW_SAMPLE_LONG LetterPreviewSample = 2
+)
+
+// Enum value maps for LetterPreviewSample.
+var (
+	LetterPreviewSample_name = map[int32]string{
+		0: "LETTER_PREVIEW_SAMPLE_UNSPECIFIED",
+		1: "LETTER_PREVIEW_SAMPLE_STANDARD",
+		2: "LETTER_PREVIEW_SAMPLE_LONG",
+	}
+	LetterPreviewSample_value = map[string]int32{
+		"LETTER_PREVIEW_SAMPLE_UNSPECIFIED": 0,
+		"LETTER_PREVIEW_SAMPLE_STANDARD":    1,
+		"LETTER_PREVIEW_SAMPLE_LONG":        2,
+	}
+)
+
+func (x LetterPreviewSample) Enum() *LetterPreviewSample {
+	p := new(LetterPreviewSample)
+	*p = x
+	return p
+}
+
+func (x LetterPreviewSample) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LetterPreviewSample) Descriptor() protoreflect.EnumDescriptor {
+	return file_goeland_v1_lettertemplate_proto_enumTypes[2].Descriptor()
+}
+
+func (LetterPreviewSample) Type() protoreflect.EnumType {
+	return &file_goeland_v1_lettertemplate_proto_enumTypes[2]
+}
+
+func (x LetterPreviewSample) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LetterPreviewSample.Descriptor instead.
+func (LetterPreviewSample) EnumDescriptor() ([]byte, []int) {
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{2}
+}
+
 // LetterNoticeKind is what to check in a produced letter.
 type LetterNoticeKind int32
 
@@ -193,11 +246,11 @@ func (x LetterNoticeKind) String() string {
 }
 
 func (LetterNoticeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_goeland_v1_lettertemplate_proto_enumTypes[2].Descriptor()
+	return file_goeland_v1_lettertemplate_proto_enumTypes[3].Descriptor()
 }
 
 func (LetterNoticeKind) Type() protoreflect.EnumType {
-	return &file_goeland_v1_lettertemplate_proto_enumTypes[2]
+	return &file_goeland_v1_lettertemplate_proto_enumTypes[3]
 }
 
 func (x LetterNoticeKind) Number() protoreflect.EnumNumber {
@@ -206,7 +259,7 @@ func (x LetterNoticeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LetterNoticeKind.Descriptor instead.
 func (LetterNoticeKind) EnumDescriptor() ([]byte, []int) {
-	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{2}
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{3}
 }
 
 // LetterField is a value of a case that a letter may hold.
@@ -1969,6 +2022,134 @@ func (x *OutlineLetterResponse) GetOutline() *LetterOutline {
 	return nil
 }
 
+// PreviewLetterRequest fills a letter with invented values, before it is saved.
+type PreviewLetterRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// content_blob_id is an uploaded DOCX; exactly one of it and template_id.
+	ContentBlobId string `protobuf:"bytes,1,opt,name=content_blob_id,json=contentBlobId,proto3" json:"content_blob_id,omitempty"`
+	// template_id is a template, read at its last version.
+	TemplateId string `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	// placements are the fields to fill.
+	Placements []*LetterPlacement `protobuf:"bytes,3,rep,name=placements,proto3" json:"placements,omitempty"`
+	// sample is the invented case.
+	Sample LetterPreviewSample `protobuf:"varint,4,opt,name=sample,proto3,enum=goeland.v1.LetterPreviewSample" json:"sample,omitempty"`
+	// pdf converts the letter; without a converter it answers FAILED_PRECONDITION.
+	Pdf           bool `protobuf:"varint,5,opt,name=pdf,proto3" json:"pdf,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewLetterRequest) Reset() {
+	*x = PreviewLetterRequest{}
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewLetterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewLetterRequest) ProtoMessage() {}
+
+func (x *PreviewLetterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewLetterRequest.ProtoReflect.Descriptor instead.
+func (*PreviewLetterRequest) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *PreviewLetterRequest) GetContentBlobId() string {
+	if x != nil {
+		return x.ContentBlobId
+	}
+	return ""
+}
+
+func (x *PreviewLetterRequest) GetTemplateId() string {
+	if x != nil {
+		return x.TemplateId
+	}
+	return ""
+}
+
+func (x *PreviewLetterRequest) GetPlacements() []*LetterPlacement {
+	if x != nil {
+		return x.Placements
+	}
+	return nil
+}
+
+func (x *PreviewLetterRequest) GetSample() LetterPreviewSample {
+	if x != nil {
+		return x.Sample
+	}
+	return LetterPreviewSample_LETTER_PREVIEW_SAMPLE_UNSPECIFIED
+}
+
+func (x *PreviewLetterRequest) GetPdf() bool {
+	if x != nil {
+		return x.Pdf
+	}
+	return false
+}
+
+// PreviewLetterResponse is the filled letter; nothing is stored.
+type PreviewLetterResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// content is the DOCX, or the PDF when asked.
+	Content       []byte `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewLetterResponse) Reset() {
+	*x = PreviewLetterResponse{}
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewLetterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewLetterResponse) ProtoMessage() {}
+
+func (x *PreviewLetterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewLetterResponse.ProtoReflect.Descriptor instead.
+func (*PreviewLetterResponse) Descriptor() ([]byte, []int) {
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *PreviewLetterResponse) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
 // LetterNotice is a point to check in a produced letter.
 type LetterNotice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1982,7 +2163,7 @@ type LetterNotice struct {
 
 func (x *LetterNotice) Reset() {
 	*x = LetterNotice{}
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[26]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1994,7 +2175,7 @@ func (x *LetterNotice) String() string {
 func (*LetterNotice) ProtoMessage() {}
 
 func (x *LetterNotice) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[26]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2007,7 +2188,7 @@ func (x *LetterNotice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LetterNotice.ProtoReflect.Descriptor instead.
 func (*LetterNotice) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{26}
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *LetterNotice) GetKind() LetterNoticeKind {
@@ -2039,7 +2220,7 @@ type GenerateLetterRequest struct {
 
 func (x *GenerateLetterRequest) Reset() {
 	*x = GenerateLetterRequest{}
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[27]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2051,7 +2232,7 @@ func (x *GenerateLetterRequest) String() string {
 func (*GenerateLetterRequest) ProtoMessage() {}
 
 func (x *GenerateLetterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[27]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2064,7 +2245,7 @@ func (x *GenerateLetterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateLetterRequest.ProtoReflect.Descriptor instead.
 func (*GenerateLetterRequest) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{27}
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GenerateLetterRequest) GetCaseId() string {
@@ -2101,7 +2282,7 @@ type GenerateLetterResponse struct {
 
 func (x *GenerateLetterResponse) Reset() {
 	*x = GenerateLetterResponse{}
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[28]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +2294,7 @@ func (x *GenerateLetterResponse) String() string {
 func (*GenerateLetterResponse) ProtoMessage() {}
 
 func (x *GenerateLetterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[28]
+	mi := &file_goeland_v1_lettertemplate_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2126,7 +2307,7 @@ func (x *GenerateLetterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateLetterResponse.ProtoReflect.Descriptor instead.
 func (*GenerateLetterResponse) Descriptor() ([]byte, []int) {
-	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{28}
+	return file_goeland_v1_lettertemplate_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GenerateLetterResponse) GetDocument() *Document {
@@ -2286,7 +2467,18 @@ const file_goeland_v1_lettertemplate_proto_rawDesc = "" +
 	"\vtemplate_id\x18\x02 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\n" +
 	"templateId\"L\n" +
 	"\x15OutlineLetterResponse\x123\n" +
-	"\aoutline\x18\x01 \x01(\v2\x19.goeland.v1.LetterOutlineR\aoutline\"_\n" +
+	"\aoutline\x18\x01 \x01(\v2\x19.goeland.v1.LetterOutlineR\aoutline\"\x98\x02\n" +
+	"\x14PreviewLetterRequest\x123\n" +
+	"\x0fcontent_blob_id\x18\x01 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\rcontentBlobId\x12,\n" +
+	"\vtemplate_id\x18\x02 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\n" +
+	"templateId\x12H\n" +
+	"\n" +
+	"placements\x18\x03 \x03(\v2\x1b.goeland.v1.LetterPlacementB\v\xbaH\b\x92\x01\x05\b\x01\x10\xac\x02R\n" +
+	"placements\x12A\n" +
+	"\x06sample\x18\x04 \x01(\x0e2\x1f.goeland.v1.LetterPreviewSampleB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06sample\x12\x10\n" +
+	"\x03pdf\x18\x05 \x01(\bR\x03pdf\"1\n" +
+	"\x15PreviewLetterResponse\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\fR\acontent\"_\n" +
 	"\fLetterNotice\x120\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1c.goeland.v1.LetterNoticeKindR\x04kind\x12\x1d\n" +
 	"\n" +
@@ -2309,16 +2501,21 @@ const file_goeland_v1_lettertemplate_proto_rawDesc = "" +
 	"\x17LETTER_LOCK_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14LETTER_LOCK_FLOATING\x10\x01\x12\x18\n" +
 	"\x14LETTER_LOCK_COMPUTED\x10\x02\x12\x15\n" +
-	"\x11LETTER_LOCK_BREAK\x10\x03*t\n" +
+	"\x11LETTER_LOCK_BREAK\x10\x03*\x80\x01\n" +
+	"\x13LetterPreviewSample\x12%\n" +
+	"!LETTER_PREVIEW_SAMPLE_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eLETTER_PREVIEW_SAMPLE_STANDARD\x10\x01\x12\x1e\n" +
+	"\x1aLETTER_PREVIEW_SAMPLE_LONG\x10\x02*t\n" +
 	"\x10LetterNoticeKind\x12\"\n" +
 	"\x1eLETTER_NOTICE_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18LETTER_NOTICE_KIND_EMPTY\x10\x01\x12\x1e\n" +
-	"\x1aLETTER_NOTICE_KIND_SEVERAL\x10\x022\xe4\b\n" +
+	"\x1aLETTER_NOTICE_KIND_SEVERAL\x10\x022\xdb\t\n" +
 	"\x15LetterTemplateService\x12y\n" +
 	"\x10ListLetterFields\x12#.goeland.v1.ListLetterFieldsRequest\x1a$.goeland.v1.ListLetterFieldsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/letter-fields\x12\x85\x01\n" +
 	"\x13ListLetterTemplates\x12&.goeland.v1.ListLetterTemplatesRequest\x1a'.goeland.v1.ListLetterTemplatesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/api/letter-templates\x12\x84\x01\n" +
 	"\x11GetLetterTemplate\x12$.goeland.v1.GetLetterTemplateRequest\x1a%.goeland.v1.GetLetterTemplateResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/api/letter-templates/{id}\x12u\n" +
-	"\rOutlineLetter\x12 .goeland.v1.OutlineLetterRequest\x1a!.goeland.v1.OutlineLetterResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/api/letter-outlines\x12\x8b\x01\n" +
+	"\rOutlineLetter\x12 .goeland.v1.OutlineLetterRequest\x1a!.goeland.v1.OutlineLetterResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/api/letter-outlines\x12u\n" +
+	"\rPreviewLetter\x12 .goeland.v1.PreviewLetterRequest\x1a!.goeland.v1.PreviewLetterResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/api/letter-previews\x12\x8b\x01\n" +
 	"\x14CreateLetterTemplate\x12'.goeland.v1.CreateLetterTemplateRequest\x1a(.goeland.v1.CreateLetterTemplateResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/api/letter-templates\x12\xa5\x01\n" +
 	"\x18AddLetterTemplateVersion\x12+.goeland.v1.AddLetterTemplateVersionRequest\x1a,.goeland.v1.AddLetterTemplateVersionResponse\".\x82\xd3\xe4\x93\x02(:\x01*\"#/api/letter-templates/{id}/versions\x12\x90\x01\n" +
 	"\x14UpdateLetterTemplate\x12'.goeland.v1.UpdateLetterTemplateRequest\x1a(.goeland.v1.UpdateLetterTemplateResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*2\x1a/api/letter-templates/{id}\x12\x80\x01\n" +
@@ -2339,98 +2536,105 @@ func file_goeland_v1_lettertemplate_proto_rawDescGZIP() []byte {
 	return file_goeland_v1_lettertemplate_proto_rawDescData
 }
 
-var file_goeland_v1_lettertemplate_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_goeland_v1_lettertemplate_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_goeland_v1_lettertemplate_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_goeland_v1_lettertemplate_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_goeland_v1_lettertemplate_proto_goTypes = []any{
 	(LetterPartKind)(0),                      // 0: goeland.v1.LetterPartKind
 	(LetterLock)(0),                          // 1: goeland.v1.LetterLock
-	(LetterNoticeKind)(0),                    // 2: goeland.v1.LetterNoticeKind
-	(*LetterField)(nil),                      // 3: goeland.v1.LetterField
-	(*ListLetterFieldsRequest)(nil),          // 4: goeland.v1.ListLetterFieldsRequest
-	(*ListLetterFieldsResponse)(nil),         // 5: goeland.v1.ListLetterFieldsResponse
-	(*LetterTemplate)(nil),                   // 6: goeland.v1.LetterTemplate
-	(*LetterTemplateVersion)(nil),            // 7: goeland.v1.LetterTemplateVersion
-	(*LetterPlacement)(nil),                  // 8: goeland.v1.LetterPlacement
-	(*ListLetterTemplatesRequest)(nil),       // 9: goeland.v1.ListLetterTemplatesRequest
-	(*ListLetterTemplatesResponse)(nil),      // 10: goeland.v1.ListLetterTemplatesResponse
-	(*GetLetterTemplateRequest)(nil),         // 11: goeland.v1.GetLetterTemplateRequest
-	(*GetLetterTemplateResponse)(nil),        // 12: goeland.v1.GetLetterTemplateResponse
-	(*CreateLetterTemplateRequest)(nil),      // 13: goeland.v1.CreateLetterTemplateRequest
-	(*CreateLetterTemplateResponse)(nil),     // 14: goeland.v1.CreateLetterTemplateResponse
-	(*AddLetterTemplateVersionRequest)(nil),  // 15: goeland.v1.AddLetterTemplateVersionRequest
-	(*AddLetterTemplateVersionResponse)(nil), // 16: goeland.v1.AddLetterTemplateVersionResponse
-	(*UpdateLetterTemplateRequest)(nil),      // 17: goeland.v1.UpdateLetterTemplateRequest
-	(*UpdateLetterTemplateResponse)(nil),     // 18: goeland.v1.UpdateLetterTemplateResponse
-	(*LetterOutline)(nil),                    // 19: goeland.v1.LetterOutline
-	(*LetterPart)(nil),                       // 20: goeland.v1.LetterPart
-	(*LetterBlock)(nil),                      // 21: goeland.v1.LetterBlock
-	(*LetterTable)(nil),                      // 22: goeland.v1.LetterTable
-	(*LetterRow)(nil),                        // 23: goeland.v1.LetterRow
-	(*LetterCell)(nil),                       // 24: goeland.v1.LetterCell
-	(*LetterParagraph)(nil),                  // 25: goeland.v1.LetterParagraph
-	(*LetterText)(nil),                       // 26: goeland.v1.LetterText
-	(*OutlineLetterRequest)(nil),             // 27: goeland.v1.OutlineLetterRequest
-	(*OutlineLetterResponse)(nil),            // 28: goeland.v1.OutlineLetterResponse
-	(*LetterNotice)(nil),                     // 29: goeland.v1.LetterNotice
-	(*GenerateLetterRequest)(nil),            // 30: goeland.v1.GenerateLetterRequest
-	(*GenerateLetterResponse)(nil),           // 31: goeland.v1.GenerateLetterResponse
-	(*timestamppb.Timestamp)(nil),            // 32: google.protobuf.Timestamp
-	(*ReferenceChange)(nil),                  // 33: goeland.v1.ReferenceChange
-	(*Document)(nil),                         // 34: goeland.v1.Document
+	(LetterPreviewSample)(0),                 // 2: goeland.v1.LetterPreviewSample
+	(LetterNoticeKind)(0),                    // 3: goeland.v1.LetterNoticeKind
+	(*LetterField)(nil),                      // 4: goeland.v1.LetterField
+	(*ListLetterFieldsRequest)(nil),          // 5: goeland.v1.ListLetterFieldsRequest
+	(*ListLetterFieldsResponse)(nil),         // 6: goeland.v1.ListLetterFieldsResponse
+	(*LetterTemplate)(nil),                   // 7: goeland.v1.LetterTemplate
+	(*LetterTemplateVersion)(nil),            // 8: goeland.v1.LetterTemplateVersion
+	(*LetterPlacement)(nil),                  // 9: goeland.v1.LetterPlacement
+	(*ListLetterTemplatesRequest)(nil),       // 10: goeland.v1.ListLetterTemplatesRequest
+	(*ListLetterTemplatesResponse)(nil),      // 11: goeland.v1.ListLetterTemplatesResponse
+	(*GetLetterTemplateRequest)(nil),         // 12: goeland.v1.GetLetterTemplateRequest
+	(*GetLetterTemplateResponse)(nil),        // 13: goeland.v1.GetLetterTemplateResponse
+	(*CreateLetterTemplateRequest)(nil),      // 14: goeland.v1.CreateLetterTemplateRequest
+	(*CreateLetterTemplateResponse)(nil),     // 15: goeland.v1.CreateLetterTemplateResponse
+	(*AddLetterTemplateVersionRequest)(nil),  // 16: goeland.v1.AddLetterTemplateVersionRequest
+	(*AddLetterTemplateVersionResponse)(nil), // 17: goeland.v1.AddLetterTemplateVersionResponse
+	(*UpdateLetterTemplateRequest)(nil),      // 18: goeland.v1.UpdateLetterTemplateRequest
+	(*UpdateLetterTemplateResponse)(nil),     // 19: goeland.v1.UpdateLetterTemplateResponse
+	(*LetterOutline)(nil),                    // 20: goeland.v1.LetterOutline
+	(*LetterPart)(nil),                       // 21: goeland.v1.LetterPart
+	(*LetterBlock)(nil),                      // 22: goeland.v1.LetterBlock
+	(*LetterTable)(nil),                      // 23: goeland.v1.LetterTable
+	(*LetterRow)(nil),                        // 24: goeland.v1.LetterRow
+	(*LetterCell)(nil),                       // 25: goeland.v1.LetterCell
+	(*LetterParagraph)(nil),                  // 26: goeland.v1.LetterParagraph
+	(*LetterText)(nil),                       // 27: goeland.v1.LetterText
+	(*OutlineLetterRequest)(nil),             // 28: goeland.v1.OutlineLetterRequest
+	(*OutlineLetterResponse)(nil),            // 29: goeland.v1.OutlineLetterResponse
+	(*PreviewLetterRequest)(nil),             // 30: goeland.v1.PreviewLetterRequest
+	(*PreviewLetterResponse)(nil),            // 31: goeland.v1.PreviewLetterResponse
+	(*LetterNotice)(nil),                     // 32: goeland.v1.LetterNotice
+	(*GenerateLetterRequest)(nil),            // 33: goeland.v1.GenerateLetterRequest
+	(*GenerateLetterResponse)(nil),           // 34: goeland.v1.GenerateLetterResponse
+	(*timestamppb.Timestamp)(nil),            // 35: google.protobuf.Timestamp
+	(*ReferenceChange)(nil),                  // 36: goeland.v1.ReferenceChange
+	(*Document)(nil),                         // 37: goeland.v1.Document
 }
 var file_goeland_v1_lettertemplate_proto_depIdxs = []int32{
-	3,  // 0: goeland.v1.ListLetterFieldsResponse.fields:type_name -> goeland.v1.LetterField
-	7,  // 1: goeland.v1.LetterTemplate.current_version:type_name -> goeland.v1.LetterTemplateVersion
-	32, // 2: goeland.v1.LetterTemplate.created_at:type_name -> google.protobuf.Timestamp
-	32, // 3: goeland.v1.LetterTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
-	6,  // 4: goeland.v1.ListLetterTemplatesResponse.templates:type_name -> goeland.v1.LetterTemplate
-	6,  // 5: goeland.v1.GetLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
-	7,  // 6: goeland.v1.GetLetterTemplateResponse.versions:type_name -> goeland.v1.LetterTemplateVersion
-	8,  // 7: goeland.v1.CreateLetterTemplateRequest.placements:type_name -> goeland.v1.LetterPlacement
-	6,  // 8: goeland.v1.CreateLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
-	33, // 9: goeland.v1.CreateLetterTemplateResponse.change:type_name -> goeland.v1.ReferenceChange
-	8,  // 10: goeland.v1.AddLetterTemplateVersionRequest.placements:type_name -> goeland.v1.LetterPlacement
-	6,  // 11: goeland.v1.AddLetterTemplateVersionResponse.template:type_name -> goeland.v1.LetterTemplate
-	33, // 12: goeland.v1.AddLetterTemplateVersionResponse.change:type_name -> goeland.v1.ReferenceChange
-	6,  // 13: goeland.v1.UpdateLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
-	33, // 14: goeland.v1.UpdateLetterTemplateResponse.change:type_name -> goeland.v1.ReferenceChange
-	20, // 15: goeland.v1.LetterOutline.parts:type_name -> goeland.v1.LetterPart
-	8,  // 16: goeland.v1.LetterOutline.placements:type_name -> goeland.v1.LetterPlacement
+	4,  // 0: goeland.v1.ListLetterFieldsResponse.fields:type_name -> goeland.v1.LetterField
+	8,  // 1: goeland.v1.LetterTemplate.current_version:type_name -> goeland.v1.LetterTemplateVersion
+	35, // 2: goeland.v1.LetterTemplate.created_at:type_name -> google.protobuf.Timestamp
+	35, // 3: goeland.v1.LetterTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
+	7,  // 4: goeland.v1.ListLetterTemplatesResponse.templates:type_name -> goeland.v1.LetterTemplate
+	7,  // 5: goeland.v1.GetLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
+	8,  // 6: goeland.v1.GetLetterTemplateResponse.versions:type_name -> goeland.v1.LetterTemplateVersion
+	9,  // 7: goeland.v1.CreateLetterTemplateRequest.placements:type_name -> goeland.v1.LetterPlacement
+	7,  // 8: goeland.v1.CreateLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
+	36, // 9: goeland.v1.CreateLetterTemplateResponse.change:type_name -> goeland.v1.ReferenceChange
+	9,  // 10: goeland.v1.AddLetterTemplateVersionRequest.placements:type_name -> goeland.v1.LetterPlacement
+	7,  // 11: goeland.v1.AddLetterTemplateVersionResponse.template:type_name -> goeland.v1.LetterTemplate
+	36, // 12: goeland.v1.AddLetterTemplateVersionResponse.change:type_name -> goeland.v1.ReferenceChange
+	7,  // 13: goeland.v1.UpdateLetterTemplateResponse.template:type_name -> goeland.v1.LetterTemplate
+	36, // 14: goeland.v1.UpdateLetterTemplateResponse.change:type_name -> goeland.v1.ReferenceChange
+	21, // 15: goeland.v1.LetterOutline.parts:type_name -> goeland.v1.LetterPart
+	9,  // 16: goeland.v1.LetterOutline.placements:type_name -> goeland.v1.LetterPlacement
 	0,  // 17: goeland.v1.LetterPart.kind:type_name -> goeland.v1.LetterPartKind
-	21, // 18: goeland.v1.LetterPart.blocks:type_name -> goeland.v1.LetterBlock
-	25, // 19: goeland.v1.LetterBlock.paragraph:type_name -> goeland.v1.LetterParagraph
-	22, // 20: goeland.v1.LetterBlock.table:type_name -> goeland.v1.LetterTable
-	23, // 21: goeland.v1.LetterTable.rows:type_name -> goeland.v1.LetterRow
-	24, // 22: goeland.v1.LetterRow.cells:type_name -> goeland.v1.LetterCell
-	21, // 23: goeland.v1.LetterCell.blocks:type_name -> goeland.v1.LetterBlock
-	26, // 24: goeland.v1.LetterParagraph.texts:type_name -> goeland.v1.LetterText
+	22, // 18: goeland.v1.LetterPart.blocks:type_name -> goeland.v1.LetterBlock
+	26, // 19: goeland.v1.LetterBlock.paragraph:type_name -> goeland.v1.LetterParagraph
+	23, // 20: goeland.v1.LetterBlock.table:type_name -> goeland.v1.LetterTable
+	24, // 21: goeland.v1.LetterTable.rows:type_name -> goeland.v1.LetterRow
+	25, // 22: goeland.v1.LetterRow.cells:type_name -> goeland.v1.LetterCell
+	22, // 23: goeland.v1.LetterCell.blocks:type_name -> goeland.v1.LetterBlock
+	27, // 24: goeland.v1.LetterParagraph.texts:type_name -> goeland.v1.LetterText
 	1,  // 25: goeland.v1.LetterParagraph.lock:type_name -> goeland.v1.LetterLock
 	1,  // 26: goeland.v1.LetterText.lock:type_name -> goeland.v1.LetterLock
-	19, // 27: goeland.v1.OutlineLetterResponse.outline:type_name -> goeland.v1.LetterOutline
-	2,  // 28: goeland.v1.LetterNotice.kind:type_name -> goeland.v1.LetterNoticeKind
-	34, // 29: goeland.v1.GenerateLetterResponse.document:type_name -> goeland.v1.Document
-	29, // 30: goeland.v1.GenerateLetterResponse.notices:type_name -> goeland.v1.LetterNotice
-	4,  // 31: goeland.v1.LetterTemplateService.ListLetterFields:input_type -> goeland.v1.ListLetterFieldsRequest
-	9,  // 32: goeland.v1.LetterTemplateService.ListLetterTemplates:input_type -> goeland.v1.ListLetterTemplatesRequest
-	11, // 33: goeland.v1.LetterTemplateService.GetLetterTemplate:input_type -> goeland.v1.GetLetterTemplateRequest
-	27, // 34: goeland.v1.LetterTemplateService.OutlineLetter:input_type -> goeland.v1.OutlineLetterRequest
-	13, // 35: goeland.v1.LetterTemplateService.CreateLetterTemplate:input_type -> goeland.v1.CreateLetterTemplateRequest
-	15, // 36: goeland.v1.LetterTemplateService.AddLetterTemplateVersion:input_type -> goeland.v1.AddLetterTemplateVersionRequest
-	17, // 37: goeland.v1.LetterTemplateService.UpdateLetterTemplate:input_type -> goeland.v1.UpdateLetterTemplateRequest
-	30, // 38: goeland.v1.LetterTemplateService.GenerateLetter:input_type -> goeland.v1.GenerateLetterRequest
-	5,  // 39: goeland.v1.LetterTemplateService.ListLetterFields:output_type -> goeland.v1.ListLetterFieldsResponse
-	10, // 40: goeland.v1.LetterTemplateService.ListLetterTemplates:output_type -> goeland.v1.ListLetterTemplatesResponse
-	12, // 41: goeland.v1.LetterTemplateService.GetLetterTemplate:output_type -> goeland.v1.GetLetterTemplateResponse
-	28, // 42: goeland.v1.LetterTemplateService.OutlineLetter:output_type -> goeland.v1.OutlineLetterResponse
-	14, // 43: goeland.v1.LetterTemplateService.CreateLetterTemplate:output_type -> goeland.v1.CreateLetterTemplateResponse
-	16, // 44: goeland.v1.LetterTemplateService.AddLetterTemplateVersion:output_type -> goeland.v1.AddLetterTemplateVersionResponse
-	18, // 45: goeland.v1.LetterTemplateService.UpdateLetterTemplate:output_type -> goeland.v1.UpdateLetterTemplateResponse
-	31, // 46: goeland.v1.LetterTemplateService.GenerateLetter:output_type -> goeland.v1.GenerateLetterResponse
-	39, // [39:47] is the sub-list for method output_type
-	31, // [31:39] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	20, // 27: goeland.v1.OutlineLetterResponse.outline:type_name -> goeland.v1.LetterOutline
+	9,  // 28: goeland.v1.PreviewLetterRequest.placements:type_name -> goeland.v1.LetterPlacement
+	2,  // 29: goeland.v1.PreviewLetterRequest.sample:type_name -> goeland.v1.LetterPreviewSample
+	3,  // 30: goeland.v1.LetterNotice.kind:type_name -> goeland.v1.LetterNoticeKind
+	37, // 31: goeland.v1.GenerateLetterResponse.document:type_name -> goeland.v1.Document
+	32, // 32: goeland.v1.GenerateLetterResponse.notices:type_name -> goeland.v1.LetterNotice
+	5,  // 33: goeland.v1.LetterTemplateService.ListLetterFields:input_type -> goeland.v1.ListLetterFieldsRequest
+	10, // 34: goeland.v1.LetterTemplateService.ListLetterTemplates:input_type -> goeland.v1.ListLetterTemplatesRequest
+	12, // 35: goeland.v1.LetterTemplateService.GetLetterTemplate:input_type -> goeland.v1.GetLetterTemplateRequest
+	28, // 36: goeland.v1.LetterTemplateService.OutlineLetter:input_type -> goeland.v1.OutlineLetterRequest
+	30, // 37: goeland.v1.LetterTemplateService.PreviewLetter:input_type -> goeland.v1.PreviewLetterRequest
+	14, // 38: goeland.v1.LetterTemplateService.CreateLetterTemplate:input_type -> goeland.v1.CreateLetterTemplateRequest
+	16, // 39: goeland.v1.LetterTemplateService.AddLetterTemplateVersion:input_type -> goeland.v1.AddLetterTemplateVersionRequest
+	18, // 40: goeland.v1.LetterTemplateService.UpdateLetterTemplate:input_type -> goeland.v1.UpdateLetterTemplateRequest
+	33, // 41: goeland.v1.LetterTemplateService.GenerateLetter:input_type -> goeland.v1.GenerateLetterRequest
+	6,  // 42: goeland.v1.LetterTemplateService.ListLetterFields:output_type -> goeland.v1.ListLetterFieldsResponse
+	11, // 43: goeland.v1.LetterTemplateService.ListLetterTemplates:output_type -> goeland.v1.ListLetterTemplatesResponse
+	13, // 44: goeland.v1.LetterTemplateService.GetLetterTemplate:output_type -> goeland.v1.GetLetterTemplateResponse
+	29, // 45: goeland.v1.LetterTemplateService.OutlineLetter:output_type -> goeland.v1.OutlineLetterResponse
+	31, // 46: goeland.v1.LetterTemplateService.PreviewLetter:output_type -> goeland.v1.PreviewLetterResponse
+	15, // 47: goeland.v1.LetterTemplateService.CreateLetterTemplate:output_type -> goeland.v1.CreateLetterTemplateResponse
+	17, // 48: goeland.v1.LetterTemplateService.AddLetterTemplateVersion:output_type -> goeland.v1.AddLetterTemplateVersionResponse
+	19, // 49: goeland.v1.LetterTemplateService.UpdateLetterTemplate:output_type -> goeland.v1.UpdateLetterTemplateResponse
+	34, // 50: goeland.v1.LetterTemplateService.GenerateLetter:output_type -> goeland.v1.GenerateLetterResponse
+	42, // [42:51] is the sub-list for method output_type
+	33, // [33:42] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_goeland_v1_lettertemplate_proto_init() }
@@ -2450,8 +2654,8 @@ func file_goeland_v1_lettertemplate_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_goeland_v1_lettertemplate_proto_rawDesc), len(file_goeland_v1_lettertemplate_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   29,
+			NumEnums:      4,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

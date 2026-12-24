@@ -99,21 +99,24 @@ func hydrate(ctx context.Context, q sqlkit.Querier, templates []*Template) error
 // Outline reads an uploaded letter (blobID) or the last version of a template
 // (templateID); exactly one is set.
 func (s *Service) Outline(ctx context.Context, blobID, templateID *uuid.UUID, operatorID string) (*Letter, error) {
-	if (blobID == nil) == (templateID == nil) {
-		return nil, fmt.Errorf("%w: name either an uploaded letter or a template", apperr.ErrInvalidInput)
-	}
-	var docx []byte
-	var err error
-	if blobID != nil {
-		docx, err = s.readUpload(ctx, *blobID, operatorID)
-	} else {
-		docx, err = s.readCurrent(ctx, *templateID)
-	}
+	docx, err := s.readSource(ctx, blobID, templateID, operatorID)
 	if err != nil {
 		return nil, err
 	}
 	_, letter, err := readLetter(docx)
 	return letter, err
+}
+
+// readSource reads an uploaded letter (blobID) or the last version of a
+// template (templateID); exactly one is set.
+func (s *Service) readSource(ctx context.Context, blobID, templateID *uuid.UUID, operatorID string) ([]byte, error) {
+	if (blobID == nil) == (templateID == nil) {
+		return nil, fmt.Errorf("%w: name either an uploaded letter or a template", apperr.ErrInvalidInput)
+	}
+	if blobID != nil {
+		return s.readUpload(ctx, *blobID, operatorID)
+	}
+	return s.readCurrent(ctx, *templateID)
 }
 
 // readUpload reads an uploaded letter the operator may use.

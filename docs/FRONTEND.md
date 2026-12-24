@@ -26,6 +26,13 @@ at `/` with an SPA fallback to `index.html` (client-side routing). `dist/` is a
   reset. When the server mails the notifications (`notificationEmail` of
   `GET /config`), its menu also opens the mail preferences per category. Administrators see the failed e-mails
   (Administration › Failed e-mails); a unit page shows its dispatchers beside its members.
+- **Letter templates (GLD-120):** `/letter-templates`, for a holder of `goeland:templates`
+  (`isTemplateManager`). The editor draws the outline sent by the server (text and positions, never
+  HTML) and sends back placements `(part, paragraph, from, to)` counted in **code points**, not
+  JavaScript indices. The rules live in `utils/letterOutline.ts` and mirror
+  `internal/lettertemplate/document.go`, which checks again; the mouse, the drag and the keyboard all
+  end in `useLetterEditor`. `utils/letterChecks.ts` reports the values left as fixed text; a name
+  standing alone is not detected, so saving always asks to confirm the letter was read again.
 - **Subscriptions (GLD-111):** an employee follows a case from its page (« Suivre »,
   `CaseFollowButton.vue`) or a case type, ticking its events in `SubscriptionDialog.vue` (the
   defaults of `utils/subscriptions.ts` mirror the server's). « Mes abonnements » (`/subscriptions`,

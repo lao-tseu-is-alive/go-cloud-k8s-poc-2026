@@ -20,7 +20,7 @@
   const { t, locale } = useI18n()
   const auth = useAuthStore()
   const ui = useUiStore()
-  const { isAuthenticated, isCitizen, isAdmin, isRecordsManager, ready, demo, displayName } = storeToRefs(auth)
+  const { isAuthenticated, isCitizen, isAdmin, isRecordsManager, isTemplateManager, ready, demo, displayName } = storeToRefs(auth)
   const route = useRoute()
   const router = useRouter()
   // An employee gets the modules and the search; a citizen (GLD-086) the portal only.
@@ -30,7 +30,7 @@
   const appInfo = useAppInfo()
   const versionHint = computed(() => buildHint(appInfo.value, t))
   const { lgAndUp, xlAndUp } = useDisplay()
-  const navItems = computed(() => navItemsFor(isAdmin.value, isRecordsManager.value))
+  const navItems = computed(() => navItemsFor(isAdmin.value, isRecordsManager.value, isTemplateManager.value))
   // The drawer and the search row exist below the lg breakpoint only; widening closes them.
   const drawer = ref(false)
   const searchOpen = ref(false)
